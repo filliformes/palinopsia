@@ -7,6 +7,24 @@ that CI builds into cross-platform releases.
 
 ### Added
 
+- **Point Cloud : a Model's own depth, and the points of a 3D file** (`engine/PointCloudSource.ts`,
+  new `engine/meshPoints.ts` and `engine/cloudGpu.ts`, `workers/strataWorker.ts`,
+  `engine/strataClouds.ts`, `askDepth` on `ModelSource` / `GridMeshSource`,
+  `Compositor ISFLayer.sideObject`, `modelSources.ts`). Raised by depth, a cloud whose sidechain
+  layer shows a Model or a Grid Mesh (the slot its A/B crossfade shows more) stands on that
+  object's own depth picture, asked for even with its TRUE DEPTH off; the depth AI's reader is
+  never started for it; points read the four depth texels round them, the ones off the object
+  left out; no points where the object is not. The sidechain row says which depth it uses.
+  **picture** (was "own picture") gains **a file** : a model or a scan through the Model's own
+  reader, made into points in the Strata worker (its vertices, then points laid by area over
+  the surface up to 640K, its vertex colors or texture), centered, held in the hand (drag turns
+  it, the wheel its distance : `HELD_AT_REST`), its file row only while picture is a file; a
+  model dropped on a Point Cloud stays a Point Cloud; sessions, collect and relink keep it
+  (`MODEL_FILE_SOURCES`). Strata's band upload moved to the shared `cloudGpu.ts`. Five presets
+  and the Generate theme **Object in Points** (Objects). Measured : heights against the Model's
+  depth, mean 0.0026, p95 0.0039; 0 points off the object; 640K points at 60 fps at 1080p and on
+  the 2048² dome; eight test files (OBJ, PLY mesh and points, STL, XYZ, PTS, LAS, textured GLB)
+  read in 0.65 to 0.86 s.
 - **Complex Output : several screens, mapped** (new `shared/complexOut.ts`, `complex/`,
   `components/ComplexOutputPage.tsx`, `main/complexOut.ts`; `Shift+O`, or COMPLEX OUTPUT in the
   Output page's header). A window of its own, in two steps : **Screens** (each on a display,

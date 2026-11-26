@@ -1763,10 +1763,10 @@ export const THEMES: Theme[] = [
     reads: { 'gen-pointcloud': 0 },
     bgSources: ['solid-color'],
     bgOpacity: 0,
-    presets: { 'gen-model': ['Chrome knot', 'Clay capsule', 'Red wax torus', 'Foil dodecahedron'], 'gen-pointcloud': ['Model in points', 'Sculpted relief'] },
+    presets: { 'gen-model': ['Chrome knot', 'Clay capsule', 'Red wax torus'], 'gen-pointcloud': ['Model in points', 'Sculpted relief'] },
     pickInputs: {
       'gen-model': { groundOp: [0], depthOut: [0], spin: [0.08, 0.12, 0.16], fog: [0] },
-      'gen-pointcloud': { own: [0], raise: [0], people: [0], splashOn: [0], gain: [1.1, 1.2, 1.3] }
+      'gen-pointcloud': { own: [0], raise: [0], people: [0], splashOn: [0], gain: [1.1, 1.2, 1.3], distance: [0.7, 0.78, 0.85], turn: [-0.1, 0, 0.1] }
     },
     layerFx: ['fx-grade'],
     blends: ['normal'], layers: [2, 2], useB: 0, feedback: 0, density: 0.5, drift: 0.1,
