@@ -564,7 +564,8 @@ const DIMS: Record<string, (q: Dim) => Why> = {
   },
   'gen-pointcloud': ({ zero, is }) => {
     const d: Why = {}
-    if (zero('depth')) put(d, ['settle'], 'Depth is at 0 : the picture lies flat.')
+    if (is('own', 3)) put(d, ['raise', 'depth', 'settle', 'jitter'], 'Picture is a file : the points stand in its own shape.')
+    else if (zero('depth')) put(d, ['settle'], 'Depth is at 0 : the picture lies flat.')
     if (zero('scan')) put(d, ['scanPeriod', 'scanSync'], 'Scan is at 0.')
     if (!is('scanSync', 0)) put(d, ['scanPeriod'], 'The scan sweeps on the tempo.')
     if (zero('sway')) put(d, ['swayRate'], 'Sway is at 0.')

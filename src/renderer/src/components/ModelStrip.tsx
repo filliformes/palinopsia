@@ -73,7 +73,8 @@ export function ModelStrip({
   setSide,
   hostLayer,
   onFile,
-  scan = false
+  scan = false,
+  points = false
 }: {
   target: ModelTarget
   path?: string
@@ -85,6 +86,8 @@ export function ModelStrip({
   onFile: boolean
   /** Strata's strip : its file is a cloud (one of its CLOUD choices), not a shape. */
   scan?: boolean
+  /** The Point Cloud's strip : its file is its PICTURE (a file). */
+  points?: boolean
 }): JSX.Element {
   const input = useRef<HTMLInputElement | null>(null)
   const st = useModelState(path, files)
@@ -110,7 +113,7 @@ export function ModelStrip({
         )
   return (
     <div className="flex items-center gap-2 border-b border-border bg-panel2/40 px-2 py-1">
-      <span className="shrink-0 font-mono text-[9px] uppercase tracking-wide text-muted">{scan ? 'scan' : 'model'}</span>
+      <span className="shrink-0 font-mono text-[9px] uppercase tracking-wide text-muted">{scan ? 'scan' : points ? 'file' : 'model'}</span>
       <input
         ref={input}
         type="file"
@@ -130,7 +133,7 @@ export function ModelStrip({
         open…
       </button>
       <span className={`min-w-0 flex-1 truncate text-[11px] ${onFile ? 'text-fg' : 'text-muted'}`} title={path || undefined}>
-        {path ? (name || baseOf(path)) + (onFile ? '' : ' (not on the file now)') : <span className="text-muted">{scan ? 'no file' : 'built-in shape'}</span>}
+        {path ? (name || baseOf(path)) + (onFile ? '' : ' (not on the file now)') : <span className="text-muted">{scan || points ? 'no file' : 'built-in shape'}</span>}
       </span>
       {line}
       {path && (
@@ -139,7 +142,7 @@ export function ModelStrip({
         </button>
       )}
       {path && (
-        <button className="btn shrink-0 text-[11px]" onClick={() => useStore.getState().setSourceModel(target, null)} title={scan ? 'Forget the file : back to the colonnade' : 'Forget the file : back to the built-in shapes'}>
+        <button className="btn shrink-0 text-[11px]" onClick={() => useStore.getState().setSourceModel(target, null)} title={scan ? 'Forget the file : back to the colonnade' : points ? 'Forget the file : back to the globe' : 'Forget the file : back to the built-in shapes'}>
           ×
         </button>
       )}
