@@ -56,8 +56,11 @@ export interface NativeGenerator {
   render(targetFbo: WebGLFramebuffer, clockSec: number): void
   /** Optional : the shared audio texture (row 0 waveform, row 1 log spectrum) and
    *  the slot's sidechain layer (null when none or on the Background), handed in
-   *  just before render. An engine that reads neither leaves this out. */
-  feed?(audio: WebGLTexture | null, side: WebGLTexture | null): void
+   *  just before render. An engine that reads neither leaves this out. `sideObject` :
+   *  asked only by an engine that wants it (the Point Cloud raised by depth), the
+   *  real depth of the 3D object that layer shows (SideObject), null when it shows
+   *  none. */
+  feed?(audio: WebGLTexture | null, side: WebGLTexture | null, sideObject?: () => SideObject | null): void
   /** Optional : the slot's hand-made log (its `handOps`), from the store, every
    *  sync (the same array until it changes). */
   handOps?(ops: readonly HandGestureLog[] | undefined): void
@@ -79,9 +82,20 @@ export interface NativeGenerator {
   /** Optional : a real depth map of what it drew (nearest white), for the depth
    *  readers in place of the depth AI; null while it has none. */
   depthTexture?(): WebGLTexture | null
+  /** Optional : a 3D object's real depth for one reader that asked (the Point Cloud
+   *  lifting its layer), whether TRUE DEPTH hands it to the depth readers or not :
+   *  asking keeps it drawn (for a moment after the last ask). Null until drawn. */
+  askDepth?(): WebGLTexture | null
   // No PANIC hook on purpose : a generator's state IS the picture (Compositor.panic);
   // each engine carries its own regrow / reseed event instead.
   dispose(): void
+}
+
+/** The 3D object a layer shows (a Model, a Grid Mesh, from the slot the A/B crossfade
+ *  shows more) : its real depth, nearest white, black where the object is not; null
+ *  for a frame or two until it has drawn one. */
+export interface SideObject {
+  depth: WebGLTexture | null
 }
 
 type Factory = (gl: WebGL2RenderingContext, w: number, h: number) => NativeGenerator

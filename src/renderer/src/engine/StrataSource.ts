@@ -40,12 +40,13 @@ import { PictureDepthReader, pictureDepth } from './pictureDepth'
 import { modelLoader } from './modelLoad'
 import { strataClouds, type CloudState } from './strataClouds'
 import type { DrawCloud } from './strataPlaces'
+import { CLOUD_TEX_W, CloudTextures, cloudDataTex } from './cloudGpu'
 
 /** The most points drawn from the picture (POINTS 1). */
 export const STRATA_PICTURE_MAX = 360000
 const MAX_BREAK = 4
 const MAX_LEAN = 1.3963
-const TEX_W = 2048
+const TEX_W = CLOUD_TEX_W
 const TAU = Math.PI * 2
 const SYNC_BEATS = [0, 1, 2, 4, 8, 16]
 const BREAK_BEATS = [0, 1, 2, 4, 8, 0] // hits, beat, 2 beats, bar, 2 bars, by hand
@@ -329,20 +330,15 @@ const clamp = (x: number, a: number, b: number): number => (x < a ? a : x > b ? 
 
 interface Break { age: number; strength: number; seed: number; axis: number }
 
-/** A cloud on the GPU : its points, its colors and its web. */
+/** A cloud on the GPU : its points and colors (cloudGpu.ts, sent a band a frame) and its web. */
 interface GpuCloud {
   src: DrawCloud
   n: number
-  rows: number
-  /** the rows of points sent so far (a band a frame) */
-  sent: number
+  tex: CloudTextures
   pos: WebGLTexture
   col: WebGLTexture
   link: WebGLTexture
 }
-// The points sent a frame, in rows of TEX_W : 262,144 (4 MB of places, 1 MB of colors),
-// so a scan of four million fills in over sixteen frames, none of them late.
-const BAND = 128
 
 export class StrataSource implements NativeGenerator {
   private g: EngineGL
@@ -445,26 +441,10 @@ export class StrataSource implements NativeGenerator {
     return t
   }
 
-  private dataTex(rows: number, data: Float32Array | Uint8Array | null, float: boolean): WebGLTexture {
-    const gl = this.g.gl
-    const t = gl.createTexture()!
-    gl.bindTexture(gl.TEXTURE_2D, t)
-    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false)
-    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1)
-    if (float) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, TEX_W, rows, 0, gl.RGBA, gl.FLOAT, data as Float32Array | null)
-    else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, TEX_W, rows, 0, gl.RGBA, gl.UNSIGNED_BYTE, data as Uint8Array | null)
-    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4)
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST)
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST)
-    gl.bindTexture(gl.TEXTURE_2D, null)
-    return t
-  }
-
   private freeCloud(): void {
     const gl = this.g.gl
     if (!this.gpu) return
-    gl.deleteTexture(this.gpu.pos)
-    gl.deleteTexture(this.gpu.col)
+    this.gpu.tex.dispose()
     gl.deleteTexture(this.gpu.link)
     this.gpu = null
   }
@@ -475,37 +455,17 @@ export class StrataSource implements NativeGenerator {
     const gl = this.g.gl
     if (!this.gpu || this.gpu.src !== c) {
       this.freeCloud()
-      const rows = Math.max(1, Math.ceil(c.n / TEX_W))
       const lr = Math.max(1, Math.ceil(c.linkN / TEX_W))
       const link = new Float32Array(TEX_W * lr * 4)
       link.set(c.link.subarray(0, c.linkN * 4))
       for (let i = c.linkN * 4; i < link.length; i += 4) { link[i] = -1; link[i + 1] = -1 }
       // the rest lengths, in the drawn scale
       for (let i = 0; i < c.linkN; i++) { link[i * 4 + 2] *= SCALE; link[i * 4 + 3] *= SCALE }
-      this.gpu = { src: c, n: c.n, rows, sent: 0, pos: this.dataTex(rows, null, true), col: this.dataTex(rows, null, false), link: this.dataTex(lr, link, true) }
+      const tex = new CloudTextures(gl, c, SCALE)
+      this.gpu = { src: c, n: c.n, tex, pos: tex.pos, col: tex.col, link: cloudDataTex(gl, lr, link, true) }
     }
-    const G = this.gpu
-    if (G.sent < G.rows) {
-      const r = Math.min(BAND, G.rows - G.sent)
-      const from = G.sent * TEX_W, to = Math.min(c.n, from + r * TEX_W)
-      const pos = new Float32Array(TEX_W * r * 4)
-      const colA = new Uint8Array(TEX_W * r * 4)
-      for (let i = from, o = 0; i < to; i++, o += 4) {
-        pos[o] = c.pos[i * 3] * SCALE
-        pos[o + 1] = c.pos[i * 3 + 1] * SCALE
-        pos[o + 2] = c.pos[i * 3 + 2] * SCALE
-        pos[o + 3] = 1
-      }
-      colA.set(c.col.subarray(from * 4, to * 4))
-      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false)
-      gl.bindTexture(gl.TEXTURE_2D, G.pos)
-      gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, G.sent, TEX_W, r, gl.RGBA, gl.FLOAT, pos)
-      gl.bindTexture(gl.TEXTURE_2D, G.col)
-      gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, G.sent, TEX_W, r, gl.RGBA, gl.UNSIGNED_BYTE, colA)
-      gl.bindTexture(gl.TEXTURE_2D, null)
-      G.sent += r
-    }
-    return G
+    this.gpu.tex.step()
+    return this.gpu
   }
 
   /** The cloud from a file (a model's vertices, a scan's points), once read. */

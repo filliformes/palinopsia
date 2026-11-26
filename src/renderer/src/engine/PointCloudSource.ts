@@ -5,6 +5,19 @@
 // (the depth model, reading THAT picture) or by its brightness, and seen through
 // an orbiting camera.
 //
+// - A 3D OBJECT AS THE PICTURE : when the sidechain layer shows a Model or a Grid
+//   Mesh (in the slot its A/B crossfade shows more), "raised by depth" stands the
+//   points on that object's own depth (the depth picture it draws for the depth
+//   readers, asked for here even with its TRUE DEPTH off), not on the depth model's
+//   guess : exact, the same frame, and the depth model is never started for it.
+//   Where the object is not, there are no points (never a flat sheet behind it).
+// - A FILE (PICTURE : a file) : a model or a scan opened in the Inspector, read by
+//   the Model's own reader (modelLoad.ts), made into points (meshPoints.ts : its
+//   vertices, and points laid over its surface where a mesh is sparse, colored by
+//   its vertex colors or its texture), up to the points budget, centered and framed.
+//   Held in the hand like the Model : drag on it to turn it any way, the wheel to
+//   bring it nearer (its hidden `orient`, heldObject.ts).
+//
 // How it holds still : every point has a home in the picture that never moves (a
 // jittered grid dealt once from its index), so a changing picture only recolors
 // and re-raises the points, it never re-deals them : no shimmer. STIPPLE thins the
@@ -49,6 +62,12 @@ import { acquireMsaa, msaaBuffer, releaseMsaa } from './sharedMsaa'
 import { TouchPoints, Onset } from './touchInput'
 import { tempoBpm } from './tempoSignal'
 import { PictureDepthReader, pictureDepth } from './pictureDepth'
+import type { SideObject } from './nativeGenerators'
+import { modelLoader } from './modelLoad'
+import { strataClouds } from './strataClouds'
+import type { Cloud } from './strataPlaces'
+import { CLOUD_TEX_W, CloudTextures } from './cloudGpu'
+import { HitCover, isNoTurn, quatIn, quatMat4 } from './heldObject'
 
 /** The most points the cloud draws (DENSITY 1). */
 export const POINTCLOUD_MAX = 640000
@@ -58,6 +77,13 @@ const MAX_LEAN = 1.3963 // 80 degrees : the camera never looks straight down
 const SYNC_BEATS = [0, 1, 2, 4, 8, 16]
 const SPLASH_BEATS = [0, 1, 2, 4, 8, 0] // hits, beat, 2 beats, bar, 2 bars, by hand
 const TAU = Math.PI * 2
+/** The picture menu's last entry : the points of a file. */
+export const POINTCLOUD_OWN_FILE = 3
+// A file's cloud (fitted : its farthest point at 1) at this radius : at DISTANCE 1 its
+// middle fills nine tenths of the frame's height.
+const FILE_R = 0.45
+// a point file's spacing when its surface is not known (Strata's, about a ball's)
+const POINTS_AREA = 2.56
 
 // The picture of its own, when no layer is picked : a lit globe in bands, dunes,
 // rings on water. rgb + its height (0 far, 1 near). uPh : a phase wrapped at 2 pi,
@@ -129,8 +155,12 @@ const DOT_VS = `#version 300 es
 precision highp float;
 precision highp int;
 precision highp sampler2D;
-uniform sampler2D uSide, uH;
+uniform sampler2D uSide, uH, uTrue, uFPos, uFCol;
 uniform int uHasSide, uShape, uSquare;
+uniform int uSrc;             // 0 the picture's grid, 1 the grid on a 3D object's true depth, 2 a file's points
+uniform mat3 uHold;           // a file : its fit and its turn in the hand
+uniform float uFileR;
+uniform int uDebugH;          // (a test : the points show their height)
 uniform ivec2 uGrid;          // points across, down
 uniform float uJitter, uStipple, uGain, uDepth, uFog;
 uniform vec3 uCam, uR, uU, uF; // camera position and basis (right, up, forward)
@@ -158,25 +188,61 @@ vec3 hash33(vec3 p3) {
 float smoother(float t) { t = clamp(t, 0.0, 1.0); return t * t * t * (t * (t * 6.0 - 15.0) + 10.0); }
 void cull() { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vLocal = vec2(0.0); vRad = 0.0; vCol = vec4(0.0); }
 
+// A 3D object's own depth under the point : the four texels round it weighed as a
+// bilinear look would, those off the object (black) left out, so a point at its edge
+// stands on the object and never on the blend toward black (a curtain to the back).
+// ok : at least half of that weight is on the object (else no point there).
+float trueHeight(vec2 uv, out bool ok) {
+  ivec2 sz = textureSize(uTrue, 0);
+  vec2 q = uv * vec2(sz) - 0.5;
+  vec2 f = fract(q);
+  ivec2 i0 = ivec2(floor(q));
+  float s = 0.0, w = 0.0;
+  for (int j = 0; j < 2; j++) for (int i = 0; i < 2; i++) {
+    float d = texelFetch(uTrue, clamp(i0 + ivec2(i, j), ivec2(0), sz - 1), 0).r;
+    float wt = (i == 0 ? 1.0 - f.x : f.x) * (j == 0 ? 1.0 - f.y : f.y);
+    if (d > 0.5 / 255.0) { s += d * wt; w += wt; }
+  }
+  ok = w >= 0.5;
+  return w > 0.0 ? s / w : 0.0;
+}
+
 void main() {
   int k = gl_InstanceID;
-  int ix = k % uGrid.x, iy = k / uGrid.x;
+  int ix, iy;
+  if (uSrc == 2) { ix = k % ${CLOUD_TEX_W}; iy = k / ${CLOUD_TEX_W}; }
+  else { ix = k % uGrid.x; iy = k / uGrid.x; }
   vec3 h1 = hash33(vec3(float(ix), float(iy), 17.0));
   vec3 h2 = hash33(vec3(float(iy), float(ix), 41.0));
   vec3 h3 = hash33(vec3(float(ix) + 7.0, float(iy) + 3.0, 73.0));
-  // its home in the picture : a cell of the grid, jittered once and for good
-  vec2 uv = (vec2(float(ix), float(iy)) + 0.5 + (h1.xy - 0.5) * uJitter) / vec2(uGrid);
-  uv = clamp(uv, 0.0, 1.0);
-  vec4 pc = uHasSide == 1 ? textureLod(uSide, uv, 0.0) : vec4(ownPic(uv).rgb, 1.0);
+  vec4 pc;
+  float ht;
+  vec3 P0;
+  if (uSrc == 2) {
+    // a file's point : its place (fitted, turned in the hand) and its color (alpha 0 :
+    // not sent to the GPU yet)
+    ivec2 t = ivec2(ix, iy);
+    P0 = uHold * texelFetch(uFPos, t, 0).xyz;
+    pc = texelFetch(uFCol, t, 0);
+    ht = clamp(0.5 + P0.z / (2.0 * uFileR), 0.0, 1.0);
+  } else {
+    // its home in the picture : a cell of the grid, jittered once and for good
+    vec2 uv = (vec2(float(ix), float(iy)) + 0.5 + (h1.xy - 0.5) * uJitter) / vec2(uGrid);
+    uv = clamp(uv, 0.0, 1.0);
+    pc = uHasSide == 1 ? textureLod(uSide, uv, 0.0) : vec4(ownPic(uv).rgb, 1.0);
+    if (uSrc == 1) {
+      bool on;
+      ht = trueHeight(uv, on);
+      if (!on) { cull(); return; }
+    } else ht = textureLod(uH, uv, 0.0).r;
+    P0 = vec3((uv.x - 0.5) * uAsp, uv.y - 0.5, (ht - 0.5) * uDepth * 0.6);
+  }
   float lum = dot(pc.rgb, vec3(0.2126, 0.7152, 0.0722));
   // STIPPLE : a threshold of its own; the dark parts thin out, each point in place
   float keep = uStipple > 0.001 ? clamp((lum - h1.z * uStipple) / 0.05 + 0.5, 0.0, 1.0) : 1.0;
   float amp = pc.a * keep;
   if (amp < 0.004) { cull(); return; }
   float gain = uGain;
-
-  float ht = textureLod(uH, uv, 0.0).r;
-  vec3 P0 = vec3((uv.x - 0.5) * uAsp, uv.y - 0.5, (ht - 0.5) * uDepth * 0.6);
   vec3 P = P0;
 
   // SPLASH : flung out along a direction of its own, then gathered home
@@ -269,6 +335,7 @@ void main() {
   vLocal = corner * ext;
   vRad = rPx;
   vCol = vec4(clamp(pc.rgb * gain, 0.0, 1.0), clamp(amp, 0.0, 1.0));
+  if (uDebugH == 1) vCol = vec4(vec3(ht), 1.0);
   vec2 px = pc2 + vLocal;
   gl_Position = vec4(px / uRes * 2.0 - 1.0, clamp(depth / uZFar, 0.0, 1.0) * 2.0 - 1.0, 1.0);
 }`
@@ -351,6 +418,23 @@ export class PointCloudSource implements NativeGenerator {
   private count = 0
   /** the relief stands on the depth model's map (a test hook reads it) */
   haveMap = false
+  /** what raised the points this frame (a test hook and the status line read it) :
+   *  'object' a 3D object's own depth, 'ai' the depth model, 'brightness',
+   *  'darkness', 'own' its own picture, 'file' a file's points, '' nothing yet */
+  depthFrom = ''
+  /** (a test : the points show their height instead of their color) */
+  debugHeight = false
+  // the 3D object the sidechain layer shows, asked only when raised by depth
+  private sideObj: (() => SideObject | null) | null = null
+  // a file : its path and the files beside it, its points on the GPU, how far apart
+  private path: string | null = null
+  private files: readonly string[] = []
+  private fileTex: CloudTextures | null = null
+  private fileArea: number | null = null
+  private note = ''
+  // what it covers, for the hand (a file only), and the view it was drawn with
+  private cover = new HitCover()
+  private seen: { C: V3; R: V3; U: V3; F: V3; W: Float32Array; focal: number; square: boolean; radius: number; drawN: number } | null = null
 
   constructor(gl: WebGL2RenderingContext, private w: number, private h: number) {
     const g = (this.g = new EngineGL(gl, 'pointcloud'))
@@ -371,8 +455,14 @@ export class PointCloudSource implements NativeGenerator {
     if (name === 'burst' && typeof value === 'number' && this.burst.fired(value)) this.fire(1, true)
   }
 
-  feed(_audio: WebGLTexture | null, side: WebGLTexture | null): void {
+  feed(_audio: WebGLTexture | null, side: WebGLTexture | null, sideObject?: () => SideObject | null): void {
     this.side = side
+    this.sideObj = sideObject ?? null
+  }
+
+  file(path: string | null, files: readonly string[] = []): void {
+    this.path = path || null
+    this.files = files
   }
 
   pointer(ev: SourcePointer): void {
@@ -384,7 +474,40 @@ export class PointCloudSource implements NativeGenerator {
   }
 
   status(): string {
-    return `${Math.round(this.count / 1000)}K points`
+    if (this.note) return this.note
+    const k = this.count < 1000 ? String(this.count) : `${Math.round(this.count / 1000)}K`
+    const by = this.depthFrom === 'object' ? " · depth : the model's own" : this.depthFrom === 'ai' ? ' · depth : the depth AI' : ''
+    return `${k} points${by}`
+  }
+
+  /** Is the frame point (u, v : 0..1, v up) on the file's cloud as it drew its last
+   *  frame (pointerInput.ts : drag to turn it, the wheel to bring it nearer). Only a
+   *  file is held : a picture's cloud takes the drag to part its points. The cover is
+   *  filled from an even sample of its points through that frame's camera, at most
+   *  every 120 ms; a splash or the wind's flight is left out. */
+  hitTest(u: number, v: number): boolean {
+    const s = this.seen, ft = this.fileTex
+    if (!s || !ft) return false
+    if (this.cover.stale()) {
+      const c = this.cover
+      c.begin(this.w / Math.max(1, this.h))
+      const pos = ft.src.pos, W = s.W
+      const n = Math.min(s.drawN, ft.n)
+      const step = Math.max(1, Math.ceil(n / 20000))
+      const kx = s.square ? 1 : this.h / Math.max(1, this.w)
+      for (let i = 0; i < n; i += step) {
+        const x = pos[i * 3], y = pos[i * 3 + 1], z = pos[i * 3 + 2]
+        const px = W[0] * x + W[3] * y + W[6] * z - s.C[0]
+        const py = W[1] * x + W[4] * y + W[7] * z - s.C[1]
+        const pz = W[2] * x + W[5] * y + W[8] * z - s.C[2]
+        const vz = px * s.F[0] + py * s.F[1] + pz * s.F[2]
+        if (vz < 0.02) continue
+        const sx = ((px * s.R[0] + py * s.R[1] + pz * s.R[2]) * s.focal) / vz
+        const sy = ((px * s.U[0] + py * s.U[1] + pz * s.U[2]) * s.focal) / vz
+        c.dot(2 * sx * kx, 2 * sy, (s.radius * s.focal) / vz)
+      }
+    }
+    return this.cover.hit(u, v)
   }
 
   event(name: string): void {
@@ -510,27 +633,74 @@ export class PointCloudSource implements NativeGenerator {
       if (hd.s <= 0) this.hands.delete(k)
     }
 
-    // ── the depth : the model reading this picture, or its brightness ──
+    // ── where the points come from : a file, or a picture (the sidechain's, or its own) ──
+    const ownSel = Math.round(clamp(num(I, 'own', 0), 0, POINTCLOUD_OWN_FILE))
+    // (a file not there yet : its own globe meanwhile)
+    const own = ownSel === POINTCLOUD_OWN_FILE ? 0 : ownSel
+    this.note = ''
+    let cloud: Cloud | null = null
+    let fileWait = false
+    if (ownSel === POINTCLOUD_OWN_FILE) {
+      if (!this.path) this.note = 'no file opened : open one in the Inspector, or drop it on the layer (the globe meanwhile)'
+      else {
+        const st = modelLoader.get(this.path, this.files)
+        if (st.state === 'loading') { this.note = 'reading the file…'; fileWait = true }
+        else if (st.state === 'error') this.note = st.message
+        else {
+          const ps = strataClouds.points(st.mesh, POINTCLOUD_MAX)
+          if (ps === 'making') { this.note = 'laying out the points…'; fileWait = true }
+          else if ('error' in ps) this.note = ps.error
+          else { cloud = ps.cloud; this.fileArea = ps.area }
+        }
+        // (read or made meanwhile : the cloud that was there goes on; else the ground)
+        if (fileWait && this.fileTex) cloud = this.fileTex.src
+      }
+    }
+    if (cloud && (!this.fileTex || this.fileTex.src !== cloud)) {
+      this.fileTex?.dispose()
+      this.fileTex = new CloudTextures(gl, cloud, 1)
+    } else if (!cloud && this.fileTex && !fileWait) {
+      this.fileTex.dispose()
+      this.fileTex = null
+    }
+    const fileOn = !!cloud && !!this.fileTex
+    if (fileOn) this.fileTex!.step()
+    if (fileWait && !fileOn) {
+      this.depthRead.stop()
+      this.seen = null
+      this.clearTo(targetFbo)
+      return
+    }
+    // a file's points, or the picture's grid : on the picture's depth, or a 3D object's own
+    const side = fileOn || ownSel === POINTCLOUD_OWN_FILE ? null : this.side
     const raise = Math.round(clamp(num(I, 'raise', 0), 0, 2))
-    const wantModel = raise === 0 && !!this.side && pictureDepth.wanted()
-    const map = wantModel ? this.depthRead.step(this.side!, asp, dt) : null
+    // the 3D object the sidechain shows (a Model, a Grid Mesh) : its own depth, never the AI
+    const obj = side && raise === 0 && this.sideObj ? this.sideObj() : null
+    const wantModel = !obj && raise === 0 && !!side && pictureDepth.wanted()
+    const map = wantModel ? this.depthRead.step(side!, asp, dt) : null
     if (!wantModel) this.depthRead.stop()
     this.haveMap = !!map
-    const mode = !this.side ? 0 : map ? 3 : raise === 2 ? 2 : 1
-    const settle = clamp(num(I, 'settle', 0.3), 0, 2)
-    const k = this.first || settle < 0.01 ? 1 : 1 - Math.exp(-dt / settle)
+    const mode = !side ? 0 : map ? 3 : raise === 2 ? 2 : 1
+    this.depthFrom = fileOn ? 'file' : !side ? 'own' : obj ? 'object' : map ? 'ai' : raise === 2 ? 'darkness' : 'brightness'
     const H = this.hgt!
-    this.heightP.use()
-      .i1('uPrev', 0).i1('uSide', 1).i1('uMap', 2)
-      .i1('uMode', mode).f1('uK', k)
-      .f2('uCell', 1 / this.hw, 1 / this.hh)
-      .i1('uOwn', Math.round(clamp(num(I, 'own', 0), 0, 2))).f1('uPh', this.ownPh).f1('uAsp', asp)
-    g.bind(0, H[this.hi].tex)
-    g.bind(1, this.side ?? this.blank())
-    g.bind(2, map ?? this.blank())
-    g.draw(H[1 - this.hi].fbo, this.hw, this.hh)
-    this.hi = 1 - this.hi
-    this.first = false
+    if (fileOn || obj) {
+      // (the relief is not used : it starts over, at once, when the picture comes back)
+      this.first = true
+    } else {
+      const settle = clamp(num(I, 'settle', 0.3), 0, 2)
+      const k = this.first || settle < 0.01 ? 1 : 1 - Math.exp(-dt / settle)
+      this.heightP.use()
+        .i1('uPrev', 0).i1('uSide', 1).i1('uMap', 2)
+        .i1('uMode', mode).f1('uK', k)
+        .f2('uCell', 1 / this.hw, 1 / this.hh)
+        .i1('uOwn', own).f1('uPh', this.ownPh).f1('uAsp', asp)
+      g.bind(0, H[this.hi].tex)
+      g.bind(1, side ?? this.blank())
+      g.bind(2, map ?? this.blank())
+      g.draw(H[1 - this.hi].fbo, this.hw, this.hh)
+      this.hi = 1 - this.hi
+      this.first = false
+    }
 
     // ── the camera, orbiting the picture's center ──
     const sway = clamp(num(I, 'sway', 0.3), 0, 1)
@@ -551,11 +721,32 @@ export class PointCloudSource implements NativeGenerator {
     const n = Math.round(density * POINTCLOUD_MAX)
     const cols = Math.max(2, Math.round(Math.sqrt(n * asp)))
     const rows = Math.max(2, Math.floor(n / cols))
-    this.count = cols * rows
+    // a file : its first N points (an even sample of it, the same ones whatever else)
+    const drawN = fileOn ? Math.max(1, Math.min(this.fileTex!.n, n)) : cols * rows
+    this.count = drawN
     const size = clamp(num(I, 'size', 1), 0.1, 4)
     const shape = Math.round(clamp(num(I, 'shape', 1), 0, 2))
-    // a point's radius : half the spacing between homes at SIZE 1, so they touch
-    const radius = (0.5 / rows) * size
+    // a point's radius : half the spacing between homes at SIZE 1, so they touch (a
+    // file : between its points spread over its surface)
+    const radius = fileOn
+      ? 0.5 * Math.sqrt((this.fileArea ?? POINTS_AREA) / drawN) * FILE_R * size
+      : (0.5 / rows) * size
+    // a file in the hand : its fit, then its turn round the screen's axes (the camera's
+    // right, up and back : heldObject.ts), round its center
+    const W = new Float32Array([FILE_R, 0, 0, 0, FILE_R, 0, 0, 0, FILE_R])
+    if (fileOn) {
+      const q = quatIn(I['orient'])
+      if (!isNoTurn(q)) {
+        const Q = quatMat4(q)
+        const B: V3 = [-F[0], -F[1], -F[2]]
+        const Cm = [R, U, B] // the camera's axes, as columns
+        for (let c = 0; c < 3; c++) for (let r = 0; r < 3; r++) {
+          let s = 0
+          for (let a = 0; a < 3; a++) for (let b = 0; b < 3; b++) s += Cm[a][r] * Q[b * 4 + a] * Cm[b][c]
+          W[c * 3 + r] = s * FILE_R
+        }
+      }
+    }
 
     const splashU = new Float32Array(MAX_SPLASH * 4)
     this.splashes.forEach((s, i) => splashU.set([s.age, s.strength, s.seed, s.gather], i * 4))
@@ -596,8 +787,9 @@ export class PointCloudSource implements NativeGenerator {
     gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE)
     const p = this.dotP
     p.use()
-      .i1('uSide', 0).i1('uH', 1)
-      .i1('uHasSide', this.side ? 1 : 0).i1('uShape', shape).i1('uSquare', fill ? 1 : 0)
+      .i1('uSide', 0).i1('uH', 1).i1('uTrue', 2).i1('uFPos', 3).i1('uFCol', 4)
+      .i1('uSrc', fileOn ? 2 : obj ? 1 : 0).f1('uFileR', FILE_R).i1('uDebugH', this.debugHeight ? 1 : 0)
+      .i1('uHasSide', side ? 1 : 0).i1('uShape', shape).i1('uSquare', fill ? 1 : 0)
       .i2('uGrid', cols, rows)
       .f1('uJitter', clamp(num(I, 'jitter', 0.6), 0, 1))
       .f1('uStipple', clamp(num(I, 'stipple', 0.25), 0, 1))
@@ -612,18 +804,23 @@ export class PointCloudSource implements NativeGenerator {
       .f1('uWind', clamp(num(I, 'wind', 0), 0, 1)).f1('uWindA', num(I, 'windAngle', 0)).f1('uWindAt', windAt).f1('uWindPh', this.windPh)
       .i1('uNHand', nh)
       .f1('uScan', clamp(num(I, 'scan', 0), 0, 1)).f1('uScanPos', 1.15 - 1.3 * this.scanPh)
-      .i1('uOwn', Math.round(clamp(num(I, 'own', 0), 0, 2))).f1('uPh', this.ownPh).f1('uAsp', asp)
+      .i1('uOwn', own).f1('uPh', this.ownPh).f1('uAsp', asp)
+    gl.uniformMatrix3fv(p.u('uHold'), false, W)
     gl.uniform4fv(p.u('uSplash'), splashU)
     gl.uniform4fv(p.u('uHand'), handU)
     gl.uniform2fv(p.u('uHandV'), handV)
-    g.bind(0, this.side ?? this.blank())
+    g.bind(0, side ?? this.blank())
     g.bind(1, H[this.hi].tex)
+    g.bind(2, obj?.depth ?? this.blank())
+    g.bind(3, fileOn ? this.fileTex!.pos : this.blank())
+    g.bind(4, fileOn ? this.fileTex!.col : this.blank())
     gl.bindVertexArray(g.pointVao)
-    gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, cols * rows)
+    gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, drawN)
     gl.bindVertexArray(null)
     gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE)
     gl.disable(gl.DEPTH_TEST)
-    g.bind(1, null)
+    for (let u = 4; u >= 1; u--) g.bind(u, null)
+    this.seen = fileOn ? { C, R, U, F, W, focal, square: fill, radius, drawN } : null
     gl.bindFramebuffer(gl.READ_FRAMEBUFFER, ms.fbo)
     gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, this.pic!.fbo)
     gl.blitFramebuffer(0, 0, this.w, this.h, 0, 0, this.w, this.h, gl.COLOR_BUFFER_BIT, gl.NEAREST)
@@ -635,8 +832,22 @@ export class PointCloudSource implements NativeGenerator {
     g.done(3)
   }
 
+  private clearTo(targetFbo: WebGLFramebuffer): void {
+    const gl = this.g.gl
+    const [gr, gg, gb] = col(this.inputs, 'ground', [0, 0, 0])
+    const gv = this.inputs.ground
+    gl.bindFramebuffer(gl.FRAMEBUFFER, targetFbo)
+    gl.viewport(0, 0, this.w, this.h)
+    // (a clear ground stays clear while a file is read : never a black slab over the layers)
+    gl.clearColor(gr, gg, gb, Array.isArray(gv) && gv.length >= 4 ? clamp(gv[3], 0, 1) : 1)
+    gl.clear(gl.COLOR_BUFFER_BIT)
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null)
+  }
+
   dispose(): void {
     const g = this.g, gl = g.gl
+    this.fileTex?.dispose()
+    this.fileTex = null
     this.depthRead.dispose()
     if (this.hgt) for (const t of this.hgt) g.freeTarget(t)
     this.hgt = null
