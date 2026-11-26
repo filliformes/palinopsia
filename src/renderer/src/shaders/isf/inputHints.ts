@@ -908,10 +908,10 @@ export const INPUT_HINTS: Record<string, Record<string, string>> = {
     spin: "The camera turns round the cloud, slowly, one way or the other."
   },
   'gen-pointcloud': {
-    own: 'The picture the cloud lifts when no layer is picked as its sidechain : a lit globe in bands, dunes, or rings on water.',
-    raise: 'What raises the points toward you : DEPTH (with the depth engine on AI, the depth model reads the picture this cloud lifts, not the whole frame; with depth off, brightness stands in), BRIGHTNESS or DARKNESS.',
+    own: 'The picture the cloud lifts when no layer is picked as its sidechain : a lit globe in bands, dunes, or rings on water. A FILE : the points of a 3D model or a scan opened in the row above (or dropped on the layer), whatever the sidechain; drag on it to turn it, the wheel to bring it nearer.',
+    raise: "What raises the points toward you : DEPTH (when the sidechain layer shows a Model or a Grid Mesh, that object's own exact depth, the same frame, no AI; otherwise, with the depth engine on AI, the depth model reads the picture this cloud lifts, not the whole frame; with depth off, brightness stands in), BRIGHTNESS or DARKNESS. The sidechain row says which depth it uses.",
     depth: 'How far the near parts stand out of the picture.',
-    settle: 'Seconds the relief takes to follow the picture : 0 = at once (a flickering video shakes the points), more = a slow, calm relief.',
+    settle: "Seconds the relief takes to follow the picture : 0 = at once (a flickering video shakes the points), more = a slow, calm relief. A Model's or Grid Mesh's own depth is followed at once.",
     stipple: 'Thins the dark parts out : each point has a threshold of its own, so a darker area holds fewer points, each one still in its place.',
     gain: 'How bright the points are.',
     ground: 'The color behind the points, and its opacity (0 : the layers below show between them).',

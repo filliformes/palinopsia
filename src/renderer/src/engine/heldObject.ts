@@ -1,4 +1,4 @@
-// A 3D object you can take in hand (the Model, Grid Mesh) : how the hand holds it,
+// A 3D object you can take in hand (the Model, Grid Mesh, a Point Cloud's file) : how the hand holds it,
 // and what part of the picture it covers, for pointerInput.ts (drag to turn it,
 // the wheel to bring it nearer).
 //
@@ -184,5 +184,6 @@ export class HitCover {
  *  Inspector's reset (↺) puts the object back as the preset or the factory shows it. */
 export const HELD_AT_REST: Readonly<Record<string, Readonly<Record<string, number[]>>>> = {
   'gen-model': { orient: [0, 0, 0, 1] },
-  'gen-gridmesh': { orient: [0, 0, 0, 1] }
+  'gen-gridmesh': { orient: [0, 0, 0, 1] },
+  'gen-pointcloud': { orient: [0, 0, 0, 1] }
 }

@@ -24,6 +24,7 @@ import { placeAssemblage } from '../assemble/place'
 import { playableVideoUrl } from './videoImport'
 import { collageFromFolder, droppedPaths, dropKind, isFileDrag, openDroppedSession } from './fileDrop'
 import { loadModelInto } from './ModelStrip'
+import { takesModelFile } from '../modelSources'
 import { BoundedNumberInput } from './BoundedNumberInput'
 import { CapturePicker } from './CapturePicker'
 import { DevicePicker } from './DevicePicker'
@@ -1104,8 +1105,9 @@ function SourceRow({
       await loadModelInto({ kind: 'layer', layer, slot: slotName }, path, name, {
         before: () => {
           const cur = useStore.getState().composition.layers[layer]?.[slotName === 'A' ? 'sourceA' : 'sourceB']
-          // (a Strata keeps the file as its cloud; anything else becomes a Model)
-          if (cur?.shaderId !== 'gen-model' && cur?.shaderId !== 'gen-strata') useStore.getState().setSourceShader(layer, slotName, 'gen-model')
+          // (a Strata keeps the file as its cloud, a Point Cloud as its points; anything
+          // else becomes a Model)
+          if (!takesModelFile(cur?.shaderId)) useStore.getState().setSourceShader(layer, slotName, 'gen-model')
         }
       })
       return

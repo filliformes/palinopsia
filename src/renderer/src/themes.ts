@@ -1751,6 +1751,30 @@ export const THEMES: Theme[] = [
     motion: { ...SLOW, rate: [0.005, 0.03], skip: '^(shape|style|material|matcap|segments|thickness|spinAxis|skinMode|skin|depthOut|hidden|facets|broken|breakOn|groundOp|ground|lineColor|fileColor|tile|lens|audio|bloom|lift|haze)$' }
   }),
   mk({
+    id: 'object-in-points', name: 'Object in Points', family: 'Objects',
+    blurb: 'A turning object, unseen, rebuilt as a cloud of points standing on its own exact depth : grains of its colors in the dark, thrown out on the hits and gathered back.',
+    world: 'synthetic',
+    palette: [K, [0.2, 0.17, 0.15, 1], [0.9, 0.86, 0.8, 1]],
+    sources: ['gen-model', 'gen-pointcloud'],
+    // the object, muted : seen only as the points it becomes (the cloud asks for its
+    // depth itself, TRUE DEPTH off)
+    stack: [['gen-model'], ['gen-pointcloud']],
+    muted: [0],
+    reads: { 'gen-pointcloud': 0 },
+    bgSources: ['solid-color'],
+    bgOpacity: 0,
+    presets: { 'gen-model': ['Chrome knot', 'Clay capsule', 'Red wax torus'], 'gen-pointcloud': ['Model in points', 'Sculpted relief'] },
+    pickInputs: {
+      'gen-model': { groundOp: [0], depthOut: [0], spin: [0.08, 0.12, 0.16], fog: [0] },
+      'gen-pointcloud': { own: [0], raise: [0], people: [0], splashOn: [0], gain: [1.1, 1.2, 1.3], distance: [0.7, 0.78, 0.85], turn: [-0.1, 0, 0.1] }
+    },
+    layerFx: ['fx-grade'],
+    blends: ['normal'], layers: [2, 2], useB: 0, feedback: 0, density: 0.5, drift: 0.1,
+    vibe: { mixSrc: 1 },
+    context: { trails: 0, haze: 0, bloom: 0.08, depth: 0, lightGlow: 0, pbrTexture: 0 },
+    motion: { ...SLOW, rate: [0.005, 0.02], skip: '^(shape|style|material|matcap|segments|thickness|spinAxis|skinMode|skin|depthOut|hidden|facets|broken|breakOn|groundOp|ground|lineColor|fileColor|tile|lens|audio|own|raise|density|jitter|splashOn|scanSync|part|partSize|people|burst|bloom|lift|haze)$' }
+  }),
+  mk({
     id: 'wire-study', name: 'Wire Study', family: 'Objects',
     blurb: 'Shapes drawn in fine light : their wireframes and their edges, turning and leaving a trace on the dark.',
     world: 'parametric',

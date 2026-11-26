@@ -39,7 +39,7 @@ import { dropKeptStores } from './fieldStore';
 import { touchBus } from './touchInput';
 import { TextSource } from './TextSource';
 import { ParametricSource } from './ParametricSource';
-import { NATIVE_GENERATOR_IDS, nativeGeneratorFactory, syncNativeSlot, type NativeSlot } from './nativeGenerators';
+import { NATIVE_GENERATOR_IDS, nativeGeneratorFactory, syncNativeSlot, type NativeSlot, type SideObject } from './nativeGenerators';
 import { SilhouetteSource } from './SilhouetteSource';
 import { CollageSource } from './CollageSource';
 import { DepthShadow } from './depthShadow';
@@ -1401,6 +1401,17 @@ export class ISFLayer {
     return a ?? b;
   }
 
+  /** The 3D object this layer shows, for a Point Cloud lifting it (raised by depth) :
+   *  the Model or Grid Mesh in the slot the A/B crossfade shows more (A up to 0.5),
+   *  its real depth drawn on asking, TRUE DEPTH on or off. Null when that slot plays
+   *  anything else (the cloud then reads the picture with the depth AI). */
+  sideObject(): SideObject | null {
+    const useB = this.hasB() && this.sourceMix > 0.5;
+    const src = (useB ? this.natB : this.natA)?.src;
+    if (!src?.askDepth) return null;
+    return { depth: src.askDepth() };
+  }
+
   /** The slot's registry engine (pointerInput.ts : a source that takes the pointer). */
   nativeSrc(slot: 'A' | 'B'): import('./nativeGenerators').NativeGenerator | null {
     return (slot === 'A' ? this.natA : this.natB)?.src ?? null;
@@ -1632,7 +1643,7 @@ export class ISFLayer {
   /** Draw a source (ISF generator, video frame, or native text) into its
    *  scratch target. Empty/not-yet-ready → transparent. `sidechainTex` resolves
    *  a native source's sidechain ref to a live texture (text glyph fill). */
-  renderSource(slot: 'A' | 'B', sidechainTex?: (ref: SidechainRef | null | undefined) => WebGLTexture | null) {
+  renderSource(slot: 'A' | 'B', sidechainTex?: (ref: SidechainRef | null | undefined) => WebGLTexture | null, sideObject?: (ref: SidechainRef) => SideObject | null) {
     const gl = this.shared.gl;
     const scratch = slot === 'A' ? this.scratchA : this.scratchB;
     const isf = slot === 'A' ? this.isfA : this.isfB;
@@ -1685,7 +1696,7 @@ export class ISFLayer {
       // every frame (the referenced layer's texture can change under us).
       if (nat.src.feed) {
         const ref = slot === 'A' ? this.sideRefA : this.sideRefB;
-        nat.src.feed(this.shared.audioTex?.texture ?? null, sidechainTex && ref ? sidechainTex(ref) : null);
+        nat.src.feed(this.shared.audioTex?.texture ?? null, sidechainTex && ref ? sidechainTex(ref) : null, ref && sideObject ? () => sideObject(ref) : undefined);
       }
       nat.src.render(scratch.fbo, this.clockSec);
       return;
@@ -3854,6 +3865,9 @@ export class Compositor {
       }
     };
     const soloing = this.layers.some((l) => l.solo);
+    // the 3D object a sidechain layer shows (a Point Cloud raised by its true depth)
+    const sideObject = (ref: SidechainRef): SideObject | null =>
+      ref.kind === 'layer' ? this.layers[ref.layer]?.sideObject() ?? null : null;
 
     // Per layer: sources → per-source racks → mix → layer rack → persist.
     // The result of each stage lives in shared buffers only until persist
@@ -3879,7 +3893,7 @@ export class Compositor {
         gl.bindVertexArray(null); // ISF draws own the default VAO
         const seen = (soloing ? L.solo : !L.mute) && L.opacity > 0.001;
         const layerCtx: NodeApplyCtx = { ...nodeCtx, dt: Math.abs(dtSec * L.speed), live: seen || this.sideReadLast.has(li) };
-        L.renderSource('A', nodeCtx.sidechainTex);
+        L.renderSource('A', nodeCtx.sidechainTex, sideObject);
         let sig = L.rackA.apply(L.scratchA.tex, this.chain, layerCtx); // native nodes on source A, on the layer clock
         sig = L.collageShapes('A', sig, this.chain, (fbo, tex) => this.copyInto(fbo, tex));
         if (L.hasB()) {
@@ -3888,7 +3902,7 @@ export class Compositor {
           // e.g. A=1 FX, B=2 FX). Park A off-chain before B runs.
           this.copyInto(this.abHold.fbo, sig);
           sig = this.abHold.tex;
-          L.renderSource('B', nodeCtx.sidechainTex);
+          L.renderSource('B', nodeCtx.sidechainTex, sideObject);
           const sigB = L.collageShapes('B', L.rackB.apply(L.scratchB.tex, this.chain, layerCtx), this.chain, (fbo, tex) => this.copyInto(fbo, tex)); // native nodes on source B
           const swatch = this.abSwatchDue(li, timeMs);
           if (Math.abs(L.harmony) >= 0.001 || swatch) {

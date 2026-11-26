@@ -1,6 +1,7 @@
 // Strata's clouds, asked of their worker (workers/strataWorker.ts) and kept : the four
 // places once made, a file's cloud as long as its mesh is (modelLoad.ts forgets those no
-// slot shows). Shared by every slot that shows the same one.
+// slot shows). Shared by every slot that shows the same one. The Point Cloud's file
+// clouds (its vertices and points over its surface : meshPoints.ts) are asked here too.
 
 import StrataWorker from '../workers/strataWorker?worker&inline'
 import type { FromStrataWorker, ToStrataWorker } from '../workers/strataWorker'
@@ -9,15 +10,19 @@ import type { DrawCloud } from './strataPlaces'
 
 /** A cloud, 'making' (in the worker now), or why it could not be made. */
 export type CloudState = DrawCloud | 'making' | { error: string }
+/** A file's points for the Point Cloud (`area` : its fitted surface's, null for points). */
+export type PointsState = { cloud: DrawCloud; area: number | null } | 'making' | { error: string }
+type Done = { cloud: DrawCloud; area: number | null } | { error: string }
 
 class StrataClouds {
   private worker: Worker | null = null
   private places = new Map<number, CloudState>()
   private meshes = new WeakMap<MeshData, CloudState>()
-  private waiting = new Map<number, (s: CloudState) => void>()
+  private filePoints = new WeakMap<MeshData, PointsState>()
+  private waiting = new Map<number, (s: Done) => void>()
   private nextId = 1
 
-  private ask(msg: ToStrataWorker, put: (s: CloudState) => void): void {
+  private ask(msg: ToStrataWorker, put: (s: Done) => void): void {
     this.waiting.set(msg.id, put)
     if (!this.worker) {
       const w = new StrataWorker()
@@ -25,7 +30,7 @@ class StrataClouds {
         const m = e.data
         const f = this.waiting.get(m.id)
         this.waiting.delete(m.id)
-        f?.(m.t === 'done' ? m.cloud : { error: m.message })
+        f?.(m.t === 'done' ? { cloud: m.cloud, area: m.area ?? null } : { error: m.message })
         // (nothing left to make : its thread and its memory go)
         if (!this.waiting.size) { this.worker?.terminate(); this.worker = null }
       }
@@ -53,7 +58,7 @@ class StrataClouds {
     const cur = this.places.get(i)
     if (cur) return cur
     this.places.set(i, 'making')
-    this.ask({ t: 'place', id: this.nextId++, place: i }, (s) => this.places.set(i, s))
+    this.ask({ t: 'place', id: this.nextId++, place: i }, (s) => this.places.set(i, 'error' in s ? s : s.cloud))
     return 'making'
   }
 
@@ -64,7 +69,7 @@ class StrataClouds {
     this.meshes.set(m, 'making')
     // (the texture coordinates only where a texture reads them : the rest is copied over)
     const tex = m.info.hasTex ? m.texture : null
-    const put = (s: CloudState): void => { this.meshes.set(m, s) }
+    const put = (s: Done): void => { this.meshes.set(m, 'error' in s ? s : s.cloud) }
     const send = (t: ImageBitmap | null): void =>
       this.ask({ t: 'mesh', id: this.nextId++, mesh: { pos: m.pos, uv: t ? m.uv : null, col: m.col, hasColor: m.info.hasColor, texture: t } }, put)
     try {
@@ -75,6 +80,25 @@ class StrataClouds {
       else put({ error: (e as Error).message })
     }
     return this.meshes.get(m)!
+  }
+
+  /** A model's vertices and points laid over its surface, or a scan's points, up to
+   *  `budget` (the Point Cloud's "a file"). */
+  points(m: MeshData, budget: number): PointsState {
+    const cur = this.filePoints.get(m)
+    if (cur) return cur
+    this.filePoints.set(m, 'making')
+    const tex = m.info.hasTex ? m.texture : null
+    const put = (s: Done): void => { this.filePoints.set(m, s) }
+    const send = (t: ImageBitmap | null): void =>
+      this.ask({ t: 'points', id: this.nextId++, budget, mesh: { pos: m.pos, idx: m.idx, uv: t ? m.uv : null, col: m.col, hasColor: m.info.hasColor, texture: t } }, put)
+    try {
+      send(tex)
+    } catch (e) {
+      if (tex) send(null)
+      else put({ error: (e as Error).message })
+    }
+    return this.filePoints.get(m)!
   }
 
   shutdown(): void {

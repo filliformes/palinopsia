@@ -42,6 +42,25 @@ import { registerInspectorRandomize } from '../commands'
 import { TEXT_FONTS, textFontWeightRange } from '../textFonts'
 import { applyVibeColor } from '../vibeColor'
 import { layerRackOf } from '../layerRack'
+import { layerShowsObject } from '../modelSources'
+import type { CompositionState } from '@shared/types'
+
+// Point Cloud : its PICTURE is a file (its file row shows only then)
+const pcOnFile = (s: SourceSlot): boolean => Math.round(Number(s.inputs.own ?? 0)) === 3
+
+/** The Point Cloud's sidechain row : which depth raises the points (the engine's own
+ *  choice, PointCloudSource.ts : a 3D object's own depth, else the depth AI, else
+ *  brightness), or that the sidechain rests while the PICTURE is a file. */
+function pointCloudDepthWord(s: SourceSlot, c: CompositionState, depthMode: string): string | null {
+  if (pcOnFile(s)) return 'not read : the points come from the file'
+  const ref = s.sidechain
+  if (ref?.kind !== 'layer') return null
+  const raise = Math.round(Number(s.inputs.raise ?? 0))
+  if (raise === 1) return 'raised by its brightness'
+  if (raise === 2) return 'raised by its darkness'
+  if (layerShowsObject(c.layers[ref.layer])) return "depth : the model's own"
+  return depthMode === 'ai' ? 'depth : the depth AI' : 'depth off : raised by brightness'
+}
 
 // Text source : grey the weight dial when the chosen face has a single weight
 // (the engine clamps the weight into each face's real range).
@@ -113,6 +132,7 @@ const NODE_INPUTS: Record<string, NodeInput[]> = {
 export function Inspector(): JSX.Element {
   const selection = useStore((s) => s.selection)
   const composition = useStore((s) => s.composition)
+  const depthMode = useStore((s) => s.depthMode)
   const setSourceInput = useStore((s) => s.setSourceInput)
   const setSourceText = useStore((s) => s.setSourceText)
   const setSourceSidechain = useStore((s) => s.setSourceSidechain)
@@ -200,7 +220,7 @@ export function Inspector(): JSX.Element {
   // A plain sidechain row for a SOURCE that reads another layer but has nothing
   // else to configure. Text cannot be reused for this : its strip carries a text
   // box and calls its picker "fill", which is Text's own idea, not a sidechain.
-  let sideCfg: { ref: SidechainRef | null; setRef: (r: SidechainRef | null) => void; hostLayer: number; hint: string } | null = null
+  let sideCfg: { ref: SidechainRef | null; setRef: (r: SidechainRef | null) => void; hostLayer: number; hint: string; note?: string | null } | null = null
   let textCfg: {
     text: string
     setText: (t: string) => void
@@ -276,6 +296,7 @@ export function Inspector(): JSX.Element {
           ref: slot.sidechain ?? null,
           setRef: (r) => setSourceSidechain(li, sl, r),
           hostLayer: li,
+          note: slot.shaderId === 'gen-pointcloud' ? pointCloudDepthWord(slot, composition, depthMode) : null,
           hint:
             slot.shaderId === 'gen-gridmesh'
               ? 'The layer the mesh wears as its SKIN : wrapped by its grid (the noise tears it with the shape) or projected from the front. Raise SKIN to see it. None = its own color.'
@@ -284,7 +305,7 @@ export function Inspector(): JSX.Element {
               : slot.shaderId === 'gen-strata'
               ? "The layer Strata lifts into points when its CLOUD is THE PICTURE : each point takes its color, raised by its depth (with depth: AI on) or its brightness. None = one of Strata's own places."
               : slot.shaderId === 'gen-pointcloud'
-              ? "The layer the cloud lifts into points, by SIDECHAIN : each point takes its color, and its depth (with depth: AI on, the model reads this layer itself, not the whole frame) or its brightness raises them. None = the cloud's own picture."
+              ? "The layer the cloud lifts into points, by SIDECHAIN : each point takes its color, and its depth or its brightness raises them. Its depth : when the layer shows a Model or a Grid Mesh, the object's own exact depth (no AI); otherwise, with depth: AI on, the depth model reads this layer itself, not the whole frame. None = the cloud's own picture. Not read while PICTURE is a file."
               : slot.shaderId === 'gen-relief'
               ? 'A layer Relief reads, by SIDECHAIN : its colors in the strokes, reflected in the metal, or bent through the relief as through glass. Its moving things or its outlines can also draw the strokes (draws itself).'
               : slot.shaderId === 'gen-fur'
@@ -297,8 +318,9 @@ export function Inspector(): JSX.Element {
         }
       }
       if (slot.kind === 'audio') audioCfg = { layer: li, slot: sl, state: slot }
-      if (slot.shaderId === 'gen-model' || slot.shaderId === 'gen-strata') {
-        // (the Model's skin is picked in its strip; Strata's picture in the SIDECHAIN row)
+      if (slot.shaderId === 'gen-model' || slot.shaderId === 'gen-strata' || (slot.shaderId === 'gen-pointcloud' && pcOnFile(slot))) {
+        // (the Model's skin is picked in its strip; Strata's and the Point Cloud's picture
+        // in the SIDECHAIN row; the Point Cloud's file only while its PICTURE is a file)
         modelCfg = { target: { kind: 'layer', layer: li, slot: sl }, slot, setSide: slot.shaderId === 'gen-model' ? (r) => setSourceSidechain(li, sl, r) : null, hostLayer: li }
       }
       if (slot.shaderId === 'gen-text') {
@@ -330,7 +352,7 @@ export function Inspector(): JSX.Element {
       onChange = (n, v) => setBackgroundInput(n, v)
       modTargetFor = (input) => ({ kind: 'bgSource', input })
       // (the slab reads no other layer : no skin there)
-      if (bg.source.shaderId === 'gen-model' || bg.source.shaderId === 'gen-strata') modelCfg = { target: { kind: 'background' }, slot: bg.source, setSide: null, hostLayer: -1 }
+      if (bg.source.shaderId === 'gen-model' || bg.source.shaderId === 'gen-strata' || (bg.source.shaderId === 'gen-pointcloud' && pcOnFile(bg.source))) modelCfg = { target: { kind: 'background' }, slot: bg.source, setSide: null, hostLayer: -1 }
       if (bg.source.shaderId === 'gen-collage') {
         collageCfg = {
           target: { kind: 'background' },
@@ -404,7 +426,12 @@ export function Inspector(): JSX.Element {
   // A piece that reads the shared depth map (Parallax, Pulfrich keyed on depth,
   // Luma Blur's depth focus) : what it does while the depth engine is off. The
   // note itself shows only while depth is off (DepthOffNote reads the store).
-  const depthNote = (selection?.type === 'fx' || selection?.type === 'source') && shaderId ? depthOffText(shaderId, values, modulated) : null
+  // (a Point Cloud on a 3D object's own depth, or on a file, needs no depth engine)
+  const pcNoAi = shaderId === 'gen-pointcloud' && selection?.type === 'source' && (() => {
+    const s = selection.slot === 'A' ? composition.layers[selection.layer]?.sourceA : composition.layers[selection.layer]?.sourceB
+    return !!s && (pcOnFile(s) || (s.sidechain?.kind === 'layer' && layerShowsObject(composition.layers[s.sidechain.layer])))
+  })()
+  const depthNote = (selection?.type === 'fx' || selection?.type === 'source') && shaderId && !pcNoAi ? depthOffText(shaderId, values, modulated) : null
   const fxOpaBound = useBound(fxOpaTarget ? modTargetKey(fxOpaTarget) : null)
   // One shared assign-context value : the header's FX-opacity pill and the body's
   // parameter pills both toggle the same side panel (`assign`).
@@ -762,10 +789,13 @@ export function Inspector(): JSX.Element {
           setSide={modelCfg.setSide}
           hostLayer={modelCfg.hostLayer}
           scan={modelCfg.slot.shaderId === 'gen-strata'}
+          points={modelCfg.slot.shaderId === 'gen-pointcloud'}
           onFile={
             modelCfg.slot.shaderId === 'gen-strata'
               ? Math.round(Number(modelCfg.slot.inputs.cloud ?? 0)) === 5
-              : Math.round(Number(modelCfg.slot.inputs.shape ?? 14)) === 15
+              : modelCfg.slot.shaderId === 'gen-pointcloud'
+                ? pcOnFile(modelCfg.slot)
+                : Math.round(Number(modelCfg.slot.inputs.shape ?? 14)) === 15
           }
         />
       )}
@@ -828,6 +858,7 @@ export function Inspector(): JSX.Element {
               </option>
             ))}
           </select>
+          {sideCfg.note && <span className="min-w-0 truncate font-mono text-[9px] text-muted" title={sideCfg.hint}>{sideCfg.note}</span>}
         </div>
       )}
       {/* Native node inputs : the other layer(s) this node reads. */}

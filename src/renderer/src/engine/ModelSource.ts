@@ -1147,6 +1147,14 @@ export class ModelSource implements NativeGenerator {
     return this.depthReady && num(this.inputs, 'depthOut', 1) > 0.5 ? this.depth?.tex ?? null : null
   }
 
+  /** Its real depth for a reader that asked (a Point Cloud lifting this layer), TRUE
+   *  DEPTH on or off : drawn while asked (and half a second after). */
+  askDepth(): WebGLTexture | null {
+    this.depthAsked = performance.now()
+    return this.depthReady ? this.depth?.tex ?? null : null
+  }
+  private depthAsked = -1e9
+
   private blank(): WebGLTexture {
     const gl = this.g.gl
     if (this.blankTex) return this.blankTex
@@ -1339,7 +1347,7 @@ export class ModelSource implements NativeGenerator {
     // a point cloud has only its points; a mesh too dense for edges draws solid
     if (!gp.nIdx) style = STYLE_POINTS
     else if (lines && !gp.edVao) style = STYLE_SOLID
-    const wantDepth = num(I, 'depthOut', 1) > 0.5
+    const wantDepth = num(I, 'depthOut', 1) > 0.5 || performance.now() - this.depthAsked < 500
     this.ensureTargets(wantDepth)
 
     // ── SHATTER : how broken; the shards' path only while anything is (else the mesh

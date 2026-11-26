@@ -2214,7 +2214,9 @@ export const GENERATORS: IsfShader[] = [
   },
   {
     // Native (engine/PointCloudSource.ts) : a picture lifted into space as points,
-    // raised by its depth or brightness, orbited, splashed, blown and parted.
+    // raised by its depth or brightness (a Model's or Grid Mesh's own depth when the
+    // sidechain shows one), or a 3D file's points; orbited, splashed, blown and parted.
+    // A file rides on the slot (modelPath), as the Model's does.
     id: 'gen-pointcloud',
     name: 'Point Cloud',
     category: 'Generator',
@@ -2222,10 +2224,10 @@ export const GENERATORS: IsfShader[] = [
     dice: true,
     source: `/*${JSON.stringify({
       DESCRIPTION:
-        'Point Cloud : a picture lifted into space. The layer picked as SIDECHAIN (or a picture of its own : a globe, dunes, rings on water) becomes up to 640,000 points, each with the color of the picture where it sits, raised toward you by the picture\'s depth (the depth model reading that picture, with depth: AI on) or by its brightness, and seen through an orbiting camera (TURN, TILT, DISTANCE, SWAY, SPIN). Every point keeps its place as the picture changes : STIPPLE thins the dark parts out, SETTLE smooths the relief. SPLASH throws the points out on the sound\'s hits or the beat and GATHERS them back; WIND blows them away past a line across the picture, where they form again; drag on the preview (or pinch, or the Room\'s people) and they part round the hand. SCAN sweeps a plane through the depth that lights the points it crosses.',
+        'Point Cloud : a picture lifted into space. The layer picked as SIDECHAIN (or a picture of its own : a globe, dunes, rings on water) becomes up to 640,000 points, each with the color of the picture where it sits, raised toward you by the picture\'s depth (the depth model reading that picture, with depth: AI on; when that layer shows a Model or a Grid Mesh, the object\'s own exact depth instead, with no AI) or by its brightness, and seen through an orbiting camera (TURN, TILT, DISTANCE, SWAY, SPIN). PICTURE : A FILE turns a 3D model or a scan into the points (glTF, OBJ, STL, PLY, LAS / LAZ, XYZ / PTS : its vertices, and points over its surface where the mesh is sparse, in its own colors), centered and framed; drag on it to turn it, the wheel to bring it nearer. Every point keeps its place as the picture changes : STIPPLE thins the dark parts out, SETTLE smooths the relief. SPLASH throws the points out on the sound\'s hits or the beat and GATHERS them back; WIND blows them away past a line across the picture, where they form again; drag on the preview (or pinch, or the Room\'s people) and they part round the hand. SCAN sweeps a plane through the depth that lights the points it crosses.',
       CATEGORIES: ['Generator', 'Geometry'],
       INPUTS: [
-        { NAME: 'own', TYPE: 'long', VALUES: [0, 1, 2], LABELS: ['globe', 'dunes', 'rings'], DEFAULT: 0, LABEL: 'own picture' },
+        { NAME: 'own', TYPE: 'long', VALUES: [0, 1, 2, 3], LABELS: ['globe', 'dunes', 'rings', 'a file'], DEFAULT: 0, LABEL: 'picture' },
         { NAME: 'raise', TYPE: 'long', VALUES: [0, 1, 2], LABELS: ['depth', 'brightness', 'darkness'], DEFAULT: 0, LABEL: 'raised by' },
         { NAME: 'depth', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.5, LABEL: 'depth' },
         { NAME: 'settle', TYPE: 'float', MIN: 0, MAX: 2, DEFAULT: 0.3, LABEL: 'settle (s)' },
@@ -2263,6 +2265,7 @@ export const GENERATORS: IsfShader[] = [
     })}*/`,
     // The camera stays near the front for the dice (a turned cloud reads as noise
     // without the picture it stood for); the hand, the people and the sync are staging.
+    // The dice never pick A FILE (own 3) : a file is opened by hand.
     curated: {
       own: [0, 2], raise: [0, 1], depth: [0.3, 0.8], settle: [0.2, 0.6], stipple: [0.1, 0.5], gain: [0.9, 1.3],
       density: [0.4, 0.8], size: [0.7, 1.4], shape: [0, 2], jitter: [0.3, 0.9], fog: [0.1, 0.5], scan: [0, 0.5], scanPeriod: [4, 12], scanSync: [0, 0],

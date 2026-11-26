@@ -3702,6 +3702,22 @@ export const useStore = create<StoreState>((set, get) => ({
     set((s) => {
       const FILE = 15 // the shape menu's last entry (modelMesh.ts SHAPE_FILE)
       const withFile = (cur: SourceSlot): SourceSlot => {
+        if (cur.shaderId === 'gen-pointcloud') {
+          // Point Cloud : a file sets its PICTURE to the file; forgotten, back to its globe
+          const PC_FILE = 3 // (PointCloudSource.ts POINTCLOUD_OWN_FILE)
+          const own = cur.inputs.own
+          const next: SourceSlot = { ...cur, inputs: { ...cur.inputs, own: file ? PC_FILE : own === PC_FILE ? 0 : (own ?? 0) } }
+          if (file) {
+            next.modelPath = file.path
+            next.modelName = file.name
+            next.modelFiles = file.files
+          } else {
+            delete next.modelPath
+            delete next.modelName
+            delete next.modelFiles
+          }
+          return next
+        }
         if (cur.shaderId === 'gen-strata') {
           // Strata : a file sets its CLOUD to the file; forgotten, back to its first place
           const STRATA_FILE = 5

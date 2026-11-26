@@ -414,6 +414,14 @@ export class GridMeshSource implements NativeGenerator {
     return this.depthReady && num(this.inputs, 'depthOut', 0) > 0.5 ? this.depth?.tex ?? null : null
   }
 
+  /** Its real depth for a reader that asked (a Point Cloud lifting this layer), TRUE
+   *  DEPTH on or off : drawn while asked (and half a second after). */
+  askDepth(): WebGLTexture | null {
+    this.depthAsked = performance.now()
+    return this.depthReady ? this.depth?.tex ?? null : null
+  }
+  private depthAsked = -1e9
+
   private blank(): WebGLTexture {
     const gl = this.g.gl
     if (this.blankTex) return this.blankTex
@@ -752,7 +760,7 @@ export class GridMeshSource implements NativeGenerator {
 
     // ── its real depth, for the depth readers : nearest white over its own reach ──
     this.depthReady = false
-    if (num(I, 'depthOut', 0) > 0.5) {
+    if (num(I, 'depthOut', 0) > 0.5 || performance.now() - this.depthAsked < 500) {
       this.ensureDepth()
       const d = this.depth!
       const reach = Math.sqrt(reach2) * size

@@ -33,7 +33,7 @@ export interface DrawCloud extends Cloud {
 export const PLACE_NAMES = ['colonnade', 'grove', 'cliff', 'nebula'] as const
 
 // ── a seeded random and value noise ─────────────────────────────────────────────
-function rng(seed: number): () => number {
+export function rng(seed: number): () => number {
   let a = seed >>> 0
   return () => {
     a = (a + 0x6d2b79f5) >>> 0
