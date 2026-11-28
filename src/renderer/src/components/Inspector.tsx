@@ -17,6 +17,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { CollageStrip } from './CollageStrip'
 import { ModelStrip, type ModelTarget } from './ModelStrip'
+import { StampStrip } from './StampStrip'
 import { SilhouetteFxStrip, SilhouetteStrip } from './SilhouetteStrip'
 import { ContextMenu, type MenuItem } from './ContextMenu'
 import { floatModTargets, hasModulationOn, useFxMenuItems } from './fxMenu'
@@ -236,6 +237,7 @@ export function Inspector(): JSX.Element {
   } | null = null
   // A Model : its file, what was read, its skin layer.
   let modelCfg: { target: ModelTarget; slot: SourceSlot; setSide: ((r: SidechainRef | null) => void) | null; hostLayer: number } | null = null
+  let stampCfg: { target: ModelTarget; slot: SourceSlot } | null = null
   // An Import Audio slot : its transport (the video's, in audio mode) under its look.
   let audioCfg: { layer: number; slot: 'A' | 'B'; state: SourceSlot } | null = null
   // The FX the header is showing, if any : right-clicking its title offers the
@@ -291,14 +293,16 @@ export function Inspector(): JSX.Element {
           edls: slot.collageEdls ?? []
         }
       }
-      if (slot.shaderId === 'lowercase' || slot.shaderId === 'gen-lattice' || slot.shaderId === 'gen-sandplate' || slot.shaderId === 'gen-fur' || slot.shaderId === 'gen-relief' || slot.shaderId === 'gen-pointcloud' || slot.shaderId === 'gen-terrain' || slot.shaderId === 'gen-gridmesh' || slot.shaderId === 'gen-strata') {
+      if (slot.shaderId === 'lowercase' || slot.shaderId === 'gen-lattice' || slot.shaderId === 'gen-sandplate' || slot.shaderId === 'gen-fur' || slot.shaderId === 'gen-relief' || slot.shaderId === 'gen-pointcloud' || slot.shaderId === 'gen-terrain' || slot.shaderId === 'gen-gridmesh' || slot.shaderId === 'gen-strata' || slot.shaderId === 'gen-stamp') {
         sideCfg = {
           ref: slot.sidechain ?? null,
           setRef: (r) => setSourceSidechain(li, sl, r),
           hostLayer: li,
           note: slot.shaderId === 'gen-pointcloud' ? pointCloudDepthWord(slot, composition, depthMode) : null,
           hint:
-            slot.shaderId === 'gen-gridmesh'
+            slot.shaderId === 'gen-stamp'
+              ? 'The layer the copies show, by SIDECHAIN, when PICTURE is a live layer (each copy plays it as it plays : a clip keeps running in every copy) or a frozen layer (each copy keeps the picture of the moment it landed). Mute that layer to see it only in the copies. None = shapes.'
+              : slot.shaderId === 'gen-gridmesh'
               ? 'The layer the mesh wears as its SKIN : wrapped by its grid (the noise tears it with the shape) or projected from the front. Raise SKIN to see it. None = its own color.'
               : slot.shaderId === 'gen-terrain'
               ? "The layer raised into the land, by SIDECHAIN : its brightness, darkness or depth (with depth: AI on, the model reads this layer itself, not the whole frame) is the height, and its colors color the land as far as PICTURE TO RAMP says. None = the land of its own."
@@ -318,6 +322,7 @@ export function Inspector(): JSX.Element {
         }
       }
       if (slot.kind === 'audio') audioCfg = { layer: li, slot: sl, state: slot }
+      if (slot.shaderId === 'gen-stamp') stampCfg = { target: { kind: 'layer', layer: li, slot: sl }, slot }
       if (slot.shaderId === 'gen-model' || slot.shaderId === 'gen-strata' || (slot.shaderId === 'gen-pointcloud' && pcOnFile(slot))) {
         // (the Model's skin is picked in its strip; Strata's and the Point Cloud's picture
         // in the SIDECHAIN row; the Point Cloud's file only while its PICTURE is a file)
@@ -353,6 +358,7 @@ export function Inspector(): JSX.Element {
       modTargetFor = (input) => ({ kind: 'bgSource', input })
       // (the slab reads no other layer : no skin there)
       if (bg.source.shaderId === 'gen-model' || bg.source.shaderId === 'gen-strata' || (bg.source.shaderId === 'gen-pointcloud' && pcOnFile(bg.source))) modelCfg = { target: { kind: 'background' }, slot: bg.source, setSide: null, hostLayer: -1 }
+      if (bg.source.shaderId === 'gen-stamp') stampCfg = { target: { kind: 'background' }, slot: bg.source }
       if (bg.source.shaderId === 'gen-collage') {
         collageCfg = {
           target: { kind: 'background' },
@@ -833,6 +839,9 @@ export function Inspector(): JSX.Element {
             ))}
           </select>
         </div>
+      )}
+      {stampCfg && (
+        <StampStrip target={stampCfg.target} path={stampCfg.slot.modelPath} name={stampCfg.slot.modelName} onFile={Math.round(Number(stampCfg.slot.inputs.picture ?? 0)) === 3} />
       )}
       {sideCfg && (
         <div className="flex items-center gap-2 border-b border-border bg-panel2/40 px-2 py-1">

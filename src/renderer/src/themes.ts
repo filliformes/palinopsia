@@ -1660,6 +1660,65 @@ export const THEMES: Theme[] = [
     context: { trails: 0, haze: 0, bloom: 0, depth: 0, lightGlow: 0, pbrTexture: 0 },
     motion: { ...SLOW, rate: [0.005, 0.03], skip: '^(grains|grainSize|sync|surface|shape|rotate|every|audio|side|ground|bloom|lift|haze)$' }
   }),
+  // ── Stamp : one copy a note, piling up ──
+  mk({
+    id: 'stamp-rain', name: 'Stamp Rain', family: 'Minimal / Structural',
+    blurb: 'Copies landing one by one, on their own or on every note you play : confetti, a keyboard of falling diamonds, a spiral blooming, snow piling up on the floor.',
+    world: 'musical',
+    palette: [K, [0.3, 0.22, 0.18, 1], [0.95, 0.6, 0.3, 1]],
+    sources: ['gen-stamp'],
+    stack: [['gen-stamp']],
+    bgSources: ['solid-color'],
+    bgOpacity: 0,
+    presets: { 'gen-stamp': ['Confetti keys', 'Keyboard rain', 'Spiral bloom', 'Lighten stars', 'Snow pile', 'Rising rings'] },
+    // copies keep landing by themselves (a played keyboard adds its own)
+    pickInputs: { 'gen-stamp': { auto: [2, 3, 4], notes: [1] } },
+    layerFx: ['fx-grade'],
+    blends: ['normal'], layers: [1, 1], useB: 0, feedback: 0, density: 0.5, drift: 0.1,
+    vibe: { mixSrc: 1 },
+    context: { trails: 0, haze: 0, bloom: 0.05, depth: 0, lightGlow: 0, pbrTexture: 0 },
+    motion: { ...SLOW, rate: [0.005, 0.03], skip: '^(notes|channel|hits|auto|sync|trail|place|grid|picture|shape|cap|life|floor|blend|pitchTo|velTo|showcase|opacity|ground|bloom|lift|haze)$' }
+  }),
+  mk({
+    id: 'rubber-stamps', name: 'Rubber Stamps', family: 'Minimal / Structural',
+    blurb: 'Ink stamped onto paper, copy after copy, each a little off and a little lighter or darker : stars, blobs and diamonds printed into each other. Click or drag on the preview to print by hand.',
+    world: 'parametric',
+    palette: [[0.93, 0.9, 0.84, 1], [0.62, 0.12, 0.12, 1], [0.12, 0.22, 0.45, 1]],
+    sources: ['gen-stamp'],
+    stack: [['gen-stamp']],
+    bgSources: ['solid-color'],
+    bgOpacity: 0,
+    presets: { 'gen-stamp': ['Rubber stamps', 'Hand prints'] },
+    pickInputs: {
+      'gen-stamp': { auto: [1, 1.5, 2.5], shape: [1, 3, 4, 5] },
+      'fx-grain': { character: [1], amount: [0.04, 0.06], parasites: [0], chroma: [0] }
+    },
+    layerFx: ['fx-grain'],
+    blends: ['normal'], layers: [1, 1], useB: 0, feedback: 0, density: 0.5, drift: 0.1,
+    vibe: { mixSrc: 1 },
+    // flat ink stays flat : no depth shading, no glow
+    context: { trails: 0, haze: 0, bloom: 0, depth: 0, lightGlow: 0, pbrTexture: 0 },
+    motion: { ...SLOW, rate: [0.005, 0.02], skip: '^(notes|channel|hits|auto|sync|trail|place|grid|picture|shape|cap|life|floor|blend|pitchTo|velTo|showcase|opacity|ground|bloom|lift|haze)$' }
+  }),
+  mk({
+    id: 'frozen-moments', name: 'Frozen Moments', family: 'Feedback / Afterimage',
+    blurb: 'A moving picture below, unseen, kept only as copies : every beat or note freezes a moment of it into a print that piles up, the newest one shown large behind the others, or a grid of copies that all keep playing.',
+    world: 'parametric',
+    palette: [K, [0.3, 0.26, 0.22, 1], [0.92, 0.86, 0.78, 1]],
+    sources: ['gen-stamp'],
+    // the picture, muted : seen only as the copies it becomes
+    stack: [['erosion', 'cloud-study', 'oil-cloud', 'op-art', 'gen-lattice'], ['gen-stamp']],
+    muted: [0],
+    reads: { 'gen-stamp': 0 },
+    bgSources: ['solid-color'],
+    bgOpacity: 0,
+    presets: { 'gen-stamp': ['Frozen moments', 'Beat showcase', 'Live grid'] },
+    layerFx: ['fx-grade'],
+    blends: ['normal'], layers: [2, 2], useB: 0, feedback: 0, density: 0.5, drift: 0.1,
+    vibe: { mixSrc: 1 },
+    context: { trails: 0, haze: 0, bloom: 0, depth: 0, lightGlow: 0, pbrTexture: 0 },
+    motion: { ...SLOW, rate: [0.005, 0.02], skip: '^(notes|channel|hits|auto|sync|trail|place|grid|picture|shape|cap|life|floor|blend|pitchTo|velTo|showcase|opacity|ground|bloom|lift|haze)$' }
+  }),
   mk({
     id: 'marbled-paper', name: 'Marbled Paper', family: 'Living Surfaces',
     blurb: 'Paint floating on water : drops push the older ones into rings and lobes, slow currents comb them into a marbled sheet.',

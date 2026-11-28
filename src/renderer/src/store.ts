@@ -202,7 +202,7 @@ import {
 } from './randomize'
 import { BG_DEFAULT_SPEED, BG_SPEED_MAX, BG_SOURCES } from './bgPresets'
 import { GEN_INIT, THEME_BY_ID, motionFor, type Theme } from './themes'
-import { takesModelFile } from './modelSources'
+import { takesModelFile, takesSourceFile } from './modelSources'
 
 export type { FxScope }
 
@@ -3702,6 +3702,22 @@ export const useStore = create<StoreState>((set, get) => ({
     set((s) => {
       const FILE = 15 // the shape menu's last entry (modelMesh.ts SHAPE_FILE)
       const withFile = (cur: SourceSlot): SourceSlot => {
+        if (cur.shaderId === 'gen-stamp') {
+          // Stamp : a picture file sets its PICTURE to the file; forgotten, back to shapes
+          const STAMP_FILE = 3 // (StampSource.ts SRC_FILE)
+          const pic = cur.inputs.picture
+          const next: SourceSlot = { ...cur, inputs: { ...cur.inputs, picture: file ? STAMP_FILE : pic === STAMP_FILE ? 0 : (pic ?? 0) } }
+          if (file) {
+            next.modelPath = file.path
+            next.modelName = file.name
+            next.modelFiles = file.files
+          } else {
+            delete next.modelPath
+            delete next.modelName
+            delete next.modelFiles
+          }
+          return next
+        }
         if (cur.shaderId === 'gen-pointcloud') {
           // Point Cloud : a file sets its PICTURE to the file; forgotten, back to its globe
           const PC_FILE = 3 // (PointCloudSource.ts POINTCLOUD_OWN_FILE)
@@ -3756,11 +3772,11 @@ export const useStore = create<StoreState>((set, get) => ({
       }
       if (target.kind === 'background') {
         const bg = s.composition.background
-        if (!bg || !takesModelFile(bg.source.shaderId)) return s
+        if (!bg || !takesSourceFile(bg.source.shaderId)) return s
         return { composition: { ...s.composition, background: { ...bg, source: withFile(bg.source) } } }
       }
       const cur = target.slot === 'A' ? s.composition.layers[target.layer]?.sourceA : s.composition.layers[target.layer]?.sourceB
-      if (!cur || !takesModelFile(cur.shaderId)) return s
+      if (!cur || !takesSourceFile(cur.shaderId)) return s
       return {
         composition: updateLayer2(s.composition, target.layer, (l) =>
           target.slot === 'A' ? { ...l, sourceA: withFile(l.sourceA) } : { ...l, sourceB: withFile(l.sourceB!) }

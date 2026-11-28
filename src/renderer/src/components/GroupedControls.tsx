@@ -53,6 +53,13 @@ export const CONTROL_GROUPS: Record<string, ControlGroup[]> = {
     g('light', 'sun', 'sunHeight', 'glow', 'shadow', 'sky', 'light', 'shade'),
     g('paint', 'brush', 'mixing', 'impasto', 'canvas')
   ],
+  // Stamp : what lays a copy and where · what a copy looks like · how the pile lives
+  // (three columns of 11, 13 and 11)
+  'gen-stamp': [
+    g('what stamps, where', 'stamp', 'clear', 'notes', 'channel', 'hits', 'auto', 'sync', 'trail', 'place', 'scatter', 'grid'),
+    g('the copy', 'picture', 'shape', 'size', 'sizeVary', 'rotate', 'rotVary', 'soft', 'pop', 'color', 'hueVary', 'tint', 'pitchTo', 'velTo'),
+    g('the pile', 'opacity', 'blend', 'ground', 'cap', 'life', 'drift', 'fall', 'floor', 'spin', 'shrink', 'showcase')
+  ],
   // three columns (a fourth wrapped under them at the Inspector's width)
   'gen-marble': [
     g('water', 'water', 'evolve', 'currents', 'swirl', 'comb', 'spacing', 'angle', 'budget', 'clear'),
@@ -422,6 +429,16 @@ const DIMS: Record<string, (q: Dim) => Why> = {
   },
   // Marbling (engine/marbleWorker.ts) : the currents, the comb and the swirl all
   // run on EVOLVE; SYNC only times AUTO; COLORS takes the first N colors.
+  'gen-stamp': ({ zero, is, isnt }) => {
+    const d: Why = {}
+    if (zero('notes')) put(d, ['channel'], 'MIDI notes is off.')
+    if (zero('auto')) put(d, ['sync'], 'Auto stamps is at 0 : nothing lands by itself.')
+    if (isnt('place', 4)) put(d, ['grid'], 'Place is not the grid.')
+    if (is('picture', 0)) put(d, ['tint'], 'Picture is a shape : it is the color already.')
+    else if (zero('tint')) put(d, ['hueVary'], 'Tint is at 0 : the picture keeps its own colors.')
+    if (zero('fall')) put(d, ['floor'], 'Fall is at 0 : nothing falls.')
+    return d
+  },
   'gen-marble': ({ zero, is }) => {
     const d: Why = {}
     if (zero('evolve')) put(d, ['currents', 'swirl', 'comb', 'spacing', 'angle'], 'Evolve is at 0 : the water is still.')

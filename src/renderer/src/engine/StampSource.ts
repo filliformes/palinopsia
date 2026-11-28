@@ -19,6 +19,9 @@
 // Under the dome's full-dome fill the view is kept square (a copy stays round on
 // the dome), and a fall goes outward from the zenith toward the horizon (the
 // radial gravity of the falling sources), landing short of the rim.
+//
+// third-party: Video Painter (the idea only : one visual dropped per note, piling up
+// until cleared; THIRD_PARTY_NOTICES.md Part 6). Written for Palinopsia.
 
 import { EngineGL, SlotClock, num, col, Edge, type Prog, type Target } from './organicGL'
 import type { NativeGenerator, SourcePointer } from './nativeGenerators'
@@ -70,7 +73,7 @@ uniform float uT;
 uniform float uHw;
 uniform float uDome;
 uniform float uFloor;
-uniform float uShow; // > 0 : the showcase copy (centred and large, at this opacity)
+uniform float uShow; // > 0 : the showcase copy (centered and large, at this opacity)
 out vec2 vP;
 out vec2 vUV;
 flat out vec4 vCol;
@@ -437,7 +440,9 @@ export class StampSource implements NativeGenerator {
       this.asks.push(u !== undefined && v !== undefined ? { u, v, size: f(2), hue: f(3) } : {})
     } else if (name === 'note') {
       const p = f(0)
-      if (p !== undefined) this.asks.push({ pitch: Math.max(0, Math.min(127, p)), vel: clamp01(f(1) ?? 1) })
+      // (a velocity as MIDI sends it, 1..127, or as OSC does, 0..1)
+      const vv = f(1) ?? 1
+      if (p !== undefined) this.asks.push({ pitch: Math.max(0, Math.min(127, p)), vel: clamp01(vv > 1 ? vv / 127 : vv) })
     } else if (name === 'clear') this.clear()
   }
 
@@ -811,7 +816,7 @@ export class StampSource implements NativeGenerator {
       gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA)
     }
     gl.bindVertexArray(this.vao)
-    // the showcase : the newest copy, centred and large, under the pile
+    // the showcase : the newest copy, centered and large, under the pile
     if (showcase > 0) {
       this.pointAt((this.head - 1) % STAMP_MAX)
       p.f1('uShow', showcase)
