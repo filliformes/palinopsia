@@ -321,7 +321,11 @@ export class ParametricSource {
     const W = AUDIO_W
     const busMode = audioBus.mode
     const useLocal = busMode !== 'osc'
-    const oscOn = busMode === 'osc' || busMode === 'both'
+    // OSC bands only when OSC is the chosen source, or when some band is heard :
+    // with no local input and nothing from OSC either ('both' and silent), it is
+    // "no audio at all" and the test signal plays (it drew an empty frame)
+    const oscHeard = [0, 1, 2, 3, 4, 5].some((b) => audioBus.feature('band', b) > 0.001)
+    const oscOn = busMode === 'osc' || (busMode === 'both' && oscHeard)
     if (mode === 1) {
       const wave = useLocal ? audioBus.waveformBytes() : null
       if (wave && wave.length) {
