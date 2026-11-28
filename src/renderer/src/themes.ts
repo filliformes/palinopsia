@@ -1353,6 +1353,60 @@ export const THEMES: Theme[] = [
   // Vibe at source mix 1) and a crisp World (little haze or trails : flat
   // color and sharp edges are the look). Its slow motion never sweeps what
   // re-deals or reloads it.
+  // Living Brushes : strokes that keep replaying their gestures, on a dark page or on
+  // paper; a crisp World (no trails or haze : the strokes' own life is the motion).
+  mk({
+    id: 'living-strokes', name: 'Living Strokes', family: 'Living Surfaces',
+    blurb: 'Brush strokes that keep living : each one draws itself again with the timing it was painted with, holds, lifts off and comes back, bristles, wisps or hatching. Drag on the preview to add your own.',
+    world: 'parametric',
+    palette: [[0.03, 0.03, 0.035, 1], [0.5, 0.36, 0.26, 1], [0.92, 0.88, 0.8, 1]],
+    sources: ['gen-brushes'],
+    bgSources: ['solid-color'],
+    bgOpacity: 0,
+    presets: { 'gen-brushes': ['Ink sketch', 'Dry oils', 'Smoke wisps', 'Night hatching', 'On the bar', 'Back and forth', 'Traveling worms'] },
+    pickInputs: { 'gen-brushes': { rate: [0.6, 0.7, 0.8] }, 'fx-grade': { brightness: [0], contrast: [1.04, 1.1], saturation: [1], lift: [0], gamma: [1] } },
+    layerFx: ['fx-grade'],
+    blends: ['normal'], layers: [1, 1], useB: 0, feedback: 0, density: 0.5, drift: 0.1,
+    vibe: { mixSrc: 1 },
+    context: { trails: 0, haze: 0, bloom: 0, depth: 0, lightGlow: 0, pbrTexture: 0 },
+    motion: { ...SLOW, rate: [0.005, 0.03], skip: '^(draw|pen|penX|penY|brush|paint|colorPick|hatch|sync|replay|count|freeze|groundOp|ground|stroke|undo|clear|bloom|lift|haze)$' }
+  }),
+  mk({
+    id: 'painted-film', name: 'Painted Film', family: 'Living Surfaces',
+    blurb: 'A moving picture seen only through living brush strokes : each stroke is a window onto it, or carries its colors along as it replays itself.',
+    world: 'parametric',
+    palette: [[0.02, 0.02, 0.025, 1], [0.4, 0.3, 0.24, 1], [0.9, 0.84, 0.74, 1]],
+    sources: ['gen-brushes'],
+    // the picture below, seen only through the strokes that paint with it
+    stack: [['cloud-study', 'rgb-osc', 'gen-fluid'], ['gen-brushes']],
+    muted: [0],
+    reads: { 'gen-brushes': 0 },
+    bgSources: ['solid-color'],
+    bgOpacity: 0,
+    presets: { 'gen-brushes': ['Window onto the film', 'Carried colors'] },
+    pickInputs: { 'gen-brushes': { rate: [0.5, 0.65, 0.8], count: [28, 36, 44] }, 'fx-grade': { brightness: [0], contrast: [1.04, 1.1], saturation: [1], lift: [0], gamma: [1] } },
+    layerFx: ['fx-grade'],
+    blends: ['normal'], layers: [2, 2], useB: 0, feedback: 0, density: 0.5, drift: 0.1,
+    vibe: { mixSrc: 1 },
+    context: { trails: 0, haze: 0, bloom: 0, depth: 0, lightGlow: 0, pbrTexture: 0 },
+    motion: { ...SLOW, rate: [0.005, 0.02], skip: '^(draw|pen|penX|penY|brush|paint|colorPick|hatch|sync|replay|count|freeze|groundOp|ground|stroke|undo|clear|bloom|lift|haze)$' }
+  }),
+  mk({
+    id: 'hatched-paper', name: 'Hatched Paper', family: 'Living Surfaces',
+    blurb: 'Ink on paper that never dries : hatching and calligraphic strokes drawing and lifting themselves, as a pen plotter that keeps changing its mind.',
+    world: 'parametric',
+    palette: [[0.86, 0.83, 0.76, 1], [0.3, 0.27, 0.24, 1], [0.08, 0.08, 0.09, 1]],
+    sources: ['gen-brushes'],
+    bgSources: ['solid-color'],
+    bgOpacity: 0,
+    presets: { 'gen-brushes': ['Ink hatching', 'Calligraphy'] },
+    pickInputs: { 'gen-brushes': { angle: [0.6, 0.785, 1.1] }, 'fx-grade': { brightness: [0], contrast: [1.04, 1.1], saturation: [1], lift: [0], gamma: [1] } },
+    layerFx: ['fx-grade'],
+    blends: ['normal'], layers: [1, 1], useB: 0, feedback: 0, density: 0.5, drift: 0.1,
+    vibe: { mixSrc: 1 },
+    context: { trails: 0, haze: 0, bloom: 0, depth: 0, lightGlow: 0, pbrTexture: 0 },
+    motion: { ...SLOW, rate: [0.005, 0.02], skip: '^(draw|pen|penX|penY|brush|paint|colorPick|hatch|sync|replay|count|freeze|groundOp|ground|stroke|undo|clear|bloom|lift|haze)$' }
+  }),
   mk({
     id: 'liquid-metal', name: 'Liquid Metal', family: 'Living Surfaces',
     blurb: "Strokes of molten chrome writing themselves on a dark page, fusing where they cross, and when the lamp goes round every reflection slides along them.",

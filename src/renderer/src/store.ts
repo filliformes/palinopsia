@@ -1282,8 +1282,14 @@ const HAND_LOG_NUMBERS = 200000
 
 /** Marbling's `clear ▸` empties the water, and with it the hand-made log (one
  *  undo step brings both back). */
-function withClearedHandOps(src: SourceSlot, name: string, value: number | number[]): SourceSlot {
-  if (name !== 'clear' || (src.shaderId !== 'gen-marble' && src.shaderId !== 'gen-relief') || !src.handOps?.length) return src
+function withClearedHandOps(src: SourceSlot, name: string, value: number | number[], prev?: number | number[]): SourceSlot {
+  // Living Brushes' `undo stroke ▸` takes back the last stroke drawn by hand (one undo
+  // step, like Ctrl+Z), on the rising edge only
+  if (name === 'undo' && src.shaderId === 'gen-brushes' && src.handOps?.length) {
+    if (!(typeof value === 'number' && value >= 0.5) || (typeof prev === 'number' && prev >= 0.5)) return src
+    return { ...src, handOps: src.handOps.slice(0, -1) }
+  }
+  if (name !== 'clear' || (src.shaderId !== 'gen-marble' && src.shaderId !== 'gen-relief' && src.shaderId !== 'gen-brushes') || !src.handOps?.length) return src
   if (!(typeof value === 'number' && value >= 0.5)) return src
   return { ...src, handOps: [] }
 }
@@ -1539,7 +1545,7 @@ function buildThemeComposition(theme: Theme, clips: CollageClips | null): Compos
       slot.collagePool = clips.pool
     }
     // (a new empty log is a blank page : Generate over a Relief starts a new drawing)
-    if (id === 'gen-relief') slot.handOps = []
+    if (id === 'gen-relief' || id === 'gen-brushes') slot.handOps = []
     if (id === 'gen-text') {
       slot.text = pickLines(theme.words)
       // Half the time another layer fills the letters : the type becomes a window.
@@ -3893,7 +3899,7 @@ export const useStore = create<StoreState>((set, get) => ({
       return {
         composition: {
           ...s.composition,
-          background: { ...bg, source: withClearedHandOps({ ...bg.source, inputs: { ...bg.source.inputs, [name]: value } }, name, value) }
+          background: { ...bg, source: withClearedHandOps({ ...bg.source, inputs: { ...bg.source.inputs, [name]: value } }, name, value, bg.source.inputs[name]) }
         }
       }
     }),
@@ -4154,12 +4160,12 @@ export const useStore = create<StoreState>((set, get) => ({
           if (slot === 'A')
             return {
               ...l,
-              sourceA: withClearedHandOps({ ...l.sourceA, inputs: { ...l.sourceA.inputs, [name]: value } }, name, value)
+              sourceA: withClearedHandOps({ ...l.sourceA, inputs: { ...l.sourceA.inputs, [name]: value } }, name, value, l.sourceA.inputs[name])
             }
           if (!l.sourceB) return l
           return {
             ...l,
-            sourceB: withClearedHandOps({ ...l.sourceB, inputs: { ...l.sourceB.inputs, [name]: value } }, name, value)
+            sourceB: withClearedHandOps({ ...l.sourceB, inputs: { ...l.sourceB.inputs, [name]: value } }, name, value, l.sourceB.inputs[name])
           }
         })
       }

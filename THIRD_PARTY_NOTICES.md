@@ -846,6 +846,13 @@ methods are free to build on; naming them is a matter of respect.
   the dome included), the crumble, scan and pattern handovers, and the spring follower
   behind slide and glide (`shared/glide.ts`, a textbook damped second-order system) were
   written for Palinopsia. No code was taken.
+- **Lustr.es**, a web painting tool listed in the Design Minis directory
+  (https://designminis.com), whose brush strokes keep moving after they are drawn
+  (bristle and particle brushes) and export as a seamless loop. Its terms are its own and
+  were not needed : only the idea was taken, strokes that keep living and looping, behind
+  Living Brushes (`engine/BrushSource.ts`). Its brushes that glow (veils, nebulae, shimmer)
+  were left out on purpose, by the instrument's no-added-light rule. No code, brush or
+  asset of it was taken, and no name of it is in the app.
 - **The research behind the instrument**: every paper, book, thesis and talk Palinopsia
   draws on is listed, with what it shaped, in [docs/bibliography.md](docs/bibliography.md).
   That includes the theses of Corbeil-Perron, Boucher and Basanta, whose ideas the

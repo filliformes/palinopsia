@@ -68,6 +68,26 @@ that CI builds into cross-platform releases.
   springing past and back. A damped second-order follower, sub-stepped, rotations the short
   way round; ↺ with a slide brings the frame home along the way. Transform's presets all set
   both (two new ones : Slow drift, Elastic frame); the dice never roll them.
+- **Living Brushes** (`gen-brushes`, new `engine/BrushSource.ts`; registered in
+  `engine/nativeGenerators.ts`, the store's `clear ▸` / `undo stroke ▸` log hooks in
+  `withClearedHandOps`). A native source where every stroke keeps living : each one replays
+  its own recorded gesture (points with their times) forever, in **loop** (draw, hold, lift
+  off from the start, rest), **back and forth** or **stay**, free or **synced** to a whole
+  number of beats or bars on the tempo (its drawing lands on one). Painted by the mouse or a
+  pinch on the preview (pointerInput.ts, dome back-mapping included), a wanderer, the moving
+  things of the sidechain layer (the Synth's finder, as Relief), the Room tracker's wrists, or
+  a pen at PEN X / PEN Y for modulators. Bristle, wisp and crosshatch brushes, drawn instanced
+  each frame from only the part of each stroke that shows (one float-texture row per stroke,
+  uploaded where it grew; a per-bristle depth so a translucent bristle never beads at its
+  joints, premultiplied paint over paint, no added light). Paint from five colors, the
+  sidechain's picture (a window) or that picture carried; ground opacity 0 leaves the strokes on
+  transparency, for a Matte on another layer to read as a painted mask. Up to 48 strokes alive
+  (the oldest lifts away), a mouse stroke one undo step in the slot's hand-made log (saved with
+  sessions and scenes; a changed log only adds or removes its own strokes, never a rebuild),
+  freeze. Twelve presets, the **Living Brushes** master chains (Wet Paint, Running Paint, Brush
+  Print), the Generate themes Living Strokes, Painted Film and Hatched Paper (Living Surfaces).
+  The glowing brushes of the tool it comes from were left out (no-added-light rule); idea
+  credited in THIRD_PARTY_NOTICES Part 6.
 
 - **Point Cloud : a Model's own depth, and the points of a 3D file** (`engine/PointCloudSource.ts`,
   new `engine/meshPoints.ts` and `engine/cloudGpu.ts`, `workers/strataWorker.ts`,

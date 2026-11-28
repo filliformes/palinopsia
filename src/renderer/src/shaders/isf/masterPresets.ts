@@ -861,6 +861,28 @@ export const MASTER_PRESETS: MasterPreset[] = [
     ],
     vibe: { mixSrc: 1, contrast: 1.03, saturation: 1, gamma: 1, autoLevel: 0, splitTone: 0 }
   },
+  // ── Living Brushes : chains that flatter painted strokes ──
+  {
+    name: 'Wet Paint', group: 'Living Brushes',
+    fx: [
+      { shaderId: 'node-toile', inputs: { radius: 0.35, sharp: 0.6, paint: 1, strokes: 0, line: 0, threshold: 0.5, mix: 0.5 } },
+      { shaderId: 'fx-grain', inputs: { character: 0, amount: 0.05, size: 2, chroma: 0.1, parasites: 0 } }
+    ],
+    vibe: { mixSrc: 1, contrast: 1.02, saturation: 1, gamma: 1, autoLevel: 0, splitTone: 0.05 }
+  },
+  {
+    name: 'Running Paint', group: 'Living Brushes',
+    fx: [
+      { shaderId: 'node-melt', inputs: { amount: 0.35, width: 0.3, dir: 0.4, gate: 0.15 } },
+      { shaderId: 'fx-grade', inputs: { brightness: 0, contrast: 1.06, saturation: 0.95, lift: 0.01, gamma: 1 } }
+    ],
+    vibe: { mixSrc: 1, contrast: 1.02, saturation: 0.95, gamma: 1, autoLevel: 0, splitTone: 0.05 }
+  },
+  {
+    name: 'Brush Print', group: 'Living Brushes',
+    fx: [{ shaderId: 'fx-riso', inputs: {inks: 2, ink1: [0.78, 0.25, 0.18, 1], ink2: [0.12, 0.2, 0.42, 1], ink3: [1, 0.91, 0, 1], screen: 0, cell: 3, contrast: 1.1, misreg: 0.3, drift: 0.1, seed: 7, starve: 0.3, paper: [0.95, 0.93, 0.88, 1], tooth: 0.3, amount: 1} }],
+    vibe: { mixSrc: 1, contrast: 1.04, saturation: 1, gamma: 1, autoLevel: 0, splitTone: 0 }
+  },
   // ── Print : the whole picture printed ──
   {
     name: 'Newsprint', group: 'Relief',

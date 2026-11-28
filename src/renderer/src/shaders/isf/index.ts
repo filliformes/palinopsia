@@ -2436,6 +2436,69 @@ export const GENERATORS: IsfShader[] = [
     }
   },
   {
+    // Native (engine/BrushSource.ts) : strokes that keep living, each one replaying
+    // its own gesture, painted in a color or in another layer's picture.
+    id: 'gen-brushes',
+    name: 'Living Brushes',
+    category: 'Generator',
+    native: true,
+    dice: true,
+    source: `/*${JSON.stringify({
+      DESCRIPTION:
+        'Living Brushes : painting where every stroke keeps living. Each stroke replays its own gesture forever, with the timing it was drawn with : it draws itself again, HOLDs, lifts off from where it began, RESTs, and starts over (or goes BACK AND FORTH, or STAYs and only breathes). SYNC lands every loop on the beat or the bar. Paint on the preview with the mouse or a pinching hand, or let it paint : DRAWS wanders, follows the moving things of the layer picked as SIDECHAIN, the people the Room tracker follows (their wrists), or a PEN that modulators move (PEN X, PEN Y). Three brushes : BRISTLE (a loaded brush, its hairs running DRY into streaks), WISP (fine hairs that fan out and curl behind the head) and CROSSHATCH (ticks laid along the stroke). PAINT is a color, the SIDECHAIN picture (the strokes become a window onto it) or that picture CARRIED (each bristle drags the color it was loaded with). COUNT keeps that many strokes alive : the oldest lifts away. With GROUND OPACITY at 0 the strokes stand on transparency, so a Matte on another layer can read them as a painted mask.',
+      CATEGORIES: ['Generator', 'Painterly'],
+      INPUTS: [
+        { NAME: 'draw', TYPE: 'long', VALUES: [0, 1, 2, 3, 4], LABELS: ['by hand', 'wander', 'moving things', 'people', 'pen'], DEFAULT: 1, LABEL: 'draws' },
+        { NAME: 'rate', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.45, LABEL: 'how often' },
+        { NAME: 'pace', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.4, LABEL: 'pace' },
+        { NAME: 'curve', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.45, LABEL: 'curve' },
+        { NAME: 'length', TYPE: 'float', MIN: 0.3, MAX: 20, DEFAULT: 3, LABEL: 'stroke length (s)' },
+        { NAME: 'sens', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.8, LABEL: 'sense' },
+        { NAME: 'pen', TYPE: 'bool', DEFAULT: true, LABEL: 'pen down' },
+        { NAME: 'penX', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.5, LABEL: 'pen x' },
+        { NAME: 'penY', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.5, LABEL: 'pen y' },
+        { NAME: 'stroke', TYPE: 'event', LABEL: 'stroke ▸' },
+        { NAME: 'undo', TYPE: 'event', LABEL: 'undo stroke ▸' },
+        { NAME: 'clear', TYPE: 'event', LABEL: 'clear ▸' },
+        { NAME: 'replay', TYPE: 'long', VALUES: [0, 1, 2], LABELS: ['loop', 'back and forth', 'stay'], DEFAULT: 0, LABEL: 'replay' },
+        { NAME: 'speed', TYPE: 'float', MIN: 0, MAX: 4, DEFAULT: 1, LABEL: 'replay speed' },
+        { NAME: 'tail', TYPE: 'float', MIN: 0.05, MAX: 1, DEFAULT: 1, LABEL: 'tail' },
+        { NAME: 'hold', TYPE: 'float', MIN: 0, MAX: 8, DEFAULT: 0.6, LABEL: 'hold (s)' },
+        { NAME: 'rest', TYPE: 'float', MIN: 0, MAX: 8, DEFAULT: 0.4, LABEL: 'rest (s)' },
+        { NAME: 'sync', TYPE: 'long', VALUES: [0, 1, 2], LABELS: ['free', 'beat', 'bar'], DEFAULT: 0, LABEL: 'sync' },
+        { NAME: 'count', TYPE: 'float', MIN: 1, MAX: 48, DEFAULT: 24, LABEL: 'strokes alive', INTEGER: true },
+        { NAME: 'freeze', TYPE: 'bool', DEFAULT: false, LABEL: 'freeze' },
+        { NAME: 'brush', TYPE: 'long', VALUES: [0, 1, 2, 3], LABELS: ['bristle', 'wisp', 'crosshatch', 'any'], DEFAULT: 0, LABEL: 'brush' },
+        { NAME: 'size', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.35, LABEL: 'size' },
+        { NAME: 'density', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.5, LABEL: 'density' },
+        { NAME: 'dry', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.25, LABEL: 'dry brush' },
+        { NAME: 'sway', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.35, LABEL: 'sway' },
+        { NAME: 'spread', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.5, LABEL: 'wisp spread' },
+        { NAME: 'hatch', TYPE: 'long', VALUES: [0, 1], LABELS: ['one angle', 'across the stroke'], DEFAULT: 0, LABEL: 'hatching' },
+        { NAME: 'angle', TYPE: 'float', MIN: 0, MAX: 3.1416, DEFAULT: 0.785, LABEL: 'hatch angle' },
+        { NAME: 'paint', TYPE: 'long', VALUES: [0, 1, 2], LABELS: ['its colors', 'the picture', 'the picture carried'], DEFAULT: 0, LABEL: 'paint' },
+        { NAME: 'colorPick', TYPE: 'long', VALUES: [1, 2, 3, 4, 5, 6, 7], LABELS: ['color 1', 'color 2', 'color 3', 'color 4', 'color 5', 'any', 'in turn'], DEFAULT: 7, LABEL: 'paints in' },
+        { NAME: 'color1', TYPE: 'color', DEFAULT: [0.92, 0.88, 0.8, 1], LABEL: 'color 1' },
+        { NAME: 'color2', TYPE: 'color', DEFAULT: [0.78, 0.33, 0.2, 1], LABEL: 'color 2' },
+        { NAME: 'color3', TYPE: 'color', DEFAULT: [0.18, 0.3, 0.55, 1], LABEL: 'color 3' },
+        { NAME: 'color4', TYPE: 'color', DEFAULT: [0.85, 0.66, 0.28, 1], LABEL: 'color 4' },
+        { NAME: 'color5', TYPE: 'color', DEFAULT: [0.48, 0.52, 0.56, 1], LABEL: 'color 5' },
+        { NAME: 'opacity', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.85, LABEL: 'paint opacity' },
+        { NAME: 'ground', TYPE: 'color', DEFAULT: [0.04, 0.04, 0.045, 1], LABEL: 'ground' },
+        { NAME: 'groundOp', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 1, LABEL: 'ground opacity' }
+      ]
+    })}*/`,
+    // Who draws, the pen, the sidechain paint and the freeze are staging : never dealt.
+    // The colors roll through its presets.
+    curated: {
+      draw: [1, 1], rate: [0.3, 0.75], pace: [0.25, 0.6], curve: [0.25, 0.7], length: [1.5, 5], sens: [0.6, 0.9],
+      pen: [1, 1], penX: [0.5, 0.5], penY: [0.5, 0.5],
+      replay: [0, 1], speed: [0.6, 1.5], tail: [0.4, 1], hold: [0.2, 1.5], rest: [0.1, 1], sync: [0, 0], count: [12, 32], freeze: [0, 0],
+      brush: [0, 3], size: [0.2, 0.55], density: [0.3, 0.8], dry: [0.05, 0.5], sway: [0.15, 0.6], spread: [0.2, 0.8], hatch: [0, 1], angle: [0.4, 1.2],
+      paint: [0, 0], colorPick: [6, 7], opacity: [0.7, 0.95], groundOp: [1, 1]
+    }
+  },
+  {
     // Native (engine/ModelSource.ts, meshes engine/modelMesh.ts, files engine/modelParse.ts
     // read in workers/modelWorker.ts) : a 3D object, built in or from a file, lit in the
     // materials Relief and Inflate share. The file rides on the slot (modelPath).
