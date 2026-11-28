@@ -216,6 +216,7 @@ export const CONTROL_GROUPS: Record<string, ControlGroup[]> = {
   'node-ripple': [
     g('water', 'rain', 'dropSize', 'motion', 'speed', 'calm', 'edges', 'still'),
     g('stirred by', 'audio', 'people', 'wander', 'stone', 'stoneAt', 'follow', 'press', 'point'),
+    g('by band', 'byBand', 'bandSpread', 'bandColor', 'lowColor', 'midColor', 'highColor'),
     g('look', 'refract', 'split', 'shade', 'lightAngle', 'tint', 'deep', 'mix')
   ],
   'node-inflate': [
@@ -525,6 +526,9 @@ const DIMS: Record<string, (q: Dim) => Why> = {
     if (isnt('stoneAt', 1) && zero('press')) put(d, ['point'], 'Nothing uses the point : drop the stone at the point, or press it.')
     if (zero('refract')) put(d, ['split'], 'Refraction is at 0 : nothing is bent to split.')
     if (zero('deep')) put(d, ['tint'], 'Water depth is at 0 : the water has no color.')
+    if (zero('audio')) put(d, ['byBand', 'bandSpread', 'bandColor', 'lowColor', 'midColor', 'highColor'], 'Sound hits is at 0 : no hit drops a stone.')
+    if (zero('byBand')) put(d, ['bandSpread', 'bandColor', 'lowColor', 'midColor', 'highColor'], 'Hits by band is off : each hit drops one stone where STONE AT says.')
+    if (zero('bandColor')) put(d, ['lowColor', 'midColor', 'highColor'], 'Band colors is at 0 : the rings keep the water as it is.')
     return d
   },
   'node-inflate': ({ zero, is, isnt }) => {

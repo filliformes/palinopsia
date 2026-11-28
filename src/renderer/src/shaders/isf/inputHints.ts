@@ -198,7 +198,13 @@ export const INPUT_HINTS: Record<string, Record<string, string>> = {
     tint: 'The water\'s own color, deepest in the troughs.',
     deep: 'How much of the water\'s color shows.',
     mix: 'How much of the effect.',
-    still: 'The water flat at once.'
+    still: 'The water flat at once.',
+    byBand: 'The sound\'s hits split in three bands, each with its own hits : the lows (under 200 Hz) drop wide stones near the middle (the point when STONE AT says the point), the mids (200 Hz to 2 kHz) between, the highs (over 2 kHz) small stones further out, toward the horizon on the dome. SOUND HITS sets how hard. Off : one stone a hit, where STONE AT says.',
+    bandSpread: 'How far each band\'s stones scatter from their place : 0, the lows land in the middle and the mids and highs on two circles; 1, they mingle.',
+    bandColor: 'How much each band\'s ring carries its color as it travels out, most where the water moves. 0 : the water keeps the picture\'s own colors.',
+    lowColor: 'The color the lows\' rings carry.',
+    midColor: 'The color the mids\' rings carry.',
+    highColor: 'The color the highs\' rings carry.'
   },
   'node-inflate': {
     rainbow: 'How much rainbow the foil throws : 0 is a silver holo, 1 every color as it turns.',

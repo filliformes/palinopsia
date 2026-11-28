@@ -1107,7 +1107,7 @@ export const NATIVE_NODES: IsfShader[] = [
     native: true,
     source: `/*${JSON.stringify({
       DESCRIPTION:
-        'Ripple : the picture seen through water. RAIN drops at random places, SOUND HITS drop a stone on every onset (on the kick), STONE drops one now at the center, the point or a random place, ITS OWN MOTION lets what changes in the picture stir the water, and the hand plays it (click : a stone, drag : a finger trailing through the water; or pinch with the Body page\'s pinch = click). The Room\'s people wade where they stand, BY ITSELF a finger of its own trails slowly through the water. The rings travel at WAVE SPEED and die away by CALM; the frame\'s edges are the pool\'s walls (REFLECT) or a soft shore (ABSORB). REFRACTION is how much the water bends the picture, COLOR SPLIT how far its colors part, CREST LIGHT the matte light on the crests, WATER COLOR and DEPTH the tint in the troughs. On the dome the water lies on the dome itself and its rim is the wall : rings come back from all round.',
+        'Ripple : the picture seen through water. RAIN drops at random places, SOUND HITS drop a stone on every onset (on the kick), STONE drops one now at the center, the point or a random place, ITS OWN MOTION lets what changes in the picture stir the water, and the hand plays it (click : a stone, drag : a finger trailing through the water; or pinch with the Body page\'s pinch = click). The Room\'s people wade where they stand, BY ITSELF a finger of its own trails slowly through the water. HITS BY BAND splits the hits of the sound in three : the lows drop wide stones near the middle (or the point), the mids between, the highs small stones further out, BAND SPREAD how far each scatters from its place, BAND COLORS how much each ring carries the color of its band (LOW, MID, HIGH COLOR) as it travels. The rings travel at WAVE SPEED and die away by CALM; the frame\'s edges are the pool\'s walls (REFLECT) or a soft shore (ABSORB). REFRACTION is how much the water bends the picture, COLOR SPLIT how far its colors part, CREST LIGHT the matte light on the crests, WATER COLOR and DEPTH the tint in the troughs. On the dome the water lies on the dome itself and its rim is the wall : rings come back from all round.',
       CATEGORIES: ['FX', 'Distortion', 'Live'],
       INPUTS: [
         { NAME: 'inputImage', TYPE: 'image' },
@@ -1132,10 +1132,16 @@ export const NATIVE_NODES: IsfShader[] = [
         { NAME: 'tint', TYPE: 'color', DEFAULT: [0.55, 0.68, 0.72, 1], LABEL: 'water color' },
         { NAME: 'deep', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.1, LABEL: 'water depth' },
         { NAME: 'mix', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 1, LABEL: 'mix' },
-        { NAME: 'still', TYPE: 'event', LABEL: 'still' }
+        { NAME: 'still', TYPE: 'event', LABEL: 'still' },
+        { NAME: 'byBand', TYPE: 'bool', DEFAULT: false, LABEL: 'hits by band', COMPACT: true },
+        { NAME: 'bandSpread', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.35, LABEL: 'band spread' },
+        { NAME: 'bandColor', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.5, LABEL: 'band colors' },
+        { NAME: 'lowColor', TYPE: 'color', DEFAULT: [0.95, 0.55, 0.25, 1], LABEL: 'low color' },
+        { NAME: 'midColor', TYPE: 'color', DEFAULT: [0.45, 0.85, 0.6, 1], LABEL: 'mid color' },
+        { NAME: 'highColor', TYPE: 'color', DEFAULT: [0.65, 0.7, 1, 1], LABEL: 'high color' }
       ]
     })}*/`,
-    curated: { rain: [0.1, 0.5], dropSize: [0.2, 0.6], audio: [0, 0], motion: [0, 0.5], people: [0, 0], wander: [0, 0.5], stoneAt: [0, 2], follow: [0.6, 1], press: [0, 0], speed: [0.25, 0.6], calm: [0.2, 0.55], edges: [0, 1], refract: [0.35, 0.75], split: [0, 0.35], shade: [0.2, 0.5], lightAngle: [0, 6.2832], deep: [0, 0.3], mix: [1, 1] }
+    curated: { byBand: [0, 0], bandSpread: [0.2, 0.6], bandColor: [0.3, 0.7], rain: [0.1, 0.5], dropSize: [0.2, 0.6], audio: [0, 0], motion: [0, 0.5], people: [0, 0], wander: [0, 0.5], stoneAt: [0, 2], follow: [0.6, 1], press: [0, 0], speed: [0.25, 0.6], calm: [0.2, 0.55], edges: [0, 1], refract: [0.35, 0.75], split: [0, 0.35], shade: [0.2, 0.5], lightAngle: [0, 6.2832], deep: [0, 0.3], mix: [1, 1] }
   },
   {
     // Native (engine/slickNode.ts) : a crude oil thickness field spreading over the
