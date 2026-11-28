@@ -60,7 +60,8 @@ uniform vec2 uStart, uFrame;
 uniform float uT, uSway, uSpread, uPx;
 out vec2 vP;
 flat out vec4 vAB;
-flat out vec2 vR;
+flat out vec4 vR;
+flat out vec4 vCut;
 flat out vec4 vS;
 flat out vec4 vC;
 flat out vec2 vCarry;
@@ -133,7 +134,10 @@ void main() {
   vec2 P = (A + B) * 0.5 + dx * c.x * (L * 0.5 + R) + dy * c.y * R;
   vP = P;
   vAB = vec4(A, B);
-  vR = vec2(ra, rb);
+  // two segments meet on one line (the joint's own normal) : each keeps its side of it,
+  // so a translucent bristle is painted once at its joints (no beads, no seams)
+  vR = vec4(ra, rb, a0 <= 0.0 && seg > 0 ? 1.0 : 0.0, a1 >= 1.0 && nx < uLast ? 1.0 : 0.0);
+  vCut = vec4(nA.y, -nA.x, nB.y, -nB.x);
   vS = vec4(s0, s1, h1 * 40.0 + seed, S);
   vC = vec4(uColor * (0.9 + 0.2 * h2), alpha);
   vCarry = uStart + (nA * la) / uFrame;
@@ -154,7 +158,8 @@ uniform vec2 uStart, uFrame;
 uniform float uT, uSway, uPx, uGap, uAngle, uAcross, uDry;
 out vec2 vP;
 flat out vec4 vAB;
-flat out vec2 vR;
+flat out vec4 vR;
+flat out vec4 vCut;
 flat out vec4 vS;
 flat out vec4 vC;
 flat out vec2 vCarry;
@@ -206,7 +211,8 @@ void main() {
   vec2 P = (A + B) * 0.5 + dx * c.x * (L * 0.5 + R) + dy * c.y * R;
   vP = P;
   vAB = vec4(A, B);
-  vR = vec2(r, r);
+  vR = vec4(r, r, 0.0, 0.0);
+  vCut = vec4(0.0);
   vS = vec4(sj, sj, h1 * 40.0 + seed, S);
   vC = vec4(uColor * (0.9 + 0.2 * h1), alpha);
   vCarry = uStart + (C - Pq) / uFrame;
@@ -221,7 +227,8 @@ uniform sampler2D uSide;
 uniform float uPaint, uHasSide, uDry, uPx;
 in vec2 vP;
 flat in vec4 vAB;
-flat in vec2 vR;
+flat in vec4 vR;
+flat in vec4 vCut;
 flat in vec4 vS;
 flat in vec4 vC;
 flat in vec2 vCarry;
@@ -229,6 +236,8 @@ flat in float vDepth;
 out vec4 o;
 void main() {
   vec2 a = vAB.xy, ba = vAB.zw - a;
+  if (vR.z > 0.5 && dot(vP - a, vCut.xy) < 0.0) discard;
+  if (vR.w > 0.5 && dot(vP - vAB.zw, vCut.zw) >= 0.0) discard;
   float ll = dot(ba, ba);
   float t = ll > 0.0 ? clamp(dot(vP - a, ba) / ll, 0.0, 1.0) : 0.0;
   float r = mix(vR.x, vR.y, t);
@@ -412,7 +421,7 @@ export class BrushSource implements NativeGenerator {
   }
 
   private colorOf(): number {
-    const n = Math.round(num(this.inputs, 'colorPick', 1))
+    const n = Math.round(num(this.inputs, 'colorPick', 7))
     if (n >= 1 && n <= 5) return n - 1
     if (n === 7) return (this.turn = (this.turn + 1) % 5)
     return Math.floor(this.rand() * 5)
