@@ -1500,7 +1500,8 @@ export interface Session {
   launchQ?: LaunchQuantize
   // Idle return (installations) : absent, off.
   idleReturn?: IdleReturn
-  // The scene transition (shared/transition.ts) : absent = dissolve (older files)
+  // The scene transition (shared/transition.ts) : absent (an older file) keeps
+  // the one in use, like the Morph time (loadSession)
   transition?: unknown
   // Metasurface draw sequencer : the recorded path + its playback timing.
   // The live cursor / active toggle stay runtime; only the gesture persists.
