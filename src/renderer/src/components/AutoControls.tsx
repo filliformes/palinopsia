@@ -976,9 +976,9 @@ function BoolControl({
             }, 140)
           }}
           className="rounded bg-panel2 px-2 py-0 font-mono text-[10px] text-accent ring-1 ring-accent/40 transition-colors hover:bg-accent/20 active:bg-accent/50"
-          title={inp.hint ?? `${inp.label} : fire (momentary trigger; bind M for rhythmic auto-fire)`}
+          title={inp.hint ?? `${inp.label} : ${(inp.action ?? 'fire').toLowerCase()} now (momentary trigger; bind M for rhythmic auto-fire)`}
         >
-          FIRE ▸
+          {inp.action ?? 'FIRE'} ▸
         </button>
         <div className="flex-1" />
         {target && <DenseMod target={target} label={inp.label} />}
@@ -998,10 +998,10 @@ function BoolControl({
               fireTimer.current = null
             }, 140)
           }}
-          className="w-full rounded bg-panel2 px-2 py-0.5 font-mono text-[10px] text-accent ring-1 ring-accent/40 transition-colors hover:bg-accent/20 active:bg-accent/50"
-          title={inp.hint ?? `${inp.label} : fire (momentary trigger; bind M for rhythmic auto-fire)`}
+          className="w-full truncate rounded bg-panel2 px-2 py-0.5 font-mono text-[10px] text-accent ring-1 ring-accent/40 transition-colors hover:bg-accent/20 active:bg-accent/50"
+          title={inp.hint ?? `${inp.label} : ${(inp.action ?? 'fire').toLowerCase()} now (momentary trigger; bind M for rhythmic auto-fire)`}
         >
-          FIRE ▸
+          {inp.action ?? 'FIRE'} ▸
         </button>
       </div>
     )
