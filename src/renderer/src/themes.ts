@@ -72,7 +72,8 @@ export interface Theme {
   /** Per-layer effects, bottom layer first, that CLOSE that layer's rack (one
    *  drawn from each pool) : the effect a theme cannot do without, e.g. the
    *  Perspective that lays a line field on a plane. Kept out of `layerFx`, whose
-   *  draws are by chance. */
+   *  draws are by chance. An entry may be a short chain joined by '+'
+   *  ('node-fieldstore+fx-colorize'), closing the rack in that order. */
   stackFx?: string[][]
   /** Per node id : the layer it reads (bottom first, its sidechain), instead of
    *  a random other active one (or none : the Silhouette's FILL is that layer). */
@@ -194,7 +195,14 @@ const FAMILY_MOTION: Record<string, MotionRecipe> = {
   'Feel Studies': { ...MOTION_DEFAULT, mods: [0, 0] },
   // The frame-store looks (Field Store, Shatter, Crawl, Store Zoom) : grabs on a
   // clock, so stepped motion leaning on the beat (each theme here pins its own).
-  'Frame Store': { ...STEPPED, rate: [0.15, 1.5], bpm: 0.6 }
+  'Frame Store': { ...STEPPED, rate: [0.15, 1.5], bpm: 0.6 },
+  // The early digital looks : stepped and on the beat, slower than Frame Store.
+  // Never the depth (a swing through zero flips the whole frame to its negative :
+  // a strobe), nor what re-cuts the table, the store or the slit when it moves.
+  'Early Digital': {
+    ...STEPPED, rate: [0.1, 1], bpm: 0.6, depth: [0.25, 0.55],
+    skip: '^(depth|levels|turns|settle|every|lines|wide|width|threshold)$'
+  }
 }
 
 /** The motion recipe a theme generates with : its family's, bent by the theme. */
@@ -2343,6 +2351,126 @@ export const THEMES: Theme[] = [
     },
     blends: ['screen', 'add', 'lightercolor'], layers: [2, 3], useB: 0.2, coalesce: 0.3, gestureTexture: 0.4,
     motion: { ...FAMILY_MOTION['Retro Screen'], skip: '^(wide|lines)$' } // moves as it did in Retro Screen
+  }),
+
+  // ── Early Digital : the first digital video instruments' looks (a 4-bit store,
+  // a color table, a key that writes), from Colorize and the frame-store effects.
+  // The table is the palette : the Vibe leaves its colors alone (mixSrc 1). Each
+  // closes the bottom layer's rack with its effect (or a short chain, a+b).
+  mk({
+    id: 'oil-on-water', name: 'Oil on Water', family: 'Early Digital',
+    blurb: 'Smooth gradients through a sixteen-color table whose channel sums wrap : thin iridescent bands, like oil on a puddle.',
+    world: 'parametric',
+    vibe: { mixSrc: 1 },
+    palette: [K, [0.18, 0.4, 0.37, 1], [0.64, 0.34, 0.25, 1], [0.95, 0.9, 0.81, 1]],
+    sources: ['swell', 'interference', 'drift-field', 'organic', 'ramps'],
+    layerFx: ['fx-grade', 'fx-store-zoom'],
+    stackFx: [['fx-colorize']],
+    presets: { 'fx-colorize': ['Oil on water'] },
+    pickInputs: { 'fx-colorize': { mapping: [5], depth: [1], soft: [0, 0, 0.35], cycle: [0, 0, 0.25, -0.25], levels: [12, 16, 16], settle: [0] } },
+    blends: ['screen', 'lighten'], layers: [1, 2], useB: 0.2, feedback: 0, coalesce: 0.4
+  }),
+  mk({
+    id: 'color-cycling', name: 'Color Cycling', family: 'Early Digital',
+    blurb: 'The color table turns on its own : bands of color flow through the tones of a still gradient, the oldest animation trick there is.',
+    world: 'parametric',
+    vibe: { mixSrc: 1 },
+    palette: [K, [0.29, 0.2, 0.39, 1], [0.85, 0.56, 0.53, 1], [0.97, 0.86, 0.75, 1]],
+    sources: ['swell', 'ramps', 'interference', 'op-art', 'drift-field'],
+    layerFx: ['fx-grade'],
+    stackFx: [['fx-colorize']],
+    presets: { 'fx-colorize': ['Color cycling', 'Signal lines', 'Thermal steps', 'Banded negative'] },
+    pickInputs: { 'fx-colorize': { cycle: [0.8, 1.2, -1, 1.6], depth: [1], settle: [0] } },
+    blends: ['screen', 'lighten'], layers: [1, 2], useB: 0.15, feedback: 0, gestureTexture: 0.4
+  }),
+  mk({
+    id: 'contour-map', name: 'Contour Map', family: 'Early Digital',
+    blurb: 'A line wherever the tone crosses a level, each in its own color, over the picture : a survey map drawn by brightness.',
+    world: 'parametric',
+    vibe: { mixSrc: 1 },
+    palette: [K, [0.43, 0.1, 0.03, 1], [0.91, 0.59, 0.23, 1], [0.98, 0.89, 0.66, 1]],
+    sources: ['swell', 'organic', 'drift-field', 'interference', 'erosion'],
+    layerFx: ['fx-grade'],
+    stackFx: [['fx-colorize']],
+    presets: { 'fx-colorize': ['Survey contours'] },
+    pickInputs: { 'fx-colorize': { mapping: [6], levels: [8, 10, 12, 14], cycle: [0, 0, 0.3], depth: [1], settle: [0] } },
+    blends: ['screen', 'lighten'], layers: [1, 2], useB: 0.15, feedback: 0, density: 0.45
+  }),
+  mk({
+    id: 'ghost-in-negative', name: 'Ghost in Negative', family: 'Early Digital',
+    blurb: 'Copies of the moving forms grabbed every few frames and shown at half over the live picture, all of it in negative : a persistence of vision.',
+    world: 'monomedia',
+    vibe: { mixSrc: 1 },
+    context: { trails: 0, haze: 0 },
+    palette: [INK, [0.12, 0.31, 0.53, 1], [0.72, 0.81, 0.89, 1], [0.96, 0.97, 0.97, 1]],
+    sources: ['murmuration', 'particle-drift', 'shapes', 'filaments', 'organic'],
+    layerFx: ['fx-grade'],
+    stackFx: [['node-fieldstore+fx-colorize']],
+    presets: { 'node-fieldstore': ['Strobe ghost', 'Persistence'], 'fx-colorize': ['Negative ink', 'Banded negative'] },
+    pickInputs: { 'fx-colorize': { depth: [-0.6, -0.8, -1], cycle: [0], settle: [0] } },
+    // the negative lights the ground : an upper layer multiplies or darkens it
+    blends: ['multiply', 'darken'], layers: [1, 2], useB: 0.1, feedback: 0, drift: 0.15
+  }),
+  mk({
+    id: 'doppelganger', name: 'Doppelganger', family: 'Early Digital',
+    blurb: 'The live figure in front of a copy of itself that keeps sliding away and catching up, tinted by a copper table.',
+    world: 'parametric',
+    vibe: { mixSrc: 1 },
+    context: { trails: 0, haze: 0 },
+    palette: [K, [0.37, 0.2, 0.09, 1], [0.85, 0.64, 0.36, 1], [0.96, 0.89, 0.73, 1]],
+    sources: ['shapes', 'murmuration', 'particle-drift', 'organic', 'filaments'],
+    layerFx: ['fx-grade'],
+    stackFx: [['node-fieldstore+fx-colorize']],
+    presets: { 'node-fieldstore': ['Doppelganger'], 'fx-colorize': ['Tinted film', 'Through glass'] },
+    pickInputs: {
+      'node-fieldstore': { slideX: [0.25, -0.25, 0.18, -0.18], slideY: [0, 0, 0.12, -0.12], every: [10, 12, 16] },
+      'fx-colorize': { depth: [0.7, 0.85, 1], settle: [0] }
+    },
+    blends: ['screen', 'lighten'], layers: [1, 2], useB: 0.1, feedback: 0
+  }),
+  mk({
+    id: 'patterned-glass', name: 'Patterned Glass', family: 'Early Digital',
+    blurb: 'The picture double-exposed with its own coarse blocks and seen through colored glass : soft pixels.',
+    world: 'sublimated',
+    vibe: { mixSrc: 1 },
+    palette: [K, [0.08, 0.33, 0.32, 1], [0.62, 0.8, 0.72, 1], [0.93, 0.97, 0.94, 1]],
+    sources: ['organic', 'swell', 'murmuration', 'shapes', 'drift-field'],
+    layerFx: ['fx-grade'],
+    stackFx: [['fx-store-zoom+fx-colorize']],
+    presets: { 'fx-store-zoom': ['Soft pixels'], 'fx-colorize': ['Through glass'] },
+    pickInputs: { 'fx-store-zoom': { zoom: [3, 4, 5.5], wet: [0.45, 0.55] }, 'fx-colorize': { settle: [0] } },
+    blends: ['screen', 'lighten'], layers: [1, 2], useB: 0.2, feedback: 0, coalesce: 0.6
+  }),
+  mk({
+    id: 'four-bit-video', name: 'Four-Bit Video', family: 'Early Digital',
+    blurb: 'A low-resolution store with sixteen levels a channel : wide pixels, uneven zoom blocks and gradients broken into colored steps.',
+    world: 'synthetic',
+    vibe: { mixSrc: 1 },
+    palette: [K, [0.25, 0.24, 0.22, 1], [0.74, 0.72, 0.68, 1], [0.93, 0.91, 0.87, 1]],
+    sources: ['shapes', 'organic', 'murmuration', 'swell', 'op-art', 'ten-print'],
+    layerFx: ['fx-grade', 'fx-scanlines'],
+    stackFx: [['fx-store-zoom+fx-colorize']],
+    presets: { 'fx-store-zoom': ['Store look', 'Uneven zoom', 'Wide pixels'], 'fx-colorize': ['Newsprint'] },
+    pickInputs: { 'fx-colorize': { mapping: [4], levels: [16], settle: [0] } },
+    blends: ['screen', 'lighten', 'difference'], layers: [1, 2], useB: 0.15, feedback: 0
+  }),
+  mk({
+    id: 'wipe-bands', name: 'Wipe Bands', family: 'Early Digital',
+    blurb: 'A slit sweeps across a gradient whose color table keeps turning : the colors are painted in time, band after band.',
+    world: 'parametric',
+    vibe: { mixSrc: 1 },
+    palette: [K, [0.18, 0.29, 0.39, 1], [0.79, 0.71, 0.54, 1], [0.95, 0.91, 0.84, 1]],
+    sources: ['solid-color'],
+    stack: [['solid-color']],
+    layerFx: ['fx-grade'],
+    stackFx: [['fx-colorize+fx-slit-buffer']],
+    presets: { 'fx-colorize': ['Sixteen levels', 'Thermal steps', 'Color cycling', 'Five levels'] },
+    pickInputs: {
+      'solid-color': { gradient: [1] },
+      'fx-colorize': { mapping: [0, 0, 7], cycle: [1, 1.5, -1.2], depth: [1], settle: [0] },
+      'fx-slit-buffer': { rate: [0.15, 0.25, 0.4], width: [0.02, 0.04], jitter: [0], jumps: [0], vertical: [0, 1], direction: [0, 2], angle: [0] }
+    },
+    blends: ['screen'], layers: [1, 1], useB: 0, feedback: 0, density: 0.5
   }),
 
   // ── Space : points in space (Lattice) and line fields laid on planes
