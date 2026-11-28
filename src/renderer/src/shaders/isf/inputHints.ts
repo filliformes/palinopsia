@@ -198,7 +198,13 @@ export const INPUT_HINTS: Record<string, Record<string, string>> = {
     tint: 'The water\'s own color, deepest in the troughs.',
     deep: 'How much of the water\'s color shows.',
     mix: 'How much of the effect.',
-    still: 'The water flat at once.'
+    still: 'The water flat at once.',
+    byBand: 'The sound\'s hits split in three bands, each with its own hits : the lows (under 200 Hz) drop wide stones near the middle (the point when STONE AT says the point), the mids (200 Hz to 2 kHz) between, the highs (over 2 kHz) small stones further out, toward the horizon on the dome. SOUND HITS sets how hard. Off : one stone a hit, where STONE AT says.',
+    bandSpread: 'How far each band\'s stones scatter from their place : 0, the lows land in the middle and the mids and highs on two circles; 1, they mingle.',
+    bandColor: 'How much each band\'s ring carries its color as it travels out, most where the water moves. 0 : the water keeps the picture\'s own colors.',
+    lowColor: 'The color the lows\' rings carry.',
+    midColor: 'The color the mids\' rings carry.',
+    highColor: 'The color the highs\' rings carry.'
   },
   'node-inflate': {
     rainbow: 'How much rainbow the foil throws : 0 is a silver holo, 1 every color as it turns.',
@@ -2157,12 +2163,15 @@ export const INPUT_HINTS: Record<string, Record<string, string>> = {
     keepPitch: 'Off : like tape, the pitch moves with the speed. On : the pitch holds, the tempo moves.'
   },
   'gen-parametric': {
-    mode: 'RASTER = columns that light when their band is loud enough, with scanning seams. WAVEFORM = the wave as a trace. BARS = the spectrum as bars. SPECTROGRAM = the spectrum over time, newest row at the top. Frequencies run bass (left) to treble (right).',
+    mode: 'RASTER = columns that light when their band is loud enough, with scanning seams. WAVEFORM = the wave as a trace. BARS = the spectrum as bars. SPECTROGRAM = the spectrum over time, newest row at the top. Frequencies run bass (left) to treble (right). RING = the spectrum bent round a circle, bass at the bottom going round by the right to treble, each band a bar standing outward : on the dome it stays round, at the zenith, above the horizon.',
     gain: 'Input amplification before drawing.',
-    scale: 'Depends on the mode. Raster : how many columns. Waveform : trace thickness. Bars : how many bars. Spectrogram : contrast (low shows quiet detail, high keeps only the peaks).',
-    scan: 'Raster : how fast the seams scroll. Spectrogram : how fast the history scrolls. No effect on waveform and bars.',
+    scale: 'Depends on the mode. Raster : how many columns. Waveform : trace thickness. Bars : how many bars. Spectrogram : contrast (low shows quiet detail, high keeps only the peaks). Ring : how many bars round the circle (16 to 192).',
+    scan: 'Raster : how fast the seams scroll. Spectrogram : how fast the history scrolls. Ring : how fast it turns round its center (1 = a turn in 20 s, 0 = still). No effect on waveform and bars.',
     mono: 'On : white marks. Off : marks in the color.',
-    color: 'Color of the marks while mono is off.'
+    color: 'Color of the marks while mono is off.',
+    radius: 'Ring : where the bars start, in frame heights from the center (a fine circle marks it, so silence still draws the ring).',
+    thickness: 'Ring : how far a band at full stands out from the radius. Radius and thickness together stay inside the frame, and above the horizon on the dome (both shrink together when they would reach past it).',
+    mirror: 'Ring : on, both halves run bass (bottom) to treble (top), the left the reflection of the right. Off, once round : bass at the bottom, treble back beside it.'
   },
   'gen-physarum': {
     agents: 'How many agents crawl the field : few = a fine lace, many = a few thick cords. Lowering it thins the network at once; raising it adds agents at the next regrow.',

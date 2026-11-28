@@ -9,6 +9,7 @@
 // phase.
 
 import { useStore } from '../store'
+import { keepSonifyPins } from '../persist'
 import { runSilently } from '../undo'
 import { loadSoniPreset } from './soniPresets'
 import { sonifyEngine, type SoniConfig } from './sonify'
@@ -153,7 +154,8 @@ function applyStep(i: number): void {
       if (cfg) {
         const key = st.soniKeySeq.on ? { root: cur.root, scale: cur.scale, rootOct: cur.rootOct } : {}
         sonifyEngine.loadingSound() // (a closed line-in stays closed)
-        useStore.getState().setSonify({ ...cfg, ...key, on: cur.on, sinkId: cur.sinkId, eq: cur.eq } as SoniConfig)
+        // (its persistent controls as they are : persist.ts keepSonifyPins)
+        useStore.getState().setSonify(keepSonifyPins({ ...cfg, ...key, on: cur.on, sinkId: cur.sinkId, eq: cur.eq } as SoniConfig, cur, st.pins))
         return
       }
       // Deleted, or not on this machine (presets are local, steps travel with

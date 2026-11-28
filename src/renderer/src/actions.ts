@@ -334,7 +334,7 @@ const eventsOf = (shaderId: string | null | undefined): Array<{ name: string; la
   shaderId && SHADER_BY_ID[shaderId] ? inputsForShader(shaderId).filter((d) => d.type === 'event').map((d) => ({ name: d.name, label: d.label.replace(/\s*▸\s*$/, '') })) : []
 const eventLabel = (shaderId: string, input: string): string => eventsOf(shaderId).find((e) => e.name === input)?.label ?? input
 
-// A trigger is a pulse (on, then off 140 ms later, as its FIRE ▸ button) :
+// A trigger is a pulse (on, then off 140 ms later, as its ▸ button) :
 // silent, a pulse is no edit. A fire during one restarts its pulse.
 const pulses = new Map<string, number>()
 function pulse(key: string, set: (v: number) => void): void {
@@ -739,7 +739,7 @@ export function actionInfo(id: string, st: St = get()): ActionInfo | null {
       const what = `${rackWords(scope)} · ${shaderName(shaderId)} · ${eventLabel(shaderId, input)}`
       return {
         label: here ? what : `${what} (gone)`, verb: `fires ${what}`, token: camel(`${shaderName(shaderId)} ${eventLabel(shaderId, input)}`),
-        group: 'Triggers (what is loaded)', title: `Fires the trigger, as its FIRE ▸ button (every ${shaderName(shaderId)} in that rack)`, gone: !here
+        group: 'Triggers (what is loaded)', title: `Fires the trigger, as its ▸ button (every ${shaderName(shaderId)} in that rack)`, gone: !here
       }
     }
     case 'src': {
@@ -749,7 +749,7 @@ export function actionInfo(id: string, st: St = get()): ActionInfo | null {
       if (!Number.isInteger(i) || !shaderId || !input) return null
       const here = slotPlays(st, i, slot, shaderId)
       const what = `L${i + 1} ${slot} · ${shaderName(shaderId)} · ${eventLabel(shaderId, input)}`
-      return { label: here ? what : `${what} (gone)`, verb: `fires ${what}`, token: camel(`${shaderName(shaderId)} ${eventLabel(shaderId, input)}`), group: 'Triggers (what is loaded)', title: 'Fires the source’s trigger, as its FIRE ▸ button', gone: !here }
+      return { label: here ? what : `${what} (gone)`, verb: `fires ${what}`, token: camel(`${shaderName(shaderId)} ${eventLabel(shaderId, input)}`), group: 'Triggers (what is loaded)', title: 'Fires the source’s trigger, as its ▸ button', gone: !here }
     }
     case 'bgsrc': {
       const [shaderId, input] = [p[2], p[3]]

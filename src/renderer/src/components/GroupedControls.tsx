@@ -222,6 +222,7 @@ export const CONTROL_GROUPS: Record<string, ControlGroup[]> = {
   'node-ripple': [
     g('water', 'rain', 'dropSize', 'motion', 'speed', 'calm', 'edges', 'still'),
     g('stirred by', 'audio', 'people', 'wander', 'stone', 'stoneAt', 'follow', 'press', 'point'),
+    g('by band', 'byBand', 'bandSpread', 'bandColor', 'lowColor', 'midColor', 'highColor'),
     g('look', 'refract', 'split', 'shade', 'lightAngle', 'tint', 'deep', 'mix')
   ],
   'node-inflate': [
@@ -399,6 +400,13 @@ const DIMS: Record<string, (q: Dim) => Why> = {
     else if (is('gradient', 1)) put(d, ['color'], 'Gradient is on : colA, colB and colC paint it.')
     return d
   },
+  // Parametric (engine/ParametricSource.ts) : the ring's three controls draw only the ring
+  'gen-parametric': ({ isnt, is }) => {
+    const d: Why = {}
+    if (isnt('mode', 4)) put(d, ['radius', 'thickness', 'mirror'], 'Only the ring mode is drawn round a circle.')
+    if (is('mono', 1)) put(d, ['color'], 'Mono is on : it draws in white.')
+    return d
+  },
   // Silhouette (engine/SilhouetteSource.ts) : the shadow color only colors SHADOW;
   // the trail color only tints the MATTE's echoes, so it needs a trail.
   'gen-silhouette': ({ zero, isnt }) => {
@@ -524,6 +532,9 @@ const DIMS: Record<string, (q: Dim) => Why> = {
     if (isnt('stoneAt', 1) && zero('press')) put(d, ['point'], 'Nothing uses the point : drop the stone at the point, or press it.')
     if (zero('refract')) put(d, ['split'], 'Refraction is at 0 : nothing is bent to split.')
     if (zero('deep')) put(d, ['tint'], 'Water depth is at 0 : the water has no color.')
+    if (zero('audio')) put(d, ['byBand', 'bandSpread', 'bandColor', 'lowColor', 'midColor', 'highColor'], 'Sound hits is at 0 : no hit drops a stone.')
+    if (zero('byBand')) put(d, ['bandSpread', 'bandColor', 'lowColor', 'midColor', 'highColor'], 'Hits by band is off : each hit drops one stone where STONE AT says.')
+    if (zero('bandColor')) put(d, ['lowColor', 'midColor', 'highColor'], 'Band colors is at 0 : the rings keep the water as it is.')
     return d
   },
   'node-inflate': ({ zero, is, isnt }) => {

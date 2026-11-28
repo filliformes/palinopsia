@@ -7,6 +7,7 @@
 
 import { SHADER_BY_ID } from './index'
 import { INPUT_HINTS } from './inputHints'
+import { eventAction } from './eventActions'
 import { HELD_AT_REST } from '../../engine/heldObject'
 
 export interface IsfInputDesc {
@@ -31,6 +32,8 @@ export interface IsfInputDesc {
   // Opsia extension ("INTEGER": true) : a float that only means whole numbers (a
   // count) : its slider steps by 1 and its readout shows no decimals.
   integer?: boolean
+  // An event's button word, upper case (eventActions.ts) : CLEAR, REGROW, BREAK...
+  action?: string
 }
 
 interface RawInput {
@@ -45,6 +48,7 @@ interface RawInput {
   COMPACT?: boolean
   INTEGER?: boolean
   HINT?: string
+  ACTION?: string
 }
 
 /** The widest MIN..MAX a `long` without VALUES is offered as a menu. Wider, it is
@@ -128,7 +132,8 @@ export function inputsForShader(shaderId: string): IsfInputDesc[] {
       labels,
       compact: raw.COMPACT,
       integer,
-      hint: hints?.[raw.NAME] ?? hintOf(raw)
+      hint: hints?.[raw.NAME] ?? hintOf(raw),
+      ...(type === 'event' ? { action: eventAction(shaderId, { name: raw.NAME, label: raw.LABEL ?? raw.NAME, action: raw.ACTION }) } : {})
     })
   }
   cache.set(shaderId, out)

@@ -17,6 +17,8 @@ import { outputCanvas } from '../engine/outputCanvas'
 import { commitNow, undoAgentStep } from '../undo'
 import { categoryOf, fileNameOf, registerUserShader, userShaderId } from '../shaders/userShaders'
 import { renderStill, type ShaderMark } from '../shaders/shaderCheck'
+import { pinKeyFromPath, setPinned } from '../pinAddress'
+import { describePin } from '../persist'
 
 class ToolError extends Error {}
 const fail = (msg: string): never => {
@@ -731,6 +733,56 @@ function scenes(args: Record<string, unknown>): McpResult {
   }
 }
 
+// a unit address (L1.fx.2, master.context, sonify...) and a control, as the
+// path /opsia/pin takes (pinAddress.ts)
+function pinPath(what: string, control: string): string[] {
+  const w = what.trim()
+  const ctl = control.trim()
+  if (w.includes('/')) return [...w.replace(/^\/?opsia\/pin\//, '').split('/'), ...(ctl ? [ctl] : [])]
+  const s = w.toLowerCase().replace(/\s+/g, '')
+  let m: RegExpMatchArray | null
+  let segs: string[] | null = null
+  if ((m = s.match(/^(?:l|layer)([1-4])$/))) segs = ['layer', m[1]]
+  else if ((m = s.match(/^(?:l|layer)([1-4])\.([ab])$/))) segs = ['layer', m[1], 'source', m[2].toUpperCase()]
+  else if ((m = s.match(/^(?:l|layer)([1-4])\.fx\.(\d+)$/))) segs = ['layer', m[1], 'fx', m[2]]
+  else if ((m = s.match(/^(?:l|layer)([1-4])\.([ab])\.fx\.(\d+)$/))) segs = ['layer', m[1], 'source', m[2].toUpperCase(), 'fx', m[3]]
+  else if ((m = s.match(/^(?:l|layer)([1-4])\.loop\.fx\.(\d+)$/))) segs = ['layer', m[1], 'loop', 'fx', m[2]]
+  else if ((m = s.match(/^master\.fx\.(\d+)$/))) segs = ['master', 'fx', m[1]]
+  else if ((m = s.match(/^master\.(vibe|context|finalizer)$/))) segs = ['master', m[1]]
+  else if ((m = s.match(/^(?:bg|background)\.fx\.(\d+)$/))) segs = ['bg', 'fx', m[1]]
+  else if (s === 'bg' || s === 'background') {
+    if (!ctl) fail('bg takes a control : opacity, speed, shadow, or one of its source\'s controls.')
+    return ['bg', ...(['opacity', 'speed', 'shadow', 'depth'].includes(ctl) ? [ctl] : ['source', ctl])]
+  } else if ((m = s.match(/^(?:macro|meta)\.?(\d+)$/))) segs = ['macro', m[1]]
+  else if ((m = s.match(/^(?:mod|m)\.?(\d+)$/))) segs = ['mod', m[1]]
+  else if (s === 'sonify') segs = ['sonify']
+  if (!segs) return fail(`“${what}” is not something that pins : L1, L1.A, L1.fx.2, master.context, bg, macro.3, mod.2 or sonify.`)
+  return ctl ? [...segs, ctl] : segs
+}
+
+function pins(args: Record<string, unknown>): McpResult {
+  const s = st()
+  if (args.action === 'list') {
+    const list = s.pins.map((key) => ({ key, ...describePin(key, s.composition) }))
+    return read({ content: [text(list.length ? list.map((p) => ({ what: p.label, key: p.key, ...(p.here ? {} : { holds: 'nothing now (not in the picture)' }) })) : 'Nothing is persistent.')] })
+  }
+  if (args.action === 'clear') {
+    const n = s.pins.length
+    s.clearPins()
+    return { content: [text(n ? `Let ${n} pin${n === 1 ? '' : 's'} go.` : 'Nothing was persistent.')] }
+  }
+  if (args.action !== 'pin' && args.action !== 'unpin') return fail('action : list, pin, unpin or clear.')
+  const what = String(args.what ?? '')
+  if (!what.trim()) fail('Say what : L1, L1.A, L1.fx.2, master.context, bg, macro.3, mod.2 or sonify.')
+  const key = pinKeyFromPath(pinPath(what, String(args.control ?? '')), s.composition)
+  if (!key) return fail(`Nothing to pin there : “${what}${args.control ? ` ${String(args.control)}` : ''}” (no such layer, effect, control or Sonify control now).`)
+  const was = s.pins.includes(key)
+  setPinned(key, args.action === 'pin')
+  const label = describePin(key, st().composition).label
+  if (args.action === 'pin') return { content: [text(was ? `${label} was already persistent.` : `${label} is persistent now : scenes, the dice and Generate leave it as it is.`)] }
+  return { content: [text(was ? `${label} is no longer persistent.` : `${label} was not persistent.`)] }
+}
+
 function listControls(args: Record<string, unknown>): McpResult {
   const prefix = String(args.prefix ?? '').trim()
   const all = oscLeafList().filter((l) => !prefix || l.path.startsWith(prefix))
@@ -797,6 +849,7 @@ const TOOLS: Record<string, { run: Tool; writes: boolean; queued?: boolean }> = 
   write_shader: { run: writeShader, writes: true },
   preview_shader: { run: previewShader, writes: false },
   scenes: { run: scenes, writes: true },
+  pins: { run: pins, writes: true },
   list_controls: { run: listControls, writes: false },
   osc: { run: osc, writes: true },
   undo: { run: undoTool, writes: false, queued: true }

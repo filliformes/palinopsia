@@ -39,6 +39,7 @@ import { knobTargetValue, setKnobTarget, shuffleMetaValues } from './metaSmooth'
 import { liveModValues, metaLiveValues, sonifyModValues } from './engine/modulation'
 import { describeMidi, isFaderKind, sameMidiInput } from './mappingModel'
 import { randomSonify } from './audio/autoSonify'
+import { keepSonifyPins } from './persist'
 import { undo, redo, writeLinkTempo } from './undo'
 import { fxArrayFor, useStore } from './store'
 import { CX_MOD_RANGE, cxBaseValue, findSlice } from '@shared/complexOut'
@@ -214,7 +215,7 @@ export function fireTrigger(id: string): void {
     case 'rand:layerfx': st.randomize('layerfxonly', randIntensity()); return
     case 'rand:mods': st.randomize('modulators', randIntensity()); return
     case 'rand:finishing': st.randomize('finishing', randIntensity()); return
-    case 'rand:sonify': st.setSonify(randomSonify(st.sonify)); return
+    case 'rand:sonify': st.setSonify(keepSonifyPins(randomSonify(st.sonify), st.sonify, st.pins)); return
     case 'rand:resolume': st.resoRandomize(); return
     case 'master:chain': st.toggleMasterChain(); return // the master FX on/off
     case 'session:new': fireNewSession(); return

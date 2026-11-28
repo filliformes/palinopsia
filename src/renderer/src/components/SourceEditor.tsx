@@ -24,6 +24,7 @@ import {
   userShaderId, userShaderIdsIn, userShaderRevision, type UserShaderInfo
 } from '../shaders/userShaders'
 import { hintOf, longShape } from '../shaders/isf/inputs'
+import { eventAction } from '../shaders/isf/eventActions'
 import { outputCanvas } from '../engine/outputCanvas'
 import { compileIsf, compilesAlone, lintIsf, type ShaderMark } from '../shaders/shaderCheck'
 import { useStore } from '../store'
@@ -139,6 +140,7 @@ interface Ctl {
   labels?: string[]
   integer?: boolean // a float that steps by 1 (a long over a wide range)
   hint?: string
+  action?: string // an event's button word (eventActions.ts)
 }
 function headerOf(source: string): { inputs: Ctl[]; ok: boolean } {
   const m = source.match(/\/\*\s*(\{[\s\S]*?\})\s*\*\//)
@@ -163,7 +165,9 @@ function headerOf(source: string): { inputs: Ctl[]; ok: boolean } {
         if (l.menu) ({ values, labels } = l)
         else { type = 'float'; min = l.min; max = l.max; integer = true }
       }
-      inputs.push({ name: String(i.NAME ?? ''), type, min, max, def: i.DEFAULT, values, labels, integer, hint: hintOf(i) })
+      const name = String(i.NAME ?? '')
+      const action = type === 'event' ? eventAction('', { name, label: typeof i.LABEL === 'string' ? i.LABEL : name, action: i.ACTION }) : undefined
+      inputs.push({ name, type, min, max, def: i.DEFAULT, values, labels, integer, hint: hintOf(i), action })
     }
     return { inputs, ok: true }
   } catch {
@@ -880,7 +884,7 @@ function CtlRow({ c, value, onChange }: { c: Ctl; value: unknown; onChange: (v: 
   if (c.type === 'bool')
     return <label className="flex items-center gap-2">{label}<input type="checkbox" checked={!!value} onChange={(e) => onChange(e.target.checked)} /></label>
   if (c.type === 'event')
-    return <div className="flex items-center gap-2">{label}<button className="btn px-2 text-[10px]" onClick={() => onChange(true)}>fire ▸</button></div>
+    return <div className="flex items-center gap-2">{label}<button className="btn px-2 text-[10px]" onClick={() => onChange(true)}>{(c.action ?? 'FIRE').toLowerCase()} ▸</button></div>
   if (c.type === 'long') {
     // a menu (headerOf made a wide MIN..MAX a slider); a long VALUES list is cut
     const vs = (c.values?.length ? c.values : [c.min]).slice(0, 256)

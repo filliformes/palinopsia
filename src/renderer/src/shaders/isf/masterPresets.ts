@@ -1136,18 +1136,18 @@ export const MASTER_PRESETS: MasterPreset[] = [
   },
   {
     name: 'Through the Water', group: 'Touch and water',
-    fx: [{ shaderId: 'node-ripple', inputs: {rain: 0.25, dropSize: 0.35, audio: 0, motion: 0.25, people: 0, wander: 0, stoneAt: 0, follow: 0.8, press: 0, point: [0.5, 0.5], speed: 0.4, calm: 0.35, edges: 0, refract: 0.5, split: 0.15, shade: 0.35, lightAngle: 2.36, tint: [0.55, 0.68, 0.72, 1], deep: 0.1, mix: 1} }],
+    fx: [{ shaderId: 'node-ripple', inputs: {rain: 0.25, dropSize: 0.35, audio: 0, motion: 0.25, people: 0, wander: 0, stoneAt: 0, follow: 0.8, press: 0, point: [0.5, 0.5], speed: 0.4, calm: 0.35, edges: 0, refract: 0.5, split: 0.15, shade: 0.35, lightAngle: 2.36, tint: [0.55, 0.68, 0.72, 1], deep: 0.1, mix: 1, byBand: 0, bandSpread: 0.35, bandColor: 0.5, lowColor: [0.95, 0.55, 0.25, 1], midColor: [0.45, 0.85, 0.6, 1], highColor: [0.65, 0.7, 1, 1]} }],
     vibe: { mixSrc: 1, contrast: 1.02, saturation: 0.96, gamma: 1, autoLevel: 0, splitTone: 0.06 }
   },
   {
     name: 'Drops on the Kick', group: 'Touch and water',
-    fx: [{ shaderId: 'node-ripple', inputs: {rain: 0.05, dropSize: 0.35, audio: 0.9, motion: 0.25, people: 0, wander: 0, stoneAt: 0, follow: 0.8, press: 0, point: [0.5, 0.5], speed: 0.5, calm: 0.3, edges: 0, refract: 0.6, split: 0.15, shade: 0.4, lightAngle: 2.36, tint: [0.55, 0.68, 0.72, 1], deep: 0.1, mix: 1} }],
+    fx: [{ shaderId: 'node-ripple', inputs: {rain: 0.05, dropSize: 0.35, audio: 0.9, motion: 0.25, people: 0, wander: 0, stoneAt: 0, follow: 0.8, press: 0, point: [0.5, 0.5], speed: 0.5, calm: 0.3, edges: 0, refract: 0.6, split: 0.15, shade: 0.4, lightAngle: 2.36, tint: [0.55, 0.68, 0.72, 1], deep: 0.1, mix: 1, byBand: 0, bandSpread: 0.35, bandColor: 0.5, lowColor: [0.95, 0.55, 0.25, 1], midColor: [0.45, 0.85, 0.6, 1], highColor: [0.65, 0.7, 1, 1]} }],
     vibe: { mixSrc: 1, contrast: 1.02, saturation: 0.96, gamma: 1, autoLevel: 0, splitTone: 0.06 }
   },
   {
     name: 'Downpour', group: 'Touch and water',
     fx: [
-      { shaderId: 'node-ripple', inputs: {rain: 0.85, dropSize: 0.2, audio: 0, motion: 0.25, people: 0, wander: 0, stoneAt: 0, follow: 0.8, press: 0, point: [0.5, 0.5], speed: 0.45, calm: 0.55, edges: 0, refract: 0.45, split: 0.15, shade: 0.3, lightAngle: 2.36, tint: [0.55, 0.68, 0.72, 1], deep: 0.1, mix: 1} },
+      { shaderId: 'node-ripple', inputs: {rain: 0.85, dropSize: 0.2, audio: 0, motion: 0.25, people: 0, wander: 0, stoneAt: 0, follow: 0.8, press: 0, point: [0.5, 0.5], speed: 0.45, calm: 0.55, edges: 0, refract: 0.45, split: 0.15, shade: 0.3, lightAngle: 2.36, tint: [0.55, 0.68, 0.72, 1], deep: 0.1, mix: 1, byBand: 0, bandSpread: 0.35, bandColor: 0.5, lowColor: [0.95, 0.55, 0.25, 1], midColor: [0.45, 0.85, 0.6, 1], highColor: [0.65, 0.7, 1, 1]} },
       { shaderId: 'fx-grade', inputs: { brightness: -0.02, contrast: 1.04, saturation: 0.88, lift: 0.02, gamma: 1 } }
     ],
     vibe: { mixSrc: 1, contrast: 1.0, saturation: 0.9, gamma: 1.02, autoLevel: 0, splitTone: 0.12 }
@@ -1155,7 +1155,7 @@ export const MASTER_PRESETS: MasterPreset[] = [
   {
     name: 'Water You Touch', group: 'Touch and water',
     fx: [
-      { shaderId: 'node-ripple', inputs: {rain: 0, dropSize: 0.35, audio: 0, motion: 0, people: 0, wander: 0, stoneAt: 0, follow: 0.8, press: 0, point: [0.5, 0.5], speed: 0.4, calm: 0.2, edges: 0, refract: 0.6, split: 0.15, shade: 0.35, lightAngle: 2.36, tint: [0.55, 0.68, 0.72, 1], deep: 0.1, mix: 1} },
+      { shaderId: 'node-ripple', inputs: {rain: 0, dropSize: 0.35, audio: 0, motion: 0, people: 0, wander: 0, stoneAt: 0, follow: 0.8, press: 0, point: [0.5, 0.5], speed: 0.4, calm: 0.2, edges: 0, refract: 0.6, split: 0.15, shade: 0.35, lightAngle: 2.36, tint: [0.55, 0.68, 0.72, 1], deep: 0.1, mix: 1, byBand: 0, bandSpread: 0.35, bandColor: 0.5, lowColor: [0.95, 0.55, 0.25, 1], midColor: [0.45, 0.85, 0.6, 1], highColor: [0.65, 0.7, 1, 1]} },
       { shaderId: 'node-touch', inputs: {mode: 4, size: 0.2, strength: 0.6, follow: 0.55, fade: 0.4, spring: 0.35, soft: 0.25, speed: 0.45, width: 0.5, fireAt: 0, audio: 0, people: 0, wander: 0, press: 0, point: [0.5, 0.5], shade: 0.15, split: 0.1, mix: 1} }
     ],
     vibe: { mixSrc: 1, contrast: 1.02, saturation: 0.96, gamma: 1, autoLevel: 0, splitTone: 0.05 }
@@ -1530,7 +1530,7 @@ export const MASTER_PRESETS: MasterPreset[] = [
   },
   {
     name: 'Dome · Pool', group: 'Dome',
-    fx: [{ shaderId: 'node-ripple', inputs: {rain: 0.05, dropSize: 0.35, audio: 0.9, motion: 0.25, people: 0, wander: 0, stoneAt: 0, follow: 0.8, press: 0, point: [0.5, 0.5], speed: 0.5, calm: 0.3, edges: 0, refract: 0.6, split: 0.15, shade: 0.4, lightAngle: 2.36, tint: [0.55, 0.68, 0.72, 1], deep: 0.1, mix: 1} }],
+    fx: [{ shaderId: 'node-ripple', inputs: {rain: 0.05, dropSize: 0.35, audio: 0.9, motion: 0.25, people: 0, wander: 0, stoneAt: 0, follow: 0.8, press: 0, point: [0.5, 0.5], speed: 0.5, calm: 0.3, edges: 0, refract: 0.6, split: 0.15, shade: 0.4, lightAngle: 2.36, tint: [0.55, 0.68, 0.72, 1], deep: 0.1, mix: 1, byBand: 0, bandSpread: 0.35, bandColor: 0.5, lowColor: [0.95, 0.55, 0.25, 1], midColor: [0.45, 0.85, 0.6, 1], highColor: [0.65, 0.7, 1, 1]} }],
     vibe: { contrast: 1.03, saturation: 0.96, gamma: 1, autoLevel: 0.15 },
     context: { depth: 0 }
   },
@@ -1568,6 +1568,16 @@ export const MASTER_PRESETS: MasterPreset[] = [
     context: { depth: 0 }
   },
   {
+    // echoes falling in toward the zenith (a ring, a halo : anything round in the middle)
+    name: 'Dome · Halo', group: 'Dome',
+    fx: [
+      { shaderId: 'fx-feedback-zoom', inputs: { zoom: 0.985, twist: 0, amount: 0.5, center: [0.5, 0.5], drift: 0, edge: 1 } },
+      { shaderId: 'fx-grade', inputs: { contrast: 1.05, saturation: 1, lift: 0 } }
+    ],
+    vibe: { contrast: 1.05, saturation: 1, gamma: 1, autoLevel: 0.15 },
+    context: { depth: 0, bloom: 0.22, lightGlow: 0.08 }
+  },
+  {
     name: 'Dome · Sky', group: 'Dome',
     fx: [
       { shaderId: 'fx-hue-rotate', inputs: { shift: 0, byLuma: 0, rate: 0.01 } },
@@ -1602,6 +1612,23 @@ export const MASTER_PRESETS: MasterPreset[] = [
       { shaderId: 'fx-rutt', inputs: { lines: 90, amp: 0.12, width: 0.22, color: 0.7, relief: 1 } }
     ],
     vibe: { contrast: 1.1, saturation: 1, gamma: 1, autoLevel: 0.15 }
+  },
+  {
+    // the water reads the music : lows wide in the middle, highs small outside, each ring its band's color
+    name: 'Sound · Band Water', group: 'Sound',
+    fx: [{ shaderId: 'node-ripple', inputs: {rain: 0, dropSize: 0.35, audio: 0.9, motion: 0.15, people: 0, wander: 0, stoneAt: 0, follow: 0.8, press: 0, point: [0.5, 0.5], speed: 0.5, calm: 0.3, edges: 0, refract: 0.6, split: 0.15, shade: 0.4, lightAngle: 2.36, tint: [0.55, 0.68, 0.72, 1], deep: 0.1, mix: 1, byBand: 1, bandSpread: 0.35, bandColor: 0.55, lowColor: [0.95, 0.55, 0.25, 1], midColor: [0.45, 0.85, 0.6, 1], highColor: [0.65, 0.7, 1, 1]} }],
+    vibe: { contrast: 1.03, saturation: 1, gamma: 1, autoLevel: 0.15 },
+    context: { depth: 0 }
+  },
+  {
+    // the Parametric ring's echoes travel outward, ring after ring (the center held still)
+    name: 'Sound · Ring Echo', group: 'Sound',
+    fx: [
+      { shaderId: 'fx-feedback-zoom', inputs: { zoom: 1.025, twist: 0, amount: 0.55, center: [0.5, 0.5], drift: 0, edge: 1 } },
+      { shaderId: 'fx-grade', inputs: { contrast: 1.08, saturation: 1, lift: 0 } }
+    ],
+    vibe: { contrast: 1.08, saturation: 1, gamma: 1, autoLevel: 0.15 },
+    context: { depth: 0, bloom: 0.2 }
   },
   {
     name: 'Droste Spiral', group: 'Space',

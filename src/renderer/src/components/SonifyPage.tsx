@@ -7,7 +7,8 @@
 // picker. The sound engine lives in audio/sonify.ts (AudioWorklet).
 
 import { createContext, Fragment, isValidElement, useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type PointerEvent as ReactPointerEvent, type ReactNode, type RefObject } from 'react'
-import { SONIFY_PIN } from '../persist'
+import { keepSonifyPins, SONIFY_PIN, soniWords } from '../persist'
+import { PinZone } from './Pin'
 import { sonifyPinItems } from './sonifyPin'
 import { ContextMenu } from './ContextMenu'
 import { Blink } from './Blink'
@@ -362,7 +363,11 @@ function Slider({
     )
   )
   const assignRow = modParam && modProps?.open && !modInactive && <SonifyAssign param={modParam} />
-  if (main) return (<>
+  // A control with a mod param can be made persistent (its right-click : the
+  // scenes, the sequencer, the dice and the preset steps then leave it as it is)
+  const pin = modKey ?? null
+  const pinLabel = modParam ? `Sonify · ${PARAM_LABELS[modParam] ?? (modParam.startsWith('space.') ? spaceLabel(modParam) : soniWords(modParam))}` : label
+  if (main) return (<PinZone pin={pin} label={pinLabel}>
     <div className="flex min-w-0 flex-col" data-main-control={label}>
       <div className="flex min-w-0 items-baseline gap-1.5 leading-none" title={title}>
         <span className="shrink-0 font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-text">{label}</span>
@@ -375,8 +380,8 @@ function Slider({
       </div>
     </div>
     {assignRow}
-  </>)
-  return (<>
+  </PinZone>)
+  return (<PinZone pin={pin} label={pinLabel}>
     <div className="flex min-w-0 items-center gap-1.5">
       {/* the label column (the Row's width) : a `lead` sits inside it, right of the
           label, so every track still starts at the same place */}
@@ -391,7 +396,7 @@ function Slider({
       {mod}
     </div>
     {assignRow}
-  </>)
+  </PinZone>)
 }
 
 /** The binding row under a Sonify parameter, the Inspector's own (M1-8 with
@@ -449,7 +454,7 @@ export function ModChip({ param, open, onOpen, inactive = false }: {
   return (
     <button
       onClick={() => { if (!inactive) onOpen(param) }}
-      onContextMenu={(e) => { e.preventDefault(); clearAll() }}
+      onContextMenu={(e) => { e.preventDefault(); e.stopPropagation(); clearAll() }}
       disabled={inactive}
       className={`shrink-0 rounded px-1 font-mono text-[9px] leading-4 transition-colors ${
         inactive
@@ -801,10 +806,12 @@ export function SonifyPage({
     view.addEventListener('keydown', onKey, true)
     return () => view.removeEventListener('keydown', onKey, true)
   }, [])
-  const diceWhole = (): void => setSonify({ ...randomSonify(cfg), on: cfg.on, sinkId: cfg.sinkId })
+  // (the dice and the reset keep the persistent controls : persist.ts keepSonifyPins)
+  const keep = (next: SoniConfig): SoniConfig => keepSonifyPins(next, cfg, useStore.getState().pins)
+  const diceWhole = (): void => setSonify(keep({ ...randomSonify(cfg), on: cfg.on, sinkId: cfg.sinkId }))
   // The output EQ stays : it tunes the room, not the sound.
-  const resetDefault = (): void => setSonify({ ...defaultSoniConfig(), on: cfg.on, sinkId: cfg.sinkId, eq: cfg.eq })
-  const diceVoice = (k: SoniVoiceKey): void => setSonify(randomizeVoice(cfg, k))
+  const resetDefault = (): void => setSonify(keep({ ...defaultSoniConfig(), on: cfg.on, sinkId: cfg.sinkId, eq: cfg.eq }))
+  const diceVoice = (k: SoniVoiceKey): void => setSonify(keep(randomizeVoice(cfg, k)))
   // A family's header : its name, color, hint, and which of its voices are on.
   const groupProps = (gi: number): { id: string; color: string; hint: string; playing: string; tight: boolean } => {
     const g = SONI_GROUPS[gi]
@@ -843,7 +850,7 @@ export function SonifyPage({
   // tail comes on at the default, as a voice's dice turns the voice on).
   const diceFx = (): void => {
     const c = now()
-    set({ ...c, fx: { ...randomFx(c.fx), send: c.fx.send > 0.0001 ? c.fx.send : defaultSoniConfig().fx.send } })
+    set(keepSonifyPins({ ...c, fx: { ...randomFx(c.fx), send: c.fx.send > 0.0001 ? c.fx.send : defaultSoniConfig().fx.send } }, c, useStore.getState().pins))
   }
 
   // Live mirror of the composite (same pattern as the Output page).

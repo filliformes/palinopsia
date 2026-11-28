@@ -511,6 +511,13 @@ methods are free to build on; naming them is a matter of respect.
   repository plmn95/hxc-docs has no license): its POINTCLOUD module, which draws a picture
   as a 3D field of points with brightness or another picture as the depth, in square, round
   or soft points. Behind the Point Cloud. Idea only, no code taken.
+- **Resolume 7.29 release notes** (Resolume, https://resolume.com/blog/34693; Resolume
+  Arena and Avenue are closed, paid programs): two of the features those notes describe, a
+  spectrum drawn round a circle and drops laid out by frequency band. Behind the Parametric
+  source's ring mode (`engine/ParametricSource.ts`) and Ripple's hits by band
+  (`engine/rippleNode.ts`), both written for Palinopsia from the idea alone, its own look and
+  names; only the notes were read. No code, asset, look or name was taken, and Resolume has
+  no part in Palinopsia.
 - **Ryoichi Kurokawa, audiovisual works** (an artist born in Osaka and based in Berlin;
   https://www.instagram.com/ryoichikurokawa). Strata (`engine/StrataSource.ts`,
   `engine/strataPlaces.ts`) was asked for by Vincent as inspired by Kurokawa's work, and

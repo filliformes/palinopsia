@@ -2075,6 +2075,22 @@ export const THEMES: Theme[] = [
     context: { depth: 0, haze: 0.05, bloom: 0.12 },
     motion: { ...SLOW, rate: [0.005, 0.02], skip: '^(shape|style|material|matcap|segments|thickness|spinAxis|skinMode|skin|depthOut|hidden|facets|broken|breakOn|groundOp|ground|lineColor|fileColor|tile|lens|audio|bloom|lift|haze)$' }
   }),
+  mk({
+    id: 'spectrum-ring', name: 'Spectrum Ring', family: 'Dome',
+    blurb: 'The sound drawn as a ring at the zenith, bass in front round to treble, over a slow wash of color.',
+    world: 'parametric',
+    palette: [K, [0.05, 0.08, 0.14, 1], [0.6, 0.85, 1, 1]],
+    sources: ['gen-parametric'],
+    stack: [['membrane', 'dye-field', 'drift-field'], ['gen-parametric']],
+    bgSources: ['membrane', 'dye-field', 'drift-field'],
+    presets: { 'gen-parametric': ['Ring', 'Ring mirror', 'Ring spokes', 'Ring halo', 'Ring sun', 'Ring overhead'] },
+    pickInputs: { 'gen-parametric': { mode: [4] } },
+    layerFx: ['fx-grade'],
+    blends: ['screen', 'lighten'], layers: [2, 2], useB: 0, feedback: 0, drift: 0.2, density: 0.4, bgOpacity: 0.6,
+    context: { depth: 0, bloom: 0.18 },
+    // (a moving bar count re-bins the ring every step : it stays as dealt)
+    motion: { ...SLOW, rate: [0.01, 0.05], skip: '^(scale)$' }
+  }),
 
   // ── Film Wall : your own films (a Collage folder), cut, graded, damaged ──
   mk({

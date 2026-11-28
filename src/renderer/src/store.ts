@@ -94,7 +94,7 @@ import { pickLayer, playingLayers, type LayerPick } from './shaders/isf/masterPr
 import { canHostFx } from './fxScopes'
 import { modTargetKey, partOf } from './modKey'
 import { colorOf, hsvaOf, PART_INDEX } from './engine/colorParts'
-import { graftPins, isPinnedTarget, keepPersistent, keepPinnedUnits, layerPin, movePins, sameDeep, slotPin, SONIFY_PIN } from './persist'
+import { graftPins, isPinnedTarget, keepPersistent, keepPinnedUnits, keepSonifyPins, layerPin, movePins, sameDeep, slotPin, SONIFY_PIN } from './persist'
 import { defaultAssembleParams } from '@shared/assemble'
 import { corpusMap } from './assemble/match'
 import { BLEND_MODES, BODY_PAGE_FRAME, COMPLEX_PAGE_FRAME, DEFAULT_LAYER_VARY, FX_OPACITY_INPUT, MAX_MOD_ASSIGNMENTS, META_KNOB_COUNT, META_MAX_DESTS, OUTPUT_PAGE_FRAME, SEQUENCE_PAGE_FRAME, SONIFY_PAGE_FRAME } from '@shared/types'
@@ -6716,7 +6716,8 @@ export const useStore = create<StoreState>((set, get) => ({
       if (scene.sonify && !s.pins.includes(SONIFY_PIN)) {
         const cur = s.sonify
         // (and the room's EQ and glue : they tune the room, not the patch, like presets)
-        const next = { ...defaultSoniConfig(), ...(scene.sonify as Partial<SoniConfig>), on: cur.on, sinkId: cur.sinkId, eq: cur.eq } as SoniConfig
+        // (its persistent controls as they are : persist.ts keepSonifyPins)
+        const next = keepSonifyPins({ ...defaultSoniConfig(), ...(scene.sonify as Partial<SoniConfig>), on: cur.on, sinkId: cur.sinkId, eq: cur.eq } as SoniConfig, cur, s.pins)
         queueMicrotask(() => { sonifyEngine.loadingSound(); useStore.getState().setSonify(next) })
       }
       // a light cue tied to this scene goes with it
@@ -6796,6 +6797,34 @@ export const useStore = create<StoreState>((set, get) => ({
     const s = get()
     if (!s.scenes.length) {
       showToast('No scenes yet : save one first', 'warn', 3500)
+      return
+    }
+    // one Sonify control : its value into each scene's Sonify (a scene saved
+    // without one leaves Sonify as it is at its recall : nothing to set there),
+    // its modulation rows into each scene's composition
+    if (key.startsWith('soni:')) {
+      let set1 = 0, already1 = 0, none = 0
+      const scenes1 = s.scenes.map((sc) => {
+        const { comp } = graftPins(sc.composition, s.composition, [key])
+        const rows = comp === sc.composition || sameDeep(comp, sc.composition) ? sc.composition : comp
+        if (!sc.sonify) {
+          none++
+          return rows === sc.composition ? sc : { ...sc, composition: rows }
+        }
+        const sonify = keepSonifyPins(sc.sonify as SoniConfig, s.sonify, [key])
+        if (sonify === sc.sonify && rows === sc.composition) { already1++; return sc }
+        set1++
+        return { ...sc, sonify, composition: rows }
+      })
+      if (set1) set({ scenes: scenes1 })
+      const many1 = (k: number): string => `${k} scene${k === 1 ? '' : 's'}`
+      showToast(
+        set1
+          ? `${label} : set in ${set1} of ${many1(s.scenes.length)}${already1 ? `, ${already1} already had it` : ''}${none ? `, ${none} saved without a Sonify` : ''}. Ctrl+Z undoes.`
+          : none === s.scenes.length ? `${label} : no scene was saved with a Sonify` : `${label} : every scene already has it`,
+        set1 ? 'ok' : 'warn',
+        5200
+      )
       return
     }
     // the pin's own graft, one scene at a time : the same rule as a recall. A
@@ -6960,7 +6989,7 @@ export const useStore = create<StoreState>((set, get) => ({
       if (scene.sonify && !s.pins.includes(SONIFY_PIN)) {
         const cur = s.sonify
         // (and the room's EQ and glue : they tune the room, not the patch, like presets)
-        sound = { ...defaultSoniConfig(), ...(scene.sonify as Partial<SoniConfig>), on: cur.on, sinkId: cur.sinkId, eq: cur.eq } as SoniConfig
+        sound = keepSonifyPins({ ...defaultSoniConfig(), ...(scene.sonify as Partial<SoniConfig>), on: cur.on, sinkId: cur.sinkId, eq: cur.eq } as SoniConfig, cur, s.pins)
       }
       went = true
       return { composition, activeSceneId: id, worlds, world, variationBaseline: null }

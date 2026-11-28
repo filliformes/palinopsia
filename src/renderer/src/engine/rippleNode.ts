@@ -6,7 +6,8 @@
 // each crest that faces the lamp goes pale, the other side darker, never a shine.
 //
 // What makes the rings : RAIN (drops at random places), the sound's hits (a drop on
-// the kick), the STONE trigger (at the center, the point or a random place), an OSC
+// the kick; BY BAND : the lows drop wide stones near the middle, the mids between,
+// the highs small ones further out, each ring tinted its band's color), the STONE trigger (at the center, the point or a random place), an OSC
 // tap, the picture's own MOTION (what changes stirs the water), the hand (the mouse,
 // every pinching hand : a stone where it goes down, a finger trailing through the
 // water while it is held), the Room's people wading where they stand (touchInput.ts).
@@ -15,6 +16,8 @@
 // rings). On the dome (full-dome fill) the water lives on the dome's disc (the
 // zenith in the middle, rings round on the dome) and the disc's rim is the wall :
 // a ring dropped at the zenith comes back from all round.
+//
+// third-party: Resolume 7.29 release notes (the idea of drops laid out by band; no code)
 
 import type { ConvNode, NodeContext } from './convNodes'
 import type { SourcePointer } from './nativeGenerators'
@@ -23,6 +26,7 @@ import { domeFill } from './domeSignal'
 import { TouchPoints, Onset, touchBus, toField, firePlace, randomField, wanderAt, type TouchPoint } from './touchInput'
 import { fieldSize } from './touchNode'
 import DOME_GLSL from '../shaders/isf/lib/dome.glsl?raw'
+import { audioBus, hzRangeState, type HzRangeState } from './audioIn'
 
 const num = (v: number | number[] | undefined, d: number): number => (typeof v === 'number' && Number.isFinite(v) ? v : d)
 const clamp = (x: number, a: number, b: number): number => (x < a ? a : x > b ? b : x)
@@ -32,6 +36,18 @@ const MAX_FINGERS = 8
 const STEP = 1 / 60
 const MAX_STEPS = 3
 const MAX_SUB = 16
+const MAX_INKS = 24
+// The three bands (Hz) the by-band drops listen to, each with its own hits (the
+// audio bus's transient on the band's own bins : the same fixed rule as the
+// whole sound's hits, never self-adjusting)
+const BAND_HZ: ReadonlyArray<readonly [number, number]> = [[30, 200], [200, 2000], [2000, 12000]]
+// where each band's stones land, as a share of the reach (the frame's half
+// height, the horizon on the dome), and how wide they are against a stone
+const BAND_AT = [0, 0.45, 0.8]
+const BAND_SIZE = [1.8, 1, 0.45]
+const LOW_COLOR = [0.95, 0.55, 0.25, 1]
+const MID_COLOR = [0.45, 0.85, 0.6, 1]
+const HIGH_COLOR = [0.65, 0.7, 1, 1]
 
 const VS = `#version 300 es
 in vec2 p; out vec2 vUV;
@@ -131,6 +147,13 @@ uniform sampler2D uHost, uG;
 uniform float uRefr, uSplit, uShade, uDeep, uMix;
 uniform vec2 uL;
 uniform vec3 uTint;
+// the band rings' colors : each by-band stone's ring front (center, radius now,
+// width) and its band + how much is left of it
+uniform int uNI;
+uniform vec4 uInkA[${MAX_INKS}];
+uniform vec2 uInkB[${MAX_INKS}];
+uniform vec3 uLow, uMid, uHigh;
+uniform float uInk;
 vec2 mirror(vec2 u) { return 1.0 - abs(1.0 - mod(u, 2.0)); }
 vec4 at(vec2 f) {
   vec2 uv = fromF(f);
@@ -158,6 +181,26 @@ void main() {
   // the water's own color, most in the troughs
   float tr = clamp(-g.z * 60.0, 0.0, 1.0);
   c.rgb = mix(c.rgb, c.rgb * uTint * 1.2, uDeep * (0.35 + 0.65 * tr));
+  // the band rings : each ring carries its band's color as it travels out, most
+  // on the moving water (a still surface under a passing front stays as it is)
+  if (uNI > 0 && uInk > 0.0) {
+    vec3 inkSum = vec3(0.0);
+    float wSum = 0.0;
+    for (int i = 0; i < ${MAX_INKS}; i++) {
+      if (i >= uNI) break;
+      vec4 A = uInkA[i];
+      float d = (length(f - A.xy) - A.z) / A.w;
+      float w = exp(-d * d) * uInkB[i].y;
+      inkSum += w * (uInkB[i].x < 0.5 ? uLow : uInkB[i].x < 1.5 ? uMid : uHigh);
+      wSum += w;
+    }
+    float t = min(wSum, 1.0) * uInk;
+    if (t > 0.002) {
+      vec3 ink = inkSum / max(wSum, 1e-4);
+      float crest = clamp(length(g.xy) * 14.0, 0.0, 1.0);
+      c.rgb = mix(c.rgb, ink * (0.3 + 0.9 * lum), t * (0.3 + 0.7 * crest));
+    }
+  }
   vec4 mx = mix(pm(dry), pm(c), uMix);
   o = vec4(mx.a > 1e-5 ? mx.rgb / mx.a : c.rgb, mx.a);
 }`
@@ -210,6 +253,15 @@ export class RippleNode implements ConvNode {
   private wanderT = Math.random() * 600
   private aD = new Float32Array(MAX_DROPS * 4)
   private aF = new Float32Array(MAX_FINGERS * 4)
+  // by band : each band's own hit memory, its level, and the rings to tint
+  // (x, y, born, band, radius) on the node's own clock (a frozen rack holds them)
+  private bandSt: HzRangeState[] = [hzRangeState(), hzRangeState(), hzRangeState()]
+  private bandLv: HzRangeState[] = [hzRangeState(), hzRangeState(), hzRangeState()]
+  private bandPrev = [0, 0, 0]
+  private inks: number[][] = []
+  private inkT = 0
+  private aIA = new Float32Array(MAX_INKS * 4)
+  private aIB = new Float32Array(MAX_INKS * 2)
 
   constructor(private gl: WebGL2RenderingContext) {}
 
@@ -364,13 +416,37 @@ export class RippleNode implements ConvNode {
     }
     this.prevStone = st
     const au = clamp(num(I.audio, 0), 0, 1)
-    if (au > 0) {
+    const byBand = num(I.byBand, 0) >= 0.5
+    this.inkT += dt
+    if (au > 0 && !byBand) {
       const h = this.onset.hit()
       if (h > 0) {
         const [x, y] = firePlace(num(I.stoneAt, 0), I.point as number[] | undefined, dome, asp, fill)
         stone(x, y, au * h)
       }
-    }
+    } else if (au > 0 && dt > 0) {
+      // by band : each band's own hits, the lows wide near the middle (the point
+      // when the stones land there), the mids between, the highs small further out
+      const now = performance.now()
+      const spread = clamp(num(I.bandSpread, 0.35), 0, 1)
+      const reach = dome ? 0.5 * clamp(fill, 0.3, 1) * 0.92 : 0.45
+      const [cx, cy] = Math.round(num(I.stoneAt, 0)) === 1 ? firePlace(1, I.point as number[] | undefined, dome, asp, fill) : [0, 0]
+      for (let b = 0; b < 3; b++) {
+        const [lo, hi] = BAND_HZ[b]
+        const tr = audioBus.featureInRange('transient', 0, lo, hi, this.bandSt[b], now)
+        const lv = audioBus.featureInRange('level', 0, lo, hi, this.bandLv[b], now)
+        const hit = tr > 0.8 && this.bandPrev[b] <= 0.8
+        this.bandPrev[b] = tr
+        if (!hit) continue
+        const d = clamp(reach * (BAND_AT[b] + (Math.random() * 2 - 1) * spread * (b === 0 ? 0.18 : 0.22)), 0, reach * 0.95)
+        const a = Math.random() * Math.PI * 2
+        const x = cx + d * Math.cos(a), y = cy + d * Math.sin(a)
+        const r = Math.max(2.5 * cell, stoneR * BAND_SIZE[b])
+        this.drop(x, y, r, 0.3 * r * au * clamp(0.5 + lv, 0.5, 1.5))
+        this.inks.push([x, y, this.inkT, b, r])
+        if (this.inks.length > MAX_INKS) this.inks.splice(0, this.inks.length - MAX_INKS)
+      }
+    } else if (au === 0) this.bandPrev.fill(0)
     const bus = touchBus.since(this.busSeq)
     this.busSeq = bus.seq
     for (const t of bus.taps) {
@@ -420,7 +496,8 @@ export class RippleNode implements ConvNode {
     const sub = clamp(Math.ceil(cells / 0.6), 1, MAX_SUB)
     const c = cells / sub
     const calm = clamp(num(I.calm, 0.35), 0, 1)
-    const damp = Math.exp(-(0.08 + 2.6 * calm * calm) * (STEP / sub))
+    const decay = 0.08 + 2.6 * calm * calm // per second
+    const damp = Math.exp(-decay * (STEP / sub))
     const nd = Math.min(MAX_DROPS, this.drops.length)
     this.aD.fill(0)
     for (let i = 0; i < nd; i++) this.aD.set(this.drops[i], i * 4)
@@ -482,6 +559,29 @@ export class RippleNode implements ConvNode {
     gl.uniform2f(this.u(p3, 'uL'), Math.cos(la), Math.sin(la))
     const tint = Array.isArray(I.tint) ? I.tint : [0.55, 0.68, 0.72, 1]
     gl.uniform3f(this.u(p3, 'uTint'), tint[0], tint[1], tint[2])
+    // the band rings : each front where it is now (the rings travel at the wave
+    // speed, v field units a second, widening as they go), faded as the water calms
+    const ink = byBand ? clamp(num(I.bandColor, 0.5), 0, 1) : 0
+    const life = Math.min(8, 3 / decay)
+    this.inks = this.inks.filter((k) => this.inkT - k[2] < life)
+    const ni = ink > 0 ? this.inks.length : 0
+    for (let i = 0; i < ni; i++) {
+      const [x, y, born, band, r] = this.inks[i]
+      const age = this.inkT - born
+      this.aIA.set([x, y, v * age, r * 1.2 + 0.03 * age], i * 4)
+      this.aIB.set([band, Math.exp(-decay * age) * Math.min(1, age * 20)], i * 2)
+    }
+    gl.uniform1i(this.u(p3, 'uNI'), ni)
+    if (ni > 0) {
+      gl.uniform4fv(this.u(p3, 'uInkA'), this.aIA)
+      gl.uniform2fv(this.u(p3, 'uInkB'), this.aIB)
+      const col = (n: string, d: number[]): number[] => (Array.isArray(I[n]) ? (I[n] as number[]) : d)
+      const lo = col('lowColor', LOW_COLOR), mi = col('midColor', MID_COLOR), hi = col('highColor', HIGH_COLOR)
+      gl.uniform3f(this.u(p3, 'uLow'), lo[0], lo[1], lo[2])
+      gl.uniform3f(this.u(p3, 'uMid'), mi[0], mi[1], mi[2])
+      gl.uniform3f(this.u(p3, 'uHigh'), hi[0], hi[1], hi[2])
+    }
+    gl.uniform1f(this.u(p3, 'uInk'), ink)
     gl.bindFramebuffer(gl.FRAMEBUFFER, out.fbo)
     gl.viewport(0, 0, W, H)
     gl.bindVertexArray(this.vao)

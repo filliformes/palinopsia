@@ -146,7 +146,7 @@ function isfTaker(fx: FxScope, instId: string): Taker | null {
     }
   }
   const fire = (name: string): void => {
-    // a pulse, as its FIRE ▸ button (on, then off 140 ms later) : silent
+    // a pulse, as its ▸ button (on, then off 140 ms later) : silent
     const k = `${key}:${name}`
     const t = firePulses.get(k)
     if (t != null) window.clearTimeout(t)

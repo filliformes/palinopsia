@@ -235,6 +235,21 @@ export const MCP_TOOLS: McpToolDef[] = [
     destructive: true
   },
   {
+    name: 'pins',
+    title: 'Persistent controls',
+    description:
+      'What stays as it is when a scene is recalled, the sequencer steps, the dice roll or Generate builds a new scene (the performer\'s right-click "Persistent"). list them, pin or unpin one, or clear them all. "what" names it : L1 (the whole layer, or with control opacity / mix / blend / harmony / speed), L1.A (the whole source, or one of its controls), L1.fx.2 / L1.A.fx.1 / L1.loop.fx.1 / master.fx.1 / master.vibe / master.context / master.finalizer / bg.fx.1 (the whole effect, or one control), bg with control opacity / speed / shadow or one of its source\'s controls, macro.3 (a Macro knob), mod.2 (a modulator card), sonify (its whole state, or with control one Sonify control by its modulation name, e.g. spectraGain). A path as on OSC also works : layer1/fx/2/amount.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        action: { type: 'string', enum: ['list', 'pin', 'unpin', 'clear'] },
+        what: { type: 'string', description: 'L1, L1.A, L1.fx.2, master.context, bg, macro.3, mod.2, sonify (or an OSC path after /opsia/pin/).' },
+        control: { type: 'string', description: 'One control of it (an input name, a layer field, a Sonify control).' }
+      },
+      required: ['action']
+    }
+  },
+  {
     name: 'list_controls',
     title: 'List the OSC controls',
     description:
