@@ -62,6 +62,7 @@ flat out vec4 vS;
 flat out vec4 vC;
 flat out vec2 vCarry;
 flat out float vDepth;
+// third-party: Hash without Sine
 float hsh(float p) { p = fract(p * 0.1031); p *= p + 33.33; p *= p + p; return fract(p); }
 vec4 pt(int k) { return texelFetch(uPath, ivec2(clamp(k, 0, uLast), uRow), 0); }
 vec2 at(vec4 q) { return (q.xy - 0.5) * uFrame; }
@@ -153,6 +154,7 @@ flat out vec4 vS;
 flat out vec4 vC;
 flat out vec2 vCarry;
 flat out float vDepth;
+// third-party: Hash without Sine
 float hsh(float p) { p = fract(p * 0.1031); p *= p + 33.33; p *= p + p; return fract(p); }
 vec4 pt(int k) { return texelFetch(uPath, ivec2(clamp(k, 0, uLast), uRow), 0); }
 void cull() { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); }
