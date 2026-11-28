@@ -1220,6 +1220,9 @@ export interface SceneEntry {
   // Added from another session file (Add a session as scenes) : where it came
   // from, in words ("the session Alpha", "“Intro” in Alpha"), for its tooltip.
   from?: string
+  // This scene's own transition (shared/transition.ts : a Transition, read
+  // through sanitizeTransition) : absent = the global one
+  transition?: unknown
 }
 
 // The scene-relation schema : the sequencer's data model.
@@ -1457,6 +1460,8 @@ export interface Session {
   // Optional for back-compat with sessions saved before they were persisted.
   globalSpeed?: number
   morphMs?: number
+  // The scene transition (shared/transition.ts) : absent = dissolve (older files)
+  transition?: unknown
   // Metasurface draw sequencer : the recorded path + its playback timing.
   // The live cursor / active toggle stay runtime; only the gesture persists.
   surface?: SurfaceSequencer

@@ -21,6 +21,9 @@ export interface Theme {
   name: string
   family: string
   blurb: string
+  /** The scene transition Generate hands over through when the transition
+   *  picker's "themes choose" is on (shared/transition.ts; missing fields default). */
+  transition?: Partial<import('@shared/transition').Transition>
   /** A built-in World id : sets coupling, Context mood, audio routing. */
   world: string
   /** 2–5 Vibe palette stops (dark → light) : the strongest theme signal. */

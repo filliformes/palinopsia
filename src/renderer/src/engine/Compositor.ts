@@ -69,6 +69,8 @@ import { DOME_MOD_RANGE, defaultSourceFit, isDomeFill } from '@shared/dome';
 import { DomeStage, type DomeGrain } from './dome';
 import { domeFill, setDomeFill, setDomeGrain } from './domeSignal';
 import { OutXformStage, outXformActive } from './outXform';
+import { TransitionStage } from './transition';
+import type { Transition } from '@shared/transition';
 import type { OutXform, OutXformField } from '@shared/outXform';
 import { OUT_IDENTITY, OUTX_MOD_RANGE } from '@shared/outXform';
 import { FrameCapture, captureSize, type CaptureFormat, type CapturedFrame } from './frameCapture';
@@ -2041,11 +2043,19 @@ export class Compositor {
   private xfadeActive = false;
   private xfadeStartMs = -1;
   private xfadeMs = 0;
+  private xfadeK = 0; // the dissolve / handover's linear progress this frame
   // Session change (beginSceneChange) : the frozen frame is HELD, not dissolved,
   // until the new composition has no deferred loads two frames running.
   private sceneHold = false;
   private sceneHoldSince = -1;
   private sceneSettled = 0;
+  // A shaped scene transition (beginTransition, shared/transition.ts) : the same
+  // hold as a session change, then the kept frame handed over to the new picture
+  // through a wipe / iris / slide / zoom / turn / crumble / scan / pattern
+  // (engine/transition.ts) instead of a dissolve. Null = a plain dissolve.
+  private trans: Transition | null = null;
+  private transSeed = 0;
+  private transStage: TransitionStage | null = null;
   // The texture presented last frame : snapshotted into `snapshot` the moment a
   // crossfade begins (so no per-frame blit in the steady state).
   private lastPresent: WebGLTexture | null = null;
@@ -2318,6 +2328,7 @@ export class Compositor {
    *  (old-scene) frame : snapshot it here rather than blitting every frame. */
   beginCrossfade(ms: number): void {
     if (ms <= 20) return;
+    this.trans = null;
     // (Already showing the snapshot : a hold or a dissolve in progress. Never copy
     // a texture into its own framebuffer.)
     if (this.lastPresent && this.lastPresent !== this.snapshot.tex) this.copyInto(this.snapshot.fbo, this.lastPresent);
@@ -2332,6 +2343,7 @@ export class Compositor {
    *  would keep playing the OLD session), then dissolve into it over `ms`.
    *  Called before this frame's syncFromState, like beginCrossfade. */
   beginSceneChange(ms: number): void {
+    this.trans = null;
     if (!this.lastPresent) return; // nothing on screen yet (the launch restore)
     if (this.lastPresent !== this.snapshot.tex) this.copyInto(this.snapshot.fbo, this.lastPresent);
     this.xfadeActive = true;
@@ -2340,6 +2352,26 @@ export class Compositor {
     this.sceneHold = true;
     this.sceneHoldSince = -1;
     this.sceneSettled = 0;
+  }
+
+  /** A scene transition with a shape : like beginSceneChange (the frame on
+   *  screen held still until the new composition has compiled), then the kept
+   *  frame handed over to the new, live picture over `ms` through `t`'s shape
+   *  (engine/transition.ts). A dissolve is beginSceneChange itself. Called before
+   *  this frame's syncFromState. A new one mid-way starts from the frame on
+   *  screen (the half-handed-over one). */
+  beginTransition(t: Transition, ms: number): void {
+    if (t.kind === 'dissolve') { this.beginSceneChange(ms); return; }
+    if (!this.lastPresent) return;
+    this.beginSceneChange(ms);
+    this.trans = t;
+    this.transSeed = Math.floor(Math.random() * 64);
+  }
+
+  /** The shaped transition under way, or null (tests, the readout). */
+  transitionState(): { kind: string; k: number } | null {
+    if (!this.xfadeActive || !this.trans) return null;
+    return { kind: this.trans.kind, k: this.xfadeK };
   }
 
   /** Swap two layer slots' engine Layers (renderers, videos, feedback, racks).
@@ -4167,8 +4199,24 @@ export class Compositor {
     if (this.xfadeActive && !this.sceneHold) {
       if (this.xfadeStartMs < 0) this.xfadeStartMs = timeMs;
       let k = (timeMs - this.xfadeStartMs) / this.xfadeMs;
+      this.xfadeK = Math.max(0, Math.min(1, k));
       if (k >= 1) {
         this.xfadeActive = false;
+        this.trans = null;
+      } else if (this.trans) {
+        // A shaped handover (engine/transition.ts) : round about the zenith
+        // under the dome's fill
+        try {
+          if (!this.transStage) this.transStage = new TransitionStage(gl);
+          gl.bindVertexArray(this.vao);
+          this.transStage.render(this.xfadeTarget.fbo, this.snapshot.tex, composite, this.w, this.h,
+            this.trans, k, this.transSeed, this.domeCfg ? domeFill() : 0);
+          gl.bindVertexArray(null);
+          present = this.xfadeTarget.tex;
+        } catch (e) {
+          console.error((e as Error).message);
+          this.trans = null; // a dissolve from here on
+        }
       } else {
         k = k * k * (3 - 2 * k); // smoothstep
         this.blendInto(this.xfadeTarget.fbo, this.snapshot.tex, composite, 'normal', k);
@@ -4339,6 +4387,8 @@ export class Compositor {
     this.abSwatchCaps.clear();
     disposeTarget(gl, this.snapshot);
     disposeTarget(gl, this.xfadeTarget);
+    this.transStage?.dispose();
+    this.transStage = null;
     if (this.blackTarget) { disposeTarget(gl, this.blackTarget); this.blackTarget = null; }
     if (this.fxOpac) { disposeTarget(gl, this.fxOpac[0]); disposeTarget(gl, this.fxOpac[1]); }
     if (this.audioTexGL) { gl.deleteTexture(this.audioTexGL); this.audioTexGL = null; }

@@ -105,7 +105,7 @@ import type { BodyGesture } from '@shared/types'
 import { SceneBank } from './components/SceneBank'
 import { SurfacePad, SurfaceOnToggle } from './components/SurfacePad'
 import { initOscInput, applyOscListen, applyOscOutput, initOscQueryStream, routeOsc } from './oscInput'
-import { morphedComposition, consumeSceneChange, noteMorphSync, consumeLayerSwaps, relayEnvelopes, relaySoundEnvelopes, morphDebug } from './morph'
+import { morphedComposition, consumeSceneChange, consumeTransition, noteMorphSync, consumeLayerSwaps, relayEnvelopes, relaySoundEnvelopes, morphDebug } from './morph'
 import { blackLevel } from './black'
 
 import { surfaceComposition, nearestSurfaceScene, tracePath, newPlayhead } from './surface'
@@ -1511,7 +1511,12 @@ export default function App(): JSX.Element {
         // new one has fully compiled, then dissolve. (A morph never freezes the
         // picture : morph.ts eases or relays it live.)
         const sceneMs = consumeSceneChange()
-        if (sceneMs !== null) comp!.beginSceneChange(sceneMs)
+        if (sceneMs !== null) {
+          // a scene transition with a shape (morph.ts transitionTo), else the dissolve
+          const tr = consumeTransition()
+          if (tr) comp!.beginTransition(tr, sceneMs)
+          else comp!.beginSceneChange(sceneMs)
+        }
         // Metasurface : when active, the engine renders a live Gaussian blend of the
         // placed scenes at the cursor (structure snaps to the nearest, numeric params
         // ease across the scenes that share it). A new nearest = a structure jump, so
