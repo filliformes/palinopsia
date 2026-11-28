@@ -456,6 +456,9 @@ function route(address: string, args: Args, host = ''): void {
         }
         // Marbling : a drop at a place (two numbers or more; one number is the plain trigger)
         if (input === 'drop' && args.length >= 2 && sourceEvent({ layer: li, slot }, 'drop', oscNums(args))) return
+        // Stamp : a copy at a place (x y [size] [hue]), or a note (pitch [velocity])
+        if (input === 'stamp' && args.length >= 2 && sid === 'gen-stamp' && sourceEvent({ layer: li, slot }, 'stamp', oscNums(args))) return
+        if (input === 'note' && segs[6] === undefined && sid === 'gen-stamp') { sourceEvent({ layer: li, slot }, 'note', oscNums(args)); return }
         const v = resolveOrPart(sid, input, segs[6], sourceInputs(li, slot)?.[input], args)
         if (v !== null) st.setSourceInput(li, slot, input, v)
         return
@@ -645,6 +648,8 @@ function route(address: string, args: Args, host = ''): void {
           return
         }
         if (segs[3] === 'drop' && args.length >= 2 && sourceEvent('bg', 'drop', oscNums(args))) return
+        if (segs[3] === 'stamp' && args.length >= 2 && sid === 'gen-stamp' && sourceEvent('bg', 'stamp', oscNums(args))) return
+        if (segs[3] === 'note' && segs[4] === undefined && sid === 'gen-stamp') { sourceEvent('bg', 'note', oscNums(args)); return }
         const v = resolveOrPart(sid, segs[3], segs[4], st.composition.background?.source?.inputs[segs[3]], args)
         if (v !== null) st.setBackgroundInput(segs[3], v)
         return

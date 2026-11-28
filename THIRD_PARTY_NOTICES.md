@@ -562,6 +562,13 @@ methods are free to build on; naming them is a matter of respect.
   to the horizon, loud bands rising into hills, the land surging forward on each kick.
   Behind Terrain's "raised by : the sound" (`engine/TerrainSource.ts`), written for
   Palinopsia from that description alone. No code was taken.
+- **Video Painter** by Strange Process (https://videopainter.ca; a closed, paid program
+  for Mac and Windows, read from its public pages on 2026-11-25): a video sampler where
+  each MIDI note, key or sound peak over a threshold drops one visual from a library onto
+  a canvas that piles up until it is cleared. Behind the Stamp source
+  (`engine/StampSource.ts`, `engine/noteBus.ts`) : one copy a note, hit, beat, click or
+  OSC message, piling up under a cap. Idea only, written for Palinopsia from that
+  description; no code, asset or name was taken, and nothing in the app is named after it.
 - **ReactDrops** (https://reactdrops.dev; its components are source-available under the
   ReactDrops Component License 1.0, which allows them in finished sites and apps but not
   their redistribution, and is not an open-source license): its Topographic Terrain, a

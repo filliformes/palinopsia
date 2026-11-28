@@ -168,6 +168,20 @@ that CI builds into cross-platform releases.
   Bands), stepped motion that never binds depth; Field Store presets Doppelganger and
   Persistence, Store Zoom presets Soft pixels and Overlap mirror. A theme's `stackFx` entry may be
   a short chain (`'node-fieldstore+fx-colorize'`).
+- **Stamp, a new source : every note drops one copy** (`engine/StampSource.ts`, `engine/noteBus.ts`,
+  `components/StampStrip.tsx`; the idea credited in THIRD_PARTY_NOTICES Part 6). A MIDI note (any
+  input, every note-on goes to the new note bus as well as to its mapping), a sound hit, a rate or
+  the beat, a click or a pinch on the preview, an OSC message (`…/source/{A|B}/stamp x y [size]
+  [hue]`, `…/note pitch [velocity]`) or `stamp ▸` lays one copy at a place (the pointer, random,
+  keys by pitch, a spiral, a grid, the hand, the bright spot) : a shape, another layer's picture live
+  (a clip keeps playing in every copy) or frozen (grabbed into a texture array as it lands), or a
+  picture file (carried on the slot like a Model's file, followed by the session media check). Pitch
+  to hue or size, velocity to size and opacity. The copies pile up until `clear ▸`, past a cap of up
+  to 4,000, or fade after a life; drift, fall (and land), spin, shrink; a showcase copy; print
+  (multiply) on a paper ground. Every copy is one instance of a quad, its motion decided when it
+  lands and drawn from its age; a still pile is cached. Dome : square view, radial fall. Twelve
+  presets, the Stamps chains (Ink Pad, Echoed Copies, Halftone Stickers), themes Stamp Rain, Rubber
+  Stamps, Frozen Moments.
 
 - **Point Cloud : a Model's own depth, and the points of a 3D file** (`engine/PointCloudSource.ts`,
   new `engine/meshPoints.ts` and `engine/cloudGpu.ts`, `workers/strataWorker.ts`,

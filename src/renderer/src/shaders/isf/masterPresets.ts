@@ -805,6 +805,31 @@ export const MASTER_PRESETS: MasterPreset[] = [
   },
   // Field Store on the whole picture : hard stamps that never fade, the whole
   // frame through a coarse 16-level store, strobed see-through echoes.
+  // ── Stamps : chains for the Stamp source's copies (they keep its colors : mixSrc 1). ──
+  {
+    name: 'Ink Pad', group: 'Stamps',
+    fx: [
+      { shaderId: 'fx-riso', inputs: { inks: 2, screen: 0, cell: 2.5, contrast: 1.1, misreg: 0.3, drift: 0.1, starve: 0.25, tooth: 0.35, amount: 0.6 } },
+      { shaderId: 'fx-grain', inputs: { character: 1, amount: 0.05, size: 1.5, chroma: 0, parasites: 0 } }
+    ],
+    vibe: { mixSrc: 1, contrast: 1.02, saturation: 1, gamma: 1, autoLevel: 0, splitTone: 0 }
+  },
+  {
+    name: 'Echoed Copies', group: 'Stamps',
+    fx: [
+      { shaderId: 'fx-motif', inputs: { copies: 2, offX: 0.08, offY: -0.05, rotate: 0.2, scale: 0.92, fade: 0.55, mode: 0, audio: 0 } },
+      { shaderId: 'fx-grade', inputs: { brightness: 0, contrast: 1.05, saturation: 1.05, lift: 0, gamma: 1 } }
+    ],
+    vibe: { mixSrc: 1, contrast: 1.03, saturation: 1, gamma: 1, autoLevel: 0, splitTone: 0 }
+  },
+  {
+    name: 'Halftone Stickers', group: 'Stamps',
+    fx: [
+      { shaderId: 'fx-halftone', inputs: { mode: 0, cell: 7, angle: 0.785, shape: 0, gain: 0.05, soft: 0.25, grit: 0.15, misreg: 0.1, amount: 0.5 } },
+      { shaderId: 'fx-grade', inputs: { brightness: 0, contrast: 1.04, saturation: 1.1, lift: 0, gamma: 1 } }
+    ],
+    vibe: { mixSrc: 1, contrast: 1.02, saturation: 1, gamma: 1, autoLevel: 0, splitTone: 0 }
+  },
   // ── Marbled paper : chains for Marbling's flat paint (they keep its palette :
   // mixSrc 1, no palette map). ──
   {
