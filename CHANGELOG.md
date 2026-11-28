@@ -5,6 +5,11 @@ that CI builds into cross-platform releases.
 
 ## Unreleased
 
+Proposed title : **on the bar**. Scenes land on the beat or the bar, wait on a cue fader
+between two decks and take the screen through a transition; four sources made to be played
+by hand (Living Brushes, Diffusion, Stamp, Strata), the Colorize effect and its Early Digital
+looks, the sound as a ring and as land, Complex Output, and the dome over NDI at 4096², 60 fps.
+
 ### Added
 
 - **Show control : launch on the beat, the cue on one fader, scene stills, scenes in order,
@@ -30,8 +35,8 @@ that CI builds into cross-platform releases.
   `recallScene(id, { now, from: the blend shown })` through the launch queue (bar when LAND
   is off). ModTarget `{ kind: 'cue', field: 'mix' }` (modulation, Macro, `cue:mix`); MIDI
   `cue:mix`, `fire:cuetake`, `cue:next`, `cue:prev`, `cue:clear` (also in the trigger
-  catalog); OSC `/opsia/cue/{mix,scene,take,next,prev}`. morph.ts is untouched : a
-  transition plugs in at `recallScene`'s `from` / `ms`. **The auto-pilot** :
+  catalog); OSC `/opsia/cue/{mix,scene,take,next,prev}`. A scene transition goes through the
+  same `from` / `ms` (`sceneMorphWith`; the cue's commit at ms 0 stays a cut). **The auto-pilot** :
   `SequenceMode 'order'`, `dwellUnit 'sec' | 'bars'` + `dwellBars` (each step on a bar of the
   shared clock, `sequencerBarsLeft`), `source 'scenes' | 'generate'` + `genFamily` (the
   rotation through `actions.ts generateQuietly`, the auto-pilot's settings restored in the
@@ -88,43 +93,6 @@ that CI builds into cross-platform releases.
   Print), the Generate themes Living Strokes, Painted Film and Hatched Paper (Living Surfaces).
   The glowing brushes of the tool it comes from were left out (no-added-light rule); idea
   credited in THIRD_PARTY_NOTICES Part 6.
-- **Parametric : a ring mode** (`engine/ParametricSource.ts`, its own small program). The live
-  spectrum bent round a circle, bass at the bottom (the dome's front) going round by the right
-  to treble, each band a bar standing outward from **ring radius** as far as **ring thickness**
-  at full; **ring mirror** runs both halves bass to treble; **scale** is the bar count (16 to
-  192), **scan speed** turns it; a fine circle marks the radius. Coverage is analytic (radius
-  and arc in pixels). On the full dome it is measured on the dome's disc (Fong, as the dome
-  stage spreads the frame) : round, at the zenith, its outer edge kept above the horizon;
-  nothing re-projected. The ring controls grey out in the other modes, mono greys the color.
-  Six presets (the ten older ones now set every input), chains **Sound · Ring Echo** and
-  **Dome · Halo**, the Dome theme **Spectrum Ring**. With no sound at all (the bus on *both*,
-  no local input, no OSC band) every Parametric mode now plays its test signal, as its header
-  says : it drew the six OSC bands at zero, an empty frame; OSC chosen alone still draws its
-  bands. Measured on the RTX 4070 laptop with a drum loop on the Audio Layer : 60 fps, p95 17 to
-  21 ms at 1080p and on the 2048² dome (the ring at its heaviest too).
-- **Ripple : hits by band** (`engine/rippleNode.ts`). Off in every existing preset and chain.
-  The sound's hits split in three bands (under 200 Hz, to 2 kHz, above), each with its own
-  hits from the audio bus's existing transient on that band's bins (the same fixed rule as the
-  whole sound's hits). Lows drop wide stones near the middle (or the point), mids on a circle
-  between, highs small stones further out (toward the horizon on the dome); **band spread**
-  scatters them, **band colors** tints each ring with its **low / mid / high color** as it
-  travels at the wave speed, most where the water moves. A 'by band' column, four presets,
-  the chain **Sound · Band Water**.
-- **Event buttons named for what they do** (`shaders/isf/eventActions.ts`). Every trigger
-  button shows its action (CLEAR ▸, REGROW ▸, RESEED ▸, BREAK ▸, SAMPLE ▸, SHUFFLE ▸...)
-  instead of FIRE ▸ : a table for the built-ins whose label is not the action, then a header's
-  own `"ACTION"` (an Opsia extension, for your shaders), then the label. All 73 event inputs of
-  the 56 shaders and nodes that have one checked : none left on a bare FIRE. The Source
-  Editor's preview controls too.
-- **Persistent single Sonify controls; pins over OSC and the Agent** (`persist.ts`
-  `keepSonifyPins` / `soniPin`, new `pinAddress.ts`). Right-click a Sonify slider (or a Synth /
-  Signal patchbay depth) → **Persistent** / **Set in every scene**, key `soni:<param>` : the
-  value holds through a scene recall, the scene sequencer, Sonify's dice and reset and its
-  sequencer's preset steps, its modulation rows held like any control's. The whole-Sonify pin
-  now holds its modulation rows on recall too. OSC `/opsia/pin/<what> [0|1]` on the map's own
-  paths, `/opsia/pin/key <key>`, `/opsia/pin/clear`, advertised for the layers, Sonify, the
-  modulators and Macro knobs; the Agent's **pins** tool (list / pin / unpin / clear, 17 tools).
-
 - **Diffusion : colors carried on curves spread into a living gradient** (new native source
   `gen-diffuse`, `engine/DiffusionSource.ts`; the method of diffusion curves, Orzan, Bousseau,
   Winnemöller, Barla, Thollot and Salesin, SIGGRAPH 2008, written from the paper and credited in
@@ -143,6 +111,81 @@ that CI builds into cross-platform releases.
   the layer picked as sidechain. Fulldome gate : 60 fps flat and on the 2048² dome (p95 17.5 ms),
   59.7 updates/s, heaviest settings 60 fps / 54 updates/s on the dome; four Diffusion layers at high
   detail hold 60 fps at 1080p.
+- **Stamp, a new source : every note drops one copy** (`engine/StampSource.ts`, `engine/noteBus.ts`,
+  `components/StampStrip.tsx`; the idea credited in THIRD_PARTY_NOTICES Part 6). A MIDI note (any
+  input, every note-on goes to the new note bus as well as to its mapping), a sound hit, a rate or
+  the beat, a click or a pinch on the preview, an OSC message (`…/source/{A|B}/stamp x y [size]
+  [hue]`, `…/note pitch [velocity]`) or `stamp ▸` lays one copy at a place (the pointer, random,
+  keys by pitch, a spiral, a grid, the hand, the bright spot) : a shape, another layer's picture live
+  (a clip keeps playing in every copy) or frozen (grabbed into a texture array as it lands), or a
+  picture file (carried on the slot like a Model's file, followed by the session media check). Pitch
+  to hue or size, velocity to size and opacity. The copies pile up until `clear ▸`, past a cap of up
+  to 4,000, or fade after a life; drift, fall (and land), spin, shrink; a showcase copy; print
+  (multiply) on a paper ground. Every copy is one instance of a quad, its motion decided when it
+  lands and drawn from its age; a still pile is cached. Dome : square view, radial fall. Twelve
+  presets, the Stamps chains (Ink Pad, Echoed Copies, Halftone Stickers), themes Stamp Rain, Rubber
+  Stamps, Frozen Moments.
+- **Strata : a place as a scanner sees it, taken apart and put back together by the sound**
+  (new `engine/StrataSource.ts`, `engine/strataPlaces.ts`, the `gen-strata` descriptor in
+  `shaders/isf/index.ts`, eleven presets, its groups, hints, blurb and keywords). A native
+  source drawing a cloud of points, up to four million, from one of four places it carries
+  (a colonnade ruin taken back by plants, a grove, a cliff in layers of sediment, a nebula :
+  each dealt once from a fixed seed, in a worker, like a scan with its colors), from a file (a scan or a
+  model : the Model's own reader, so PLY, OBJ, glTF, STL, and now XYZ and PTS), or from the
+  layer picked as sidechain lifted by its depth (the picture-depth reader, as the Point
+  Cloud). In the vertex shader, from each point at rest : **natural ⇄ structural** (own
+  colors to an ink color, finer points, **links** to the two nearest neighbors, found by a
+  spatial hash in the worker), **sections** sweeping through it along five axes, free or
+  on the beat, **break** (on hits, the beat or the trigger, blocks jump along an axis, hold
+  and are put back in steps or smoothly; a broken block can **reveal** its structure; a hit
+  can **cut** the whole picture to the other state), **erode**, **voxel**, and **panels**
+  (two to four views : other angles, the other state, other cuts). The file picker of the
+  Model serves it too (`modelSources.ts` : the sources that take a model file; the store,
+  the session's collect and relink, the Inspector and a drop on the layer know it). Four
+  Generate themes (Scanned Place, Taken Apart, Three Views, Excavation) and a **Scan** group
+  of four master chains. The idea is credited in THIRD_PARTY_NOTICES (part 6).
+- **Point Cloud : a Model's own depth, and the points of a 3D file** (`engine/PointCloudSource.ts`,
+  new `engine/meshPoints.ts` and `engine/cloudGpu.ts`, `workers/strataWorker.ts`,
+  `engine/strataClouds.ts`, `askDepth` on `ModelSource` / `GridMeshSource`,
+  `Compositor ISFLayer.sideObject`, `modelSources.ts`). Raised by depth, a cloud whose sidechain
+  layer shows a Model or a Grid Mesh (the slot its A/B crossfade shows more) stands on that
+  object's own depth picture, asked for even with its TRUE DEPTH off; the depth AI's reader is
+  never started for it; points read the four depth texels round them, the ones off the object
+  left out; no points where the object is not. The sidechain row says which depth it uses.
+  **picture** (was "own picture") gains **a file** : a model or a scan through the Model's own
+  reader, made into points in the Strata worker (its vertices, then points laid by area over
+  the surface up to 640K, its vertex colors or texture), centered, held in the hand (drag turns
+  it, the wheel its distance : `HELD_AT_REST`), its file row only while picture is a file; a
+  model dropped on a Point Cloud stays a Point Cloud; sessions, collect and relink keep it
+  (`MODEL_FILE_SOURCES`). Strata's band upload moved to the shared `cloudGpu.ts`. Five presets
+  and the Generate theme **Object in Points** (Objects). Measured : heights against the Model's
+  depth, mean 0.0026, p95 0.0039; 0 points off the object; 640K points at 60 fps at 1080p and on
+  the 2048² dome; eight test files (OBJ, PLY mesh and points, STL, XYZ, PTS, LAS, textured GLB)
+  read in 0.65 to 0.86 s.
+- **Gaussian splats read as colored points** (`modelParse.ts`) : a splat PLY (3D Gaussian
+  Splatting's, what Scaniverse exports) has no red green blue; its color is read from its
+  zero-order spherical harmonic (0.5 + C0 x f_dc) and the nearly clear splats (under 10 %
+  opaque, the floaters) are left out. Checked on a synthetic splat file.
+- **LiDAR scans : LAS and LAZ** (new `engine/lasParse.ts`) : the Model and Strata read
+  `.las` (the ASPRS format, versions 1.0 to 1.4, point formats 0 to 10 : coordinates, RGB,
+  or the intensity as grays, from its 1st to its 99th hundredth) and `.laz` (the same compressed, decompressed by laz-perf,
+  Apache-2.0, its WebAssembly inside the Model's worker : `electron.vite.config.ts` gains a
+  `?base64` import for it). Survey coordinates are taken relative to the first point in
+  double precision (no lost centimeters), Z up turned to Y up, and a scan of more points
+  than the Model draws is thinned while it is read. Checked on laz-perf's test scans (the
+  Autzen aerial patch : the same 110,000 points and colors from its LAS and its LAZ) and
+  in the app.
+- **A textured model's points take its texture's colors** in Strata (`StrataSource.ts`
+  `pointColors` : the color under each vertex's texture coordinates, times its vertex
+  color, as the Model shows it). Fixed on the way : a file without colors (a plain STL, an
+  untextured OBJ) drew no points at all in Strata (its colors' alpha, 0, read as "no
+  point"); it shows in a soft gray.
+- **Text point clouds** (`modelParse.ts`) : the Model and Strata read `.xyz` and `.pts`
+  (x y z a line, with colors 0..1 or 0..255 or an intensity, a header of names placing the
+  columns; PTS's leading count skipped; six columns with a negative one are a normal, not a
+  color; coordinates relative to the first point, as for LAS). The media scheme serves the two extensions; a
+  `.csv` is not served (it could be any table on the disk) : a CSV of points reads once
+  renamed `.xyz`.
 - **Colorize : a table of sixteen colors, eight types, a depth through zero into the negative**
   (`shaders/isf/fx/Colorize.fs`, `shaders/isf/colorTables.ts`, `components/ColorTableStrip.tsx`).
   A new Color effect : the picture read through an editable sixteen-color table. **type** :
@@ -168,39 +211,45 @@ that CI builds into cross-platform releases.
   Bands), stepped motion that never binds depth; Field Store presets Doppelganger and
   Persistence, Store Zoom presets Soft pixels and Overlap mirror. A theme's `stackFx` entry may be
   a short chain (`'node-fieldstore+fx-colorize'`).
-- **Stamp, a new source : every note drops one copy** (`engine/StampSource.ts`, `engine/noteBus.ts`,
-  `components/StampStrip.tsx`; the idea credited in THIRD_PARTY_NOTICES Part 6). A MIDI note (any
-  input, every note-on goes to the new note bus as well as to its mapping), a sound hit, a rate or
-  the beat, a click or a pinch on the preview, an OSC message (`…/source/{A|B}/stamp x y [size]
-  [hue]`, `…/note pitch [velocity]`) or `stamp ▸` lays one copy at a place (the pointer, random,
-  keys by pitch, a spiral, a grid, the hand, the bright spot) : a shape, another layer's picture live
-  (a clip keeps playing in every copy) or frozen (grabbed into a texture array as it lands), or a
-  picture file (carried on the slot like a Model's file, followed by the session media check). Pitch
-  to hue or size, velocity to size and opacity. The copies pile up until `clear ▸`, past a cap of up
-  to 4,000, or fade after a life; drift, fall (and land), spin, shrink; a showcase copy; print
-  (multiply) on a paper ground. Every copy is one instance of a quad, its motion decided when it
-  lands and drawn from its age; a still pile is cached. Dome : square view, radial fall. Twelve
-  presets, the Stamps chains (Ink Pad, Echoed Copies, Halftone Stickers), themes Stamp Rain, Rubber
-  Stamps, Frozen Moments.
-
-- **Point Cloud : a Model's own depth, and the points of a 3D file** (`engine/PointCloudSource.ts`,
-  new `engine/meshPoints.ts` and `engine/cloudGpu.ts`, `workers/strataWorker.ts`,
-  `engine/strataClouds.ts`, `askDepth` on `ModelSource` / `GridMeshSource`,
-  `Compositor ISFLayer.sideObject`, `modelSources.ts`). Raised by depth, a cloud whose sidechain
-  layer shows a Model or a Grid Mesh (the slot its A/B crossfade shows more) stands on that
-  object's own depth picture, asked for even with its TRUE DEPTH off; the depth AI's reader is
-  never started for it; points read the four depth texels round them, the ones off the object
-  left out; no points where the object is not. The sidechain row says which depth it uses.
-  **picture** (was "own picture") gains **a file** : a model or a scan through the Model's own
-  reader, made into points in the Strata worker (its vertices, then points laid by area over
-  the surface up to 640K, its vertex colors or texture), centered, held in the hand (drag turns
-  it, the wheel its distance : `HELD_AT_REST`), its file row only while picture is a file; a
-  model dropped on a Point Cloud stays a Point Cloud; sessions, collect and relink keep it
-  (`MODEL_FILE_SOURCES`). Strata's band upload moved to the shared `cloudGpu.ts`. Five presets
-  and the Generate theme **Object in Points** (Objects). Measured : heights against the Model's
-  depth, mean 0.0026, p95 0.0039; 0 points off the object; 640K points at 60 fps at 1080p and on
-  the 2048² dome; eight test files (OBJ, PLY mesh and points, STL, XYZ, PTS, LAS, textured GLB)
-  read in 0.65 to 0.86 s.
+- **Parametric : a ring mode** (`engine/ParametricSource.ts`, its own small program). The live
+  spectrum bent round a circle, bass at the bottom (the dome's front) going round by the right
+  to treble, each band a bar standing outward from **ring radius** as far as **ring thickness**
+  at full; **ring mirror** runs both halves bass to treble; **scale** is the bar count (16 to
+  192), **scan speed** turns it; a fine circle marks the radius. Coverage is analytic (radius
+  and arc in pixels). On the full dome it is measured on the dome's disc (Fong, as the dome
+  stage spreads the frame) : round, at the zenith, its outer edge kept above the horizon;
+  nothing re-projected. The ring controls grey out in the other modes, mono greys the color.
+  Six presets (the ten older ones now set every input), chains **Sound · Ring Echo** and
+  **Dome · Halo**, the Dome theme **Spectrum Ring**. Measured on the RTX 4070 laptop with a drum loop on the Audio Layer : 60 fps, p95 17 to
+  21 ms at 1080p and on the 2048² dome (the ring at its heaviest too).
+- **Ripple : hits by band** (`engine/rippleNode.ts`). Off in every existing preset and chain.
+  The sound's hits split in three bands (under 200 Hz, to 2 kHz, above), each with its own
+  hits from the audio bus's existing transient on that band's bins (the same fixed rule as the
+  whole sound's hits). Lows drop wide stones near the middle (or the point), mids on a circle
+  between, highs small stones further out (toward the horizon on the dome); **band spread**
+  scatters them, **band colors** tints each ring with its **low / mid / high color** as it
+  travels at the wave speed, most where the water moves. A 'by band' column, four presets,
+  the chain **Sound · Band Water**.
+- **The sound as land** (Terrain, `raised by : the sound`) : the spectrum heard now is
+  laid down as a strip of land at the camera's feet (bass to the left, treble to the right,
+  the loud bands rising into hills) and moves away toward the horizon as new strips come,
+  at **sound speed**, the land **surging** forward on the sound's hits; **sound gain** sets
+  how tall a loud band stands. A 256-strip history texture of its own, read by Terrain's
+  passes as a picture's brightness; no sidechain needed (RAISED BY stays open without
+  one). Three presets (The sound as land, Spectrum survey, Night sounding), two Generate themes (Sounding
+  Land, Night Sounding) and two Landscape chains (Sounding Chart, Long Memory). The idea is credited in
+  THIRD_PARTY_NOTICES (part 6, Form Vision).
+- **Stems : each layer hears its own sound** (`engine/audioIn.ts`, `modulation.ts`,
+  `envTrigger.ts`, `ModulationPanel.tsx`). The audio input opens every channel of its
+  device; an audio modulator (and an envelope's FIRE) can now listen **FROM** one stem of
+  it, a pair (`input · IN 3+4`) or one channel (`input · IN 5`), apart from the audio
+  tab's pick : a DAW's tracks or a Pure Data patch's voices on separate outputs of a
+  multichannel device each drive their own layer (OCTOCOSME's four voices, without the
+  `/audioN/peak` messages). Each stem is analysed apart (its own analyser, made on the
+  first ask, read once a frame, let go five seconds after the last one), frequency bands included; a stem the device does not have
+  reads the whole input and says so in the menu. Kept with the session (`ch`). Checked in
+  the app on a fake two-channel device : the stems listed, each read apart, a modulator
+  following its stem.
 - **Complex Output : several screens, mapped** (new `shared/complexOut.ts`, `complex/`,
   `components/ComplexOutputPage.tsx`, `main/complexOut.ts`; `Shift+O`, or COMPLEX OUTPUT in the
   Output page's header). A window of its own, in two steps : **Screens** (each on a display,
@@ -244,9 +293,6 @@ that CI builds into cross-platform releases.
   the NDI section too, which now lists what the last second captured, skipped, dropped late
   and repeated, and the delay from the picture to NDI (`NdiStatus` : `captured`, `skipped`,
   `resent`, `latencyMs`, `path`, `pathNote`).
-- **tools/dome-ndi-test.cjs** : the dome and NDI measured in an isolated test copy with a
-  bare NDI receiver beside it (the table, `--ops` for what a show does to it, `--soak` for
-  the memory).
 - **NDI taken on the graphics card** (new `engine/gpuCapture.ts`,
   `workers/gpuCaptureWorker.ts`, `Compositor.cleanCanvas`) : whenever the canvas is exactly
   the picture being sent (the domemaster with its grid, Flash safety and Black, or the flat
@@ -277,6 +323,9 @@ that CI builds into cross-platform releases.
   time on the rate's grid. The last frame is sent again after 500 ms with nothing new; five
   failed sends in a row, or a wake-up or a change of network with nobody connected
   (new `main/ndi/watch.ts`), make the sender again.
+- **tools/dome-ndi-test.cjs** : the dome and NDI measured in an isolated test copy with a
+  bare NDI receiver beside it (the table, `--ops` for what a show does to it, `--soak` for
+  the memory).
 - **dataflou 9.3 : the node is the core itself** (new `native/dataflou`, `src/main/dataflou/addon.ts`
   and `wires.ts`; `node.ts`, `index.ts`, `visualizer.ts`, `shared/dataflou.ts`, the section). The
   node was a TypeScript port of protocol 2, which a 9.x mesh refuses; it is now dataflou's core
@@ -296,75 +345,32 @@ that CI builds into cross-platform releases.
   wires never outlive their session, after a crash too. The visualizer is version 66. dataflou is
   MIT now : the register says so. Decisions and measurements : `docs/dataflou-9.3.md`;
   `tools/dataflou-test` runs the node against itself.
-- **Strata : a place as a scanner sees it, taken apart and put back together by the sound**
-  (new `engine/StrataSource.ts`, `engine/strataPlaces.ts`, the `gen-strata` descriptor in
-  `shaders/isf/index.ts`, eleven presets, its groups, hints, blurb and keywords). A native
-  source drawing a cloud of points, up to four million, from one of four places it carries
-  (a colonnade ruin taken back by plants, a grove, a cliff in layers of sediment, a nebula :
-  each dealt once from a fixed seed, in a worker, like a scan with its colors), from a file (a scan or a
-  model : the Model's own reader, so PLY, OBJ, glTF, STL, and now XYZ and PTS), or from the
-  layer picked as sidechain lifted by its depth (the picture-depth reader, as the Point
-  Cloud). In the vertex shader, from each point at rest : **natural ⇄ structural** (own
-  colors to an ink color, finer points, **links** to the two nearest neighbors, found by a
-  spatial hash in the worker), **sections** sweeping through it along five axes, free or
-  on the beat, **break** (on hits, the beat or the trigger, blocks jump along an axis, hold
-  and are put back in steps or smoothly; a broken block can **reveal** its structure; a hit
-  can **cut** the whole picture to the other state), **erode**, **voxel**, and **panels**
-  (two to four views : other angles, the other state, other cuts). The file picker of the
-  Model serves it too (`modelSources.ts` : the sources that take a model file; the store,
-  the session's collect and relink, the Inspector and a drop on the layer know it). Four
-  Generate themes (Scanned Place, Taken Apart, Three Views, Excavation) and a **Scan** group
-  of four master chains. The idea is credited in THIRD_PARTY_NOTICES (part 6).
-- **Stems : each layer hears its own sound** (`engine/audioIn.ts`, `modulation.ts`,
-  `envTrigger.ts`, `ModulationPanel.tsx`). The audio input opens every channel of its
-  device; an audio modulator (and an envelope's FIRE) can now listen **FROM** one stem of
-  it, a pair (`input · IN 3+4`) or one channel (`input · IN 5`), apart from the audio
-  tab's pick : a DAW's tracks or a Pure Data patch's voices on separate outputs of a
-  multichannel device each drive their own layer (OCTOCOSME's four voices, without the
-  `/audioN/peak` messages). Each stem is analysed apart (its own analyser, made on the
-  first ask, read once a frame, let go five seconds after the last one), frequency bands included; a stem the device does not have
-  reads the whole input and says so in the menu. Kept with the session (`ch`). Checked in
-  the app on a fake two-channel device : the stems listed, each read apart, a modulator
-  following its stem.
-- **The sound as land** (Terrain, `raised by : the sound`) : the spectrum heard now is
-  laid down as a strip of land at the camera's feet (bass to the left, treble to the right,
-  the loud bands rising into hills) and moves away toward the horizon as new strips come,
-  at **sound speed**, the land **surging** forward on the sound's hits; **sound gain** sets
-  how tall a loud band stands. A 256-strip history texture of its own, read by Terrain's
-  passes as a picture's brightness; no sidechain needed (RAISED BY stays open without
-  one). Three presets (The sound as land, Spectrum survey, Night sounding), two Generate themes (Sounding
-  Land, Night Sounding) and two Landscape chains (Sounding Chart, Long Memory). The idea is credited in
-  THIRD_PARTY_NOTICES (part 6, Form Vision).
-- **Gaussian splats read as colored points** (`modelParse.ts`) : a splat PLY (3D Gaussian
-  Splatting's, what Scaniverse exports) has no red green blue; its color is read from its
-  zero-order spherical harmonic (0.5 + C0 x f_dc) and the nearly clear splats (under 10 %
-  opaque, the floaters) are left out. Checked on a synthetic splat file.
-- **LiDAR scans : LAS and LAZ** (new `engine/lasParse.ts`) : the Model and Strata read
-  `.las` (the ASPRS format, versions 1.0 to 1.4, point formats 0 to 10 : coordinates, RGB,
-  or the intensity as grays, from its 1st to its 99th hundredth) and `.laz` (the same compressed, decompressed by laz-perf,
-  Apache-2.0, its WebAssembly inside the Model's worker : `electron.vite.config.ts` gains a
-  `?base64` import for it). Survey coordinates are taken relative to the first point in
-  double precision (no lost centimeters), Z up turned to Y up, and a scan of more points
-  than the Model draws is thinned while it is read. Checked on laz-perf's test scans (the
-  Autzen aerial patch : the same 110,000 points and colors from its LAS and its LAZ) and
-  in the app.
-- **A textured model's points take its texture's colors** in Strata (`StrataSource.ts`
-  `pointColors` : the color under each vertex's texture coordinates, times its vertex
-  color, as the Model shows it). Fixed on the way : a file without colors (a plain STL, an
-  untextured OBJ) drew no points at all in Strata (its colors' alpha, 0, read as "no
-  point"); it shows in a soft gray.
-- **Text point clouds** (`modelParse.ts`) : the Model and Strata read `.xyz` and `.pts`
-  (x y z a line, with colors 0..1 or 0..255 or an intensity, a header of names placing the
-  columns; PTS's leading count skipped; six columns with a negative one are a normal, not a
-  color; coordinates relative to the first point, as for LAS). The media scheme serves the two extensions; a
-  `.csv` is not served (it could be any table on the disk) : a CSV of points reads once
-  renamed `.xyz`.
+- **Persistent single Sonify controls; pins over OSC and the Agent** (`persist.ts`
+  `keepSonifyPins` / `soniPin`, new `pinAddress.ts`). Right-click a Sonify slider (or a Synth /
+  Signal patchbay depth) → **Persistent** / **Set in every scene**, key `soni:<param>` : the
+  value holds through a scene recall, the scene sequencer, Sonify's dice and reset and its
+  sequencer's preset steps, its modulation rows held like any control's. The whole-Sonify pin
+  now holds its modulation rows on recall too. OSC `/opsia/pin/<what> [0|1]` on the map's own
+  paths, `/opsia/pin/key <key>`, `/opsia/pin/clear`, advertised for the layers, Sonify, the
+  modulators and Macro knobs; the Agent's **pins** tool (list / pin / unpin / clear, 17 tools).
+- **Event buttons named for what they do** (`shaders/isf/eventActions.ts`). Every trigger
+  button shows its action (CLEAR ▸, REGROW ▸, RESEED ▸, BREAK ▸, SAMPLE ▸, SHUFFLE ▸...)
+  instead of FIRE ▸ : a table for the built-ins whose label is not the action, then a header's
+  own `"ACTION"` (an Opsia extension, for your shaders), then the label. All 73 event inputs of
+  the 56 shaders and nodes that have one checked : none left on a bare FIRE. The Source
+  Editor's preview controls too.
 
 ### Changed
 
 - **A session saved with the scene auto-pilot running opens with it paused** (`loadSession`
   sets `sequence.running` false; the kiosk boot in App.tsx starts it again). Settles the
   10-30 question by the simplest choice.
+
+### Fixed
+
+- **Parametric in silence** (`engine/ParametricSource.ts`) : with no sound at all (the bus on
+  *both*, no local input, no OSC band) every mode now plays its test signal, as its header says;
+  it drew the six OSC bands at zero, an empty frame. OSC chosen alone still draws its bands.
 
 ## v1.3.5 — 2026-11-19
 
