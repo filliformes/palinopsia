@@ -39,6 +39,7 @@ ${DOME_GLSL}
 const float PI = 3.14159265;
 const float TAU = 6.2831853;
 
+// third-party: Hash without Sine
 float hash12(vec2 p) {
   vec3 p3 = fract(vec3(p.xyx) * 0.1031);
   p3 += dot(p3, p3.yzx + 33.33);

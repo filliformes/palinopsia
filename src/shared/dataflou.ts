@@ -409,7 +409,14 @@ export const DF_DESTS: DfDest[] = [
   { path: 'output/flipx', label: 'output flip x', osc: '/opsia/output/flipx', type: 'bool' },
   { path: 'output/flipy', label: 'output flip y', osc: '/opsia/output/flipy', type: 'bool' },
   { path: 'output/edge', label: 'output edge', osc: '/opsia/output/edge', type: 'number' },
-  { path: 'output/reset', label: 'output reset', osc: '/opsia/output/reset', type: 'trigger' }
+  { path: 'output/reset', label: 'output reset', osc: '/opsia/output/reset', type: 'trigger' },
+  { path: 'output/slide', label: 'output slide time', osc: '/opsia/output/slide', type: 'number' },
+  { path: 'output/glide', label: 'output glide', osc: '/opsia/output/glide', type: 'number' },
+  // The scene transition (its kind as 0..1 over dissolve .. pattern)
+  { path: 'transition', label: 'scene transition', osc: '/opsia/transition', type: 'number' },
+  { path: 'transition/angle', label: 'scene transition angle', osc: '/opsia/transition/angle', type: 'number', init: 0.25 },
+  { path: 'transition/soft', label: 'scene transition soft', osc: '/opsia/transition/soft', type: 'number', init: 0.5 },
+  { path: 'transition/rough', label: 'scene transition rough', osc: '/opsia/transition/rough', type: 'number', init: 0.4 }
 ]
 
 export const DF_SOURCES: DfSource[] = [

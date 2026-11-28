@@ -75,6 +75,7 @@
 //   /opsia/randomize[/{scope}]                          trigger (at the Transport's intensity)
 //   /opsia/randomize/masterparams|macro|inspector|sonify|resolume|background  trigger (MIDI Learn's own; meta = macro)
 //   /opsia/output/x|y|scale|rotate|spin|feather         f 0..1 (the output transform; 0.5 = none for x y scale rotate spin)
+//   /opsia/output/slide|glide                           f 0..1 (slide : moves take 0..10 s to arrive; glide : land softly .. spring past and back)
 //   /opsia/output/flipx|flipy                           >= 0.5
 //   /opsia/output/edge                                  i index | f 0..1 | s black|repeat|mirror
 //   /opsia/output/reset                                 trigger (back to the frame as it is)
@@ -1283,7 +1284,7 @@ function route(address: string, args: Args, host = ''): void {
       // The output transform : the whole frame moved as one picture.
       const ctl = segs[2]
       const sliders: Record<string, OutXformField> = {
-        x: 'offsetX', y: 'offsetY', scale: 'scale', rotate: 'rotate', spin: 'spin', feather: 'feather'
+        x: 'offsetX', y: 'offsetY', scale: 'scale', rotate: 'rotate', spin: 'spin', feather: 'feather', slide: 'slide', glide: 'glide'
       }
       const f = sliders[ctl]
       if (f) {
@@ -2010,6 +2011,8 @@ function enumerateLeaves(): Leaf[] {
     add('/opsia/output/rotate', 0, 1, n01('rotate'), 'Output transform : rotate (0.5 = none)')
     add('/opsia/output/spin', 0, 1, n01('spin'), 'Output transform : spin speed (0.5 = still)')
     add('/opsia/output/feather', 0, 1, n01('feather'), 'Output transform : feathered edges')
+    add('/opsia/output/slide', 0, 1, n01('slide'), 'Output transform : slide, the time a move takes to arrive (0..10 s, 0 = at once)')
+    add('/opsia/output/glide', 0, 1, n01('glide'), 'Output transform : glide, how a move lands (0 softly .. 1 springing past and back)')
     add('/opsia/output/flipx', 0, 1, ox.flipX ? 1 : 0, 'Output transform : flip x (>= 0.5)')
     add('/opsia/output/flipy', 0, 1, ox.flipY ? 1 : 0, 'Output transform : flip y (>= 0.5)')
     add('/opsia/output/edge', 0, 1, OUT_EDGES.indexOf(ox.edge) / 2, 'Output transform : edge (black · repeat · mirror)')

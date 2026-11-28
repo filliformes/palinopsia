@@ -1317,6 +1317,8 @@ function OutXformSection({ btn }: { btn: (on: boolean) => string }): JSX.Element
         <DomeSlider label="rotate" value={ox.rotate} min={-180} max={180} step={0.5} unit="°" reset={0} onChange={(v) => setOx({ rotate: v })} title="Turn the frame around its center" {...mp('rotate')} />
         <DomeSlider label="spin" value={ox.spin} min={-360} max={360} step={0.5} unit="°/s" reset={0} onChange={(v) => setOx({ spin: v })} title="Keep turning, degrees per second (changing it changes the speed from here on : the frame never jumps; ↺ brings it back upright)" {...mp('spin')} />
         <DomeSlider label="feather" value={ox.feather} min={0} max={0.2} step={0.005} reset={0} onChange={(v) => setOx({ feather: v })} title="Softens the frame's edges into the black (black edge only)" {...mp('feather')} />
+        <DomeSlider label="slide" value={ox.slide} min={0} max={10} step={0.05} unit="s" reset={0} onChange={(v) => setOx({ slide: v })} title="The time a move takes to arrive : offset, scale, rotate and spin travel to a new value instead of jumping (from the sliders, a modulator, MIDI or OSC). 0 = at once" {...mp('slide')} />
+        <DomeSlider label="glide" value={ox.glide} min={0} max={1} step={0.01} reset={0} onChange={(v) => setOx({ glide: v })} title="How a move lands : 0 slows softly into the mark, 1 springs past it and settles back (needs a slide)" {...mp('glide')} />
         <div className="flex flex-wrap items-center gap-1.5 pt-1">
           <button onClick={() => setOx({ flipX: !ox.flipX })} className={btn(ox.flipX)} title="Mirror the frame left to right">flip x</button>
           <button onClick={() => setOx({ flipY: !ox.flipY })} className={btn(ox.flipY)} title="Turn the frame upside down (mirror top to bottom)">flip y</button>

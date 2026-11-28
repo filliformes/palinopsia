@@ -2821,7 +2821,9 @@ export const FX_SHADERS: IsfShader[] = [
     // a dice never chops the frame to slivers. shape and cutout are never rolled.
     curated: {
       zoom: [0.7, 1.6], posX: [-0.3, 0.3], posY: [-0.3, 0.3], rotate: [-0.6, 0.6], shape: [0, 0],
-      cropUp: [0, 0.2], cropDown: [0, 0.2], cropLeft: [0, 0.2], cropRight: [0, 0.2], cutout: [0, 0]
+      cropUp: [0, 0.2], cropDown: [0, 0.2], cropLeft: [0, 0.2], cropRight: [0, 0.2], cutout: [0, 0],
+      // slide and glide are how you play it : never rolled
+      slide: [0, 0], glide: [0, 0]
     }
   },
   {

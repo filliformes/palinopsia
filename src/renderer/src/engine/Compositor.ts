@@ -70,9 +70,11 @@ import { DomeStage, type DomeGrain } from './dome';
 import { domeFill, setDomeFill, setDomeGrain } from './domeSignal';
 import { OutXformStage, outXformActive } from './outXform';
 import { TransitionStage } from './transition';
+import { FX_GLIDE, glideFxUnit, type FxGlideState } from './fxGlide';
 import type { Transition } from '@shared/transition';
 import type { OutXform, OutXformField } from '@shared/outXform';
 import { OUT_IDENTITY, OUTX_MOD_RANGE } from '@shared/outXform';
+import { makeGlider, glideStep, type Glider } from '@shared/glide';
 import { FrameCapture, captureSize, type CaptureFormat, type CapturedFrame } from './frameCapture';
 import { HARMONY_GLSL, MEANS_FS, abSwatches, abSwatchWanted } from './abHarmony';
 import { GridReadback } from './gridReadback';
@@ -785,6 +787,7 @@ interface FxUnit {
   sidechain?: SidechainRef | null;
   sidechain2?: SidechainRef | null; // second input (Matte's matte)
   locked?: boolean; // a pinned finishing stage (the master's Vibe, Context, Finalizer)
+  glide?: FxGlideState; // slide and glide on its way (engine/fxGlide.ts : Transform)
 }
 
 // Everything a native node needs beyond its input texture: the sidechain
@@ -986,6 +989,8 @@ class FxRack {
         if (wet === cur) continue; // node was inert (no sidechain) : passthrough
       } else if (u.isf) {
         const target = chain.next();
+        const fg = FX_GLIDE[u.shaderId];
+        if (fg) glideFxUnit(u, u.isf as unknown as Parameters<typeof glideFxUnit>[1], fg); // slide and glide
         u.isf.setValue('inputImage', handle(cur, chain.w, chain.h) as unknown as number);
         pushAudioTex(u.isf, this.shared.audioTex); // rack FX that declare `audioTex` (per-band / per-block audio)
         this.shared.redirect.redirect = target.fbo;
@@ -1915,6 +1920,9 @@ export class ISFLayer {
   }
 }
 
+// the output transform's rotation (index 3) is an angle : glided the short way
+const OUTX_WRAP = [0, 0, 0, 360, 0];
+
 export class Compositor {
   gl: WebGL2RenderingContext;
   layers: ISFLayer[] = [];
@@ -2082,6 +2090,11 @@ export class Compositor {
   private outX: OutXformStage | null = null;
   private outXCfg: OutXform = OUT_IDENTITY;
   private outXSpin = 0; // spin integrated so far, degrees
+  // Slide and glide (shared/glide.ts) : offset x / y, scale, rotate, spin on
+  // their way to the set values, and the transform drawn from them
+  private outXGlide: Glider = makeGlider(5);
+  private outXGlided: OutXform = OUT_IDENTITY;
+  private outXTarget = [0, 0, 1, 0, 0];
   private outTex: WebGLTexture | null = null;
   private domeTex: WebGLTexture | null = null;
   // Monomedia "freeze" drop: hold the last presented frame on screen (the
@@ -2428,7 +2441,7 @@ export class Compositor {
       aspect: this.w / Math.max(1, this.h),
       dome: d,
       domeRot: d ? ((d.rotate + this.domeSpinDeg()) * Math.PI) / 180 : 0,
-      outX: !d && outXformActive(this.outXCfg, this.outXSpin) ? this.outXCfg : null,
+      outX: !d && outXformActive(this.outXGlided, this.outXSpin) ? this.outXGlided : null,
       outXSpin: this.outXSpin,
       warp: !d && this.warpActive ? this.warpCorners.slice() : null
     };
@@ -3188,7 +3201,23 @@ export class Compositor {
   }
   /** Back to no spin angle (the transform's reset). */
   resetOutXformSpin(): void {
+    // sliding, the turn so far goes into the rotation on its way home (no jump)
+    if (this.outXCfg.slide > 0.001 && this.outXGlide.set) this.outXGlide.x[3] += this.outXSpin;
     this.outXSpin = 0;
+  }
+
+  /** The output transform as drawn this frame : the set values, or on their
+   *  way there (slide and glide). */
+  private glideOutXform(dt: number): OutXform {
+    const c = this.outXCfg;
+    const t = this.outXTarget;
+    t[0] = c.offsetX; t[1] = c.offsetY; t[2] = c.scale; t[3] = c.rotate; t[4] = c.spin;
+    if (!(c.slide > 0.001)) {
+      glideStep(this.outXGlide, t, 0, 0, dt);
+      return c;
+    }
+    const x = glideStep(this.outXGlide, t, c.slide, c.glide, dt, OUTX_WRAP);
+    return { ...c, offsetX: x[0], offsetY: x[1], scale: Math.max(0, x[2]), rotate: x[3], spin: x[4] };
   }
 
   /** The Finalizer shape AFTER THE WARP : the projector's warp corners (null :
@@ -4260,12 +4289,13 @@ export class Compositor {
     this.outTex = null;
     let shown = present;
     if (!this.domeCfg) {
-      this.outXSpin = (this.outXSpin + this.outXCfg.spin * rawDt) % 360;
-      if (outXformActive(this.outXCfg, this.outXSpin)) {
+      const ox = (this.outXGlided = this.glideOutXform(rawDt));
+      this.outXSpin = (this.outXSpin + ox.spin * rawDt) % 360;
+      if (outXformActive(ox, this.outXSpin)) {
         try {
           if (!this.outX) this.outX = new OutXformStage(gl);
           gl.bindVertexArray(this.vao);
-          shown = this.outX.render(present, this.w, this.h, this.outXCfg, this.outXSpin);
+          shown = this.outX.render(present, this.w, this.h, ox, this.outXSpin);
           this.outTex = shown;
         } catch (e) {
           console.error((e as Error).message);

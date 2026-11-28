@@ -5604,7 +5604,8 @@ export const useStore = create<StoreState>((set, get) => ({
   outXform: OUT_IDENTITY,
   setOutXform: (patch) => set((s) => ({ outXform: sanitizeOutXform({ ...s.outXform, ...patch }) })),
   outXformReset: 0,
-  resetOutXform: () => set((s) => ({ outXform: OUT_IDENTITY, outXformReset: s.outXformReset + 1 })),
+  // (the slide and glide stay : with a slide, the frame travels home)
+  resetOutXform: () => set((s) => ({ outXform: { ...OUT_IDENTITY, slide: s.outXform.slide, glide: s.outXform.glide }, outXformReset: s.outXformReset + 1 })),
   space: loadSpace(),
   // (a refused host, from OSC or the page, leaves the one before : it fell back
   // to the default and the positions went to this computer)
