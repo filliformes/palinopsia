@@ -16,7 +16,11 @@ that CI builds into cross-platform releases.
   stage spreads the frame) : round, at the zenith, its outer edge kept above the horizon;
   nothing re-projected. The ring controls grey out in the other modes, mono greys the color.
   Six presets (the ten older ones now set every input), chains **Sound · Ring Echo** and
-  **Dome · Halo**, the Dome theme **Spectrum Ring**.
+  **Dome · Halo**, the Dome theme **Spectrum Ring**. With no sound at all (the bus on *both*,
+  no local input, no OSC band) every Parametric mode now plays its test signal, as its header
+  says : it drew the six OSC bands at zero, an empty frame; OSC chosen alone still draws its
+  bands. Measured on the RTX 4070 laptop with a drum loop on the Audio Layer : 60 fps, p95 17 to
+  21 ms at 1080p and on the 2048² dome (the ring at its heaviest too).
 - **Ripple : hits by band** (`engine/rippleNode.ts`). Off in every existing preset and chain.
   The sound's hits split in three bands (under 200 Hz, to 2 kHz, above), each with its own
   hits from the audio bus's existing transient on that band's bins (the same fixed rule as the
