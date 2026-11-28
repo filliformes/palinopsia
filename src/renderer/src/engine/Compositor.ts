@@ -2362,6 +2362,7 @@ export class Compositor {
     this.xfadeActive = true;
     this.xfadeStartMs = -1;
     this.xfadeMs = Math.max(40, ms);
+    this.xfadeK = 0;
     this.sceneHold = true;
     this.sceneHoldSince = -1;
     this.sceneSettled = 0;
@@ -2379,12 +2380,28 @@ export class Compositor {
     this.beginSceneChange(ms);
     this.trans = t;
     this.transSeed = Math.floor(Math.random() * 64);
+    // Compile and draw it once now, while the frame on screen is held : the
+    // first handover of a run otherwise paid its compile on its first frame
+    // (a dropped frame or two, measured)
+    if (!this.transStage) {
+      try {
+        const gl = this.gl;
+        this.transStage = new TransitionStage(gl);
+        gl.bindVertexArray(this.vao);
+        this.transStage.render(this.xfadeTarget.fbo, this.snapshot.tex, this.snapshot.tex, this.w, this.h, t, 0, 0, 0);
+        gl.bindVertexArray(null);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      } catch (e) {
+        console.error((e as Error).message);
+        this.trans = null;
+      }
+    }
   }
 
   /** The shaped transition under way, or null (tests, the readout). */
   transitionState(): { kind: string; k: number } | null {
     if (!this.xfadeActive || !this.trans) return null;
-    return { kind: this.trans.kind, k: this.xfadeK };
+    return { kind: this.trans.kind, k: this.sceneHold ? -1 : this.xfadeK }; // -1 : still holding
   }
 
   /** Swap two layer slots' engine Layers (renderers, videos, feedback, racks).
