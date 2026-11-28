@@ -87,7 +87,7 @@ older shots stay in `docs/images/`.)*
 - [Metasurface](#metasurface--the-continuous-scene-space) · [Randomize & Vary](#randomize--vary) · [Undo](#undo)
 
 **The vocabulary**
-- [Sources](#sources-56) (56 : 55 generators and the [Audio](#audio-sources) source of a sound file) · [Effects](#effects) (65 FX) ·
+- [Sources](#sources-56) (56 : 55 generators and the [Audio](#audio-sources) source of a sound file) · [Effects](#effects) (66 FX) ·
   [Native nodes](#native-nodes) (36) · [Master finalizers](#master-finalizers--pinned-always-last)
 - [Blend modes](#blend-modes) (20)
 - [Source Editor](#source-editor--your-own-shaders-alte) : write your own generators and effects, or start from a copy of any built-in one
@@ -3470,14 +3470,20 @@ and bound to nothing : M1 a slow sine, M2 a triangle, M3 a square (on / off), M4
 (a rise and a drop), M5 random steps, M6 smooth random, M7 a looping envelope, M8 a slow
 ramp. The M beside any control binds one. It morphs in like any Generate; what you
 pinned and the session's mappings ride through, and Sonify is left as it is. Then a
-dropdown of **191 visual themes** in 19 families
+dropdown of **199 visual themes** in 20 families
 (Analog Video Synthesis, Glitch/Datamosh (Glitch Loop : the damage goes round the feedback), Cameraless/Direct Film, Optical/Op-Art,
 Organic/Reaction-Diffusion, Data/Parametric (Taken Apart : a scanned place cut and broken on
 the beat, from Strata; Night Sounding : the spectrum as a chart, from the Terrain), Feedback/Afterimage (Monitor Loop and Cross
 Loop : effects inside the feedback, two layers playing each other), **Frame Store** (Field
 Store and Revealed : stamps that never fade, a picture painted in by what moves; Shatter :
 motion broken into a pattern; Trail Crawl : bands of colour behind the motion; Store
-Zoom : a hardware zoom's uneven blocks), Cinematic/Atmospheric (Oil Sky : a cloudscape in
+Zoom : a hardware zoom's uneven blocks), **Early Digital** (the first digital video
+instruments' looks, from Colorize and the frame-store effects : Iridescent Bands, a table whose
+channel sums wrap over smooth gradients; Color Cycling, the table turning on its own; Level
+Lines, a line at each level of tone; Ghost in Negative, strobed copies at half over the live
+picture, in negative; Doppelganger, the figure before a copy of itself that slides away;
+Patterned Glass, the picture double-exposed with its own blocks; Four-Bit Video, sixteen levels
+a channel in a coarse store; Wipe Bands, a slit painting a turning table in time), Cinematic/Atmospheric (Oil Sky : a cloudscape in
 thick oil, from Cloud Study; Black Tide : a slick lapping at a coast, from Slick; Endless
 Land : a land flown over, from the Terrain), Retro Screen, Minimal/Structural (Survey Map :
 the Terrain cut into contour steps; Three Views : a scanned place in panels, from Strata), Datamosh &
@@ -3841,11 +3847,14 @@ compound on every pass, see [the layer stack](#the-layer-stack)), **Master FX**,
   finishing units at its end; the chain's effects run underneath across the whole width,
   wrapping under the finishing too when the chain is long (an empty chain : one line).
 - **Master chain presets** : the `chain presets…` box in the Master FX strip replaces the
-  whole master chain with one of **211** designed chains and sets the Vibe to match (the
-  finalizers stay). The newer ones sit in twenty groups, among them **Time & memory** (Réponse,
+  whole master chain with one of **220** designed chains and sets the Vibe to match (the
+  finalizers stay). The newer ones sit in twenty-one groups, among them **Time & memory** (Réponse,
   Sediment, Chronoscan, Eternalism, Afterimage, Decimate, Corrode, Feedback on the master
   bus), **Frame Store** (Field Store : Hard Memory, Sixteen Levels, Strobe Ghost; then
-  Shatter, Crawl and Store Zoom, alone or in pairs), **Node recipes** (a node that reads another
+  Shatter, Crawl and Store Zoom, alone or in pairs), **Early Digital** (Colorize with the
+  frame-store effects : Iridescent Bands, Four-Bit Video, Level Lines, Ghost in Negative,
+  Doppelganger, Patterned Glass, Overlap Mirror, Cycling Stamps, Banded Negative; the table is
+  the palette, so the Vibe leaves its colors alone), **Node recipes** (a node that reads another
   layer is wired, when the preset is applied, to a layer in use), **Dome** (dome-safe :
   Context's vignette off, nothing framing the edges) and **Space** (the whole picture
   laid on a plane by Perspective : a floor, a corridor wall, a ribbon, a horizon, a
@@ -3926,7 +3935,7 @@ An effect's position in a rack matters: effects apply top-to-bottom. Source FX t
 one slot before the A/B mix; Layer FX treat the mixed layer before its blend; Master
 FX treat the whole composite before the finalizers.
 
-### The catalogue (65 effects)
+### The catalogue (66 effects)
 
 <details>
 <summary><b>The full effect catalogue</b> (click to expand)</summary>
@@ -3972,6 +3981,7 @@ FX treat the whole composite before the finalizers.
 | **Slit Buffer** | A write head sweeps across the frame, freezing the live image into a buffer as it passes : a real slit-scan (normal / inverted / pendulum). |
 | **Difference Bloom** | Frame-difference motion key : only what moved survives, spread softly; still areas fall to near-black. |
 | **Triangle Flicker** | Triangle-wave rhythmic brightness flicker with an optional hard strobe and beat channel-shuffle : clock it to tempo. |
+| **Colorize** | The picture read through a table of **sixteen colors** you set, the way an early digital video instrument did. **type** picks what chooses a level : **brightness** (its tone, floored into equal bands), **hue** (its color, at its own brightness; grays go by tone), **tint** (the table's color at that tone, the picture's brightness kept), **glaze** (the picture seen through the table like colored glass), **channels** (red, green and blue each read the table alone), **wrap sum** (the three channels' levels added and wrapped past the top : thin oil-on-water bands), **contour** (a line where the tone crosses a level, in that level's color, over the picture) and **repeat** (the table run 1 to 8 times across the tones). **depth** runs from the full colorize (1) through the untouched picture (0) into the same colorize of the picture's negative (-1). **levels** reads the first 2 to 16 colors, **steps↔soft** turns the hard bands into blends, **rotate** turns the table and **cycle** turns it on its own (levels a second : classic color cycling), **settle** lands a new table level by level, darks first. The table strip over its controls : sixteen named tables (Ink to paper, Ember, Sea glass, Oil on water, Night signal, Two-ink print…), a swatch per level to recolor (each with its M : hue, saturation and brightness modulate), **ramp** (an even ramp between the first and last level read) and **reverse**. Fifteen presets. |
 | **Colorizer** | Analog CV colorizer : luminance through gain + bias, soft-clipped, then a smooth 3-colour gradient (a scan-processor colouring stage). |
 | **Wavefold** | Analog wavefolder on the video signal : drive the value and repeatedly reflect it inside [0,1], carving hard contour bands. |
 | **Rutt** | Rutt/Etra-style scan processor : horizontal scan lines displaced vertically by the image's own luminance (a wireframe topography). |
@@ -4073,7 +4083,7 @@ picture under the cut, so Outlines Only and Color Isolate did nothing).
 |---|---|
 | **Vibe Palette** | The always-on colour-**mastering** stage: an **opacity** dry/wet on top, auto-levels (temporally smoothed min/max), gamma tone placement, palette map, source mix-back, contrast, saturation, and split-tone. Decides the whole output's look; survives every global Randomize. Ships 56 palettes. |
 | **Context** | The always-on **depth** finalizer: temporal trails, a soft key light with volumetric bloom (place it on its pad, or **✎ draw** a path and **play** it : the light travels the drawing with the Metasurface's draw sequencer, direction, loop, time, jump and wiggle; **Vibe Color** lights it in the color the Vibe Palette is painting with), atmospheric haze, spatial blur (yours alone : it starts at 0, and New, Randomize, Variation, Generate and Worlds never set it; its ring-shaped blur and bloom are the default look, and `smoothing` gives the soft version), a depth vignette, a **void / edge-dissolve** (the frame's edges eaten toward black), and a **surface material** (project the composition onto one of 30 scanned materials; **evolution** keeps it from sitting still, as if a little wind moved the projector or the camera). Every parameter at zero is a clean passthrough. When Proximity, Interruption ⇄ Flow, Gesture ⇄ Texture, the World amount, the sequencer's Breathe / Arc or a modulator add blur, haze, trails, depth or the material on top of the sliders, a line under Context's header says what the picture really gets (e.g. `live blur 0.23 · haze 0.13 ← Proximity, World amount`), and its **rest** button puts those dials back to rest (Proximity to 0.5 with its `◑` off, the World amount to 1). |
-| **Finalizer** | The last always-on stage: a final grade (input black/white + gamma + per-channel R/G/B gain, and an **opacity** that fades the whole picture to black), sharpen, and physically-modelled grain over everything (on the dome, its film and digital grain is drawn after the mapping, in the master's pixels; its **crt** and **vhs** characters carry the same scanline **parasites** as the [Grain](#the-catalogue-65-effects) effect), plus an **output shaper** (clip the frame to any of ~21 silhouettes with a drop-shadow, filled by a colour or the Background; a clean edge at any resolution, or as soft as its **feather** asks; **post warp** measures the shape on the projector, after the Mapping warp, so a circle stays a perfect circle however the picture is keystoned to fit, where it used to come out an oval; **z tilt** and **z turn** lean the shape's own plane into depth, a disc seen at an angle, on top of the picture's warp), the **anaglyph 3D stage** (`stereo`: off / red-cyan / grayscale, with depth, convergence and invert : this is where the shaders described as "at home under anaglyph" get their glasses), the **Cameraless film hold** (a hand-made-film pass: draw-clock hold + boil / flutter, granulation and splice; **grab ▸** re-draws or re-freezes it on a trigger), and **film damage**, modelled on real prints and working with or without the hold : **dust** that changes every film frame (24 fps, Super 8 18; mostly tiny specks, rarely a big mottled clump, dark on the print or white sparkle from the negative, the odd fibre), **scratches** that run along the strip (they last, wander slowly, break up, dark / white / emulsion-coloured, sometimes in tramlines), the **film gauge** (35 mm / 16 mm / Super 8 scales it all) and **dirt on** (print / mixed / negative), plus **burst ▸** : a dirty stretch of film passes the gate (four to eight times the dust for about a second, even with dust at 0), to fire on a beat or an onset (bind M, MIDI or OSC). Sizes are in fractions of the frame, so a 1080p render and an 8K dome master look the same. All of it ships **off on a fresh or New session** and is switched on by the direct-film Worlds (Griffé · Peint · Pressé) or by hand, so a blank slate never opens with specks over the picture. The **output shape comes last**, after the film hold and the damage : the film weaves and gathers dust inside a fixed aperture, and the fill outside stays clean. Neutral at defaults. |
+| **Finalizer** | The last always-on stage: a final grade (input black/white + gamma + per-channel R/G/B gain, and an **opacity** that fades the whole picture to black), sharpen, and physically-modelled grain over everything (on the dome, its film and digital grain is drawn after the mapping, in the master's pixels; its **crt** and **vhs** characters carry the same scanline **parasites** as the [Grain](#the-catalogue-66-effects) effect), plus an **output shaper** (clip the frame to any of ~21 silhouettes with a drop-shadow, filled by a colour or the Background; a clean edge at any resolution, or as soft as its **feather** asks; **post warp** measures the shape on the projector, after the Mapping warp, so a circle stays a perfect circle however the picture is keystoned to fit, where it used to come out an oval; **z tilt** and **z turn** lean the shape's own plane into depth, a disc seen at an angle, on top of the picture's warp), the **anaglyph 3D stage** (`stereo`: off / red-cyan / grayscale, with depth, convergence and invert : this is where the shaders described as "at home under anaglyph" get their glasses), the **Cameraless film hold** (a hand-made-film pass: draw-clock hold + boil / flutter, granulation and splice; **grab ▸** re-draws or re-freezes it on a trigger), and **film damage**, modelled on real prints and working with or without the hold : **dust** that changes every film frame (24 fps, Super 8 18; mostly tiny specks, rarely a big mottled clump, dark on the print or white sparkle from the negative, the odd fibre), **scratches** that run along the strip (they last, wander slowly, break up, dark / white / emulsion-coloured, sometimes in tramlines), the **film gauge** (35 mm / 16 mm / Super 8 scales it all) and **dirt on** (print / mixed / negative), plus **burst ▸** : a dirty stretch of film passes the gate (four to eight times the dust for about a second, even with dust at 0), to fire on a beat or an onset (bind M, MIDI or OSC). Sizes are in fractions of the frame, so a 1080p render and an 8K dome master look the same. All of it ships **off on a fresh or New session** and is switched on by the direct-film Worlds (Griffé · Peint · Pressé) or by hand, so a blank slate never opens with specks over the picture. The **output shape comes last**, after the film hold and the damage : the film weaves and gathers dust inside a fixed aperture, and the fill outside stays clean. Neutral at defaults. |
 
 In the **Finishing** view (key `F`) each stage is split into labeled sections : Vibe
 Palette (palette · color chord · tone · split-tone), Context (softness · distance ·

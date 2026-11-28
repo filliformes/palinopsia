@@ -7,6 +7,32 @@ that CI builds into cross-platform releases.
 
 ### Added
 
+- **Colorize : a table of sixteen colors, eight types, a depth through zero into the negative**
+  (`shaders/isf/fx/Colorize.fs`, `shaders/isf/colorTables.ts`, `components/ColorTableStrip.tsx`).
+  A new Color effect : the picture read through an editable sixteen-color table. **type** :
+  brightness, hue, tint, glaze, channels, wrap sum (the channels' levels added and wrapped past
+  the top), contour, repeat. **depth** 1 = the full colorize, 0 = the picture untouched (an exact
+  passthrough), below 0 = the same colorize of the negative. **levels** 2-16, **steps↔soft**,
+  **rotate**, **cycle** (levels a second, an integrated clock latched so 0 is the table as set,
+  PANIC brings it home), **repeats**, **settle** (a new table lands level by level, darks first :
+  an 18-texel table buffer with a walking cursor). The Inspector's table strip : sixteen named
+  tables, a swatch and an M per level (colors modulate by their parts), ramp, reverse, levels past
+  LEVELS faded. Fifteen presets, hints, keywords, blurb, two columns and grey-outs. The dice deal
+  a named table or a rolled ramp and keep depth on the positive side (a negative lights a dark
+  ground : `GROUND_FX` counts it lit). OSC, MIDI-through-Macro, the Agent and sessions reach it
+  as any rack effect. The idea is credited in THIRD_PARTY_NOTICES part 6, with tags in Colorize
+  and the frame-store effects (Field Store, Shatter, Crawl, Store Zoom).
+- **Early Digital : chains, a Generate family and presets** (`masterPresets.ts`, `themes.ts`,
+  `presets.ts`). The looks of the first digital video instruments from Colorize and the
+  frame-store effects, named for what they look like. Nine master chains in the **Early Digital**
+  group (Iridescent Bands, Four-Bit Video, Level Lines, Ghost in Negative, Doppelganger,
+  Patterned Glass, Overlap Mirror, Cycling Stamps, Banded Negative; the Vibe keeps the table's
+  colors, mixSrc 1); eight Generate themes in a family of the same name (Iridescent Bands, Color
+  Cycling, Level Lines, Ghost in Negative, Doppelganger, Patterned Glass, Four-Bit Video, Wipe
+  Bands), stepped motion that never binds depth; Field Store presets Doppelganger and
+  Persistence, Store Zoom presets Soft pixels and Overlap mirror. A theme's `stackFx` entry may be
+  a short chain (`'node-fieldstore+fx-colorize'`).
+
 - **Point Cloud : a Model's own depth, and the points of a 3D file** (`engine/PointCloudSource.ts`,
   new `engine/meshPoints.ts` and `engine/cloudGpu.ts`, `workers/strataWorker.ts`,
   `engine/strataClouds.ts`, `askDepth` on `ModelSource` / `GridMeshSource`,

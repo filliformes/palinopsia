@@ -1503,7 +1503,7 @@ export const MASTER_PRESETS: MasterPreset[] = [
   //    palette here : the Vibe leaves the picture's colors alone (mixSrc 1), or
   //    it would map them again through its own stops. ──
   {
-    name: 'Oil on Water', group: 'Early Digital',
+    name: 'Iridescent Bands', group: 'Early Digital',
     fx: [
       { shaderId: 'fx-colorize', inputs: colorizeInputs('Oil on water', { mapping: 5 }) },
       { shaderId: 'fx-store-zoom', inputs: { zoom: 1, stretch: 0, magnify: 1, mirror: 0, panX: 0, panY: 0, scrollX: 0, scrollY: 0, lines: 256, wide: 1.5, wet: 1 } }
@@ -1519,7 +1519,7 @@ export const MASTER_PRESETS: MasterPreset[] = [
     vibe: { mixSrc: 1, contrast: 1.03, saturation: 1.05, gamma: 1, autoLevel: 0.15 }
   },
   {
-    name: 'Contour Map', group: 'Early Digital',
+    name: 'Level Lines', group: 'Early Digital',
     fx: [
       { shaderId: 'fx-colorize', inputs: colorizeInputs('Ember', { mapping: 6, levels: 10 }) },
       { shaderId: 'fx-grain', inputs: { character: 1, amount: 0.06, size: 1.5, chroma: 0, parasites: 0 } }

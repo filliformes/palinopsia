@@ -2358,7 +2358,7 @@ export const THEMES: Theme[] = [
   // The table is the palette : the Vibe leaves its colors alone (mixSrc 1). Each
   // closes the bottom layer's rack with its effect (or a short chain, a+b).
   mk({
-    id: 'oil-on-water', name: 'Oil on Water', family: 'Early Digital',
+    id: 'iridescent-bands', name: 'Iridescent Bands', family: 'Early Digital',
     blurb: 'Smooth gradients through a sixteen-color table whose channel sums wrap : thin iridescent bands, like oil on a puddle.',
     world: 'parametric',
     vibe: { mixSrc: 1 },
@@ -2384,7 +2384,7 @@ export const THEMES: Theme[] = [
     blends: ['screen', 'lighten'], layers: [1, 2], useB: 0.15, feedback: 0, gestureTexture: 0.4
   }),
   mk({
-    id: 'contour-map', name: 'Contour Map', family: 'Early Digital',
+    id: 'level-lines', name: 'Level Lines', family: 'Early Digital',
     blurb: 'A line wherever the tone crosses a level, each in its own color, over the picture : a survey map drawn by brightness.',
     world: 'parametric',
     vibe: { mixSrc: 1 },
