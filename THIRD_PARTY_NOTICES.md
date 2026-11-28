@@ -823,6 +823,24 @@ methods are free to build on; naming them is a matter of respect.
     blending using commodity projectors" (March 2004,
     https://paulbourke.net/miscellaneous/edgeblend/). The raised black outside the seam is
     Palinopsia's own.
+- **Fairlight CVI** (Computer Video Instrument, Fairlight Instruments, Sydney, 1984;
+  a commercial hardware product, its software never published). Its user, service and
+  update manuals (Rev 3 to Rev 7, 1984-1987, and the Video Entertainer manual of 1988)
+  were read for what the machine did; no code, firmware, preset data or image of it was
+  taken, and nothing in the app bears its name. Ideas behind:
+  - **Colorize** (`shaders/isf/fx/Colorize.fs`, `colorTables.ts`): the picture read
+    through an editable color table (sixteen levels per channel on the original, floored),
+    a set of colorize types chosen from one menu, one bipolar depth whose negative side
+    gives the negative version, channel sums that wrap past the top instead of clamping,
+    and a new table landing entry by entry. The eight types, their maths and the tables
+    are Palinopsia's own;
+  - the frame-store effects of v1.3.0: **Field Store** (`engine/fieldStore.ts`, a
+    key-gated store that never fades), **Shatter**, **Crawl** and **Store Zoom**
+    (`shaders/isf/fx/Shatter.fs`, `Crawl.fs`, `StoreZoom.fs`);
+  - the early digital looks packaged as presets, master chains and the "Early Digital"
+    Generate family (catch-up, ghost, overlap mirror, doppelganger, soft pixels, wipe
+    bands, trails of stamps), each rebuilt from Palinopsia's own effects and named for
+    what it looks like.
 - **The research behind the instrument**: every paper, book, thesis and talk Palinopsia
   draws on is listed, with what it shaped, in [docs/bibliography.md](docs/bibliography.md).
   That includes the theses of Corbeil-Perron, Boucher and Basanta, whose ideas the

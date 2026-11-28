@@ -27,6 +27,8 @@
   ]
 }*/
 
+// third-party: Fairlight CVI (colors cycling over the history of the motion : an idea, no code)
+
 // Integrated clocks (engine/phases.ts) : the stamp clock, in seconds on the
 // layer's own clock (Speed and freeze carry : a frozen layer holds its history),
 // kept in [0, SPAN); and the palette index, ∫ (1 / band + cycle) : at cycle 0 a

@@ -22,6 +22,8 @@
   ]
 }*/
 
+// third-party: Fairlight CVI (the stencil between a re-grabbed still and live : an idea, no code)
+
 // Integrated clocks (engine/phases.ts) : the grab clock (one grab per whole
 // step, at `rate` Hz or on the tempo with `sync`, capped at 8 a second), the flip
 // (one trade per whole step) and the slide (in pattern cells). A knob changes the

@@ -19,6 +19,8 @@
   ]
 }*/
 
+// third-party: Fairlight CVI (the store's address counters : an idea, no code)
+
 // The scroll, integrated (engine/phases.ts) in store widths / heights : a new
 // speed moves on from where the picture is. Wrapped at 2, the mirror's period
 // (the plain wrap repeats every 1).

@@ -7,11 +7,19 @@
 // Bools follow the store's numeric convention (0/1). Angles are radians.
 
 import { HELD_AT_REST } from '../../engine/heldObject'
+import { tableInputs } from './colorTables'
 
 export interface ShaderPreset {
   name: string
   values: Record<string, number | number[]>
 }
+
+// Colorize : every input set, the sixteen levels from one of the named tables.
+const CZ = { mapping: 0, depth: 1, levels: 16, soft: 0, rotate: 0, cycle: 0, turns: 3, settle: 0 }
+const cz = (name: string, table: string, v: Partial<typeof CZ>): ShaderPreset => ({
+  name,
+  values: { ...CZ, ...v, ...tableInputs(table) }
+})
 
 export const PRESETS_BY_ID: Record<string, ShaderPreset[]> = {
   // ── Convolution nodes (need a sidechain layer; Réponse uses host history) ──
@@ -979,6 +987,23 @@ export const PRESETS_BY_ID: Record<string, ShaderPreset[]> = {
     { name: 'Flutter', values: { rate: 12, depth: 0.6, hard: 0, swap: 0.2 } },
     { name: 'Half strobe', values: { rate: 5, depth: 0.7, hard: 0.5, swap: 0.3 } },
     { name: 'Panic', values: { rate: 20, depth: 0.9, hard: 1, swap: 0.5 } }
+  ],
+  'fx-colorize': [
+    cz('Sixteen levels', 'Ink to paper', {}),
+    cz('Negative ink', 'Cyanotype', { depth: -1 }),
+    cz('Oil on water', 'Oil on water', { mapping: 5 }),
+    cz('Survey contours', 'Ember', { mapping: 6, levels: 10 }),
+    cz('Color cycling', 'Dusk', { mapping: 7, turns: 3, cycle: 1.5 }),
+    cz('Thermal steps', 'Thermal', { levels: 12 }),
+    cz('Tinted film', 'Copper', { mapping: 2, soft: 0.6 }),
+    cz('Through glass', 'Sea glass', { mapping: 3, depth: 0.85, soft: 0.4 }),
+    cz('Split primaries', 'Bruise', { mapping: 4, levels: 8 }),
+    cz('Hue swap', 'Two-ink print', { mapping: 1, soft: 0.3 }),
+    cz('Five levels', 'Ember', { levels: 5 }),
+    cz('Slow reload', 'Moss', { soft: 0.2, settle: 1.2 }),
+    cz('Banded negative', 'Two inks', { mapping: 7, depth: -0.8, turns: 4 }),
+    cz('Newsprint', 'Newsprint', { levels: 8 }),
+    cz('Signal lines', 'Night signal', { mapping: 7, turns: 2, cycle: -0.5 })
   ],
   'fx-colorizer': [
     { name: 'Duotone plum', values: { gain: 1, bias: 0, fold: 0, mixSrc: 0, low: [0.05, 0.06, 0.12, 1], mid: [0.7, 0.3, 0.35, 1], high: [0.95, 0.9, 0.7, 1], invert: 0 } },
