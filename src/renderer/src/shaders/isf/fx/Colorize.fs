@@ -41,8 +41,11 @@
 // colorize did (THIRD_PARTY_NOTICES part 6); the maths here are this file's own.
 
 // ∫ cycle dt (engine/phases.ts) : the table's own turning, in levels. Turning
-// CYCLE changes the speed from here on, never jumps the colors.
-uniform float PH_cycle; // wrap 16
+// CYCLE changes the speed from here on, never jumps the colors. Wrapped at 5040,
+// a whole number of turns for every LEVELS but 11 and 13 (those skip a few
+// levels once every 5040 levels turned : 21 minutes at the fastest).
+uniform float PH_cycle; // wrap 5040
+const float CW = 5040.0;
 
 const vec3 LUMA = vec3(0.299, 0.587, 0.114);
 const float TW = 18.0; // the table buffer : 16 levels, the settle cursor, the cycle latch
@@ -137,13 +140,16 @@ void main() {
     vec4 cur = IMG_NORM_PIXEL(tbl, pCur);
     if (ix > 16.5) {
       // The cycle latch : the engine starts every phase at a random place, so
-      // the phase this instance started at is kept (16 bits) and the turning is
+      // the phase this instance started at is kept and the turning is
       // counted from it : cycle 0 is exactly the table as set, and PANIC (which
       // empties the buffer) brings it home.
       vec4 lat = IMG_NORM_PIXEL(tbl, pLat);
       if (lat.a > 0.5) { gl_FragColor = lat; return; }
-      float ph = fract(PH_cycle / 16.0);
-      gl_FragColor = vec4(floor(ph * 255.0) / 255.0, fract(ph * 255.0), 0.0, 1.0);
+      // (24 bits : 0.0003 of a level, so cycle 0 lands on the table exactly)
+      float v = floor(fract(PH_cycle / CW) * 16777215.0 + 0.5);
+      float hi = floor(v / 65536.0);
+      float mid = floor((v - hi * 65536.0) / 256.0);
+      gl_FragColor = vec4(hi / 255.0, mid / 255.0, (v - hi * 65536.0 - mid * 256.0) / 255.0, 1.0);
       return;
     }
     // Settle : a cursor walks the levels, darks first, and each level it passes
@@ -194,7 +200,13 @@ void main() {
   // The turn : ROTATE (a share of the table) plus the cycling since start.
   vec2 pLat = vec2(17.5 / TW, 0.5);
   vec4 lat = IMG_NORM_PIXEL(tbl, pLat);
-  float cyc = lat.a > 0.5 ? mod(PH_cycle - (lat.r + lat.g / 255.0) * 16.0, 16.0) : 0.0;
+  // (the start read back to the 24 bits it was kept in; what is left of a level
+  // either side of zero is rounding, snapped : a hair under a whole turn read
+  // as a whole level off at 13 levels and lifted every black)
+  vec3 lb = floor(lat.rgb * 255.0 + 0.5);
+  float start = (lb.r * 65536.0 + lb.g * 256.0 + lb.b) / 16777215.0 * CW;
+  float cyc = lat.a > 0.5 ? mod(PH_cycle - start, CW) : 0.0;
+  if (cyc < 0.002 || cyc > CW - 0.002) cyc = 0.0;
   float rot = mod(rotate * n + cyc, n);
 
   float l = dot(c, LUMA);
