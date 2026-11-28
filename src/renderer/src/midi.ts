@@ -29,6 +29,7 @@
 // (applyContinuous, fireTrigger) are shared.
 
 import type { FxScope, MidiBinding } from '@shared/types'
+import { noteBus } from './engine/noteBus'
 import { controlBus, controlKeyOf } from './engine/controlBus'
 import { BG_SPEED_MAX } from '@shared/types'
 import {
@@ -1000,6 +1001,9 @@ class MidiManager {
     // Learn mode with nothing selected : swallow everything so browsing the
     // controller doesn't fire scenes underneath the overlays.
     if (st.midiLearnMode) return
+    // Every note-on also reaches the engines that play notes themselves (the Stamp
+    // source : one copy a note), whatever it is mapped to
+    if (binding.kind === 'note') noteBus.push(number, value / 127, channel)
 
     // ── Normal routing (ONE-TO-MANY) ────────────────────────────────────
     // The SAME binding may drive several targets at once, so every match is

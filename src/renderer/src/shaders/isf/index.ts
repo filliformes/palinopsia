@@ -2101,6 +2101,65 @@ export const GENERATORS: IsfShader[] = [
     }
   },
   {
+    // Native (engine/StampSource.ts) : one copy per note, hit, beat, click or OSC
+    // message, every copy an instance of one quad drawn from its age (thousands in
+    // one draw); a frozen copy's picture grabbed into a texture array as it lands.
+    id: 'gen-stamp',
+    name: 'Stamp',
+    category: 'Generator',
+    native: true,
+    source: `/*${JSON.stringify({
+      DESCRIPTION:
+        'Stamp : every note drops one copy. A MIDI note, a hit of the sound (HITS), the beat or a rate (AUTO, SYNC), a click or a pinch on the preview, an OSC message or STAMP ▸ each lays one copy at a PLACE : where you clicked, at random, across the frame by pitch (keys), in a spiral, on a grid, at the hand, or at the bright spot of the picture, SCATTERed around it. A copy is a SHAPE of its own color, or another layer’s picture (the SIDECHAIN row : a clip, a Model, any source), LIVE (it keeps playing in every copy) or FROZEN (the picture of that moment), or a picture file. Pitch turns its color round the wheel or sizes it, velocity sizes it and sets its opacity; SIZE, ROTATE and their spreads vary each one. The copies pile up until CLEAR ▸, past the CAP the oldest leave, or each fades after its LIFE; DRIFT, FALL (landing on the floor), SPIN and SHRINK move them. SHOWCASE also shows the newest one centred and large. PRINT multiplies the copies into the ground like rubber stamps on paper.',
+      CATEGORIES: ['Generator'],
+      INPUTS: [
+        { NAME: 'stamp', TYPE: 'event', LABEL: 'stamp ▸' },
+        { NAME: 'clear', TYPE: 'event', LABEL: 'clear ▸' },
+        { NAME: 'notes', TYPE: 'bool', DEFAULT: true, LABEL: 'MIDI notes' },
+        { NAME: 'channel', TYPE: 'long', VALUES: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16], LABELS: ['any', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12', '13', '14', '15', '16'], DEFAULT: 0, LABEL: 'note channel' },
+        { NAME: 'hits', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0, LABEL: 'sound hits' },
+        { NAME: 'auto', TYPE: 'float', MIN: 0, MAX: 12, DEFAULT: 2, LABEL: 'auto stamps' },
+        { NAME: 'sync', TYPE: 'long', VALUES: [0, 1, 2, 3, 4, 5, 6], LABELS: ['free', '1/8', '1/4', '1/2', 'beat', '2 beats', 'bar'], DEFAULT: 0, LABEL: 'sync' },
+        { NAME: 'trail', TYPE: 'float', MIN: 0, MAX: 0.3, DEFAULT: 0.06, LABEL: 'drag spacing' },
+        { NAME: 'place', TYPE: 'long', VALUES: [0, 1, 2, 3, 4, 5, 6], LABELS: ['the pointer', 'random', 'keys', 'spiral', 'grid', 'the hand', 'bright spot'], DEFAULT: 1, LABEL: 'place' },
+        { NAME: 'scatter', TYPE: 'float', MIN: 0, MAX: 0.5, DEFAULT: 0.05, LABEL: 'scatter' },
+        { NAME: 'grid', TYPE: 'float', MIN: 1, MAX: 16, DEFAULT: 5, LABEL: 'grid rows', INTEGER: true },
+        { NAME: 'picture', TYPE: 'long', VALUES: [0, 1, 2, 3], LABELS: ['a shape', 'live layer', 'frozen layer', 'picture file'], DEFAULT: 0, LABEL: 'picture' },
+        { NAME: 'shape', TYPE: 'long', VALUES: [0, 1, 2, 3, 4, 5], LABELS: ['square / whole', 'disc', 'ring', 'diamond', 'star', 'blob'], DEFAULT: 1, LABEL: 'shape' },
+        { NAME: 'size', TYPE: 'float', MIN: 0.01, MAX: 1, DEFAULT: 0.18, LABEL: 'size' },
+        { NAME: 'sizeVary', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.4, LABEL: 'size spread' },
+        { NAME: 'rotate', TYPE: 'float', MIN: -1, MAX: 1, DEFAULT: 0, LABEL: 'rotate' },
+        { NAME: 'rotVary', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.3, LABEL: 'rotate spread' },
+        { NAME: 'soft', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.1, LABEL: 'soft edge' },
+        { NAME: 'pop', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.3, LABEL: 'pop' },
+        { NAME: 'color', TYPE: 'color', DEFAULT: [0.95, 0.55, 0.25, 1.0], LABEL: 'color' },
+        { NAME: 'hueVary', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.15, LABEL: 'hue spread' },
+        { NAME: 'tint', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0, LABEL: 'tint' },
+        { NAME: 'pitchTo', TYPE: 'long', VALUES: [0, 1, 2], LABELS: ['nothing', 'hue', 'size'], DEFAULT: 1, LABEL: 'pitch to' },
+        { NAME: 'velTo', TYPE: 'long', VALUES: [0, 1, 2, 3], LABELS: ['nothing', 'size', 'opacity', 'size and opacity'], DEFAULT: 3, LABEL: 'velocity to' },
+        { NAME: 'opacity', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 1, LABEL: 'opacity' },
+        { NAME: 'blend', TYPE: 'long', VALUES: [0, 1, 2], LABELS: ['over', 'print', 'lighten'], DEFAULT: 0, LABEL: 'blend' },
+        { NAME: 'ground', TYPE: 'color', DEFAULT: [0.02, 0.02, 0.025, 1.0], LABEL: 'ground' },
+        { NAME: 'cap', TYPE: 'float', MIN: 10, MAX: 4000, DEFAULT: 600, LABEL: 'cap', INTEGER: true },
+        { NAME: 'life', TYPE: 'float', MIN: 0, MAX: 60, DEFAULT: 0, LABEL: 'life (s)' },
+        { NAME: 'drift', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0, LABEL: 'drift' },
+        { NAME: 'fall', TYPE: 'float', MIN: -1, MAX: 1, DEFAULT: 0, LABEL: 'fall' },
+        { NAME: 'floor', TYPE: 'bool', DEFAULT: true, LABEL: 'land' },
+        { NAME: 'spin', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0, LABEL: 'spin' },
+        { NAME: 'shrink', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0, LABEL: 'shrink' },
+        { NAME: 'showcase', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0, LABEL: 'showcase' }
+      ]
+    })}*/`,
+    // What stamps (notes, channel, the drag), the picture it copies and the cap are
+    // staging : never dealt. The sidechain is a choice made with a layer in mind.
+    curated: {
+      channel: [0, 0], hits: [0, 0.5], auto: [0.5, 4], sync: [0, 0], trail: [0.03, 0.1], place: [1, 6], scatter: [0, 0.2], grid: [3, 8],
+      picture: [0, 0], shape: [0, 5], size: [0.06, 0.35], sizeVary: [0.1, 0.7], rotate: [-1, 1], rotVary: [0, 0.6], soft: [0, 0.4], pop: [0.1, 0.6],
+      hueVary: [0, 0.5], tint: [0, 0.6], pitchTo: [0, 2], velTo: [0, 3], opacity: [0.7, 1], blend: [0, 0], cap: [300, 1200], life: [0, 20],
+      drift: [0, 0.4], fall: [-0.3, 0.5], spin: [0, 0.3], shrink: [0, 0.5], showcase: [0, 0]
+    }
+  },
+  {
     // Native (engine/SandPlateSource.ts) : a million grains on a vibrating plate's
     // field, resting where it stands still; the sound picks the modes and shakes it.
     id: 'gen-sandplate',
