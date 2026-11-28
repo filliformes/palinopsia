@@ -54,6 +54,8 @@ import { SIGNAL_PARAM_LABEL } from './audio/signalPlay'
 import { SONIFY_MOD_DESCS } from './engine/modulation'
 import { actionLabel, fireAction } from './actions'
 import { seqTransportPlay, seqTransportPlaying, seqTransportStop, seqTransportToggle } from './engine/ruleSeq'
+import { stepCue } from './cue'
+import { LAUNCH_QS } from './launch'
 
 const SONI_VOICE_KEYS = ['spectra', 'orbit', 'flow', 'events', 'raster', 'sstv', 'filter', 'chord', 'collage', 'signal', 'assemblage', 'synth'] as const
 // Field-macro CC targets → their store setters. These "feel" dials aren't
@@ -130,7 +132,7 @@ function toggleSoniVoice(i: number): void {
 export const TRIGGER_ACTION_IDS: string[] = [
   'fire:randomize', 'fire:vary', 'fire:flush', 'fire:black', 'fire:cxlive', 'fire:lightsblack', 'fire:lightsgo', 'fire:lightsback', 'fire:lightscues', 'fire:freeze', 'fire:record',
   'fire:sonify', 'fire:tap', 'fire:seq', 'fire:soniseq', 'fire:keyseq', 'fire:transport', 'fire:ruleseq', 'fire:undo', 'fire:redo',
-  'scene:next', 'scene:prev'
+  'scene:next', 'scene:prev', 'fire:cuetake', 'cue:next', 'cue:prev', 'cue:clear'
 ]
 
 /** Persisted Randomize intensity (shared with the Transport's dice). */
@@ -194,6 +196,11 @@ export function fireTrigger(id: string): void {
     case 'fire:redo': redo(); return
     case 'scene:next': recallRelativeScene(1); return
     case 'scene:prev': recallRelativeScene(-1); return
+    // the cue (cue.ts) : TAKE on the bar, the next / previous scene on the cue, off
+    case 'fire:cuetake': st.takeCue(); return
+    case 'cue:next': stepCue(1); return
+    case 'cue:prev': stepCue(-1); return
+    case 'cue:clear': st.armCue(null); return
     // Randomize dice (each little ⚄ / ⚄-style button in the UI is learnable) :
     case 'rand:bg': st.randomizeBg(); return
     case 'rand:master': st.randomizeMasterParams(); return
@@ -278,6 +285,11 @@ export interface MidiDevice {
 //                   turns it on or off, a CC sets it (64 and up on, below off)
 // fire:transport    note/CC press → the Seq transport : play its lanes / stop them all
 // fire:ruleseq      note/CC press → toggle the Body rule timeline
+// cue:mix           CC → the cue fader (the scene playing ↔ the cued one; taken at the cue's end)
+// fire:cuetake      note/CC press → TAKE : the cued scene on the next bar
+// cue:next / :prev  note/CC press → the scene after / before on the cue
+// cue:clear         note/CC press → nothing on the cue
+// transport:launchq CC → Launch on the beat : now · beat · bar · 2 bars
 // mod:in:<i>        CC / a note → modulator slot i's controller input (the
 //                   Controller type) : a CC its value, a note its envelope
 // mod:take:<i>      the same, as a takeover of slot i (any other type)
@@ -293,6 +305,7 @@ export function isContinuousTarget(id: string): boolean {
     /^cx:(brightness|opacity):/.test(id) ||
     id === 'surface:x' ||
     id === 'surface:y' ||
+    id === 'cue:mix' ||
     id === 'sonify:master' ||
     id.startsWith('sonify:param:') ||
     id === 'bg:opacity' ||
@@ -319,6 +332,12 @@ export function midiTargetLabel(id: string): string {
   const mi = /^mod:(in|take):([0-7])$/.exec(id)
   if (mi) return `M${Number(mi[2]) + 1} ${mi[1] === 'in' ? 'CONTROLLER input' : 'TAKEOVER'}`
   if (id === 'scene:next') return 'SCENE next'
+  if (id === 'cue:mix') return 'CUE fader'
+  if (id === 'fire:cuetake') return 'CUE take'
+  if (id === 'cue:next') return 'CUE next scene'
+  if (id === 'cue:prev') return 'CUE previous scene'
+  if (id === 'cue:clear') return 'CUE off'
+  if (id === 'transport:launchq') return 'LAUNCH on the beat'
   if (id === 'scene:prev') return 'SCENE prev'
   if (id.startsWith('scene:')) return `SCENE ${Number(id.slice(6)) + 1}`
   if (id in FIELD_LABELS) return FIELD_LABELS[id]
@@ -1219,6 +1238,8 @@ export function applyContinuous(id: string, t: number): boolean {
     case 'transport:speed': st.setGlobalSpeed(Math.pow(2, -6 + t * 12)); return true
     case 'transport:morph': st.setMorphMs(Math.round(Math.pow(t, MORPH_POW) * 30000)); return true
     case 'transport:prox': st.setProximity(t); return true
+    case 'transport:launchq': st.setLaunchQ(LAUNCH_QS[Math.min(LAUNCH_QS.length - 1, Math.floor(t * LAUNCH_QS.length))]); return true
+    case 'cue:mix': st.setCueMix(t); return true
     // the sliders' own ranges and steps (Transport.tsx)
     case 'transport:varyAmount': st.setVaryAmt(Math.round((0.01 + t * 0.99) * 100) / 100); return true
     case 'transport:randAmount': st.setRandIntensity(Math.round((0.02 + t * 0.98) * 100) / 100); return true
@@ -1298,6 +1319,8 @@ export function readContinuous(id: string, base = false): number | null {
     case 'transport:speed': return clamp01((Math.log2(Math.max(1e-6, st.globalSpeed)) + 6) / 12)
     case 'transport:morph': return clamp01(Math.pow(st.morphMs / 30000, 1 / MORPH_POW))
     case 'transport:prox': return clamp01(st.proximity)
+    case 'transport:launchq': return clamp01((LAUNCH_QS.indexOf(st.launchQ) + 0.5) / LAUNCH_QS.length)
+    case 'cue:mix': return clamp01(liveMods.get('cue:mix') ?? st.cue.mix)
     case 'transport:varyAmount': return clamp01((st.varyAmt - 0.01) / 0.99)
     case 'transport:randAmount': return clamp01((st.randIntensity - 0.02) / 0.98)
     case 'audiolayer:volume': return clamp01((liveMods.get('au:volume') ?? st.audioLayer.volume) / 2)

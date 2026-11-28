@@ -87,6 +87,10 @@
 //   /opsia/panic                                        trigger (flush self-feeding buffers)
 //   /opsia/mod/<n>/in · take f   (+ /note f)            a modulator slot's controller input / takeover, 0..1 (a note : velocity, 0 = off)
 //   /opsia/black                                        >= 0.5 fades the whole show to black over the Morph time, < 0.5 back (no value : over)
+//   /opsia/cue/mix f                                    0..1 : the cue fader (taken at the cue's end)
+//   /opsia/cue/scene i                                  put scene i (1-based) on the cue (0 : nothing)
+//   /opsia/cue/take · /next · /prev                     triggers : TAKE on the next bar, the scene after / before on the cue
+//   /opsia/launch/quantize                              i index | f 0..1 | s off|beat|bar|bar2 : Launch on the beat
 //   /opsia/vary                                         trigger (the Transport's Vary, at its spread)
 //   /opsia/touch x y [s]                                a tap on every Touch and Ripple (0..1, y up; s strength, default 1)
 //   /opsia/touch/hold x y · /opsia/touch/up             a finger held there (drags as it moves) · let it go
@@ -143,6 +147,8 @@ import { seqTransportPlay, seqTransportPlaying, seqTransportStop } from './engin
 import { sourceEvent } from './pointerInput'
 import { touchBus } from './engine/touchInput'
 import { layerRackOf } from './layerRack'
+import { stepCue } from './cue'
+import { LAUNCH_QS } from './launch'
 
 type Args = OscInEvent['args']
 // Sonify : the voices that read the picture (they have a tap), each voice's
@@ -1393,6 +1399,29 @@ function route(address: string, args: Args, host = ''): void {
       return
     }
 
+    case 'cue': {
+      // The cue (cue.ts) : the fader, which scene is on it, TAKE, step
+      const f = segs[2]
+      if (f === 'mix') st.setCueMix(clamp01(n))
+      else if (f === 'scene') {
+        const i = Math.round(n) - 1
+        if (i < 0) st.armCue(null)
+        else if (st.scenes[i]) st.armCue(st.scenes[i].id)
+      } else if ((f === 'take' || f === 'next' || f === 'prev') && rising(address, n)) {
+        if (f === 'take') st.takeCue()
+        else stepCue(f === 'next' ? 1 : -1)
+      }
+      return
+    }
+
+    case 'launch': {
+      // Launch on the beat : what a recall waits for
+      if (segs[2] !== 'quantize') return
+      const q = enumFrom(args, LAUNCH_QS)
+      if (q) st.setLaunchQ(q)
+      return
+    }
+
     case 'black': {
       // Black : the whole show to black over the Morph time (>= 0.5) or back. A
       // value, not a trigger : a controller's toggle stays in step with it (a
@@ -1958,6 +1987,12 @@ function enumerateLeaves(): Leaf[] {
     add(`/opsia/mod/${i}/take/note`, 0, 1, 0, `M${i}'s takeover as a note : its velocity (0..1, 0 = off) pulls the modulator over on the envelope`, false)
   }
   add('/opsia/black', 0, 1, st.black ? 1 : 0, 'Black : >= 0.5 fades the whole show (picture and sound) to black over the Morph time, < 0.5 brings it back')
+  add('/opsia/cue/mix', 0, 1, st.cue.mix, 'The cue fader : from the scene playing toward the cued one (taken at the cue end; after a take the next cue sits at the other end)')
+  add('/opsia/cue/scene', 0, st.scenes.length, st.cue.sceneId ? st.scenes.findIndex((x) => x.id === st.cue.sceneId) + 1 : 0, 'The scene on the cue (1-based; 0 : none)')
+  add('/opsia/cue/take', 0, 1, 0, 'TAKE : the cued scene on the next bar (or the Launch quantize), from where the fader left the picture (trigger)', false)
+  add('/opsia/cue/next', 0, 1, 0, 'Cue the scene after (trigger)', false)
+  add('/opsia/cue/prev', 0, 1, 0, 'Cue the scene before (trigger)', false)
+  add('/opsia/launch/quantize', 0, 3, Math.max(0, LAUNCH_QS.indexOf(st.launchQ)), 'Launch on the beat : 0 now, 1 beat, 2 bar, 3 two bars (or the words off, beat, bar, bar2)')
   add('/opsia/vary', 0, 1, 0, 'Vary : a variant of the whole scene at the Transport spread (trigger)', false)
   for (const sc of ['sources', 'sourceparams', 'sourcefx', 'sourcefxonly', 'layerfxonly', 'layer', 'master', 'finishing', 'modulators', 'masterparams', 'macro', 'inspector', 'sonify', 'resolume', 'background'])
     add(`/opsia/randomize/${sc}`, 0, 1, 0, `Randomize ${sc} (trigger)`, false)

@@ -14,6 +14,8 @@ import { registerLoadSession } from '../commands'
 import { leaveSession, markClean, markDirty } from '../sessionGuard'
 import { recentSessions } from '../recentSessions'
 import { addSessionAsScenes } from '../sessionScenes'
+import { launchOnBeat } from '../launch'
+import { LaunchRing } from './LaunchRing'
 
 type SessionEntry = { name: string; path: string; mtime: number; group?: string }
 
@@ -221,15 +223,18 @@ export async function generateFromTheme(id: string): Promise<boolean> {
   // Generate replaces the session : unsaved changes are asked about first.
   if (!(await leaveSession(`generating “${current?.name ?? 'a theme'}”`))) return false
   const standIn = !!current?.needsClips && !collageClipsFor(useStore.getState().composition)
-  useStore.getState().generateTheme(id)
-  markClean()
-  if (standIn)
-    showToast(
-      `${current?.name ?? 'Film Wall'} plays your films : pick a folder in a Collage source (a layer's source → Collage). Painted sources stand in until then.`,
-      'warn',
-      9000
-    )
-  else showToast(`Generated · ${current?.name ?? 'theme'}`)
+  // launch on the beat : the Generate waits for the beat / bar (launch.ts)
+  launchOnBeat(useStore.getState().launchQ, 'gen', id, `Generate “${current?.name ?? 'a theme'}”`, () => {
+    useStore.getState().generateTheme(id)
+    markClean()
+    if (standIn)
+      showToast(
+        `${current?.name ?? 'Film Wall'} plays your films : pick a folder in a Collage source (a layer's source → Collage). Painted sources stand in until then.`,
+        'warn',
+        9000
+      )
+    else showToast(`Generated · ${current?.name ?? 'theme'}`)
+  })
   return true
 }
 
@@ -260,11 +265,12 @@ export function GenerateMenu(): JSX.Element {
         title={current?.blurb ?? 'Pick a visual theme (type to search by name or family)'}
       />
       <button
-        className="btn text-[12px] text-accent2"
+        className="btn relative text-[12px] text-accent2"
         onClick={() => void generateFromTheme(sel)}
         title={current ? `Generate a “${current.name}” session : ${current.blurb}` : 'Generate'}
       >
         Generate
+        <LaunchRing k="gen" />
       </button>
     </div>
   )

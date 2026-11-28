@@ -57,7 +57,10 @@ function prints(): Prints {
   // Link turned on or off since is compared against the right one.
   const st = useStore.getState()
   // (the Complex Output setup counts on the same terms as the warp)
-  const { warp, complexOut, ...rest } = st.exportSession()
+  const { warp, complexOut, ...all } = st.exportSession()
+  // (a scene's still is no change to the piece : one taken when an older
+  // session's scene first plays must not ask "Save changes?")
+  const rest = all.scenes?.some((s) => s.thumb) ? { ...all, scenes: all.scenes.map(({ thumb: _t, ...s }) => s) } : all
   const print = (o: typeof rest): string => fnv(JSON.stringify({ ...o, ...(st.warpFromSession ? { warp } : {}), ...(st.complexFromSession ? { complexOut } : {}) }))
   const full = print(rest)
   return { full, noTempo: rest.composition ? print({ ...rest, composition: { ...rest.composition, bpm: 0 } }) : full }

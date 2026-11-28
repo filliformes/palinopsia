@@ -3,12 +3,23 @@
 // double-click = rename, × = delete, drag = rearrange. ⚄ saves a fresh
 // Randomize-All AS a scene without touching the live state (the brief's
 // randomize-into-scene). Keys 1–9 recall the first nine scenes.
+// Each chip shows the scene's still (thumbs.ts; ▣ hides them). With Launch on
+// the beat a recall waits for the beat or bar, its ring closing round the chip;
+// Ctrl+click recalls at once. Shift+click (or right-click) cues a scene : the
+// cue strip (CueStrip) scrubs toward it on one fader and takes it.
 
 import { useRef, useState, type DragEvent, type MouseEvent } from 'react'
 import { useStore } from '../store'
 import { ContextMenu } from './ContextMenu'
 import { MidiLearnOverlay } from './MidiLearnOverlay'
 import { describePin } from '../persist'
+import { LaunchRing } from './LaunchRing'
+import { CueStrip } from './CueStrip'
+
+const STILLS_KEY = 'opsia.sceneStills'
+function stillsPref(): boolean {
+  try { return localStorage.getItem(STILLS_KEY) !== '0' } catch { return true }
+}
 
 // Step to the scene one slot before/after the active one (wrapping). A pad
 // bound to scene:prev / scene:next fires this same path; with no active scene
@@ -33,6 +44,10 @@ export function SceneBank(): JSX.Element {
   const reorderScene = useStore((s) => s.reorderScene)
   const updateSceneFromLive = useStore((s) => s.updateSceneFromLive)
   const duplicateScene = useStore((s) => s.duplicateScene)
+  const cueId = useStore((s) => s.cue.sceneId)
+  const armCue = useStore((s) => s.armCue)
+  useStore((s) => s.thumbsVersion) // (a still written onto a scene : drawn)
+  const [stills, setStills] = useState(stillsPref)
   const [renamingId, setRenamingId] = useState<string | null>(null)
   const [menu, setMenu] = useState<{ x: number; y: number; sceneId: string; name: string } | null>(
     null
@@ -45,7 +60,19 @@ export function SceneBank(): JSX.Element {
     dragId.current = null
   }
 
+  // Click : recall (on the beat when Launch on the beat is set); Ctrl / Cmd :
+  // at once; Shift : cue it (again : off the cue).
+  function clickChip(e: MouseEvent, id: string): void {
+    if (e.shiftKey) {
+      if (id !== activeSceneId || cueId === id) armCue(cueId === id ? null : id)
+      return
+    }
+    recallScene(id, e.ctrlKey || e.metaKey ? { now: true } : undefined)
+  }
+
   return (
+    <div className="flex min-w-0 flex-col gap-1.5">
+    {scenes.length > 1 && <CueStrip />}
     <div className="flex min-w-0 flex-wrap items-center gap-1.5">
       <button
         className="btn px-2 py-0.5 text-[11px]"
@@ -62,6 +89,19 @@ export function SceneBank(): JSX.Element {
         ⚄ Random
       </button>
       <PinsChip />
+      {scenes.length > 0 && (
+        <button
+          onClick={() => {
+            const v = !stills
+            setStills(v)
+            try { localStorage.setItem(STILLS_KEY, v ? '1' : '0') } catch { /* blocked */ }
+          }}
+          className={`rounded border px-1.5 py-0.5 font-mono text-[11px] transition-colors ${stills ? 'border-accent/50 text-accent' : 'border-border text-muted hover:text-accent'}`}
+          title={stills ? 'Stills on the scene chips : click to hide them (a lower scenes bar)' : 'Show the still of each scene on its chip'}
+        >
+          ▣
+        </button>
+      )}
 
       {/* Step chips : recall the previous / next scene (wrapping). Also learn
           hosts so a pad can page through the bank one slot at a time. */}
@@ -104,12 +144,31 @@ export function SceneBank(): JSX.Element {
             e.preventDefault()
             setMenu({ x: e.clientX, y: e.clientY, sceneId: scene.id, name: scene.name })
           }}
-          className={`relative flex shrink-0 cursor-grab items-center gap-1 rounded border px-1.5 py-0.5 transition-colors ${
+          className={`relative flex shrink-0 cursor-grab rounded border transition-colors ${stills ? 'flex-col items-stretch gap-0.5 p-0.5' : 'items-center gap-1 px-1.5 py-0.5'} ${
             activeSceneId === scene.id
               ? 'border-accent bg-accent/15 text-accent'
-              : 'border-border bg-panel2 hover:border-accent/50'
+              : cueId === scene.id
+                ? 'border-accent2 bg-accent2/10 text-accent2'
+                : 'border-border bg-panel2 hover:border-accent/50'
           }`}
         >
+          <LaunchRing k="scene" tag={scene.id} />
+          {stills && (
+            <button
+              onClick={(e) => clickChip(e, scene.id)}
+              className="block overflow-hidden rounded-sm bg-black"
+              style={{ width: 64, height: 36 }}
+              title={chipTitle(scene.name, scene.from)}
+              tabIndex={-1}
+            >
+              {scene.thumb ? (
+                <img src={scene.thumb} alt="" draggable={false} className="h-full w-full object-cover" />
+              ) : (
+                <span className="flex h-full w-full items-center justify-center font-mono text-[8px] text-muted">no still yet</span>
+              )}
+            </button>
+          )}
+          <span className={`flex min-w-0 items-center gap-1 ${stills ? 'px-0.5' : ''}`}>
           {/* MIDI Learn : bindings are per SLOT (like the 1–9 keys), so a
               pad keeps recalling "slot 3" even after scenes are re-saved. */}
           <MidiLearnOverlay id={`scene:${i}`} />
@@ -134,21 +193,22 @@ export function SceneBank(): JSX.Element {
             />
           ) : (
             <button
-              onClick={() => recallScene(scene.id)}
+              onClick={(e) => clickChip(e, scene.id)}
               onDoubleClick={() => setRenamingId(scene.id)}
-              className="max-w-[140px] truncate text-[11px]"
-              title={`Recall "${scene.name}"${scene.from ? ` (from ${scene.from})` : ''} : double-click to rename`}
+              className={`${stills ? 'max-w-[44px]' : 'max-w-[140px]'} truncate text-left text-[11px]`}
+              title={chipTitle(scene.name, scene.from)}
             >
               {scene.name}
             </button>
           )}
           <button
             onClick={() => deleteScene(scene.id)}
-            className="font-mono text-[10px] text-muted hover:text-danger"
+            className="ml-auto font-mono text-[10px] text-muted hover:text-danger"
             title="Delete scene"
           >
             ×
           </button>
+          </span>
         </span>
       ))}
 
@@ -169,6 +229,13 @@ export function SceneBank(): JSX.Element {
           header={menu.name}
           items={[
             {
+              label: cueId === menu.sceneId ? 'Cued : take it off the cue' : 'Cue as the next scene (Shift+click)',
+              onClick: () => armCue(cueId === menu.sceneId ? null : menu.sceneId),
+              disabled: menu.sceneId === activeSceneId && cueId !== menu.sceneId
+            },
+            { label: 'Recall at once, not on the beat (Ctrl+click)', onClick: () => recallScene(menu.sceneId, { now: true }) },
+            { divider: true, label: '' },
+            {
               label: 'Save scene (overwrite with live state)',
               onClick: () => updateSceneFromLive(menu.sceneId)
             },
@@ -181,7 +248,12 @@ export function SceneBank(): JSX.Element {
         />
       )}
     </div>
+    </div>
   )
+}
+
+function chipTitle(name: string, from?: string): string {
+  return `Recall "${name}"${from ? ` (from ${from})` : ''} : double-click to rename · Shift+click : cue it as the next scene · Ctrl+click : at once, not on the beat`
 }
 
 // What is persistent (persist.ts) : how many, and the list (each one in words,

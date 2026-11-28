@@ -37,7 +37,7 @@ import { formatKey, parseFormat, type AudioFormat } from './audio/audioFormat'
 import type { MappingScope, OscAlias, OscBinding, SessionMappings } from '@shared/types'
 import { sanitizeMidiMap, sanitizeOscMap, sessionMappingsOut } from './mappingModel'
 import type { Assemblage, AssembleCorpus, AssembleParams } from '@shared/assemble'
-import type { RuleTimeline, SeqLanes } from '@shared/types'
+import type { IdleReturn, LaunchQuantize, RuleTimeline, SeqLanes } from '@shared/types'
 import { loadRuleTimeline, makeDefaultSeqLanes, sanitizeRuleTimeline, sanitizeSeqLanes } from './engine/ruleSeqModel'
 import type { ResolumeMap, ResoOutput, ResoInput, ResoCell, ResoSession } from '@shared/resolume'
 import { DF_DEFAULT_CONFIG, cleanPublish, cleanSessionWires, type DfConfig, type DfSessionWire } from '@shared/dataflou'
@@ -113,6 +113,9 @@ import { emitSessionLoaded } from './sessionEvents'
 import { tempoEdited } from './tempoEvents'
 import { playEdited } from './playEvents'
 import { fadeBlack } from './black'
+import { cancelLaunches, isLaunchQ, launchOnBeat, launching } from './launch'
+import { requestThumb } from './thumbs'
+import { cueShownComposition, setCueMixBase } from './engine/cueMod'
 import { controlBus, controlKeyOf } from './engine/controlBus'
 import { registerUserShader, remapShaderIds, userShaderId, userShaderIdsIn, type UserShaderInfo } from './shaders/userShaders'
 import { makeDefaultKeySeq, sanitizeKeySeq } from './audio/soniKeyModel'
@@ -942,7 +945,7 @@ export function isToggleTarget(st: { composition: CompositionState }, t: ModTarg
 
 /** Normalized (0..1) CURRENT base of a mod target, for assignMod's automatic
  *  mode choice. 0.5 (→ multiply) wherever the base can't be resolved. */
-function baseNormForTarget(st: { composition: CompositionState; dome?: DomeConfig; outXform?: OutXform; worldAmount?: number; audioLayer?: AudioLayerState; lightRig?: LightRig; lightsSession?: LightsSession; complexOut?: CxSetup }, t: ModTarget): number {
+function baseNormForTarget(st: { composition: CompositionState; dome?: DomeConfig; outXform?: OutXform; worldAmount?: number; audioLayer?: AudioLayerState; lightRig?: LightRig; lightsSession?: LightsSession; complexOut?: CxSetup; cue?: { mix: number } }, t: ModTarget): number {
   try {
     if (t.kind === 'meta') return st.composition.metaKnobs[t.knob]?.value ?? 0.5
     if (t.kind === 'cx') {
@@ -975,6 +978,7 @@ function baseNormForTarget(st: { composition: CompositionState; dome?: DomeConfi
       return (st.dome[t.field] - r.min) / (r.max - r.min)
     }
     if (t.kind === 'world') return st.worldAmount ?? 1
+    if (t.kind === 'cue') return st.cue?.mix ?? 0
     if (t.kind === 'outx') {
       if (!st.outXform) return 0.5
       const r = OUTX_MOD_RANGE[t.field]
@@ -1099,6 +1103,30 @@ for (const k of ['opsia.density', 'opsia.gestureTexture', 'opsia.coalesce', 'ops
 
 // Default macro-form sequencer: off, seconds clock, gentle dwell, subtle
 // variation. S3/S4 fields ship inert (see docs/opsia-sequencer-spec.md).
+/** An age clock's block from a file, checked (an older file : the default). */
+function sanitizeAge(v: unknown, d: ModulatorConfig['age']): ModulatorConfig['age'] {
+  const o = (v && typeof v === 'object' ? v : {}) as Partial<ModulatorConfig['age']>
+  const h = Number(o.hours)
+  return {
+    hours: Number.isFinite(h) ? Math.max(0.05, Math.min(72, h)) : d.hours,
+    end: o.end === 'loop' || o.end === 'bounce' ? o.end : 'hold',
+    idle: !!o.idle
+  }
+}
+
+export const DEFAULT_IDLE_RETURN: IdleReturn = { on: false, minutes: 10, to: 'scene', sceneId: '' }
+/** An idle return from a file or a patch, every field checked. */
+export function sanitizeIdleReturn(v: unknown): IdleReturn {
+  const o = (v && typeof v === 'object' ? v : {}) as Partial<IdleReturn>
+  const m = Number(o.minutes)
+  return {
+    on: !!o.on,
+    minutes: Number.isFinite(m) ? Math.max(0.5, Math.min(240, m)) : DEFAULT_IDLE_RETURN.minutes,
+    to: o.to === 'session' ? 'session' : 'scene',
+    sceneId: typeof o.sceneId === 'string' ? o.sceneId : ''
+  }
+}
+
 export function makeDefaultSequence(): SequenceState {
   return {
     enabled: false,
@@ -1346,6 +1374,7 @@ export function normalizeComposition(c: CompositionState): CompositionState {
         return {
           ...x, steps: sanitizeSteps(x.steps), body: sanitizeBodyMod(x.body, d.body),
           controller: { ...d.controller, ...(x.controller ?? {}) },
+          age: sanitizeAge(x.age, d.age),
           ...(x.takeover ? { takeover: { ...DEFAULT_TAKEOVER, ...x.takeover } } : {}),
           // an envelope's trigger (sound / another slot) : checked whole, or none
           trigger: sanitizeEnvTrigger(x.trigger, i),
@@ -2487,6 +2516,11 @@ interface StoreState {
   // Scene/Randomize morph time in ms (0…30000, 100 = quick) : crossfade, not snap.
   morphMs: number
   setMorphMs: (ms: number) => void
+  /** Launch on the beat (launch.ts) : what a scene recall, a chain step, a
+   *  layer's next source, its A↔B and Generate wait for. Saved with the
+   *  session and on this computer, like the Morph time. */
+  launchQ: LaunchQuantize
+  setLaunchQ: (q: LaunchQuantize) => void
   // The Transport's Vary amount (0.01..1) and Randomize amount (0.02..1) :
   // this computer's (localStorage), never in a session, like Speed and Morph.
   varyAmt: number
@@ -2562,7 +2596,26 @@ interface StoreState {
   // Save a Randomize-All result as a scene WITHOUT touching the live state
   // (the brief's randomize-into-scene).
   randomSceneIntoBank: () => void
-  recallScene: (id: string) => void
+  /** `now` : at once, whatever the quantize (the cue's commit, the Agent);
+   *  `from` : the morph starts from this picture (the cue's blend), not the
+   *  composition; `ms` : over this, not the Morph time. */
+  recallScene: (id: string, opts?: { now?: boolean; from?: CompositionState; ms?: number }) => void
+  /** A scene's still (thumbs.ts) : never an undo step, never "changed". */
+  setSceneThumb: (id: string, url: string) => void
+  thumbsVersion: number
+  /** The cue (cue.ts) : a scene armed as the next one, and the fader that
+   *  scrubs toward it (0..1; `end` : the fader's end the cue sits at, 1 or 0 :
+   *  after a take at the top the next cue sits at the other end, so the
+   *  fader rocks between two decks). Runtime, never in a session. */
+  cue: { sceneId: string | null; mix: number; end: 0 | 1 }
+  armCue: (id: string | null) => void
+  setCueMix: (v: number) => void
+  /** TAKE : the cued scene, on the next bar (or the quantize), morphing from
+   *  where the fader has brought the picture. */
+  takeCue: () => void
+  /** Idle return (installations, cue.ts tickIdle). Null : off. */
+  idleReturn: IdleReturn | null
+  setIdleReturn: (patch: Partial<IdleReturn> | null) => void
   renameScene: (id: string, name: string) => void
   deleteScene: (id: string) => void
   reorderScene: (id: string, beforeId: string | null) => void
@@ -3985,6 +4038,16 @@ export const useStore = create<StoreState>((set, get) => ({
     const v = Math.max(0, Math.min(30000, ms))
     localStorage.setItem('opsia.morphMs', String(v))
     set({ morphMs: v })
+  },
+  launchQ: (() => {
+    const v = localStorage.getItem('opsia.launchQ')
+    return isLaunchQ(v) ? v : 'off'
+  })(),
+  setLaunchQ: (q) => {
+    if (!isLaunchQ(q)) return
+    localStorage.setItem('opsia.launchQ', q)
+    set({ launchQ: q })
+    if (q === 'off') cancelLaunches() // (what waited lands now? no : it is dropped, the menu says so)
   },
   varyAmt: (() => {
     const v = lsNum('opsia.varAmount')
@@ -6505,7 +6568,8 @@ export const useStore = create<StoreState>((set, get) => ({
 
   scenes: [],
   activeSceneId: null,
-  updateSceneFromLive: (id) =>
+  updateSceneFromLive: (id) => {
+    requestThumb((url) => get().setSceneThumb(id, url))
     set((s) => ({
       // Overwrite the WHOLE live scene — composition + World + sound patch — the
       // same trio saveScene captures. Refreshing only the composition used to
@@ -6520,7 +6584,8 @@ export const useStore = create<StoreState>((set, get) => ({
             }
           : x
       )
-    })),
+    }))
+  },
   duplicateScene: (id) =>
     set((s) => {
       const i = s.scenes.findIndex((x) => x.id === id)
@@ -6530,12 +6595,14 @@ export const useStore = create<StoreState>((set, get) => ({
       scenes.splice(i + 1, 0, copy)
       return { scenes }
     }),
-  saveScene: () =>
+  saveScene: () => {
+    const id = uid()
+    requestThumb((url) => get().setSceneThumb(id, url))
     set((s) => ({
       scenes: [
         ...s.scenes,
         {
-          id: uid(),
+          id,
           name: `Scene ${s.scenes.length + 1}`,
           // Compositions are immutable : the snapshot is a reference.
           composition: s.composition,
@@ -6545,7 +6612,8 @@ export const useStore = create<StoreState>((set, get) => ({
           sonify: sessionSonify({ ...s.sonify, on: false, sinkId: '' })
         }
       ]
-    })),
+    }))
+  },
   randomSceneIntoBank: () =>
     set((s) => ({
       scenes: [
@@ -6557,7 +6625,30 @@ export const useStore = create<StoreState>((set, get) => ({
         }
       ]
     })),
-  recallScene: (id) =>
+  recallScene: (id, opts) => {
+    const s0 = get()
+    const sc0 = s0.scenes.find((x) => x.id === id)
+    if (!sc0) return
+    // Launch on the beat : the press waits for the next beat / bar (launch.ts),
+    // then comes back here (launching() : at once)
+    if (!opts?.now && s0.launchQ !== 'off' && !launching()) {
+      launchOnBeat(s0.launchQ, 'scene', id, `scene “${sc0.name}”`, () => get().recallScene(id, opts))
+      return
+    }
+    cancelLaunches('scene') // (a press at once replaces one still waiting)
+    // a scene with no still yet (an older session) : its picture once the morph
+    // has landed, if it is still the one on screen, untouched
+    if (!sc0.thumb) {
+      const ms = (opts?.ms ?? s0.morphMs) + 700
+      let landed: CompositionState | null = null
+      requestThumb((url) => get().setSceneThumb(id, url), ms, () => {
+        const st = get()
+        return st.activeSceneId === id && st.composition === landed && st.cue.mix < 0.001
+      })
+      queueMicrotask(() => { landed = get().composition })
+    }
+    // the scene armed as the cue is the one now playing : nothing left to cue
+    if (s0.cue.sceneId === id) set({ cue: { ...s0.cue, sceneId: null } })
     set((s) => {
       const scene = s.scenes.find((x) => x.id === id)
       if (!scene) return s
@@ -6566,7 +6657,7 @@ export const useStore = create<StoreState>((set, get) => ({
       // engine morphs to it over morphMs, live (App loop reads morph.ts).
       // Normalize defensively (idempotent) : a scene may predate a schema field.
       const composition = keep(s, normalizeComposition(scene.composition))
-      beginSceneMorph(s.composition, composition, s.morphMs, performance.now())
+      beginSceneMorph(opts?.from ?? s.composition, composition, opts?.ms ?? s.morphMs, performance.now())
       notePatterns(s.composition.modulators, composition.modulators)
       resetCouplingState(true) // a stale cut mustn't seed the recalled scene (a drift keeps its momentum : the recall eases)
       // Restore the scene's World for the selector label (composition already
@@ -6590,7 +6681,51 @@ export const useStore = create<StoreState>((set, get) => ({
         if (cue) st.recallLightScene(cue.id)
       })
       return { composition, activeSceneId: id, worlds, world, variationBaseline: null }
-    }),
+    })
+  },
+  thumbsVersion: 0,
+  setSceneThumb: (id, url) => {
+    const sc = get().scenes.find((x) => x.id === id)
+    if (!sc) return
+    // A still is no edit : written onto the scene in place (the undo history's
+    // copies of this scene get it too, and no undo step is made of it), the
+    // chips told by the version.
+    ;(sc as SceneEntry).thumb = url
+    set((s) => ({ thumbsVersion: s.thumbsVersion + 1 }))
+  },
+  cue: { sceneId: null, mix: 0, end: 1 },
+  armCue: (id) => {
+    const s = get()
+    if (id !== null && !s.scenes.some((x) => x.id === id)) return
+    set({ cue: { ...s.cue, sceneId: id } })
+  },
+  setCueMix: (v) => {
+    const mix = Math.max(0, Math.min(1, Number.isFinite(v) ? v : 0))
+    setCueMixBase(mix)
+    set((s) => ({ cue: { ...s.cue, mix } }))
+  },
+  takeCue: () => {
+    const s = get()
+    const id = s.cue.sceneId
+    const sc = id ? s.scenes.find((x) => x.id === id) : null
+    if (!sc) return
+    // TAKE lands on the bar : the quantize when it is set, else the next bar
+    launchOnBeat(s.launchQ === 'off' ? 'bar' : s.launchQ, 'scene', sc.id, `take “${sc.name}”`, () => {
+      const st = get()
+      if (st.cue.sceneId !== sc.id) return
+      // from the picture the fader shows now, so nothing jumps back first
+      const from = cueShownComposition()
+      st.recallScene(sc.id, { now: true, ...(from ? { from } : {}) })
+    })
+  },
+  idleReturn: null,
+  setIdleReturn: (patch) =>
+    set((s) => ({
+      idleReturn:
+        patch === null
+          ? null
+          : sanitizeIdleReturn({ ...(s.idleReturn ?? DEFAULT_IDLE_RETURN), ...patch })
+    })),
   renameScene: (id, name) =>
     set((s) => ({
       scenes: s.scenes.map((x) => (x.id === id ? { ...x, name: name.trim() || x.name } : x))
@@ -6876,6 +7011,8 @@ export const useStore = create<StoreState>((set, get) => ({
         variationBaseline: null,
         sequence: makeDefaultSequence(), // empty bank → stop the auto-pilot
         seqLanes: makeDefaultSeqLanes(),
+        idleReturn: null,
+        cue: { sceneId: null, mix: 0, end: 1 },
         sessionPath: null, // New = no file yet; next Save prompts for one.
         // A fresh slate : the frame where it belongs, the voices where they start.
         outXform: OUT_IDENTITY,
@@ -7089,8 +7226,14 @@ export const useStore = create<StoreState>((set, get) => ({
       // the old palette name no longer describes it : reset both (as newSession does).
       selection: { type: 'source', layer: 0, slot: 'A' },
       vibePresetName: null,
-      // Sequencer travels with the session; auto-resumes if it was running.
-      sequence: { ...makeDefaultSequence(), ...(s.sequence ?? {}) },
+      // The sequencer travels with the session, paused : a saved running
+      // auto-pilot starts again only when an installation boots it (App's kiosk
+      // boot), never on a load by hand.
+      sequence: { ...makeDefaultSequence(), ...(s.sequence ?? {}), running: false },
+      // launch on the beat : the session's (an older file : this computer's)
+      launchQ: isLaunchQ(s.launchQ) ? s.launchQ : cur.launchQ,
+      idleReturn: s.idleReturn ? sanitizeIdleReturn(s.idleReturn) : null,
+      cue: { sceneId: null, mix: 0, end: 1 },
       // which lanes the Seq transport starts (an older file : all of them); the
       // rule timeline stops, like the key sequence (an installation starts it
       // again), and stays the machine's
@@ -7124,6 +7267,9 @@ export const useStore = create<StoreState>((set, get) => ({
     // later restart preserves the loaded feel, not the previously-set one.
     localStorage.setItem('opsia.globalSpeed', String(get().globalSpeed))
     localStorage.setItem('opsia.morphMs', String(get().morphMs))
+    localStorage.setItem('opsia.launchQ', get().launchQ)
+    cancelLaunches() // (a press waiting for the bar belonged to the session gone)
+    setCueMixBase(0)
     persistSoniSeq(get().soniSeq)
     persistSoniKeySeq(get().soniKeySeq)
     // The Resolume mapping is per session : a session that carries one brings it
@@ -7220,6 +7366,8 @@ export const useStore = create<StoreState>((set, get) => ({
       ruleSeqOn: s.ruleSeqOn,
       globalSpeed: s.globalSpeed,
       morphMs: s.morphMs,
+      launchQ: s.launchQ,
+      ...(s.idleReturn ? { idleReturn: s.idleReturn } : {}),
       // The drawn gesture + its timing travel with the session; the live cursor,
       // active + play toggles are runtime and reset on load.
       surface: {

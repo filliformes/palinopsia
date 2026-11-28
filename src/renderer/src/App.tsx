@@ -51,6 +51,12 @@ import { tickSonifySeq } from './audio/soniSeq'
 import { tickKeySeq } from './audio/soniKeySeq'
 import { ruleSeqPlayhead, seqTransportPlay, seqTransportStop, tickRuleSeq } from './engine/ruleSeq'
 import { soniBeats, soniClockTick } from './audio/soniClock'
+import { cancelLaunches, pendingLaunches, tickLaunch } from './launch'
+import { tickThumbs } from './thumbs'
+import { cueComposition } from './cue'
+import { idleTest, tickIdle } from './idleReturn'
+// (test builds : what waits for the beat, and the beat clock)
+const launchTest = { pending: pendingLaunches, cancel: cancelLaunches, beats: () => soniBeats() }
 import { linkBeats, linkPlay, linkQuantum, linkSettings, linkShared, setLinkPlaying, setLinkSettings, tickLink } from './link'
 import { applyWorldAmount, setWorldAmountBase } from './engine/worldAmount'
 import { Collapsible } from './components/Collapsible'
@@ -835,6 +841,9 @@ export default function App(): JSX.Element {
             if (s.soniSeqOn) st.setSoniSeqOn(true)
             if (s.soniKeySeqOn) st.setSoniKeySeqOn(true)
             if (s.ruleSeqOn) st.setRuleSeqOn(true)
+            // and its scene auto-pilot, if it was running when saved (a load by
+            // hand opens it paused)
+            if (s.sequence?.running) st.setSequence({ enabled: true, running: true })
             // and its Audio Layer's live inputs open : an installation runs
             // unattended (a session opened by hand leaves them closed)
             st.armAudioLayer()
@@ -1365,7 +1374,7 @@ export default function App(): JSX.Element {
       compositorRef.current = comp
       // Isolated test builds only (built with VITE_OPSIA_TEST=1) : hand the
       // store and the engine to a debugger. Compiled out of real builds.
-      if (import.meta.env.VITE_OPSIA_TEST) Object.assign(window, { __store: useStore, __comp: comp, __midi: midi, __midiHints: pickupHints, __vision: visionBus, __body: bodyBus, __bodyTracker: bodyTracker, __room: roomTracker, __sonify: sonifyEngine, __space: spaceEngine, __rec: outputRecorder, __perf: perfMeter, __morph: morphDebug, __meta: { setKnobImmediate, commitKnob }, __undo: { runSilently, undo }, __personStatus: personStatus, __modEngine: modEngine, __clipAudio: clipAudio, __audioLayer: audioLayer, __audioBus: audioBus, __eqPresets: eqPresets, __sessionMedia: sessionMedia, __link: { linkBeats, linkSettings, setLinkSettings, soniBeats, linkPlay, setLinkPlaying }, __asm: { placeAssemblage }, __depth: depthEngine, __ruleSeq: { ruleSeqPlayhead, seqTransportPlay, seqTransportStop }, __perfRates: { fps: currentFps, skips: () => currentSkips(performance.now()) }, __rand: { randomizeInputs, sources: () => DICE_SOURCES.map((g) => g.id), fx: DICE_FX_IDS }, __lights: lightRuntime, __cx: cxRuntime, __osc: routeOsc, __chan: { InputPick, outputRoute, probeOutputChannels }, __audioMon: monStats, __captureOnce: captureOnce, __gpuCapture: gpuCapture, __domeView: { cam: domeCam, frame: domeFrame }, __ndiCap: ndiCap })
+      if (import.meta.env.VITE_OPSIA_TEST) Object.assign(window, { __store: useStore, __comp: comp, __midi: midi, __midiHints: pickupHints, __vision: visionBus, __body: bodyBus, __bodyTracker: bodyTracker, __room: roomTracker, __sonify: sonifyEngine, __space: spaceEngine, __rec: outputRecorder, __perf: perfMeter, __morph: morphDebug, __meta: { setKnobImmediate, commitKnob }, __undo: { runSilently, undo }, __personStatus: personStatus, __modEngine: modEngine, __clipAudio: clipAudio, __audioLayer: audioLayer, __audioBus: audioBus, __eqPresets: eqPresets, __sessionMedia: sessionMedia, __link: { linkBeats, linkSettings, setLinkSettings, soniBeats, linkPlay, setLinkPlaying }, __asm: { placeAssemblage }, __depth: depthEngine, __ruleSeq: { ruleSeqPlayhead, seqTransportPlay, seqTransportStop }, __perfRates: { fps: currentFps, skips: () => currentSkips(performance.now()) }, __rand: { randomizeInputs, sources: () => DICE_SOURCES.map((g) => g.id), fx: DICE_FX_IDS }, __lights: lightRuntime, __cx: cxRuntime, __osc: routeOsc, __chan: { InputPick, outputRoute, probeOutputChannels }, __audioMon: monStats, __captureOnce: captureOnce, __gpuCapture: gpuCapture, __domeView: { cam: domeCam, frame: domeFrame }, __ndiCap: ndiCap, __launch: launchTest, __idle: idleTest })
       // Recording, NDI, Spout / Syphon, the projector and the dome simulator all
       // capture from the render loop (Compositor.captureKick) : a rebuilt engine
       // needs no re-attaching. A real-time recording finds it through this.
@@ -1580,6 +1589,8 @@ export default function App(): JSX.Element {
           surfaceNearest.current = -1
           surfaceMove.current.t = 0
           c = morphedComposition(now, st.composition)
+          // the cue fader : a blend toward the cued scene, by hand (cue.ts)
+          c = cueComposition(now, c, comp!) ?? c
         }
         // With other apps on Ableton Link the tempo is the session's, whatever
         // the scene pad blends or a morph eases through
@@ -1706,6 +1717,10 @@ export default function App(): JSX.Element {
           tickKeySeq(now, beats)
           // and the Seq page's Body rule timeline, on the same bars
           tickRuleSeq()
+          // presses waiting for the beat / bar (launch.ts) land on it
+          tickLaunch(beats)
+          // an installation's idle return (nobody seen for N minutes)
+          tickIdle(now)
         }
         // 2e. Field macros: Density / Gesture⇄Texture / Coalesce (post-mod, 0.5 deadzone).
         applyFieldMacros(comp!, c, st.density, st.gestureTexture, st.coalesce)
@@ -1760,6 +1775,8 @@ export default function App(): JSX.Element {
         cxRuntime.frame(comp!) // Complex Output : its windows draw from this frame
         // 3. Render the frame.
         perfMeter.begin('render'); comp!.render(now - start); perfMeter.end('render')
+        // scene / chain stills : the async capture ring, a frame or two later
+        tickThumbs(comp!, now)
         // Timer clock (the window doesn't paint) : wait for THIS render before
         // queueing the output captures below, so the GPU reads them back while
         // we prepare the next frame. Waiting after them instead made the CPU and
@@ -2975,7 +2992,8 @@ function MasterRackStrip(): JSX.Element {
             value: userChainKey(p.name),
             label: p.name,
             group: MY_CHAINS,
-            title: `One of your chains : ${p.fx.map((f) => SHADER_BY_ID[f.shaderId]?.name ?? f.shaderId).join(' · ')}`
+            title: `One of your chains : ${p.fx.map((f) => SHADER_BY_ID[f.shaderId]?.name ?? f.shaderId).join(' · ')}`,
+            ...(p.thumb ? { thumb: p.thumb } : {})
           })),
           ...MASTER_PRESETS.map((p) => ({ value: p.name, label: p.name, group: p.group }))
         ]}

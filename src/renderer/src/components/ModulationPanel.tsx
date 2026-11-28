@@ -43,7 +43,7 @@ import { layerRackOf } from '../layerRack'
 // shapes in time, patterns on a clock, chance, gestures with a body of their
 // own, and what follows the room (the sound, the picture, the performer).
 const MOD_GROUPS: Array<{ label: string; title: string; types: ModulatorType[] }> = [
-  { label: 'waves', title: 'Shapes in time : a repeating wave, a one-shot sweep, an envelope', types: ['lfo', 'ramp', 'adsr'] },
+  { label: 'waves', title: 'Shapes in time : a repeating wave, a one-shot sweep, an envelope, the hours of the show', types: ['lfo', 'ramp', 'adsr', 'age'] },
   { label: 'rhythms', title: 'Patterns on a clock : a walk of levels, a drawn step sequence, euclidean pulses, a mutating loop, cells', types: ['arp', 'steps', 'euclid', 'turing', 'cellular'] },
   { label: 'random', title: 'Chance : random values, sample and hold, a glide, chaos', types: ['random', 'sh', 'slew', 'chaos'] },
   { label: 'gestures', title: 'Movement with a life of its own : drifting, traced, physical', types: ['organic', 'motion', 'physics'] },
@@ -287,7 +287,7 @@ function ModCard({ index }: { index: number }): JSX.Element {
 
       {/* clock : everything except ramp/adsr/audio is clock-driven
           (audio is driven by the signal itself) */}
-      {!takeSide && m.type !== 'ramp' && m.type !== 'adsr' && m.type !== 'audio' && m.type !== 'vision' && m.type !== 'body' && m.type !== 'homeostat' && m.type !== 'controller' && (
+      {!takeSide && m.type !== 'ramp' && m.type !== 'adsr' && m.type !== 'age' && m.type !== 'audio' && m.type !== 'vision' && m.type !== 'body' && m.type !== 'homeostat' && m.type !== 'controller' && (
         <div className="flex min-w-0 shrink-0 items-center gap-1">
           <button
             onClick={() => update(index, { sync: m.sync === 'bpm' ? 'free' : 'bpm' })}
@@ -445,6 +445,35 @@ function TypeParams({ index }: { index: number }): JSX.Element | null {
               <option value="normal">one-shot</option>
               <option value="inverted">inverted</option>
             </select>
+          </Row>
+        </>
+      )
+    case 'age':
+      return (
+        <>
+          <SliderRow label="HOURS" value={m.age.hours} min={0.05} max={72} log step={0.05}
+            title="Age clock : how many hours of the show it takes to go from 0 to 1 (log track). It starts when the app starts, and again on ⟳."
+            onChange={(v) => update(index, { age: { ...m.age, hours: Math.round(v * 100) / 100 } })} />
+          <Row label="THEN">
+            <select
+              className="input select-compact min-w-0 flex-1 text-[10px]"
+              value={m.age.end}
+              title="After the hours : hold at 1, start again from 0, or come back down and up again."
+              onChange={(e) => update(index, { age: { ...m.age, end: e.target.value as 'hold' | 'loop' | 'bounce' } })}
+            >
+              <option value="hold">hold</option>
+              <option value="loop">again</option>
+              <option value="bounce">back down</option>
+            </select>
+          </Row>
+          <Row label="IDLE">
+            <button
+              onClick={() => update(index, { age: { ...m.age, idle: !m.age.idle } })}
+              className={`min-w-0 flex-1 rounded px-1 py-0.5 text-left font-mono text-[9px] ${m.age.idle ? 'bg-accent/20 text-accent ring-1 ring-accent' : 'bg-panel3/60 text-muted'}`}
+              title="On : an installation's idle return (Output page, Installation mode : nobody seen for a while) starts this clock again from 0. Off : it keeps counting the whole show."
+            >
+              {m.age.idle ? 'starts again on idle' : 'counts the whole show'}
+            </button>
           </Row>
         </>
       )
@@ -2199,6 +2228,7 @@ export function describeModTarget(t: ModTarget, composition: CompositionState): 
   if (t.kind === 'dome') return `Dome ${DOME_MOD_RANGE[t.field].label}`
   if (t.kind === 'outx') return `Output ${OUTX_MOD_RANGE[t.field].label}`
   if (t.kind === 'world') return 'World amount'
+  if (t.kind === 'cue') return 'Cue fader'
   if (t.kind === 'au') return auLabel(t)
   if (t.kind === 'cx') {
     const s = useStore.getState().complexOut

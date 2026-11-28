@@ -131,6 +131,10 @@ function applyDest(target: ModTarget, shaped: number): void {
     st.setWorldAmount(Math.max(0, Math.min(1, shaped)))
     return
   }
+  if (target.kind === 'cue') {
+    st.setCueMix(Math.max(0, Math.min(1, shaped)))
+    return
+  }
   if (target.kind === 'outx') {
     const r = OUTX_MOD_RANGE[target.field]
     st.setOutXform({ [target.field]: r.min + Math.max(0, Math.min(1, shaped)) * (r.max - r.min) })

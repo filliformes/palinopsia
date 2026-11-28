@@ -12,6 +12,7 @@
 // touch the React store, so nothing re-renders at 60 Hz.
 
 import { setWorldAmountMod, worldAmountBase } from './worldAmount'
+import { cueMixBase, setCueMixMod } from './cueMod'
 import { auModBase, setAuMod } from './audioLayerMod'
 import { auBaseOf, auSpan, auValueOf } from '@shared/auMod'
 import { forkShapeGhosts, pruneShapes, shapeValue } from './modShape'
@@ -206,6 +207,19 @@ function lfoValue(
 }
 
 // ── Ramp gain (dataFLOU's computeRampGain, free-length variant) ───────
+/** The age clock : 0..1 over `hours` of the show since it started, then held,
+ *  looped, or back down and up again. */
+export function ageValue(age: { hours: number; end: 'hold' | 'loop' | 'bounce' } | undefined, elapsedMs: number): number {
+  const len = Math.max(60000, (Number(age?.hours) || 4) * 3600000)
+  const k = Math.max(0, elapsedMs) / len
+  if (age?.end === 'loop') return k % 1
+  if (age?.end === 'bounce') {
+    const p = k % 2
+    return p <= 1 ? p : 2 - p
+  }
+  return Math.min(1, k)
+}
+
 function rampGain(
   ramp: { rampMs: number; curvePct: number; mode: 'normal' | 'inverted' | 'loop' },
   elapsedMs: number
@@ -649,8 +663,20 @@ export class ModEngine {
   /** Advance every enabled modulator to `now` and return post-curve values.
    *  `linkBeats` : Ableton Link's beat now (null while Link is off), which the
    *  BPM-synced ones lock to. */
+  /** The age clocks start again (⟳ on every age card; `idleOnly` : those set
+   *  to start again on an installation's idle return). */
+  restartAges(idleOnly = false): void {
+    const cfgs = this.lastCfgs
+    for (let i = 0; i < 8; i++) {
+      const c = cfgs[i]
+      if (c?.type === 'age' && (!idleOnly || c.age?.idle) && this.slots[i]) this.slots[i].startedAt = this.lastNow
+    }
+  }
+  private lastCfgs: ModulatorConfig[] = []
+
   tick(now: number, cfgs: ModulatorConfig[], bpm: number, linkBeats: number | null = null): number[] {
     while (this.slots.length < SLOTS) this.slots.push(makeSlot(now))
+    this.lastCfgs = cfgs
     const dtMs = this.lastNow > 0 ? Math.min(200, now - this.lastNow) : 16
     this.lastNow = now
     const dt = dtMs / 1000
@@ -796,6 +822,9 @@ export class ModEngine {
         }
         case 'ramp':
           v01 = rampGain(cfg.ramp, now - s.startedAt)
+          break
+        case 'age':
+          v01 = ageValue(cfg.age, now - s.startedAt)
           break
         case 'adsr':
           v01 = adsrGain(cfg.adsr, now - s.startedAt)
@@ -1414,7 +1443,8 @@ export function makeDefaultModulator(): ModulatorConfig {
     turing: { length: 8, mutate: 0.15 },
     cellular: { rule: 90, cells: 24 },
     steps: defaultSteps(),
-    controller: { ...DEFAULT_CONTROLLER }
+    controller: { ...DEFAULT_CONTROLLER },
+    age: { hours: 4, end: 'hold', idle: false }
   }
 }
 
@@ -1621,6 +1651,7 @@ function liveKey(t: import('@shared/types').ModTarget): string {
   if (t.kind === 'dome') return `dome:${t.field}`
   if (t.kind === 'outx') return `outx:${t.field}`
   if (t.kind === 'world') return 'world:amount'
+  if (t.kind === 'cue') return 'cue:mix'
   if (t.kind === 'au') return t.slot ? `au:${t.slot}:${t.field}` : `au:${t.field}`
   if (t.kind === 'light') return `light:${t.fixture}:${t.field}`
   if (t.kind === 'cx') return `cx:${t.who}:${t.field}`
@@ -1925,6 +1956,13 @@ export function writeModTarget(
     setWorldAmountMod(v)
     return
   }
+  // The cue fader : absolute 0..1 (a Macro knob plays it like the fader).
+  if (t.kind === 'cue') {
+    const v = Math.max(0, Math.min(1, shaped01))
+    liveModValues.set(liveKey(t), v)
+    setCueMixMod(v)
+    return
+  }
   // A Lights slider : absolute over its span, onto the Lights engine.
   if (t.kind === 'light') {
     const r = LIGHT_MOD_RANGE[t.field]
@@ -2172,6 +2210,14 @@ export function applyModulation(
       if (final === null || typeof final !== 'number') continue
       liveModValues.set(liveKey(a.target), final)
       setWorldAmountMod(final)
+      continue
+    }
+    if (a.target.kind === 'cue') {
+      const base = cueMixBase()
+      const final = inputValueForMode({ type: 'float', min: 0, max: 1, def: base }, base, v, a.depth, a.mode)
+      if (final === null || typeof final !== 'number') continue
+      liveModValues.set(liveKey(a.target), final)
+      setCueMixMod(final)
       continue
     }
     if (a.target.kind === 'au') {

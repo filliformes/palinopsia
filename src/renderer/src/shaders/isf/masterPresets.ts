@@ -57,6 +57,8 @@ export interface MasterPreset {
   // Settings merged onto the pinned Context (a dome-safe chain turns its
   // depth vignette off : it darkens the rim of a fisheye).
   context?: Record<string, number | number[]>
+  /** My chains : a still of the picture when it was saved (thumbs.ts). */
+  thumb?: string
 }
 
 export const MASTER_PRESETS: MasterPreset[] = [

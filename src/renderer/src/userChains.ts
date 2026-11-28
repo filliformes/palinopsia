@@ -67,12 +67,15 @@ function cleanChain(v: unknown): MasterPreset | null {
   const fx = c.fx.map(cleanFx)
   if (!fx.length || fx.some((f) => !f)) return null // a chain missing a piece is not that chain
   const context = cleanValues(c.context)
+  // (its still : a small JPEG data URL, nothing else)
+  const thumb = typeof c.thumb === 'string' && c.thumb.startsWith('data:image/jpeg;base64,') && c.thumb.length < 60000 ? c.thumb : undefined
   return {
     name,
     group: MY_CHAINS,
     fx: fx as MasterPresetFx[],
     vibe: cleanValues(c.vibe) ?? {},
-    ...(context ? { context } : {})
+    ...(context ? { context } : {}),
+    ...(thumb ? { thumb } : {})
   }
 }
 
@@ -118,6 +121,11 @@ export const userChains = {
     if (!c) return
     const i = list.findIndex((x) => x.name === c.name)
     commit(i >= 0 ? list.map((x, k) => (k === i ? c : x)) : [...list, c])
+  },
+  /** Its still (taken a frame or two after the save : thumbs.ts). */
+  setThumb(name: string, url: string): void {
+    if (!list.some((x) => x.name === name)) return
+    commit(list.map((x) => (x.name === name ? { ...x, thumb: url } : x)))
   },
   remove(name: string): void {
     commit(list.filter((x) => x.name !== name))

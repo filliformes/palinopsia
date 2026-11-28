@@ -33,6 +33,7 @@ import {
   sequencerArmed,
   sequencerBurialLevel,
   sequencerCountdownMs,
+  sequencerBarsLeft,
   sequencerLongTakeLevel,
   sequencerScoreMarkdown,
   sequencerSkip
@@ -41,6 +42,7 @@ import { frameWeaveActiveCell } from '../engine/frameWeave'
 import { climateFromColour } from '../worlds'
 import { showToast } from './Toast'
 import { effectiveZoom } from './uiZoom'
+import { THEME_FAMILIES } from '../themes'
 
 const SYNCHRESIS: CouplingMode[] = ['lean', 'hocket', 'cut', 'gate', 'drift']
 const SYNCHRESIS_INFO: Record<string, string> = {
@@ -642,12 +644,29 @@ function SceneLane({ canvasRef }: { canvasRef: RefObject<HTMLCanvasElement | nul
           <GroupLabel title="How fast the auto-pilot moves through the bank, and how it picks where to go next.">Pacing &amp; selection</GroupLabel>
           <Section title="Transport"
             info="Pacing : how long each scene is held, and how one scene becomes the next (morph / cut, and whether the step waits for an audio event).">
-            <Row label={`dwell · ${seq.dwell.toFixed(0)}s`}
-              title="How long each scene is held before the sequencer moves on (seconds).">
-              <input type="range" min={2} max={60} step={1} value={seq.dwell}
-                onChange={(e) => setSequence({ dwell: Number(e.target.value) })}
-                className="w-full accent-accent" />
+            <Row label="dwell in"
+              title="Count each scene's dwell in seconds, or in bars of the tempo (Ableton Link's bar while it is enabled, a MIDI clock followed) : then every step lands on a bar and the set stays on the music.">
+              <select className="input select-compact w-full text-[11px]" value={seq.dwellUnit ?? 'sec'}
+                onChange={(e) => setSequence({ dwellUnit: e.target.value === 'bars' ? 'bars' : 'sec' })}>
+                <option value="sec">seconds</option>
+                <option value="bars">bars (on the beat clock)</option>
+              </select>
             </Row>
+            {(seq.dwellUnit ?? 'sec') === 'bars' ? (
+              <Row label={`dwell · ${seq.dwellBars ?? 8} bar${(seq.dwellBars ?? 8) === 1 ? '' : 's'}`}
+                title="How many bars each scene is held : the next one lands on the bar after them.">
+                <input type="range" min={1} max={64} step={1} value={seq.dwellBars ?? 8}
+                  onChange={(e) => setSequence({ dwellBars: Number(e.target.value) })}
+                  className="w-full accent-accent" />
+              </Row>
+            ) : (
+              <Row label={`dwell · ${seq.dwell.toFixed(0)}s`}
+                title="How long each scene is held before the sequencer moves on (seconds).">
+                <input type="range" min={2} max={60} step={1} value={seq.dwell}
+                  onChange={(e) => setSequence({ dwell: Number(e.target.value) })}
+                  className="w-full accent-accent" />
+              </Row>
+            )}
             <Row label={`humanize · ${Math.round(seq.dwellJitter * 100)}%`}
               title="Randomly varies each dwell time by up to this much, so the pacing never feels metronomic.">
               <input type="range" min={0} max={1} step={0.01} value={seq.dwellJitter}
@@ -685,10 +704,30 @@ function SceneLane({ canvasRef }: { canvasRef: RefObject<HTMLCanvasElement | nul
 
           <Section title="Selection"
             info="Which scene plays next : the picking strategy, how long before a scene may repeat, and a per-recall variation so a long run never loops verbatim.">
+            <Row label="plays"
+              title="What each step plays : the next of your saved scenes, or a fresh Generate of a theme (no scenes needed; it never asks to save : unsaved work goes to a recovery copy, as a pad's Generate). The rotation is for installations : a new look every few minutes, for hours.">
+              <select className="input select-compact w-full text-[11px]" value={seq.source ?? 'scenes'}
+                onChange={(e) => setSequence({ source: e.target.value === 'generate' ? 'generate' : 'scenes' })}>
+                <option value="scenes">the scenes</option>
+                <option value="generate">a Generate rotation</option>
+              </select>
+            </Row>
+            {seq.source === 'generate' && (
+              <Row label="family" title="The Generate family the rotation draws its themes from (any : all of them). A theme never comes back before a few others have played.">
+                <select className="input select-compact w-full text-[11px]" value={seq.genFamily ?? ''}
+                  onChange={(e) => setSequence({ genFamily: e.target.value })}>
+                  <option value="">any family</option>
+                  {THEME_FAMILIES.map((f) => (
+                    <option key={f.family} value={f.family}>{f.family}</option>
+                  ))}
+                </select>
+              </Row>
+            )}
             <Row label="mode"
-              title="How the next scene is chosen: weighted = wander guided by the scene tags (world continuity + a gentle Espace-temps step) · arc = also shaped by the Climate arc · shuffle = flat random.">
+              title="How the next scene is chosen: in order = the bank's order, from the scene playing to the next one, round again at the end · weighted = wander guided by the scene tags (world continuity + a gentle Espace-temps step) · arc = also shaped by the Climate arc · shuffle = flat random.">
               <select className="input select-compact w-full text-[11px]" value={seq.mode}
                 onChange={(e) => setSequence({ mode: e.target.value as typeof seq.mode })}>
+                <option value="order">in order (the bank's)</option>
                 <option value="weighted">weighted (tag-guided wander)</option>
                 <option value="arc">arc (climate-shaped)</option>
                 <option value="shuffle">shuffle (flat random)</option>
@@ -1081,15 +1120,18 @@ function Field({ label, title, children }: { label: string; title?: string; chil
 function NowMeter({ running }: { running: boolean }): JSX.Element {
   const [ms, setMs] = useState(0)
   const [armed, setArmed] = useState(false)
+  const [bars, setBars] = useState<number | null>(null)
   useEffect(() => {
     const id = window.setInterval(() => {
       setMs(sequencerCountdownMs())
       setArmed(sequencerArmed())
+      setBars(sequencerBarsLeft())
     }, 200)
     return () => window.clearInterval(id)
   }, [])
   if (!running) return <span className="font-mono text-[10px] text-muted" title="The auto-pilot is stopped. Press play to hand it the show.">idle</span>
   if (armed) return <span className="font-mono text-[10px] text-accent2" title="Dwell has elapsed : the next step is armed and now waiting for the audio / chaos trigger you set under Transport → advance on.">◉ armed : waiting for trigger</span>
+  if (bars !== null) return <span className="font-mono text-[10px] text-muted" title="Countdown to the next automatic scene change, in bars of the beat clock : it lands on the bar.">next in {Math.ceil(bars - 1e-3)} bar{Math.ceil(bars - 1e-3) === 1 ? '' : 's'}</span>
   return <span className="font-mono text-[10px] text-muted" title="Countdown to the next automatic scene change.">next in {(ms / 1000).toFixed(1)}s</span>
 }
 

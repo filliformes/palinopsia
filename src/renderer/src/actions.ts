@@ -63,6 +63,7 @@ import { showToast } from './components/Toast'
 import { isLayerRackKind, LAYER_RACK_SHORT, layerRackOf, type LayerRackKind } from './layerRack'
 import { favoriteSessions } from './favoriteSessions'
 import { fireOpenSessionPath } from './commands'
+import { launchOnBeat, launching } from './launch'
 
 type St = ReturnType<typeof useStore.getState>
 const get = (): St => useStore.getState()
@@ -394,11 +395,14 @@ async function generate(id: string): Promise<void> {
   generating = true
   try {
     if (!(await leaveSession(`generating “${theme.name}”`, false))) return
-    if (id === GEN_INIT.id) get().generateInit()
-    else get().generateTheme(id)
-    markClean()
-    lastTheme = id
-    showToast(`Generated · ${theme.name}`)
+    // launch on the beat : the Generate itself waits for the beat / bar
+    launchOnBeat(get().launchQ, 'gen', id, `Generate “${theme.name}”`, () => {
+      if (id === GEN_INIT.id) get().generateInit()
+      else get().generateTheme(id)
+      markClean()
+      lastTheme = id
+      showToast(`Generated · ${theme.name}`)
+    })
   } finally {
     generating = false
   }
@@ -490,10 +494,46 @@ async function openFavorite(n: number): Promise<void> {
 // ── The executor ────────────────────────────────────────────────────────────
 
 /** Fire an `act:` id. Unknown or gone : nothing. */
+/** The launch-on-the-beat kind of an action (launch.ts), or null : the chain
+ *  steps, a layer's next / previous / random source and its A↔B. (Generate
+ *  waits in generate(), after its recovery copy; a scene in recallScene.) */
+function launchKind(p: string[]): string | null {
+  if (p[1] === 'chain' && (p[2] === 'next' || p[2] === 'prev' || p[2] === 'rand')) return 'chain'
+  if (p[1] === 'layer' && (p[3] === 'next' || p[3] === 'prev' || p[3] === 'rand')) return `layer:${p[2]}:src`
+  if (p[1] === 'layer' && p[3] === 'ab') return `layer:${p[2]}:ab`
+  return null
+}
+
+/** The scene auto-pilot's Generate rotation (engine/sequencer.ts) : a theme
+ *  generated now (its step is already on the bar), never asking (unsaved work
+ *  goes to a recovery copy, as a pad's Generate); `after` runs right after it,
+ *  in the same task (the auto-pilot keeps its own settings and keeps running). */
+export async function generateQuietly(id: string, after: () => void): Promise<void> {
+  const theme = THEME_BY_ID[id]
+  if (!theme || generating) return
+  generating = true
+  try {
+    if (!(await leaveSession(`generating “${theme.name}”`, false))) return
+    runSilently(() => {
+      get().generateTheme(id)
+      after()
+    })
+    markClean()
+    lastTheme = id
+  } finally {
+    generating = false
+  }
+}
+
 export function fireAction(id: string): void {
   const p = id.split(':')
   if (p[0] !== 'act') return
   const st = get()
+  const lk = st.launchQ !== 'off' && !launching() ? launchKind(p) : null
+  if (lk) {
+    launchOnBeat(st.launchQ, lk, id, actionLabel(id), () => fireAction(id))
+    return
+  }
   switch (p[1]) {
     case 'layer': {
       const i = Number(p[2])
