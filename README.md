@@ -74,7 +74,7 @@ older shots stay in `docs/images/`.)*
 - [Video sources](#video-sources) : import (DXV/HAP/ProRes…) · transport · modulatable playhead · granulation · the clip's own sound (level, volume) · [sound files](#audio-sources) (Import audio) · [Spout / Syphon input](#spout--syphon-input)
 - [Collage](#collage--a-wall-of-films-key-source-gen-collage) : a wall of films cut up by the Autocutter partition · four shapes (cut-up, mosaic, torn, shaped) · stack · warp · folder or Assemble-bank feed
 - [The Transport bar](#the-transport-bar-bottom) · [Scene transitions](#scene-transitions) : wipe, iris, slide, zoom, turn, crumble, scan, pattern · [Feel : whole-picture dials](#feel--whole-picture-dials-key-g)
-- [Macro Controller](#macro-controller-16-knobs--xy-pads) (16 knobs + XY pads) · [Modulation brain](#modulation-brain-8-modulators--matrix) : 20 modulator types in six families · [shaping a binding](#shaping-a-binding--combine-threshold-integrate) : combine · threshold · integrate · [colors by their parts](#colors-by-their-parts) : hue · saturation · brightness · alpha
+- [Macro Controller](#macro-controller-16-knobs--xy-pads) (16 knobs + XY pads) · [Modulation brain](#modulation-brain-8-modulators--matrix) : 21 modulator types in six families · [shaping a binding](#shaping-a-binding--combine-threshold-integrate) : combine · threshold · integrate · [colors by their parts](#colors-by-their-parts) : hue · saturation · brightness · alpha
 - [Sequencer](#sequencer-key-q) (in the app, or in a window of its own) : lanes under one transport (scenes · Sonify keys · the Body rule timeline · light cues) · auto-pilot · long-forms (Burial · Long-Take · Frame-Weave)
 - [Worlds / diegesis](#worlds--diegesis-key-w) : the World editor · World amount
 - [Audio in](#audio-in) : analyser · monitoring · denoiser · Performance · [MIDI](#midi) : learn (bend, aftertouch, catch) + clock in and out · [Body : embodied control](#body--embodied-control-key-b) (in the app, or in a window of its own) · [Depth (2.5D)](#depth-25d) : the picture's own depth, by a model that ships in the app
@@ -83,13 +83,11 @@ older shots stay in `docs/images/`.)*
 - [Lights](#lights--dmx-fixtures-on-the-picture-key-t) (key `T`, or **LIGHTS** in the Output page's header) : DMX lights (bars, spots, rings, matrices) placed on the picture · a five-step **Set up** guide for an Enttec DMX USB Pro · Art-Net, sACN, WLED · looks, classic and digital effects, tuning · groups · shows · cues · light setups · the console
 - [Sonify : image to sound](#sonify--image-to-sound-key-s) (in the app, or in a window of its own) : twelve voices (Spectra · Filter · Orbit · Raster · Transmission · Flow · Events · Signal · Chord · Synth · Collage · Assemblage) · quantizer (18 scales) · output EQ + glue · audio in recordings · [Space](#space--the-voices-in-the-room) : the voices on a speaker dome, or as objects for SpatGRIS
 - [Assemble : the automatic editor](#assemble--the-automatic-editor-key-e) : corpus point cloud · matching modes · cut pace + time curves · export
-- [Sessions, scenes & themes](#sessions-scenes--themes) : session media (relink · collect) · a session added as scenes · Generate (195 themes, and Init) · [Persistent](#persistent--what-stays-put) controls, layers, effects, sources and modulators · Set in every scene
-- [Sessions, scenes & themes](#sessions-scenes--themes) : session media (relink · collect) · a session added as scenes · Generate (194 themes, and Init) · [Persistent](#persistent--what-stays-put) controls, layers, effects, sources and modulators · Set in every scene
+- [Sessions, scenes & themes](#sessions-scenes--themes) : session media (relink · collect) · a session added as scenes · Generate (210 themes, and Init) · [Persistent](#persistent--what-stays-put) controls, layers, effects, sources and modulators · Set in every scene
 - [Metasurface](#metasurface--the-continuous-scene-space) · [Randomize & Vary](#randomize--vary) · [Undo](#undo)
 
 **The vocabulary**
-- [Sources](#sources-57) (57 : 56 generators and the [Audio](#audio-sources) source of a sound file) · [Effects](#effects) (65 FX) ·
-- [Sources](#sources-56) (56 : 55 generators and the [Audio](#audio-sources) source of a sound file) · [Effects](#effects) (66 FX) ·
+- [Sources](#sources-59) (59 : 58 generators and the [Audio](#audio-sources) source of a sound file) · [Effects](#effects) (66 FX) ·
   [Native nodes](#native-nodes) (36) · [Master finalizers](#master-finalizers--pinned-always-last)
 - [Blend modes](#blend-modes) (20)
 - [Source Editor](#source-editor--your-own-shaders-alte) : write your own generators and effects, or start from a copy of any built-in one
@@ -241,8 +239,7 @@ first-ever launch pays this once; it persists on disk afterwards.
 4. **Save a scene**: get something you like, click `+` in the Scene bank, then
    press `1`–`9` to recall it live (recalls morph over MORPH).
 5. **Go fullscreen**: press **`O`**, pick a display, hit fullscreen. Or try
-   **Generate** in the toolbar : 195 themed recipes that build a coherent
-   **Generate** in the toolbar : 194 themed recipes that build a coherent
+   **Generate** in the toolbar : 210 themed recipes that build a coherent
    session (visuals + World + palette + macro biases + motion) in one click. Its
    first entry, **Init**, is the opposite : a blank session to start from (empty
    layers, no effects, eight plain modulators ready to bind).
@@ -362,10 +359,8 @@ mapper.
 ## Clicking the preview
 
 A source can take the mouse : click, hold or drag on the **preview** (the big preview,
-`V`, too) and you play on the picture itself. Those sources are **Relief** (a drag draws in its brush), **Living Brushes** (a drag paints a stroke that keeps replaying itself), **Fur** (a click parts it, a drag combs it), **Point Cloud** (the points part round the hand and close again when it lets go), **Terrain** (a drag presses the land down, raises it or spreads it apart, and it heals back), **Sand Plate** (a click rings the plate, a drag is a finger through the sand) and **Marbling** (see
-`V`, too) and you play on the picture itself. Those sources are **Relief** (a drag draws in its brush), **Diffusion** (a drag draws a pencil line, a line, an arc or a circle of color that spreads into a gradient), **Fur** (a click parts it, a drag combs it), **Point Cloud** (the points part round the hand and close again when it lets go), **Terrain** (a drag presses the land down, raises it or spreads it apart, and it heals back), **Sand Plate** (a click rings the plate, a drag is a finger through the sand) and **Marbling** (see
-`V`, too) and you play on the picture itself. Those sources are **Relief** (a drag draws in its brush), **Fur** (a click parts it, a drag combs it), **Point Cloud** (the points part round the hand and close again when it lets go), **Terrain** (a drag presses the land down, raises it or spreads it apart, and it heals back), **Stamp** (a click lays a copy, a drag a trail of them), **Sand Plate** (a click rings the plate, a drag is a finger through the sand) and **Marbling** (see
-[Sources](#sources-57)), and six effects, **Drape** (a drag grabs the cloth, let go and it
+`V`, too) and you play on the picture itself. Those sources are **Relief** (a drag draws in its brush), **Living Brushes** (a drag paints a stroke that keeps replaying itself), **Diffusion** (a drag draws a pencil line, a line, an arc or a circle of color that spreads into a gradient), **Fur** (a click parts it, a drag combs it), **Point Cloud** (the points part round the hand and close again when it lets go), **Terrain** (a drag presses the land down, raises it or spreads it apart, and it heals back), **Stamp** (a click lays a copy, a drag a trail of them), **Sand Plate** (a click rings the plate, a drag is a finger through the sand) and **Marbling** (see
+[Sources](#sources-59)), and six effects, **Drape** (a drag grabs the cloth, let go and it
 falls), **Touch** (the hand pushes, swirls, drags or magnifies the picture, or sends a
 shockwave out from it), **Ripple** (a click drops a stone in the water, a drag is a
 finger trailing through it), **Slick** (a click spills crude oil, a hold pours it, a drag leaves a trail), **Break** (a click breaks the picture right there) and **Droste** (a click or a drag
@@ -529,7 +524,7 @@ Select a slot (its **A** / **B** button) for its controls in the Inspector :
   (its **open** button; picking a source opens it, an installation opens it at boot).
   Off the network the slot says **lost**, and it plays again as soon as the source is
   back. A session remembers the source by its name.
-- a **3D model** or a scan (glb, gltf, obj, stl, ply, las, laz, xyz, pts) dropped on a slot makes it a [Model](#sources-57) of it, once read (a Strata keeps it as its cloud);
+- a **3D model** or a scan (glb, gltf, obj, stl, ply, las, laz, xyz, pts) dropped on a slot makes it a [Model](#sources-59) of it, once read (a Strata keeps it as its cloud);
 - a **film** dropped on a slot plays its soundtrack; a file that cannot play says
   **failed** (click it to try again).
 
@@ -1013,7 +1008,7 @@ map) and Luma Blur (on depth focus) says what the piece does without a map (Para
 lets the picture through, the other two read brightness instead), with a **turn on
 AI** button beside it.
 
-**A Model's true depth** : while a seen layer plays a [Model](#sources-57) with **true
+**A Model's true depth** : while a seen layer plays a [Model](#sources-59) with **true
 depth** on (its default), the depth readers take that object's real depth instead,
 whatever this menu says : drawn with it on the same frame, nearest white, the back of
 its bounding sphere black, nothing around it. The topmost Model seen wins; the AI rests
@@ -3599,9 +3594,7 @@ and bound to nothing : M1 a slow sine, M2 a triangle, M3 a square (on / off), M4
 (a rise and a drop), M5 random steps, M6 smooth random, M7 a looping envelope, M8 a slow
 ramp. The M beside any control binds one. It morphs in like any Generate; what you
 pinned and the session's mappings ride through, and Sonify is left as it is. Then a
-dropdown of **194 visual themes** in 19 families
-dropdown of **195 visual themes** in 19 families
-dropdown of **199 visual themes** in 20 families
+dropdown of **210 visual themes** in 20 families
 (Analog Video Synthesis, Glitch/Datamosh (Glitch Loop : the damage goes round the feedback), Cameraless/Direct Film, Optical/Op-Art,
 Organic/Reaction-Diffusion, Data/Parametric (Taken Apart : a scanned place cut and broken on
 the beat, from Strata; Night Sounding : the spectrum as a chart, from the Terrain), Feedback/Afterimage (Monitor Loop and Cross
@@ -3627,7 +3620,8 @@ Gale and Furred Letters from Fur; Singing Plate, Listening Plate and Sand Over f
 Soft Field, Contour Field and Gradient Wake (colors spreading from curves, from Diffusion), Pond (a picture under water, from Ripple), A Hand in It (an unseen hand pushing the picture, from Touch) and Contamination (crude oil smothering the picture, from Slick)),
 **Dome** (made for a fulldome : no vignette, nothing framing the edges, slow motion
 overhead; Pool Overhead : rings that come back from the rim; Object Overhead : a Model
-turning at the zenith), **Film Wall** (your own films through a Collage, graded and damaged, or cut
+turning at the zenith; Spectrum Ring : the live spectrum bent round the zenith, from
+Parametric's ring), **Film Wall** (your own films through a Collage, graded and damaged, or cut
 out and piled at different heights in **Paste-Up**, or the people in them treated apart
 through the Silhouette effect : **Cut Out** sets them over a painted ground, **Shadow
 Theatre** blacks them out, **Absent** takes them out of their rooms, **Afterimages**
@@ -3851,9 +3845,9 @@ don't flood your history.
 
 ---
 
-## Sources (57)
+## Sources (59)
 
-57 sources : 56 generators that produce an image from nothing (all but two : Collage
+59 sources : 58 generators that produce an image from nothing (all but two : Collage
 plays a folder of films, Silhouette reads the Body camera), and **Audio**, the waveform of
 a sound file you import (it needs a file, so no dice or theme deals it; see
 [Audio sources](#audio-sources)). Any generator can fill **Source A or B**
@@ -3862,7 +3856,7 @@ Randomize sub-ranges and its own preset bank. Your own generators from the
 [Source Editor](#source-editor--your-own-shaders-alte) list first, under **my shaders**.
 
 <details>
-<summary><b>The full source catalogue (57)</b> (click to expand)</summary>
+<summary><b>The full source catalogue (59)</b> (click to expand)</summary>
 
 | Source | Description |
 |---|---|
@@ -3999,10 +3993,8 @@ compound on every pass, see [the layer stack](#the-layer-stack)), **Master FX**,
   finishing units at its end; the chain's effects run underneath across the whole width,
   wrapping under the finishing too when the chain is long (an empty chain : one line).
 - **Master chain presets** : the `chain presets…` box in the Master FX strip replaces the
-  whole master chain with one of **214** designed chains and sets the Vibe to match (the
-  finalizers stay). The newer ones sit in twenty groups, among them **Time & memory** (Réponse,
-  whole master chain with one of **220** designed chains and sets the Vibe to match (the
-  finalizers stay). The newer ones sit in twenty-one groups, among them **Time & memory** (Réponse,
+  whole master chain with one of **233** designed chains and sets the Vibe to match (the
+  finalizers stay). The newer ones sit in twenty-four groups, among them **Time & memory** (Réponse,
   Sediment, Chronoscan, Eternalism, Afterimage, Decimate, Corrode, Feedback on the master
   bus), **Frame Store** (Field Store : Hard Memory, Sixteen Levels, Strobe Ghost; then
   Shatter, Crawl and Store Zoom, alone or in pairs), **Early Digital** (Colorize with the
@@ -4013,7 +4005,8 @@ compound on every pass, see [the layer stack](#the-layer-stack)), **Master FX**,
   Context's vignette off, nothing framing the edges) and **Space** (the whole picture
   laid on a plane by Perspective : a floor, a corridor wall, a ribbon, a horizon, a
   curved screen, a thresholded data wall, a halftone or scan-relief floor; and Starlight, light trails that flatter points),
-  **Sound** (made for a waveform : Phosphor, Tape Floor, Relief) and **Marbled paper**
+  **Sound** (made for a waveform : Phosphor, Tape Floor, Relief; Ring Echo for
+  Parametric's ring, Band Water for Ripple's hits by band) and **Marbled paper**
   (made for Marbling's flat paint, its colors kept : Endpaper, a fine paper grain; Inked
   Edges, the outlines inked; Rippled Bath, the water still rippling; Riso Print, a coarse
   dithered print) and **People** (the Silhouette effect on the whole picture : Shadow
@@ -4028,10 +4021,10 @@ compound on every pass, see [the layer stack](#the-layer-stack)), **Master FX**,
   Depth Contours, Only the Near, Ember Front; and for a Point Cloud : Night Points, Points
   Under a Scan), **Landscape** (for a Terrain : Survey Print, Aerial Film, Night Flight,
   Engraved Map; and for the land the sound raises : Sounding Chart, Long Memory) and **Scan**
-  (for Strata : Site Blueprint, Phosphor Survey, Plate Print, Torn Section), **Gradient** (for Diffusion's soft fields, kept matte : Soft Dust, Afterimage Field, Dots in the Dark, Gradient Riso); they keep
-  (for Strata : Site Blueprint, Phosphor Survey, Plate Print, Torn Section) and **Stamps** (for
-  Stamp's copies : Ink Pad, a riso print; Echoed Copies, each copy echoed twice; Halftone
-  Stickers); they keep
+  (for Strata : Site Blueprint, Phosphor Survey, Plate Print, Torn Section), **Gradient** (for
+  Diffusion's soft fields, kept matte : Soft Dust, Afterimage Field, Dots in the Dark, Gradient
+  Riso) and **Stamps** (for Stamp's copies : Ink Pad, a riso print; Echoed Copies, each copy
+  echoed twice; Halftone Stickers); they keep
   the scene's palette mix. The `chain on/off` pill beside
   it bypasses every master effect except the finalizers.
 - **Your own chains (my chains)** : right-click the Master FX strip (its empty space, or
@@ -4551,6 +4544,10 @@ unless the slot actually holds a video or a sound file (Import audio).
 | `/opsia/transition/inward` | bool | From the rim in (≥ 0.5) |
 | `/opsia/transition/pattern` | i / f / s | `grain` · `dots` · `cells` · `blinds` |
 | `/opsia/transition/preset` | i / s | A ready-made transition (1-based, or its name) |
+| `/opsia/launch/quantize` | i / f / s | **Launch on the beat** : `off` (now) · `beat` · `bar` · `bar2` (an index 0..3, 0..1, or the word) |
+| `/opsia/cue/mix` | f 0..1 | The **cue fader** : from the scene playing toward the cued one (taken at the cue's end) |
+| `/opsia/cue/scene` | i | Put scene *n* (1-based) on the cue (0 : none) |
+| `/opsia/cue/take · next · prev` | trigger | **TAKE** the cue on the next bar (or the LAND quantize), cue the scene after / before |
 | `/opsia/output/edge` | i / f / s | `black` · `repeat` · `mirror` |
 | `/opsia/output/reset` | trigger | Back to the frame as it is |
 | `/opsia/audiolayer/volume · mix · mute` | f / bool | The **Audio Layer** : its volume (a gain, 0..2, 1 = as it comes), A to B (0.5 = both whole), mute (≥ 0.5) |
@@ -5099,7 +5096,9 @@ src/
               master chains (userChains.ts), a session added as scenes
               (sessionScenes.ts); the page windows in components/PageWindow.tsx;
               the layer's four racks (layerRack.ts), the Loop rack's recipes
-              (loopRecipes.ts), Black (black.ts), OSC Learn and the learned
+              (loopRecipes.ts), Black (black.ts), launch on the beat (launch.ts),
+              the cue fader and idle return (cue.ts), scene stills (thumbs.ts),
+              OSC Learn and the learned
               mappings (oscLearn.ts, mappingModel.ts), the interface glass
               (glass.ts)
     engine/   Compositor (per-layer ISF → blend → stack), modulation engine
@@ -5108,14 +5107,16 @@ src/
               Video/Capture/Hive/Text/Parametric/Assemble/Collage sources, the
               native generators (nativeGenerators.ts : Lattice, Reaction, Fluid,
               Slime Mold, Mycelium, Veins, Grown, Marbling (MarbleSource.ts, its
-              water in marbleModel.ts), Stamp (StampSource.ts, the MIDI notes
-              from noteBus.ts), each its own GL engine, handed
+              water in marbleModel.ts), Living Brushes (BrushSource.ts),
+              Diffusion (DiffusionSource.ts), Stamp (StampSource.ts, the MIDI
+              notes from noteBus.ts), each its own GL engine, handed
               the audio texture and its sidechain layer through an optional
               feed(), and a pointer() for the ones the preview's clicks play,
               mapped by pointerMap.ts), the body tracker and the hand shapes
               (handShape.ts), depth AI (depthEstimate.ts), native nodes
               (convNodes; Codec Mosh in codecMosh.ts, Field
-              Store in fieldStore.ts), the tempo for ISF shaders (tempoSignal.ts), the
+              Store in fieldStore.ts), the scene transitions (transition.ts),
+              the tempo for ISF shaders (tempoSignal.ts), the
               A/B harmony (abHarmony.ts), modulation shaping (modShape.ts), the
               World amount (worldAmount.ts), the clip player and the clip-sound
               reader (clipPlayer.ts, clipAudio.ts), strobe limiter, output shaper,
