@@ -83,11 +83,11 @@ older shots stay in `docs/images/`.)*
 - [Lights](#lights--dmx-fixtures-on-the-picture-key-t) (key `T`, or **LIGHTS** in the Output page's header) : DMX lights (bars, spots, rings, matrices) placed on the picture · a five-step **Set up** guide for an Enttec DMX USB Pro · Art-Net, sACN, WLED · looks, classic and digital effects, tuning · groups · shows · cues · light setups · the console
 - [Sonify : image to sound](#sonify--image-to-sound-key-s) (in the app, or in a window of its own) : twelve voices (Spectra · Filter · Orbit · Raster · Transmission · Flow · Events · Signal · Chord · Synth · Collage · Assemblage) · quantizer (18 scales) · output EQ + glue · audio in recordings · [Space](#space--the-voices-in-the-room) : the voices on a speaker dome, or as objects for SpatGRIS
 - [Assemble : the automatic editor](#assemble--the-automatic-editor-key-e) : corpus point cloud · matching modes · cut pace + time curves · export
-- [Sessions, scenes & themes](#sessions-scenes--themes) : session media (relink · collect) · a session added as scenes · Generate (191 themes, and Init) · [Persistent](#persistent--what-stays-put) controls, layers, effects, sources and modulators · Set in every scene
+- [Sessions, scenes & themes](#sessions-scenes--themes) : session media (relink · collect) · a session added as scenes · Generate (194 themes, and Init) · [Persistent](#persistent--what-stays-put) controls, layers, effects, sources and modulators · Set in every scene
 - [Metasurface](#metasurface--the-continuous-scene-space) · [Randomize & Vary](#randomize--vary) · [Undo](#undo)
 
 **The vocabulary**
-- [Sources](#sources-56) (56 : 55 generators and the [Audio](#audio-sources) source of a sound file) · [Effects](#effects) (65 FX) ·
+- [Sources](#sources-57) (57 : 56 generators and the [Audio](#audio-sources) source of a sound file) · [Effects](#effects) (65 FX) ·
   [Native nodes](#native-nodes) (36) · [Master finalizers](#master-finalizers--pinned-always-last)
 - [Blend modes](#blend-modes) (20)
 - [Source Editor](#source-editor--your-own-shaders-alte) : write your own generators and effects, or start from a copy of any built-in one
@@ -239,7 +239,7 @@ first-ever launch pays this once; it persists on disk afterwards.
 4. **Save a scene**: get something you like, click `+` in the Scene bank, then
    press `1`–`9` to recall it live (recalls morph over MORPH).
 5. **Go fullscreen**: press **`O`**, pick a display, hit fullscreen. Or try
-   **Generate** in the toolbar : 191 themed recipes that build a coherent
+   **Generate** in the toolbar : 194 themed recipes that build a coherent
    session (visuals + World + palette + macro biases + motion) in one click. Its
    first entry, **Init**, is the opposite : a blank session to start from (empty
    layers, no effects, eight plain modulators ready to bind).
@@ -359,8 +359,8 @@ mapper.
 ## Clicking the preview
 
 A source can take the mouse : click, hold or drag on the **preview** (the big preview,
-`V`, too) and you play on the picture itself. Those sources are **Relief** (a drag draws in its brush), **Fur** (a click parts it, a drag combs it), **Point Cloud** (the points part round the hand and close again when it lets go), **Terrain** (a drag presses the land down, raises it or spreads it apart, and it heals back), **Sand Plate** (a click rings the plate, a drag is a finger through the sand) and **Marbling** (see
-[Sources](#sources-56)), and six effects, **Drape** (a drag grabs the cloth, let go and it
+`V`, too) and you play on the picture itself. Those sources are **Relief** (a drag draws in its brush), **Fur** (a click parts it, a drag combs it), **Point Cloud** (the points part round the hand and close again when it lets go), **Terrain** (a drag presses the land down, raises it or spreads it apart, and it heals back), **Stamp** (a click lays a copy, a drag a trail of them), **Sand Plate** (a click rings the plate, a drag is a finger through the sand) and **Marbling** (see
+[Sources](#sources-57)), and six effects, **Drape** (a drag grabs the cloth, let go and it
 falls), **Touch** (the hand pushes, swirls, drags or magnifies the picture, or sends a
 shockwave out from it), **Ripple** (a click drops a stone in the water, a drag is a
 finger trailing through it), **Slick** (a click spills crude oil, a hold pours it, a drag leaves a trail), **Break** (a click breaks the picture right there) and **Droste** (a click or a drag
@@ -524,7 +524,7 @@ Select a slot (its **A** / **B** button) for its controls in the Inspector :
   (its **open** button; picking a source opens it, an installation opens it at boot).
   Off the network the slot says **lost**, and it plays again as soon as the source is
   back. A session remembers the source by its name.
-- a **3D model** or a scan (glb, gltf, obj, stl, ply, las, laz, xyz, pts) dropped on a slot makes it a [Model](#sources-56) of it, once read (a Strata keeps it as its cloud);
+- a **3D model** or a scan (glb, gltf, obj, stl, ply, las, laz, xyz, pts) dropped on a slot makes it a [Model](#sources-57) of it, once read (a Strata keeps it as its cloud);
 - a **film** dropped on a slot plays its soundtrack; a file that cannot play says
   **failed** (click it to try again).
 
@@ -956,7 +956,7 @@ map) and Luma Blur (on depth focus) says what the piece does without a map (Para
 lets the picture through, the other two read brightness instead), with a **turn on
 AI** button beside it.
 
-**A Model's true depth** : while a seen layer plays a [Model](#sources-56) with **true
+**A Model's true depth** : while a seen layer plays a [Model](#sources-57) with **true
 depth** on (its default), the depth readers take that object's real depth instead,
 whatever this menu says : drawn with it on the same frame, nearest white, the back of
 its bounding sphere black, nothing around it. The topmost Model seen wins; the AI rests
@@ -3470,17 +3470,17 @@ and bound to nothing : M1 a slow sine, M2 a triangle, M3 a square (on / off), M4
 (a rise and a drop), M5 random steps, M6 smooth random, M7 a looping envelope, M8 a slow
 ramp. The M beside any control binds one. It morphs in like any Generate; what you
 pinned and the session's mappings ride through, and Sonify is left as it is. Then a
-dropdown of **191 visual themes** in 19 families
+dropdown of **194 visual themes** in 19 families
 (Analog Video Synthesis, Glitch/Datamosh (Glitch Loop : the damage goes round the feedback), Cameraless/Direct Film, Optical/Op-Art,
 Organic/Reaction-Diffusion, Data/Parametric (Taken Apart : a scanned place cut and broken on
 the beat, from Strata; Night Sounding : the spectrum as a chart, from the Terrain), Feedback/Afterimage (Monitor Loop and Cross
-Loop : effects inside the feedback, two layers playing each other), **Frame Store** (Field
+Loop : effects inside the feedback, two layers playing each other; Frozen Moments : an unseen moving picture kept only as Stamp's frozen copies), **Frame Store** (Field
 Store and Revealed : stamps that never fade, a picture painted in by what moves; Shatter :
 motion broken into a pattern; Trail Crawl : bands of colour behind the motion; Store
 Zoom : a hardware zoom's uneven blocks), Cinematic/Atmospheric (Oil Sky : a cloudscape in
 thick oil, from Cloud Study; Black Tide : a slick lapping at a coast, from Slick; Endless
 Land : a land flown over, from the Terrain), Retro Screen, Minimal/Structural (Survey Map :
-the Terrain cut into contour steps; Three Views : a scanned place in panels, from Strata), Datamosh &
+the Terrain cut into contour steps; Three Views : a scanned place in panels, from Strata; Stamp Rain and Rubber Stamps : copies landing one a note, from Stamp), Datamosh &
 Compression (Codec Rot : a real video codec starved of keyframes, through Codec Mosh),
 **Living Surfaces** (lichen, rust, mold, burning paper, dry earth, grown textures, and
 paint on water from Marbling : Marbled Paper and Night Bath; Drapery, Liquid Metal, Mercury,
@@ -3696,9 +3696,9 @@ don't flood your history.
 
 ---
 
-## Sources (56)
+## Sources (57)
 
-56 sources : 55 generators that produce an image from nothing (all but two : Collage
+57 sources : 56 generators that produce an image from nothing (all but two : Collage
 plays a folder of films, Silhouette reads the Body camera), and **Audio**, the waveform of
 a sound file you import (it needs a file, so no dice or theme deals it; see
 [Audio sources](#audio-sources)). Any generator can fill **Source A or B**
@@ -3707,7 +3707,7 @@ Randomize sub-ranges and its own preset bank. Your own generators from the
 [Source Editor](#source-editor--your-own-shaders-alte) list first, under **my shaders**.
 
 <details>
-<summary><b>The full source catalogue (56)</b> (click to expand)</summary>
+<summary><b>The full source catalogue (57)</b> (click to expand)</summary>
 
 | Source | Description |
 |---|---|
@@ -3750,6 +3750,7 @@ Randomize sub-ranges and its own preset bank. Your own generators from the
 | **Fur** *(native)* | A coat of real hairs under a studio lamp, up to a million and a half, that you can brush. Drag on the preview and the nap lies the way you combed it, the marks showing as on velvet (the light depends on each hair's direction against the lamp, light one way, dark the other), then it heals back over **heal** seconds; at the end of that slider they stay. A click parts the coat. **length**, **hairs**, **thickness**, **clump** (tufts), **curl**, **wild**; **grows toward**, **lies flat**, **whorls** for how it lies. **wind** breathes through it, **gust** sends fronts across, **spring** sets how much it swings back. **audio** : the mids gust through it, hits can re-part it. **marks** : spots, stripes, patches. **sidechain as** color, or **grows on it** : the hair only grows where that layer is bright, so letters or a silhouette come out furry. **skin opacity** 0 stands the hairs on the layers below. On the full dome the hair grows out from a crown at the zenith. |
 | **Sand Plate** *(native)* | Sand on a vibrating metal plate : a grain bounces where the plate moves and rests where it stands still, so up to a million grains gather along the still lines of the note it rings at, in looping figures, thick at the crossings, a few strays between (Ernst Chladni's figures, on a plate that is never quite perfect). **order** is how many cells across, **tones** how many modes ring at once, **warp** how far it strays from the textbook symmetry; a new figure every so often, on the beat or on **redraw**, the sand dancing off to it over **glide**. **shake** narrows the lines and throws the loose grains about, 0 rests the picture; **line width**, **strays**, **uneven** (lines running thick on one side), **tilt**. **audio** : the loudest frequencies pick the modes, redrawn on the next accent, and the level shakes the plate, so silence rests it. **rotation** turns the plate either way, up to half a turn a second : the figure and the resting sand go round with it, grains in the air slip behind, and spun fast the sand flies off in spiral rings to land again as fresh sand. Seven **surfaces**, each with its own hold on the sand : black steel, spun metal, rust, slate, black glass (it slides, thin lines), paper, felt (it snags, wide fuzzy bands). **shape** square or round (diameters and circles). **plate opacity** 0 leaves only the sand, over the layers below; **sidechain** colors it from another layer. A click on the preview rings the plate, a drag runs a finger through the sand. |
 | **Marbling** *(native)* | Paint floating on water, as in marbled paper (ebru) : flat colors with crisp, smooth edges. Every new drop pushes the paint already on the water out of its circle, so older drops become rings, crescents and lobes around it, and **crowding** sets the old law of the bath : the more paint on the water, the smaller each new drop spreads. Built on the closed forms of mathematical marbling (Lu, Jaffer et al., 2012) : a drop, a tine line and a vortex are maps of the whole water that keep every drop's area, so nothing overlaps or tears; each drop is an outline of hundreds of points, filled on the GPU with a stencil pass into a 4x multisampled buffer, crisp at 1080p, 4K and on the dome (60 fps with 500 drops and 90K points, measured at both). The outlines are sampled no finer than the picture can show (about 9 px between points at 4K and at 1080p alike, finer at sharp tips), so a 1080p picture carries about half the points of a 4K one. When the water cannot keep up (the dome or 4K on a busy computer), it draws its long flat edges with fewer points, never coarser than 1080p, while curves, small drops and comb tips keep every point; if that is still too much (every setting at its top on a slow computer) it holds less paint, down to half the budget; it goes back to all of it when there is time. **evolve** (default 0.3) carries the paint on slow currents (**currents** is their size), with a **comb** raked across now and then, back, then crosswise (**comb spacing**, **comb angle**), and a **swirl** drifting over the water; 0 is still water and the picture holds. **auto drops** land by themselves (per second, or on the beat with **sync**), **audio** drops them on the sound's onsets, bigger when it is louder; **drop size**, **size spread**, **spread time** (how long one takes to open). **drop ▸** one at a random place, **sprinkle ▸** a handful (**sprinkle count**), **clear ▸** the water emptied in a short dissolve. The **points budget** counts points as a 4K picture samples the outlines (a smaller picture keeps the same drops in fewer points : at 1080p the default 60K is about 30K); past it the most stretched of the older drops dissolve into the water (quicker when a full comb stretches drops faster than they can fade), and a drop combed or swirled into a sliver thinner than half a pixel dissolves too, so it runs for hours at a steady cost. Six colors in turn or at random (**colors**, **order**) and the **water** (its alpha lets the layers below through : the **Glass** preset floats the paint over another layer). **Click the preview** to play on it ([Clicking the preview](#clicking-the-preview)) : the **click tool** drops (click : a drop, hold : keep pouring it, drag : a trail of drops), combs (drag a stylus through the paint; shift-drag : a five-tine comb at the comb spacing) or swirls (press, then circle round the point). The drop ▸, sprinkle ▸ and clear ▸ triggers are Body and MIDI actions like every loaded trigger. On the full dome (fill) the view is kept square, so drops stay round. Twelve presets (Classic bath, Tulip, Combed stone, Night water, Still water, Whirlpool, Tide, Glass, Rain, On the beat, Ink rings, Big pours), the **Marbled paper** master chains (Endpaper, Inked Edges, Rippled Bath, Riso Print) and two Generate themes (Marbled Paper, Night Bath). |
+| **Stamp** *(native)* | Every note drops one copy, and the copies pile up. A **MIDI note** (any input, any or one **note channel**, whatever the note is also mapped to; not while MIDI Learn is on), a **hit** of the sound (**sound hits** = the chance an onset lays one), **auto stamps** (a rate, or one on each step of the tempo with **sync**), a click or a pinch on the preview (a drag lays a trail, **drag spacing** apart), an OSC message or **stamp ▸** each lays one copy at a **place** : **the pointer** (the last click or pinch), **random**, **keys** (across the frame by pitch, low at the left, C2 to C7), a **spiral** out from the center, a **grid** filled cell by cell (**grid rows**), **the hand** (the Body camera) or the **bright spot** of the picture, **scatter**ed around it. A copy shows (**picture**) **a shape** of its own color (**shape** : square, disc, ring, diamond, star, blob), a **live layer** (the SIDECHAIN layer as it plays : a clip keeps running in every copy), a **frozen layer** (the picture of the moment it landed, grabbed into a texture array : the last 384 pictures at 256 px are kept, 160 at 384 px on a frame over 1200 px tall, about 96 MB taken only while frozen copies exist; the copies of a reused picture leave with it) or a **picture file** (PNG, JPEG, WebP, opened in its row; the session carries it and the session media check finds it). On a picture, **shape** is the cut (square = the whole picture with its own transparency). **Pitch to** turns each note's color round the wheel (each note of the octave its own hue) or sizes it (low big, high small); **velocity to** sizes it and sets its opacity (a hit : how loud). **size**, **size spread**, **rotate**, **rotate spread**, **soft edge**, **pop** (it grows in with a little overshoot), **color**, **hue spread**, **tint** (a picture colored by the copy's color, its light kept), **opacity**. **blend** : **over**, **print** (multiplied into the **ground**, like rubber stamps on paper) or **lighten**. The copies pile up until **clear ▸** (a short fade); past the **cap** (up to 4,000) the oldest leave; or each fades after its **life**. **drift**, **fall** (below 0 they rise; **land** piles them on the bottom edge), **spin** and **shrink** move them. A copy's whole motion is decided when it lands and drawn from its age on the GPU (every copy an instance of one quad, at most two draws), so moving a knob shapes the next copies and never jolts the ones already down, and a still pile costs one pass a frame. **showcase** also shows the newest copy centered and large under the others. On the full dome (fill) the view is kept square (copies stay round) and a fall goes outward from the zenith toward the horizon, landing short of the rim. The copies are live, like Marbling's automatic drops : never in the undo history or the session. Twelve presets (Confetti keys, Keyboard rain, Rubber stamps, Snow pile, Rising rings, Frozen moments, Live grid, Spiral bloom, Beat showcase, Hand prints, Drum hits, Lighten stars), the **Stamps** master chains (Ink Pad, Echoed Copies, Halftone Stickers) and three Generate themes (Stamp Rain, Rubber Stamps, Frozen Moments). |
 | **Dye Field** | Subtractive pigment pooling over a near-black emulsion, disciplined toward decay and crystallisation : painted-on-film dye, never additive glow. `relief` lights the pooled dye as a thin skin of paint. |
 | **Colony** | Living matter that grows across a surface, one `kind` at a time : **lichen** on granite (grey-green, orange and pale crusts cracking into areolae as they age, a black rim where colonies meet, bare rock where the ground is poor), **mould** on agar (a white growing margin, a green sporulating centre, rings), **burning paper** (a dim ember front, scorch ahead, char and ash behind), **rust** on steel spreading from scratches (orange, then red-brown, pitted and flaking; `palette` toward copper gives verdigris). The fronts have the roughness measured on real growth, colonies stop short of each other, all lit as a relief. `ground` : its own surface, or transparent so it grows over the layer below. `regrow ▸` starts again, `regrow every` cycles on its own; `grain` sets the cell size so it looks the same from 1080p to a 4096² dome. |
 | **Ground** | The surfaces under the living things, built the way the real ones form and lit as a relief : **cracked mud** drying (plates shrink apart, cracks widen and their edges curl, a thinner second generation splits them late; `drying` fixed or on a 45 s cycle), **sand ripples** migrating under a veering wind (gentle stoss, steep lee, heavy minerals in the troughs), **rock strata** (beds of very different thickness, hard ones standing proud, laminae, joints that never line up), **wood** end grain (early / late wood, rays, drying checks), **bark** (furrowed plates, fibre). `palette` shifts each to an alternate material (red clay, black sand, limestone, walnut, birch). |
@@ -3841,8 +3842,8 @@ compound on every pass, see [the layer stack](#the-layer-stack)), **Master FX**,
   finishing units at its end; the chain's effects run underneath across the whole width,
   wrapping under the finishing too when the chain is long (an empty chain : one line).
 - **Master chain presets** : the `chain presets…` box in the Master FX strip replaces the
-  whole master chain with one of **211** designed chains and sets the Vibe to match (the
-  finalizers stay). The newer ones sit in twenty groups, among them **Time & memory** (Réponse,
+  whole master chain with one of **214** designed chains and sets the Vibe to match (the
+  finalizers stay). The newer ones sit in twenty-one groups, among them **Time & memory** (Réponse,
   Sediment, Chronoscan, Eternalism, Afterimage, Decimate, Corrode, Feedback on the master
   bus), **Frame Store** (Field Store : Hard Memory, Sixteen Levels, Strobe Ghost; then
   Shatter, Crawl and Store Zoom, alone or in pairs), **Node recipes** (a node that reads another
@@ -3865,7 +3866,9 @@ compound on every pass, see [the layer stack](#the-layer-stack)), **Master FX**,
   Depth Contours, Only the Near, Ember Front; and for a Point Cloud : Night Points, Points
   Under a Scan), **Landscape** (for a Terrain : Survey Print, Aerial Film, Night Flight,
   Engraved Map; and for the land the sound raises : Sounding Chart, Long Memory) and **Scan**
-  (for Strata : Site Blueprint, Phosphor Survey, Plate Print, Torn Section); they keep
+  (for Strata : Site Blueprint, Phosphor Survey, Plate Print, Torn Section) and **Stamps** (for
+  Stamp's copies : Ink Pad, a riso print; Echoed Copies, each copy echoed twice; Halftone
+  Stickers); they keep
   the scene's palette mix. The `chain on/off` pill beside
   it bypasses every master effect except the finalizers.
 - **Your own chains (my chains)** : right-click the Master FX strip (its empty space, or
@@ -4301,6 +4304,8 @@ another protocol and is not shown.
 | `…/source/{A\|B}/text` | s | The Text source's words (only while the slot plays Text; the same words again change nothing) |
 | `…/source/{A\|B}/preset` | i · s | Recall one of the source's presets : its number (1 = the first; a scaled value is rounded) or its name. Only on a change (a controller repeating its switches does not re-apply it) |
 | `…/source/{A\|B}/drop` | f f [f] | **Marbling** : a drop at (x, y), 0..1 of the frame (y up), its size × the drop size (default 1). Live, not logged. One number is the plain `drop ▸` trigger |
+| `…/source/{A\|B}/stamp` | f f [f] [f] | **Stamp** : a copy at (x, y), 0..1 of the frame (y up), its size × the size (default 1), a hue turn 0..1. Live. One number is the plain `stamp ▸` trigger |
+| `…/source/{A\|B}/note` | f [f] | **Stamp** : a note, as a MIDI note-on lays one (pitch 0..127, velocity 0..1 or 1..127; default 1) |
 | `…/source/{A\|B}/fx/{i}/{input}` | f · color · point2D | A Source-FX unit input |
 | `…/fx/{i}/{input}` | f · color · point2D | A Layer-FX unit input |
 | `…/coupling/mode` | i / f / s | `off·lean·hocket·cut·gate·drift` |
@@ -4345,6 +4350,7 @@ unless the slot actually holds a video or a sound file (Import audio).
 | `bg/source` · `bg/source/{input}` · `bg/fx/{i}/{input}` | Background source (a ground's id or name, or `none`; anything else is ignored) / its inputs / FX inputs |
 | `bg/source/preset` | Recall one of the Background source's presets, by number or name |
 | `bg/source/drop` | **Marbling** on the Background : `f x f y [f size]`, a drop at a place |
+| `bg/source/stamp` · `bg/source/note` | **Stamp** on the Background : `f x f y [f size] [f hue]`, a copy at a place; `f pitch [f velocity]`, a note |
 
 **Coupling master switch** : `/opsia/coupling` (≥ 0.5 : every layer's A/B coupling on; below : paused).
 
@@ -4929,7 +4935,8 @@ src/
               Video/Capture/Hive/Text/Parametric/Assemble/Collage sources, the
               native generators (nativeGenerators.ts : Lattice, Reaction, Fluid,
               Slime Mold, Mycelium, Veins, Grown, Marbling (MarbleSource.ts, its
-              water in marbleModel.ts), each its own GL engine, handed
+              water in marbleModel.ts), Stamp (StampSource.ts, the MIDI notes
+              from noteBus.ts), each its own GL engine, handed
               the audio texture and its sidechain layer through an optional
               feed(), and a pointer() for the ones the preview's clicks play,
               mapped by pointerMap.ts), the body tracker and the hand shapes
