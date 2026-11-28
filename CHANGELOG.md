@@ -22,7 +22,9 @@ that CI builds into cross-platform releases.
   the Dark, Gradient Riso), themes Soft Field, Contour Field, Gradient Wake (Living Surfaces) and
   Aura (Film Wall). A native source rather than an effect : drawn strokes need the slot's
   hand-made log (undo, sessions), which only sources keep; the picture-made curves come from
-  the layer picked as sidechain.
+  the layer picked as sidechain. Fulldome gate : 60 fps flat and on the 2048² dome (p95 17.5 ms),
+  59.7 updates/s, heaviest settings 60 fps / 54 updates/s on the dome; four Diffusion layers at high
+  detail hold 60 fps at 1080p.
 - **Point Cloud : a Model's own depth, and the points of a 3D file** (`engine/PointCloudSource.ts`,
   new `engine/meshPoints.ts` and `engine/cloudGpu.ts`, `workers/strataWorker.ts`,
   `engine/strataClouds.ts`, `askDepth` on `ModelSource` / `GridMeshSource`,
