@@ -459,7 +459,7 @@ const DIMS: Record<string, (q: Dim) => Why> = {
   // Diffusion (engine/DiffusionSource.ts) : each source of curves reads its own controls
   'gen-diffuse': ({ zero, is, isnt }) => {
     const d: Why = {}
-    if (isnt('curves', 1)) put(d, ['count', 'reseed'], 'Only the wandering curves are counted.')
+    if (is('curves', 0) || is('curves', 4)) put(d, ['count', 'reseed'], 'Only the wandering curves are counted (they also stand in while the people or the moving things give none).')
     if (isnt('curves', 2)) put(d, ['people'], 'Only the people are counted.')
     if (isnt('curves', 3)) put(d, ['sens', 'trail'], 'Only the moving things are sensed and leave paths.')
     if (isnt('curves', 4)) put(d, ['levels'], 'Only the contours have levels.')

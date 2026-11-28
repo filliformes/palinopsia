@@ -296,7 +296,7 @@ interface Curve {
 
 interface Drawing { tool: number; base: number; hw: number; bend: number; pts: number[]; live: boolean; commit?: (e: HandGestureLog) => void }
 
-interface Wanderer { seed: number; kind: number; base: number; ph: number }
+interface Wanderer { seed: number; kind: number; base: number; ph: number; hx: number; hy: number }
 
 interface Trail { pts: number[]; t: number[]; col: number[]; base: number; gone: number }
 
@@ -429,6 +429,7 @@ export class DiffusionSource implements NativeGenerator {
   private lastHash = -1
   private sameLooks = 0
   private hasResult = false
+  private foundAt = -1e9 // when the picture last gave curves (people, moving things)
 
   constructor(gl: WebGL2RenderingContext, private w: number, private h: number) {
     gl.getExtension('EXT_color_buffer_float')
@@ -586,7 +587,9 @@ export class DiffusionSource implements NativeGenerator {
     if (this.reseedNow) this.wanderers.length = 0
     while (this.wanderers.length < want) {
       const n = this.wanderers.length
-      this.wanderers.push({ seed: this.rand() * 40, kind: n % 3, base: n % 4, ph: this.rand() * 6.283 })
+      // each its own home, spread round the middle (golden angle), so a few never bunch up
+      const a = n * 2.39996 + this.rand() * 0.6, r = n === 0 ? 0.05 : 0.14 + 0.1 * this.rand()
+      this.wanderers.push({ seed: this.rand() * 40, kind: n % 3, base: n % 4, ph: this.rand() * 6.283, hx: Math.cos(a) * r, hy: Math.sin(a) * r })
     }
     if (this.wanderers.length > want) this.wanderers.length = want
   }
@@ -596,8 +599,9 @@ export class DiffusionSource implements NativeGenerator {
     const fx = this.frame[0]
     // (kept in the middle : on the dome the frame's edge is the bent rim)
     const reach = domeFill() > 0 ? 0.22 : 0.3
-    const cx = Math.sin(T * 0.13 + s) * reach * fx * 0.8 + Math.sin(T * 0.071 + s * 2.1) * 0.06
-    const cy = Math.cos(T * 0.11 + s * 1.7) * reach * 0.8
+    const home = domeFill() > 0 ? 0.7 : 1
+    const cx = w.hx * fx * home + Math.sin(T * 0.13 + s) * reach * fx * 0.5 + Math.sin(T * 0.071 + s * 2.1) * 0.05
+    const cy = w.hy * home + Math.cos(T * 0.11 + s * 1.7) * reach * 0.5
     const r = 0.1 + 0.1 * (0.5 + 0.5 * Math.sin(s * 3.3)) + 0.03 * Math.sin(T * 0.23 + s)
     let pts: Float32Array
     let closed = false
@@ -951,8 +955,13 @@ export class DiffusionSource implements NativeGenerator {
     const L0 = this.levels[0]
     const px = 1 / L0.h
     this.nInst = 0
-    if (mode === 1) for (const w of this.wanderers) this.emit(this.wanderCurve(w), pal, gr, 0, sides, along, picture, px)
-    if (mode === 3) for (const c of this.trailCurves()) this.emit(c, pal, gr, 0, sides, along, picture, px)
+    const trails = mode === 3 ? this.trailCurves() : []
+    if ((mode === 2 && this.hasMask) || trails.length >= 2) this.foundAt = nowMs
+    // until the picture gives curves (no sidechain, nobody found, nothing moving for
+    // 2 s, a single path), the wandering curves stand in : never a dead black frame
+    const standIn = (mode === 2 || mode === 3) && nowMs - this.foundAt > 2000
+    if (mode === 1 || standIn) for (const w of this.wanderers) this.emit(this.wanderCurve(w), pal, gr, 0, sides, along, picture, px)
+    for (const c of trails) this.emit(c, pal, gr, 0, sides, along, picture, px)
     for (const c of this.logged) this.emit(c, pal, gr, drift, sides, along, 0, px)
     for (const c of this.pending) this.emit(c, pal, gr, drift, sides, along, 0, px)
     for (const c of this.live) this.emit(c, pal, gr, drift, sides, along, 0, px)

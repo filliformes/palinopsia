@@ -748,7 +748,7 @@ export const INPUT_HINTS: Record<string, Record<string, string>> = {
   },
   'gen-diffuse': {
     curves: 'Curves of its own, besides the ones you draw : none, curves that wander, the outline of the people in the layer picked as SIDECHAIN, the paths its moving things leave, or its contour levels.',
-    count: 'How many curves wander.',
+    count: 'How many curves wander (they also stand in while the people or the moving things give no curves).',
     speed: 'How fast the wandering curves move, and how fast the drawn ones drift.',
     drift: 'How much your drawn strokes sway, so the gradient never sets.',
     people: 'How many people the outline follows (their outlines together).',
