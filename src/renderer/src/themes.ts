@@ -1369,7 +1369,7 @@ export const THEMES: Theme[] = [
     palette: [[0.02, 0.02, 0.025, 1], [0.4, 0.3, 0.24, 1], [0.9, 0.84, 0.74, 1]],
     sources: ['gen-brushes'],
     // the picture below, seen only through the strokes that paint with it
-    stack: [['cloud-study', 'rgb-osc', 'interference', 'organic', 'gen-fluid'], ['gen-brushes']],
+    stack: [['cloud-study', 'rgb-osc', 'gen-fluid'], ['gen-brushes']],
     muted: [0],
     reads: { 'gen-brushes': 0 },
     bgSources: ['solid-color'],
