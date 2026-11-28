@@ -251,7 +251,7 @@ export function seqTransportReady(): { scenes: boolean; keys: boolean; rules: bo
   const st = useStore.getState()
   const a = st.seqLanes.arm
   return {
-    scenes: a.scenes && st.scenes.length > 1, keys: a.keys, rules: a.rules && st.ruleSeq.blocks.length > 0,
+    scenes: a.scenes && (st.scenes.length > 1 || st.sequence.source === 'generate'), keys: a.keys, rules: a.rules && st.ruleSeq.blocks.length > 0,
     lights: a.lights && st.lightsSession.scenes.some((c) => (c.follow ?? 0) > 0)
   }
 }

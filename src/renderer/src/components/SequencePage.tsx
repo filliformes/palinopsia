@@ -76,6 +76,7 @@ export function SequencePage({
   const setOpen = useStore((s) => s.setSequencePageOpen)
   const setInWindow = useStore((s) => s.setSequencePageWindow)
   const sceneCount = useStore((s) => s.scenes.length)
+  const genRotation = useStore((s) => s.sequence.source === 'generate')
   const seqRunning = useStore((s) => s.sequence.running)
   const toggleRunning = useStore((s) => s.toggleSequenceRunning)
   const keyOn = useStore((s) => s.soniKeySeq.on)
@@ -127,11 +128,11 @@ export function SequencePage({
           hint="The macro-form auto-pilot over your saved scenes : tag the scenes on the left to give it a world to wander, then set its pacing, selection and slow overlays on the right. Its own time : the dwell of each scene, in seconds."
           on={seqRunning}
           onToggle={toggleRunning}
-          toggleDisabled={sceneCount < 2}
-          toggleTitle={sceneCount < 2 ? 'Need at least 2 scenes' : seqRunning ? 'Stop the auto-pilot' : 'Start the auto-pilot'}
+          toggleDisabled={sceneCount < 2 && !genRotation}
+          toggleTitle={sceneCount < 2 && !genRotation ? 'Need at least 2 scenes (or a Generate rotation : plays)' : seqRunning ? 'Stop the auto-pilot' : 'Start the auto-pilot'}
           midiId="fire:seq"
           status={<NowMeter running={seqRunning} />}
-          right={<SceneButtons disabled={sceneCount < 2} />}
+          right={<SceneButtons disabled={sceneCount < 2 && !genRotation} />}
         >
           <SceneLane canvasRef={canvasRef} />
         </Lane>
@@ -195,7 +196,7 @@ function SeqTransport(): JSX.Element {
   const playing = useStore((s) => s.ruleSeqOn || s.soniKeySeq.on || (s.sequence.enabled && s.sequence.running) || s.lightCueRun)
   const canPlay = useStore((s) => {
     const a = s.seqLanes.arm
-    return (a.scenes && s.scenes.length > 1) || a.keys || (a.rules && s.ruleSeq.blocks.length > 0) || (a.lights && s.lightsSession.scenes.some((c) => (c.follow ?? 0) > 0))
+    return (a.scenes && (s.scenes.length > 1 || s.sequence.source === 'generate')) || a.keys || (a.rules && s.ruleSeq.blocks.length > 0) || (a.lights && s.lightsSession.scenes.some((c) => (c.follow ?? 0) > 0))
   })
   const bpm = useStore((s) => s.composition.bpm)
   const posRef = useRef<HTMLSpanElement | null>(null)
