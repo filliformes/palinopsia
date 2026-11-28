@@ -2482,7 +2482,7 @@ export const GENERATORS: IsfShader[] = [
         { NAME: 'color2', TYPE: 'color', DEFAULT: [0.78, 0.33, 0.2, 1], LABEL: 'color 2' },
         { NAME: 'color3', TYPE: 'color', DEFAULT: [0.18, 0.3, 0.55, 1], LABEL: 'color 3' },
         { NAME: 'color4', TYPE: 'color', DEFAULT: [0.85, 0.66, 0.28, 1], LABEL: 'color 4' },
-        { NAME: 'color5', TYPE: 'color', DEFAULT: [0.1, 0.1, 0.11, 1], LABEL: 'color 5' },
+        { NAME: 'color5', TYPE: 'color', DEFAULT: [0.48, 0.52, 0.56, 1], LABEL: 'color 5' },
         { NAME: 'opacity', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.85, LABEL: 'paint opacity' },
         { NAME: 'ground', TYPE: 'color', DEFAULT: [0.04, 0.04, 0.045, 1], LABEL: 'ground' },
         { NAME: 'groundOp', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 1, LABEL: 'ground opacity' }

@@ -35,8 +35,11 @@ const MAXS = 64 // stroke rows (the COUNT knob keeps at most 48 alive, the rest 
 const PTS = 1024 // points a stroke can hold (about four frame heights of path)
 const MIN_STEP = 0.004 // frame heights between two kept points
 const HAND_MAX_S = 40 // a mouse stroke stops recording past this (its drag still ends it)
-// Instances a frame (quads) : past it the bristles thin out, every stroke alike.
+// Instances a frame (quads) and pixels painted a frame (about 40 screens of 2048² :
+// past either, the bristles thin out (a sparser brush) and the hatching spaces out,
+// every stroke alike, so the heaviest page on the dome keeps its frame rate.
 const BUDGET = 1_200_000
+const FILL = 170e6
 const DEPTH_STEPS = 8192 // depth slots : 64 per stroke rank
 const GRID = 96
 
@@ -48,7 +51,7 @@ precision highp float;
 precision highp int;
 precision highp sampler2D;
 uniform sampler2D uPath;
-uniform int uRow, uLast, uK0, uSegs, uB, uWisp;
+uniform int uRow, uLast, uK0, uSegs, uStride, uB, uBn, uWisp;
 uniform vec4 uWin;   // time at the tail, at the head; arc at the tail, at the head
 uniform vec4 uInfo;  // -, whole arc, size, seed
 uniform vec4 uLook;  // -, alpha, depth base, -
@@ -68,14 +71,16 @@ vec4 pt(int k) { return texelFetch(uPath, ivec2(clamp(k, 0, uLast), uRow), 0); }
 vec2 at(vec4 q) { return (q.xy - 0.5) * uFrame; }
 void cull() { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); }
 void main() {
-  int seg = uK0 + gl_InstanceID % uSegs;
+  // (a wide bristle steps over several points : its quads would overlap many times over)
+  int seg = uK0 + (gl_InstanceID % uSegs) * uStride;
+  int nx = min(seg + uStride, uLast);
   int b = gl_InstanceID / uSegs;
-  vec4 p0 = pt(seg), p1 = pt(seg + 1);
+  vec4 p0 = pt(seg), p1 = pt(nx);
   float dtS = max(p1.z - p0.z, 1e-6);
   float a0 = clamp((uWin.x - p0.z) / dtS, 0.0, 1.0), a1 = clamp((uWin.y - p0.z) / dtS, 0.0, 1.0);
   if (seg >= uLast || p1.z < uWin.x || p0.z > uWin.y || a1 <= a0) { cull(); return; }
   vec2 P0 = at(p0), P1 = at(p1);
-  vec2 d0 = P1 - at(pt(seg - 1)), d1 = at(pt(seg + 2)) - P0;
+  vec2 d0 = P1 - at(pt(seg - uStride)), d1 = at(pt(nx + uStride)) - P0;
   vec2 n0 = normalize(vec2(-d0.y, d0.x) + 1e-9), n1 = normalize(vec2(-d1.y, d1.x) + 1e-9);
   float s0 = mix(p0.w, p1.w, a0), s1 = mix(p0.w, p1.w, a1);
   vec2 A = mix(P0, P1, a0), B = mix(P0, P1, a1);
@@ -95,7 +100,7 @@ void main() {
     float wb = uSway * size * 0.16 * sin(s1 * k + uT * (0.9 + h2) + h1 * 6.283);
     la = off * size * 0.5 * tA + wa;
     lb = off * size * 0.5 * tB + wb;
-    float rr = max(0.6 * uPx, size / float(uB) * (0.6 + 0.7 * h2));
+    float rr = max(0.6 * uPx, size / float(uBn) * (0.6 + 0.7 * h2));
     ra = rr * (0.55 + 0.45 * tA);
     rb = rr * (0.55 + 0.45 * tB);
     alpha = 0.45 + 0.5 * h3;
@@ -414,7 +419,7 @@ export class BrushSource implements NativeGenerator {
   }
 
   private sizeOf(scale = 1): number {
-    return (0.01 + 0.14 * Math.pow(this.I('size', 0.35), 1.4)) * scale
+    return (0.01 + 0.11 * Math.pow(this.I('size', 0.35), 1.4)) * scale
   }
 
   private aliveCount(): number {
@@ -652,6 +657,8 @@ export class BrushSource implements NativeGenerator {
         w.stroke = null
         // the next stroke after a breath (RATE : how often)
         w.gap = (0.25 + 7 * Math.pow(1 - rate, 2)) * (0.6 + 0.8 * this.rand())
+        // (a page with almost nothing on it fills quickly, then breathes at RATE)
+        if (this.aliveCount() < 5) w.gap *= 0.25
       }
     }
   }
@@ -899,7 +906,7 @@ export class BrushSource implements NativeGenerator {
     g.bind(1, this.side ?? this.blank())
 
     const I = this.inputs
-    const DEF: Array<[number, number, number]> = [[0.92, 0.88, 0.8], [0.78, 0.33, 0.2], [0.18, 0.3, 0.55], [0.85, 0.66, 0.28], [0.1, 0.1, 0.11]]
+    const DEF: Array<[number, number, number]> = [[0.92, 0.88, 0.8], [0.78, 0.33, 0.2], [0.18, 0.3, 0.55], [0.85, 0.66, 0.28], [0.48, 0.52, 0.56]]
     const pal = DEF.map((d, i) => col(I, `color${i + 1}`, d))
     const opacity = this.I('opacity', 0.85)
     const density = this.I('density', 0.5)
@@ -910,10 +917,10 @@ export class BrushSource implements NativeGenerator {
     const hatchAcross = Math.round(num(I, 'hatch', 0)) === 1 ? 1 : 0
     const angle = this.I('angle', 0.785, 0, 3.1416)
 
-    // what shows of each stroke, and how many quads it takes (the budget thins the bristles)
-    type Job = { st: Stroke; tA: number; tB: number; sA: number; sB: number; k0: number; k1: number; B: number }
+    // what shows of each stroke, how many quads and pixels it takes (the budgets thin it)
+    type Job = { st: Stroke; tA: number; tB: number; sA: number; sB: number; k0: number; k1: number; B: number; stride: number }
     const jobs: Job[] = []
-    let total = 0
+    let total = 0, fill = 0
     for (const st of this.strokes) {
       if (st.n < 2) continue
       const [tA, tB] = this.windowOf(st)
@@ -922,11 +929,24 @@ export class BrushSource implements NativeGenerator {
       if (k1 <= k0) continue
       const sA = arcAt(st, tA), sB = arcAt(st, tB)
       const B = st.brush === 0 ? Math.round(6 + density * 34) : st.brush === 1 ? Math.round(3 + density * 9) : 2
-      const segs = st.brush === 2 ? Math.ceil((sB - sA) / this.gap(st, density)) + 2 : k1 - k0
-      jobs.push({ st, tA, tB, sA, sB, k0, k1, B })
-      total += segs * B
+      const S = st.pts[(st.n - 1) * 4 + 3]
+      const segPx = Math.max(0.5, (S / Math.max(1, st.n - 1)) * this.h)
+      let stride = 1, quads: number, area: number
+      if (st.brush === 2) {
+        quads = (Math.ceil((sB - sA) / this.gap(st, density)) + 2) * 2
+        const R = st.size * 0.045 * this.h + 1.5
+        area = (2 * st.size * this.h + 2 * R) * 2 * R
+      } else {
+        const R = (st.brush === 0 ? (st.size / B) * 0.95 : st.size * 0.035) * this.h + 1.5
+        if (st.brush === 0) stride = Math.max(1, Math.min(8, Math.round((1.5 * R) / segPx)))
+        quads = Math.ceil((k1 - k0) / stride) * B
+        area = (segPx * stride + 2 * R) * 2 * R
+      }
+      jobs.push({ st, tA, tB, sA, sB, k0, k1, B, stride })
+      total += quads
+      fill += quads * area
     }
-    const thin = total > BUDGET ? BUDGET / total : 1
+    const thin = Math.min(1, BUDGET / Math.max(1, total), FILL / Math.max(1, fill))
 
     const line = this.lineP, hatch = this.hatchP
     const common = (p: Prog): void => {
@@ -950,15 +970,15 @@ export class BrushSource implements NativeGenerator {
         .f4('uLook', 0, opacity * Math.max(0, Math.min(1, st.fade)), depthBase, 0)
         .f3('uColor', c[0], c[1], c[2]).f2('uStart', st.start[0], st.start[1])
       if (st.brush === 2) {
-        const gap = this.gap(st, density)
+        const gap = this.gap(st, density) / thin
         const j0 = Math.max(0, Math.floor(j.sA / gap) - 1)
         const n = Math.ceil((j.sB - j.sA) / gap) + 3
         p.i1('uJ0', j0).f1('uGap', gap)
         gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n * 2)
       } else {
         const B = Math.max(st.brush === 0 ? 3 : 2, Math.round(j.B * thin))
-        const segs = j.k1 - j.k0
-        p.i1('uK0', j.k0).i1('uSegs', segs).i1('uB', B).i1('uWisp', st.brush === 1 ? 1 : 0)
+        const segs = Math.ceil((j.k1 - j.k0) / j.stride)
+        p.i1('uK0', j.k0).i1('uSegs', segs).i1('uStride', j.stride).i1('uB', B).i1('uBn', j.B).i1('uWisp', st.brush === 1 ? 1 : 0)
         gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, segs * B)
       }
     }
