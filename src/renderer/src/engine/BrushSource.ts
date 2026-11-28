@@ -513,9 +513,9 @@ export class BrushSource implements NativeGenerator {
     st.pend = null
     st.drawing = false
     if (st.n < 2) {
-      // a dab : a short mark where it was pressed
+      // a dab : a short press of the brush where it was clicked
       const [u, v] = st.start
-      this.keep(st, u + (0.25 * st.size) / this.frame[0], v, Math.max(0.08, st.last[2] + 0.08))
+      this.keep(st, u + (0.6 * st.size) / this.frame[0], v, Math.max(0.08, st.last[2] + 0.08))
     }
     st.ph = this.dur(st)
     if (st.log && st.commit) {
