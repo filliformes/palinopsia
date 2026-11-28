@@ -25,6 +25,8 @@ import { modTargetKey, useStore } from '../store'
 import type { SliderProps } from './SonifyPage'
 import { MidiLearnOverlay } from './MidiLearnOverlay'
 import { SECTION_COLORS, SectionHead } from './FinishingSections'
+import { PinZone } from './Pin'
+import { soniPin } from '../persist'
 
 const ENGINE_HINT: Record<string, string> = {
   dco: 'DCO : two digital oscillators, their wave, density then interval, sync up to a metallic edge',
@@ -154,7 +156,8 @@ export function SynthCard({ cfg, set, chip, assignBox, Slider, tap }: {
     const param = SYNTH_DEPTH_PARAMS[i] as SonifyModParam
     const title = `${SYNTH_DEST_LABEL[d]} : ${DEST_HINT[d]}. Its depth, -1 to +1 (negative : the source upside down; double-click : 0)`
     return (
-      <div key={d} className="flex flex-col">
+      <PinZone key={d} pin={soniPin(param)} label={`Sonify · Synth ${SYNTH_DEST_LABEL[d]} depth`}>
+      <div className="flex flex-col">
         {/* its depth beside the source while there is room for a usable slider,
             else on a line of its own under it (a narrow card) */}
         <div className="flex min-w-0 flex-wrap items-center gap-x-1 gap-y-0.5">
@@ -187,6 +190,7 @@ export function SynthCard({ cfg, set, chip, assignBox, Slider, tap }: {
         </div>
         {assignBox(param)}
       </div>
+      </PinZone>
     )
   }
   // the factory sound picked last : its name in the menu, "· edited" once any

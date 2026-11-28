@@ -13,6 +13,9 @@
 //   - a modulator card : 'mod:<n>'
 //   - Sonify, its whole state : 'sonify' (not in the composition : the scene
 //     recall's own gate, store.ts recallScene, leaves it alone)
+//   - one Sonify control : its mod target's key, 'soni:<param>' (the scene
+//     recall, the sequencer, Sonify's dice and its preset steps keep its value :
+//     keepSonifyPins; its modulation rows are held like any control's)
 // The pins belong to the session, outside the scenes : no scene can unpin
 // anything, and a scene saved before a pin still recalls around it.
 //
@@ -52,6 +55,7 @@ import { controlKey, modTargetKey } from './modKey'
 import { SHADER_BY_ID } from './shaders/isf'
 import { inputsForShader } from './shaders/isf/inputs'
 import { isLayerRackKind, LAYER_RACK_PROP, LAYER_RACK_SHORT, layerRackOf } from './layerRack'
+import { sonifyParamOf, withSonifyParam, type SoniConfig } from './audio/sonify'
 
 export const layerPin = (i: number): string => `layer:${i}`
 export const layerSpeedPin = (i: number): string => `lay:${i}:speed`
@@ -60,6 +64,7 @@ export const unitPin = (s: FxScope, instId: string): string => `fxunit:${rackKey
 export const slotPin = (layer: number, slot: 'A' | 'B'): string => `src:${layer}:${slot}`
 export const modPin = (n: number): string => `mod:${n}`
 export const SONIFY_PIN = 'sonify'
+export const soniPin = (param: string): string => `soni:${param}`
 
 // The menu words for the whole pins (Pin.tsx usePinItems)
 export const PIN_WORDS = {
@@ -80,6 +85,8 @@ type Pin =
   | { k: 'unit'; scope: FxScope; instId: string }
   | { k: 'slot'; layer: number; slot: 'A' | 'B' }
   | { k: 'mod'; n: number }
+  | { k: 'soni'; param: string }
+  | { k: 'sonifyAll' }
 
 const LAY_FIELDS: readonly LayField[] = ['opacity', 'mix', 'blend', 'harmony', 'speed']
 const LAY_PROP: Record<LayField, 'opacity' | 'sourceMix' | 'blend' | 'harmony' | 'speed'> = {
@@ -122,6 +129,10 @@ function parsePin(key: string): Pin | null {
     }
     case 'bgsrc':
       return p[1] ? { k: 'bgsrc', input: p.slice(1).join(':') } : null
+    case 'soni':
+      return p[1] ? { k: 'soni', param: p.slice(1).join(':') } : null
+    case 'sonify':
+      return p.length === 1 ? { k: 'sonifyAll' } : null
     case 'meta': {
       const knob = idx(p[1])
       return knob < 0 ? null : { k: 'meta', knob }
@@ -367,6 +378,11 @@ function graftOne(c: CompositionState, live: CompositionState, p: Pin): { c: Com
       if (to === from || sameDeep(to, from)) return { c, applied: true }
       return { c: { ...c, modulators: c.modulators.map((m, i) => (i === p.n ? from : m)) }, applied: true }
     }
+    case 'soni':
+    case 'sonifyAll':
+      // Sonify is always there; its values live outside the composition
+      // (keepSonifyPins) : here only its modulation rows are held, below
+      return { c, applied: true }
   }
 }
 
@@ -374,6 +390,7 @@ function graftOne(c: CompositionState, live: CompositionState, p: Pin): { c: Com
 // source slot it belongs to (its own inputs, its rack's effects).
 function heldWhole(t: ModTarget, has: (key: string) => boolean): boolean {
   if (t.kind === 'source') return has(slotPin(t.layer, t.slot))
+  if (t.kind === 'sonify') return has(SONIFY_PIN)
   if (t.kind !== 'fx') return false
   if (has(unitPin(t.scope, t.instId))) return true
   return (t.scope.kind === 'sourceA' || t.scope.kind === 'sourceB') && has(slotPin(t.scope.layer, t.scope.kind === 'sourceA' ? 'A' : 'B'))
@@ -426,7 +443,7 @@ function parsedOf(pins: readonly string[]): Array<[string, Pin]> {
 // whole pins put there); whole layers after them, they hold the layer whatever
 // its own pins did; the Meta knobs last, their destinations checked on what is
 // then there.
-const RANK: Record<Pin['k'], number> = { slot: 0, unit: 1, src: 2, bgsrc: 2, fx: 2, lay: 2, bg: 2, mod: 2, layer: 3, meta: 4 }
+const RANK: Record<Pin['k'], number> = { slot: 0, unit: 1, sonifyAll: 1, src: 2, bgsrc: 2, fx: 2, lay: 2, bg: 2, mod: 2, soni: 2, layer: 3, meta: 4 }
 
 /** The pins onto an arriving composition, which of them applied (a control on
  *  an effect the arriving composition lacks, or on a source it plays something
@@ -450,7 +467,7 @@ export function graftPins(incoming: CompositionState, live: CompositionState, pi
     if (r.applied) {
       applied.add(key)
       if (p.k !== 'mod') rows = true
-      if (p.k === 'unit' || p.k === 'slot') wholes = true
+      if (p.k === 'unit' || p.k === 'slot' || p.k === 'sonifyAll') wholes = true
       if (p.k === 'layer') layers.add(p.layer)
       // a pinned Context / film key : what the World amount fades there too
       if ((p.k === 'fx' || p.k === 'unit') && p.scope.kind === 'master') {
@@ -504,6 +521,30 @@ export function sameDeep(a: unknown, b: unknown): boolean {
   const ka = Object.keys(a as object).filter((k) => (a as Record<string, unknown>)[k] !== undefined)
   const kb = Object.keys(b as object).filter((k) => (b as Record<string, unknown>)[k] !== undefined)
   return ka.length === kb.length && ka.every((k) => sameDeep((a as Record<string, unknown>)[k], (b as Record<string, unknown>)[k]))
+}
+
+/** The Sonify gate : an arriving Sonify (a scene's, the sequencer's, a dice, a
+ *  preset step) with its pinned controls as they are now. */
+export function keepSonifyPins(next: SoniConfig, live: SoniConfig, pins: readonly string[]): SoniConfig {
+  let out = next
+  for (const k of pins) {
+    if (!k.startsWith('soni:')) continue
+    const param = k.slice(5)
+    try {
+      const v = sonifyParamOf(live, param)
+      if (v === undefined || !Number.isFinite(v) || sonifyParamOf(out, param) === v) continue
+      out = withSonifyParam(out, param, v)
+    } catch {
+      // (a scene's Sonify from before that voice existed : the recall fills it in)
+    }
+  }
+  return out
+}
+
+/** A Sonify control's name in words ('spectraGain' : Spectra gain). */
+export function soniWords(param: string): string {
+  const w = param.replace(/\./g, ' ').replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase()
+  return w.charAt(0).toUpperCase() + w.slice(1)
 }
 
 /** The gate : an arriving composition with the pins held from the live one. */
@@ -602,6 +643,10 @@ export function describePin(key: string, live: CompositionState): { label: strin
   const p = parsePin(key)
   if (!p) return { label: key, here: false }
   switch (p.k) {
+    case 'soni':
+      return { label: `Sonify · ${soniWords(p.param)}`, here: true }
+    case 'sonifyAll':
+      return { label: 'Sonify, its whole state', here: true }
     case 'layer':
       return { label: `L${p.layer + 1}, the whole layer`, here: !!live.layers[p.layer] }
     case 'lay':

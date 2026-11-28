@@ -17,6 +17,8 @@ import { MidiLearnOverlay } from './MidiLearnOverlay'
 import type { SliderProps } from './SonifyPage'
 import { SECTION_COLORS, SectionHead } from './FinishingSections'
 import { SRC_LABEL } from './SonifySynth'
+import { PinZone } from './Pin'
+import { soniPin } from '../persist'
 
 type Sig = SoniConfig['signal']
 const fmt2 = (v: number): string => v.toFixed(2)
@@ -95,7 +97,8 @@ export function SignalPictureRows({ sg, set, chip, assignBox, Slider }: {
     const title = `${SIGNAL_DEST_LABEL[d]} : ${SIGNAL_DEST_HINT[d]}. Its depth, -1 to +1 (negative : the source upside down; double-click : 0)`
     const param = SIGNAL_DEPTH_PARAMS[i] as SonifyModParam
     return (
-      <div key={d} className="flex flex-col">
+      <PinZone key={d} pin={soniPin(param)} label={`Sonify · Signal ${SIGNAL_DEST_LABEL[d]} depth`}>
+      <div className="flex flex-col">
       <div className="flex min-w-0 flex-wrap items-center gap-x-1 gap-y-0.5">
         <span className="w-14 shrink-0 truncate font-mono text-[9px] uppercase text-muted" title={title}>{SIGNAL_DEST_LABEL[d]}</span>
         <select
@@ -126,6 +129,7 @@ export function SignalPictureRows({ sg, set, chip, assignBox, Slider }: {
       </div>
       {assignBox(param)}
       </div>
+      </PinZone>
     )
   }
   return (

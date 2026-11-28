@@ -9,7 +9,7 @@
 // semibold) : no more mono-caps zoo. Proximity is a Feel dial (G) since v1.3.4.
 
 import { useEffect, useRef, useState } from 'react'
-import { SONIFY_PIN } from '../persist'
+import { keepSonifyPins, SONIFY_PIN } from '../persist'
 import { sonifyPinItems } from './sonifyPin'
 import { randomSonify } from '../audio/autoSonify'
 import { fireFreeze, isFrozen, subscribeFrozen } from '../commands'
@@ -56,7 +56,7 @@ function fireRandomize(scope: RandomizeScope, intensity: number): void {
   if (scope === 'meta') randomizeMetaKnobs()
   else if (scope === 'sonify') {
     const st = useStore.getState()
-    st.setSonify(randomSonify(st.sonify))
+    st.setSonify(keepSonifyPins(randomSonify(st.sonify), st.sonify, st.pins))
   } else useStore.getState().randomize(scope, intensity)
 }
 

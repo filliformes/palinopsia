@@ -3,6 +3,7 @@
 // and the R key can never drift apart.
 
 import { randomSonify } from './audio/autoSonify'
+import { keepSonifyPins } from './persist'
 import { randomizeMetaKnobs } from './metaSmooth'
 import type { RandomizeScope } from './randomize'
 import { useStore } from './store'
@@ -21,7 +22,7 @@ export function fireSelectedRandomize(): void {
   }
   if (scope === 'sonify') {
     const st = useStore.getState()
-    st.setSonify(randomSonify(st.sonify))
+    st.setSonify(keepSonifyPins(randomSonify(st.sonify), st.sonify, st.pins))
     return
   }
   const st = useStore.getState()

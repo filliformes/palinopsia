@@ -143,6 +143,7 @@ import { seqTransportPlay, seqTransportPlaying, seqTransportStop } from './engin
 import { sourceEvent } from './pointerInput'
 import { touchBus } from './engine/touchInput'
 import { layerRackOf } from './layerRack'
+import { pinKeyFromPath, setPinned } from './pinAddress'
 
 type Args = OscInEvent['args']
 // Sonify : the voices that read the picture (they have a tap), each voice's
@@ -1393,6 +1394,27 @@ function route(address: string, args: Args, host = ''): void {
       return
     }
 
+    case 'pin': {
+      // Persistent from outside (pinAddress.ts) : /opsia/pin/<what> 1 keeps it
+      // through scenes, the dice and Generate, 0 lets it go, no value turns it
+      // over; /opsia/pin/key <key> [0|1] any pin by its key; /opsia/pin/clear
+      // lets every one go (a rising edge).
+      if (segs[2] === 'clear') {
+        if (rising(address, n)) st.clearPins()
+        return
+      }
+      let key: string | null
+      let vals = args
+      if (segs[2] === 'key') {
+        key = firstStr(args)
+        vals = args.filter((a) => typeof a?.value !== 'string')
+      } else key = pinKeyFromPath(segs.slice(2), st.composition)
+      if (!key) return
+      const v = vals.length ? (typeof vals[0]?.value === 'number' ? vals[0].value : vals[0]?.value === true ? 1 : 0) : NaN
+      setPinned(key, Number.isFinite(v) ? v >= 0.5 : 'toggle')
+      return
+    }
+
     case 'black': {
       // Black : the whole show to black over the Morph time (>= 0.5) or back. A
       // value, not a trigger : a controller's toggle stays in step with it (a
@@ -1958,6 +1980,15 @@ function enumerateLeaves(): Leaf[] {
     add(`/opsia/mod/${i}/take/note`, 0, 1, 0, `M${i}'s takeover as a note : its velocity (0..1, 0 = off) pulls the modulator over on the envelope`, false)
   }
   add('/opsia/black', 0, 1, st.black ? 1 : 0, 'Black : >= 0.5 fades the whole show (picture and sound) to black over the Morph time, < 0.5 brings it back')
+  // Persistent : the whole layers, Sonify and the modulator cards advertised
+  // (every control pins by its own path under /opsia/pin : pinAddress.ts)
+  const pinned = (k: string | null): number => (k && st.pins.includes(k) ? 1 : 0)
+  for (let n = 1; n <= 4; n++) add(`/opsia/pin/layer${n}`, 0, 1, pinned(`layer:${n - 1}`), `Layer ${n} persistent (>= 0.5 : scenes, the dice and Generate leave it; < 0.5 lets it go; no value turns it over). Any control pins the same way at /opsia/pin/<its address after /opsia/>, e.g. /opsia/pin/layer1/opacity, /opsia/pin/layer1/fx/2/amount`)
+  add('/opsia/pin/sonify', 0, 1, pinned('sonify'), 'Sonify persistent, its whole state (one control : /opsia/pin/sonify/<its modulation name>, e.g. spectraGain)')
+  for (let n = 1; n <= st.composition.modulators.length; n++) add(`/opsia/pin/mod/${n}`, 0, 1, pinned(`mod:${n - 1}`), `Modulator ${n} persistent (its card)`)
+  for (let n = 1; n <= st.composition.metaKnobs.length; n++) add(`/opsia/pin/macro/${n}`, 0, 1, pinned(`meta:${n - 1}`), `Macro knob ${n} persistent`)
+  add('/opsia/pin/key', 0, 1, 0, 'Pin by its key (a string : layer:0, src:0:A, fxunit:master:<id>, soni:spectraGain...), then 1, 0 or nothing to turn it over', false)
+  add('/opsia/pin/clear', 0, 1, 0, 'Let every pin go (trigger)', false)
   add('/opsia/vary', 0, 1, 0, 'Vary : a variant of the whole scene at the Transport spread (trigger)', false)
   for (const sc of ['sources', 'sourceparams', 'sourcefx', 'sourcefxonly', 'layerfxonly', 'layer', 'master', 'finishing', 'modulators', 'masterparams', 'macro', 'inspector', 'sonify', 'resolume', 'background'])
     add(`/opsia/randomize/${sc}`, 0, 1, 0, `Randomize ${sc} (trigger)`, false)
