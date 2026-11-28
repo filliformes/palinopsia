@@ -9,6 +9,7 @@
 // replaces the first, as on a clip launcher; different kinds wait side by side
 // and land together. What fired them shows a ring that closes as the beat comes
 // (LaunchRing.tsx). No store import (the store calls in), so it stays a leaf.
+// third-party: Show control ideas (launch quantization as clip launchers have it : an idea, no code)
 
 import type { LaunchQuantize } from '@shared/types'
 import { soniBar, soniBeats } from './audio/soniClock'

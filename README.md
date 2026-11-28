@@ -1099,7 +1099,7 @@ Eight modulator slots, each of a chosen **type**, picked from a menu in six fami
 
 | Family | Types |
 |---|---|
-| **waves** (shapes in time) | `lfo` (7 shapes) · `ramp` · `adsr` |
+| **waves** (shapes in time) | `lfo` (7 shapes) · `ramp` · `adsr` · `age` |
 | **rhythms** (patterns on a clock) | `arp` · `steps` · `euclid` · `turing` · `cellular` |
 | **random** (chance) | `random` · `sh` (sample and hold) · `slew` · `chaos` |
 | **gestures** (movement with a life of its own) | `organic` · `motion` · `physics` |
@@ -1130,6 +1130,13 @@ them straight in, no learning : `/opsia/mod/<n>/in` and `/opsia/mod/<n>/take` (0
 with `/note` for a pad (its velocity, 0 = off). Generate and the dice never deal a
 controller (they can re-roll a slot that is one : pin it, right-click, to keep it). The modulator the active World installs for its audio routing carries `⊛`
 (wherever it sits) and Randomize leaves it alone; change it or its bindings and it is yours.
+
+**The age clock.** The **`age`** type counts the hours of the show : it rises from 0
+when the app starts to 1 after **HOURS** (3 minutes to 72 hours, a log track), then
+**THEN** holds at 1, starts **again**, or comes **back down** and up again. Bound to a
+color, a layer's opacity or a Macro knob, it lets an installation change slowly over a
+whole day. **⟳** starts it again; with **IDLE** on, an installation's
+[idle return](#output--mapping-key-o) starts it again too (off : it counts the whole show).
 
 **Envelopes that fire themselves.** A `ramp` or `adsr` starts from its **⟳**, a MIDI pad
 or note, or a Body rule / MIDI action; its **↯** (in the card's header, beside ✋) turns
@@ -1478,11 +1485,21 @@ their fades and follow times), and each folds to its header (it keeps playing fo
 editor : click a scene card ; **Climat** also takes a **◔ from picture** suggestion
 that reads the live composite's palette : warm + saturated → tension / expectation,
 cool + muted → release / resolution). The sequencer
-does weighted / arc / shuffle selection with a no-repeat window, morph/cut/auto
-transitions, and subtle no-exact-repeat variation; overlays **Breathe**
+does **in order** (the bank's order, from the scene playing to the next, round again
+at the end) / weighted / arc / shuffle selection with a no-repeat window, morph/cut/auto
+transitions, and subtle no-exact-repeat variation; its **dwell** counts **seconds** or
+**bars** of the beat clock (the BPM, Ableton Link's bar while Link is enabled, a MIDI
+clock followed : each step then lands on a bar, and the header counts the bars left);
+**plays** the scenes or **a Generate rotation** (a fresh theme of one family, or any,
+at each step, no scenes needed and none repeated for a while; it never asks to save :
+unsaved work goes to a recovery copy, as a pad's Generate) for an installation that
+changes its look for hours; overlays **Breathe**
 (dense↔void) and a **Climate arc** (repose–disturbance–repose); adds **cadence /
 rupture / monomedia** punctuation; supports audio/chaos-armed deferred advance; and
-exports a Markdown **relation-score** (`⤓ score`). Needs ≥2 scenes to play.
+exports a Markdown **relation-score** (`⤓ score`). Needs ≥2 scenes to play (none
+for the Generate rotation). **A session saved with the auto-pilot running opens with it
+paused** : only [Installation mode](#output--mapping-key-o) starts it again when it
+boots the session.
 
 **In a window of its own.** Right-click the **Seq** button, **Sequencer in a window** :
 the whole page opens in its own window (titled *Palinopsia · Sequencer*), to steer the
@@ -2273,6 +2290,15 @@ bottom:
     it), or press `Ctrl/Cmd+Shift+O` anywhere. That returns to the operator UI; it does
     not disarm Installation mode. Neither is ever printed on the projector, where the
     audience would read it.
+  - **Idle return** : when the Body tracker has seen nobody (no body, hands or face; with
+    the Room tracker, no person) for the minutes set (half a minute to four hours), a
+    chosen scene comes back (the first one when none is picked), or **the session as
+    saved** (unsaved changes go to a recovery copy first), so the piece opens fresh for
+    the next visitor; its scene auto-pilot keeps playing. The section shows how long
+    nobody has been seen. It reads the tracker only while it runs (a camera started on
+    the Body page) and **never starts the camera itself**. Saved with the session; off by
+    default, so long durational drift stays possible. The `age` clock modulator can start
+    again on each return.
   - **The log** : every crash, hang and recovery is written to `logs/palinopsia.log`
     in the app's data folder (`%APPDATA%\Palinopsia` on Windows, `~/Library/Application
     Support/Palinopsia` on macOS), with main-process errors (never an error box on
@@ -3451,6 +3477,44 @@ session holds the picture still until the new one has compiled, then dissolves).
 **Scenes** are full-instrument snapshots recalled by bare **`1`–`9`** or a
 double-click in the bank; recall crossfades over the **MORPH** time. Scenes
 carry their sequencer tags and are saved inside the session.
+
+**Scene stills.** Each scene chip shows a small still of its picture, taken when the
+scene is saved or saved again (right-click → Save scene), a frame or two later through
+the same asynchronous readback the projector and NDI use (no pause in the picture). A
+scene from an older session gets its still the first time it plays (once its morph has
+landed, if nothing was changed meanwhile); a still never counts as a change to the
+session. **▣** hides the stills for a lower scenes bar. Your own chains (my chains, the
+Master FX strip's menu) carry a still of the picture when they were saved too.
+
+**Launch on the beat.** **LAND**, beside MORPH in the Transport : **now** (as before),
+**beat**, **bar** or **2 bars**. When set, a scene recall (a chip, the keys, MIDI, OSC,
+a Body rule), the chain's next / previous / random, a layer's next / previous / random
+source and its A↔B crossfade, Generate and the cue's TAKE wait for the next beat or bar
+of the beat clock (the BPM; Ableton Link's bar while it is enabled; a MIDI clock
+followed), then morph from there. What fired them shows a **ring** that closes as the
+beat comes (round the scene chip, the Generate button, TAKE, and the LAND menu, which
+also counts what waits); a second scene pressed before the bar replaces the first, a
+press just after the bar still lands on it. **Ctrl+click** a scene chip to recall it at
+once; right-click LAND to drop what waits. Saved with the session (an older one keeps
+this computer's). MIDI learnable (`LAUNCH on the beat`), and
+`/opsia/launch/quantize` over OSC.
+
+**Cue the next scene on one fader.** **Shift+click** a scene chip (or right-click →
+**Cue as the next scene**) to put it on the **cue** : the cue strip over the chips
+shows the scene playing at one end of a fader and the cued one, with its still, at the
+other. The fader takes the picture from one toward the other and back, by hand (the
+fader, a learned MIDI or OSC control, a Macro knob or any modulator through its **M**),
+never on a timer : rock between the two, and at the cue's end the cue is **taken** (it
+becomes the scene playing). **TAKE** sends it on the next bar instead (or on the LAND
+quantize when one is set), morphing on from where the fader left the picture. After a
+take at the top, the next cue sits at the other end of the fader : **two decks on one
+fader**. A cue put on while the fader is away from the scene playing waits until the
+fader comes back to it. **‹ ›** cue the scene before or after. The blend is the
+Metasurface's : every number of what the two scenes share eases, the rest changes at
+the middle under a short dissolve, so it costs one picture, never two. MIDI learnable
+(`CUE fader`, `CUE take`, `CUE next scene`, `CUE previous scene`, `CUE off`; they are in
+the Body rules' list too), and `/opsia/cue/mix`, `/opsia/cue/scene`, `/opsia/cue/take`,
+`/opsia/cue/next`, `/opsia/cue/prev` over OSC.
 
 **Session Loader** (toolbar) : a dropdown of every saved session + a **Load**
 button, so you can jump between saved sessions without the file dialog.

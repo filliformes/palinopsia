@@ -823,6 +823,20 @@ methods are free to build on; naming them is a matter of respect.
     blending using commodity projectors" (March 2004,
     https://paulbourke.net/miscellaneous/edgeblend/). The raised black outside the seam is
     Palinopsia's own.
+- **Show control ideas**: launch on the beat, the cue on one fader, the age clock and the
+  idle return (`src/renderer/src/launch.ts`, `cue.ts`, `components/CueStrip.tsx`,
+  `idleReturn.ts`, the `age` modulator in `engine/modulation.ts`), all written for
+  Palinopsia from these ideas, no code taken:
+  - launch quantization as clip launchers have it (a press lands on the next beat or bar,
+    the waiting cell marked), as the user documentation of STLT (above) describes its Grid:
+    clips and columns start now, on the next beat or on the next bar;
+  - two whole pieces on one crossfader, the next one previewed, from Hex Composer's Mixer
+    Mode (above: two patches as decks A and B with a crossfader), here done on Palinopsia's
+    own morph path with one composition, not two;
+  - an age clock and an idle reset that brings an installation back to its opening state
+    when nobody is there, from the /aging/ sketch of junimagelab (Dongjun Choi's type
+    sketches, https://junimagelab.github.io; no license is published there, so nothing of
+    it was copied).
 - **The research behind the instrument**: every paper, book, thesis and talk Palinopsia
   draws on is listed, with what it shaped, in [docs/bibliography.md](docs/bibliography.md).
   That includes the theses of Corbeil-Perron, Boucher and Basanta, whose ideas the

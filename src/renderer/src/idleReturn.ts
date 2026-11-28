@@ -6,6 +6,7 @@
 // with the tracker off, the clock does not run. Off by default (the session's
 // idleReturn), so long durational drift stays possible. It also brings back the
 // age clocks set to start again on an idle return (the `age` modulator).
+// third-party: Show control ideas (an age clock and an idle reset : an idea, no code)
 
 import { useStore } from './store'
 import { bodyTracker } from './engine/bodyTracker'

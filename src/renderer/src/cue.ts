@@ -20,6 +20,7 @@
 // entry points this uses : the commit is store.recallScene(id, { now, ms: 0 }),
 // TAKE is store.recallScene(id, { now, from }) through launch.ts; the blend is
 // fed from App's loop where the Metasurface's is.
+// third-party: Show control ideas (two pieces on one crossfader : an idea, no code)
 
 import type { CompositionState } from '@shared/types'
 import { normalizeComposition, useStore } from './store'

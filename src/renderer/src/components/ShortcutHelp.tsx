@@ -119,6 +119,7 @@ const GROUPS: Array<{ title: string; rows: Array<[string, string]> }> = [
       ['Right-click Body, Seq or Sonify', 'The page in a window of its own'],
       ['Right-click the Master FX', 'Save the chain as one of yours (my chains) · rename or delete them'],
       ['Right-click Load', 'Add the picked session as scenes · its earlier versions · link a folder of sessions'],
+      ['A scene chip', 'Click : recall (on the beat when LAND is set) · Ctrl+click : at once · ⇧-click : put it on the cue (its fader and TAKE above the chips)'],
       ['A steps card', 'Drag : draw the bars · click : rest / play · right-click a step : its condition · hold FILL (⇧-click : keep it on)'],
       ['The rule timeline (Seq)', 'Drag a rule onto its row or draw : a block · drag it to move, its ends to resize (⇧ : finer) · Alt-drag : a copy · double-click or Enter : exact · Delete : remove · Ctrl wheel : zoom']
     ]
