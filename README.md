@@ -985,9 +985,12 @@ MIDI Learn takes the kind, the angle, soft and rough (Learn mode, then the butto
 panel); OSC : `/opsia/transition` (a name, an index or 0..1),
 `/opsia/transition/angle · soft · rough · inward · pattern · preset`; dataflou
 `transition`, `transition/angle · soft · rough`. **Flash safety** : a transition changes
-each part of the frame once, so even a fast one is not a strobe; Flash safety still nets
-anything that would be. Cost : one full-size pass while a handover runs, nothing
-otherwise (measured below in the v1.3.6 notes).
+each part of the frame once, so it is not a strobe (over twelve 2 s handovers Flash safety
+held nothing; a crumble over a contrasty picture once held a few small patches, which is
+Flash safety doing its job); it still nets anything that would be. Cost : one full-size
+pass while a handover runs, nothing otherwise : 59-60 fps at 1080p, and on a 4096 dome
+the frame rate of the scene it goes to (RTX 4070). The first handover after a launch
+compiles while the frame is held.
 
 ### Depth (2.5D)
 
