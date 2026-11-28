@@ -64,6 +64,12 @@ export const CONTROL_GROUPS: Record<string, ControlGroup[]> = {
     g('brush and color', 'brush', 'mode', 'size', 'convex', 'chaos', 'rough', 'fuse', 'ribs', 'dash', 'broken', 'mirror', 'fold', 'colorPick', 'color1', 'color2', 'color3', 'color4', 'color5'),
     g('material', 'relief', 'gloss', 'grain', 'dents', 'bevel', 'cavity', 'shadow', 'edge', 'edgeColor', 'film', 'filmThick', 'rainbow', 'flakes', 'glint', 'flow', 'flowSpeed', 'bands', 'split', 'ripple', 'side', 'sideUse', 'dispersion', 'rim', 'ground', 'groundOp')
   ],
+  'gen-brushes': [
+    // (three columns of 12, 13 and 14)
+    g('who draws', 'draw', 'rate', 'pace', 'curve', 'length', 'sens', 'pen', 'penX', 'penY', 'stroke', 'undo', 'clear'),
+    g('loop and brush', 'replay', 'speed', 'tail', 'hold', 'rest', 'sync', 'count', 'freeze', 'brush', 'size', 'density', 'dry', 'sway'),
+    g('strokes and paint', 'spread', 'hatch', 'angle', 'paint', 'colorPick', 'color1', 'color2', 'color3', 'color4', 'color5', 'opacity', 'ground', 'groundOp')
+  ],
   'gen-terrain': [
     // (three columns of 18, 18 and 15)
     g('land and steps', 'own', 'raise', 'soundSpeed', 'soundGain', 'surge', 'height', 'smooth', 'peaks', 'rough', 'settle', 'scale', 'evolve', 'edges', 'terraces', 'sharp', 'contours', 'lineWidth', 'lineColor'),
@@ -643,6 +649,21 @@ const DIMS: Record<string, (q: Dim) => Why> = {
       if (isnt('diffuseModel', 2)) put(d, ['toonDiffSize', 'toonDiffSmooth'], 'Diffuse is not on toon.')
       if (isnt('specularModel', 2)) put(d, ['toonSpecSize', 'toonSpecSmooth'], 'Shine is not on toon.')
     }
+    return d
+  },
+  'gen-brushes': ({ zero, is, isnt }) => {
+    const d: Why = {}
+    if (isnt('draw', 1)) put(d, ['rate', 'pace', 'curve'], 'Only the wanderer has a pace and a curve.')
+    if (is('draw', 0)) put(d, ['length'], 'It only paints by hand : a stroke lasts as long as the drag.')
+    if (isnt('draw', 2)) put(d, ['sens'], 'Only following the moving things has something to sense.')
+    if (isnt('draw', 4)) put(d, ['pen', 'penX', 'penY'], 'Only DRAWS on pen reads the pen.')
+    if (is('replay', 2)) put(d, ['tail', 'hold', 'rest', 'sync', 'speed'], 'Stay : the strokes stay drawn, only their bristles move.')
+    if (is('replay', 1)) put(d, ['tail'], 'Back and forth draws the whole stroke out and back.')
+    if (is('brush', 2)) put(d, ['spread'], 'Only the wisps spread.')
+    if (is('brush', 0)) put(d, ['spread', 'hatch', 'angle'], 'The bristle brush has no wisps to spread and no hatching.')
+    if (is('brush', 1)) put(d, ['hatch', 'angle'], 'Only the crosshatch has hatching.')
+    if (is('hatch', 1)) put(d, ['angle'], 'The ticks turn with the stroke.')
+    if (zero('groundOp')) put(d, ['ground'], 'Ground opacity is at 0.')
     return d
   },
   'gen-fur': ({ zero, is }) => {

@@ -23,6 +23,7 @@ import { MarbleSource } from './MarbleSource'
 import { SandPlateSource } from './SandPlateSource'
 import { FurSource } from './FurSource'
 import { ReliefSource } from './ReliefSource'
+import { BrushSource } from './BrushSource'
 import { PointCloudSource } from './PointCloudSource'
 import { ModelSource } from './ModelSource'
 import { GridMeshSource } from './GridMeshSource'
@@ -112,6 +113,7 @@ const REGISTRY: Record<string, Factory> = {
   'gen-sandplate': (gl, w, h) => new SandPlateSource(gl, w, h),
   'gen-fur': (gl, w, h) => new FurSource(gl, w, h),
   'gen-relief': (gl, w, h) => new ReliefSource(gl, w, h),
+  'gen-brushes': (gl, w, h) => new BrushSource(gl, w, h),
   'gen-pointcloud': (gl, w, h) => new PointCloudSource(gl, w, h),
   'gen-terrain': (gl, w, h) => new TerrainSource(gl, w, h),
   'gen-model': (gl, w, h) => new ModelSource(gl, w, h),

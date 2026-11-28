@@ -291,7 +291,7 @@ export function Inspector(): JSX.Element {
           edls: slot.collageEdls ?? []
         }
       }
-      if (slot.shaderId === 'lowercase' || slot.shaderId === 'gen-lattice' || slot.shaderId === 'gen-sandplate' || slot.shaderId === 'gen-fur' || slot.shaderId === 'gen-relief' || slot.shaderId === 'gen-pointcloud' || slot.shaderId === 'gen-terrain' || slot.shaderId === 'gen-gridmesh' || slot.shaderId === 'gen-strata') {
+      if (slot.shaderId === 'lowercase' || slot.shaderId === 'gen-lattice' || slot.shaderId === 'gen-sandplate' || slot.shaderId === 'gen-fur' || slot.shaderId === 'gen-relief' || slot.shaderId === 'gen-brushes' || slot.shaderId === 'gen-pointcloud' || slot.shaderId === 'gen-terrain' || slot.shaderId === 'gen-gridmesh' || slot.shaderId === 'gen-strata') {
         sideCfg = {
           ref: slot.sidechain ?? null,
           setRef: (r) => setSourceSidechain(li, sl, r),
@@ -308,6 +308,8 @@ export function Inspector(): JSX.Element {
               ? "The layer the cloud lifts into points, by SIDECHAIN : each point takes its color, and its depth or its brightness raises them. Its depth : when the layer shows a Model or a Grid Mesh, the object's own exact depth (no AI); otherwise, with depth: AI on, the depth model reads this layer itself, not the whole frame. None = the cloud's own picture. Not read while PICTURE is a file."
               : slot.shaderId === 'gen-relief'
               ? 'A layer Relief reads, by SIDECHAIN : its colors in the strokes, reflected in the metal, or bent through the relief as through glass. Its moving things or its outlines can also draw the strokes (draws itself).'
+              : slot.shaderId === 'gen-brushes'
+              ? 'A layer Living Brushes reads, by SIDECHAIN : with PAINT on the picture the strokes become a window onto it (or carry its colors along), and with DRAWS on moving things, its moving things paint the strokes. None = the five colors.'
               : slot.shaderId === 'gen-fur'
               ? 'A layer the coat reads, by SIDECHAIN : its colors on the hairs, or the hair growing only where it is bright, so letters or a silhouette come out furry.'
               : slot.shaderId === 'gen-sandplate'
