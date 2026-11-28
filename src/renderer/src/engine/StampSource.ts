@@ -523,8 +523,14 @@ export class StampSource implements NativeGenerator {
       case PLACE_BRIGHT:
         if (visionBus.hasData()) return [visionBus.feature('centroidX'), 1 - visionBus.feature('centroidY')]
         return [0.5, 0.5]
-      default:
+      default: {
+        // under the dome's fill : inside a disc round the zenith, clear of the bent rim
+        if (domeFill() > 0) {
+          const rad = 0.38 * Math.sqrt(r()), th = r() * Math.PI * 2
+          return [0.5 + rad * Math.cos(th), 0.5 + rad * Math.sin(th)]
+        }
         return [0.1 + 0.8 * r(), 0.1 + 0.8 * r()]
+      }
     }
   }
 
