@@ -25,7 +25,7 @@ export const INPUT_HINTS: Record<string, Record<string, string>> = {
   'fx-colorize': {
     mapping: 'What picks a color of the table : BRIGHTNESS the tone · HUE the color (at its own brightness; grays go by tone) · TINT the table\'s color at that tone, the picture\'s brightness kept · GLAZE the picture through the table, like colored glass · CHANNELS red, green and blue each read the table alone · WRAP SUM the three channels\' levels added and wrapped past the top (oil-on-water bands) · CONTOUR a line where the tone crosses a level, over the picture · REPEAT the table run REPEATS times across the tones.',
     depth: 'How much of the colorize : 0 = the picture untouched, 1 = all of it. Below 0 : the same colorize of the picture\'s negative (darks read the light colors), up to -1.',
-    levels: 'How many colors of the table are read (2 to 16), from the first : fewer = coarser bands.',
+    levels: 'How many bands of tone (2 to 16) : fewer = coarser bands. Their colors are taken evenly through the table (2 : the first and the last level; 16 : every level).',
     soft: 'Hard steps (0 : each band one flat color, the stepped digital look) to smooth blends between neighboring levels (1). Also how softly ROTATE and CYCLE move a color to the next level.',
     rotate: 'Turns the table : 1 = one whole turn (every level moves up by that share and the top wraps to the bottom).',
     cycle: 'Turns the table on its own, in levels a second (back the other way below 0) : the classic color cycling, the bands seeming to flow through the tones. 0 = still.',
@@ -46,7 +46,7 @@ export const INPUT_HINTS: Record<string, Record<string, string>> = {
     c13: 'Level 13 of the table. Click its swatch in the strip above to recolor it.',
     c14: 'Level 14 of the table. Click its swatch in the strip above to recolor it.',
     c15: 'Level 15 of the table. Click its swatch in the strip above to recolor it.',
-    c16: 'Level 16 : the lights (the top band). With fewer LEVELS, the last level used takes the lights.'
+    c16: 'Level 16 : the lights (the top band, whatever LEVELS is).'
   },
   'fx-colorizer': {
     gain: 'Contrast of the brightness signal about mid-gray before it is colored. Above 1 pushes the darks and lights out of range, where fold takes over.',

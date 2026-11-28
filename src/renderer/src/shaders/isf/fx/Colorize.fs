@@ -1,5 +1,5 @@
 /*{
-  "DESCRIPTION": "Colorize : the picture read through a table of sixteen colors, the 1984 digital way : stepped bands, sums that wrap, one depth that runs through zero into the negative. TYPE says what picks a level : BRIGHTNESS (its tone), HUE (its color, at its own brightness), TINT (the table's color at its tone, the picture's own brightness kept), GLAZE (the picture seen through the table, like colored glass), CHANNELS (red, green and blue each read the table on their own), WRAP SUM (the three channels' levels added and wrapped past the top : oil-on-water bands), CONTOUR (a line where the tone crosses a level, in that level's color, over the picture), REPEAT (the table run several times across the tones). DEPTH : 0 leaves the picture alone, up to 1 the full colorize, below 0 the same colorize of the picture's negative. LEVELS reads the first 2 to 16 colors only. SOFT turns the hard steps into smooth blends. ROTATE turns the table, CYCLE turns it on its own (levels a second : the classic color cycling). REPEATS is how many times REPEAT runs the table. SETTLE lands a new table level by level, darks first, over that many seconds.",
+  "DESCRIPTION": "Colorize : the picture read through a table of sixteen colors, the 1984 digital way : stepped bands, sums that wrap, one depth that runs through zero into the negative. TYPE says what picks a level : BRIGHTNESS (its tone), HUE (its color, at its own brightness), TINT (the table's color at its tone, the picture's own brightness kept), GLAZE (the picture seen through the table, like colored glass), CHANNELS (red, green and blue each read the table on their own), WRAP SUM (the three channels' levels added and wrapped past the top : oil-on-water bands), CONTOUR (a line where the tone crosses a level, in that level's color, over the picture), REPEAT (the table run several times across the tones). DEPTH : 0 leaves the picture alone, up to 1 the full colorize, below 0 the same colorize of the picture's negative. LEVELS is how many bands (2 to 16), their colors taken evenly through the table (2 : its first and last). SOFT turns the hard steps into smooth blends. ROTATE turns the table, CYCLE turns it on its own (levels a second : the classic color cycling). REPEATS is how many times REPEAT runs the table. SETTLE lands a new table level by level, darks first, over that many seconds.",
   "CREDIT": "Palinopsia",
   "ISFVSN": "2",
   "CATEGORIES": ["FX", "Color"],
@@ -79,15 +79,21 @@ float softStep(float f) {
   return w < 0.001 ? step(0.5, f) : smoothstep(0.5 - w, 0.5 + w, f);
 }
 
-// Level k of the table turned by rot levels (a whole turn = n), wrapping : the
-// fraction of the turn blends to the next level as softly as the steps are.
+// Band k of n : its color taken evenly through the sixteen (n = 16 : level k;
+// n = 2 : the first and the last), so fewer bands still span the whole table.
+vec3 band(float k, float n) {
+  return entry(floor(k * 15.0 / max(n - 1.0, 1.0) + 0.5));
+}
+
+// Band k turned by rot bands (a whole turn = n), wrapping : the fraction of the
+// turn blends to the next band as softly as the steps are.
 vec3 turned(float k, float n, float rot) {
   float r0 = floor(rot);
   float a = mod(k + r0, n);
-  vec3 ca = entry(a);
+  vec3 ca = band(a, n);
   float rf = rot - r0;
   if (rf < 0.0005) return ca;
-  return mix(ca, entry(mod(a + 1.0, n)), softStep(rf));
+  return mix(ca, band(mod(a + 1.0, n), n), softStep(rf));
 }
 
 // The table at position p, in levels with level i's middle at p = i. A clamped

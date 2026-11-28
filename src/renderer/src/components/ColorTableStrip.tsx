@@ -1,9 +1,10 @@
 // Colorize's sixteen colors as one strip (fx/Colorize.fs, inputs c1 .. c16) :
 // the table as cells, darks at the left, each a swatch to click and recolor,
 // its M under it (a level's hue, saturation and brightness modulate as any
-// color's), the levels past LEVELS shown faded (they are not read). Above it,
-// a menu of the named tables (colorTables.ts) and two helpers : run the levels
-// between the first and the last as an even ramp, and reverse the table.
+// color's), the levels LEVELS skips shown faded (fewer bands take their colors
+// evenly through the table). Above it, a menu of the named tables
+// (colorTables.ts) and two helpers : run the levels between the first and the
+// last as an even ramp, and reverse the table.
 // Each level can be made persistent (right-click), as every other control.
 
 import { useEffect, useRef } from 'react'
@@ -39,6 +40,8 @@ export function ColorTableStrip({
   const colors = tableOf(values)
   const n = Math.max(2, Math.min(16, Math.floor((typeof values.levels === 'number' ? values.levels : 16) + 0.5)))
   const named = tableName(values)
+  // the levels read : n bands, taken evenly through the sixteen (Colorize.fs band())
+  const used = new Set(Array.from({ length: n }, (_, k) => Math.floor((k * 15) / (n - 1) + 0.5)))
   const setAll = (cols: RGB[]): void => cols.forEach((c, i) => onChange(COLORIZE_KEYS[i], [c[0], c[1], c[2], 1]))
 
   // A driven level (a modulator or a Macro knob on one of its parts) : its swatch
@@ -103,17 +106,17 @@ export function ColorTableStrip({
         <button
           className="rounded border border-border bg-panel2 px-1.5 font-mono text-[10px] leading-4 text-muted hover:text-text"
           onClick={() => {
-            const a = colors[0], b = colors[n - 1]
-            setAll(colors.map((c, i) => (i >= n ? c : (a.map((x, j) => x + (b[j] - x) * (i / (n - 1))) as RGB))))
+            const a = colors[0], b = colors[15]
+            setAll(colors.map((_, i) => a.map((x, j) => x + (b[j] - x) * (i / 15)) as RGB))
           }}
-          title={`Make the levels between the first and level ${n} an even ramp between those two colors`}
+          title="Make the levels between the first and the last an even ramp between those two colors"
         >
           ramp
         </button>
         <button
           className="rounded border border-border bg-panel2 px-1.5 font-mono text-[10px] leading-4 text-muted hover:text-text"
-          onClick={() => setAll(colors.map((c, i) => (i >= n ? c : colors[n - 1 - i])))}
-          title={`Reverse the order of the levels read (1 to ${n})`}
+          onClick={() => setAll(colors.map((_, i) => colors[15 - i]))}
+          title="Reverse the table : the lights' colors go to the darks"
         >
           reverse
         </button>
@@ -124,9 +127,9 @@ export function ColorTableStrip({
           <PinZone key={i} pin={modTargetKey(modTargetFor(COLORIZE_KEYS[i]))} label={`level ${i + 1}`}>
             <label
               ref={(el) => { swatchRefs.current[i] = el }}
-              className={`relative h-[18px] cursor-pointer overflow-hidden rounded-sm border border-border hover:border-accent ${i >= n ? 'opacity-30' : ''}`}
+              className={`relative h-[18px] cursor-pointer overflow-hidden rounded-sm border border-border hover:border-accent ${used.has(i) ? '' : 'opacity-30'}`}
               style={{ background: hex(c) }}
-              title={`level ${i + 1}${i === 0 ? ' (darks)' : i === n - 1 ? ' (lights)' : ''} : ${hex(c)}${i >= n ? ` (not read : LEVELS is ${n})` : ''} : click to pick its color`}
+              title={`level ${i + 1}${i === 0 ? ' (darks)' : i === 15 ? ' (lights)' : ''} : ${hex(c)}${used.has(i) ? '' : ` (not read at ${n} levels)`} : click to pick its color`}
             >
               <input
                 type="color"
