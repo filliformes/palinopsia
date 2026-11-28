@@ -1693,6 +1693,10 @@ export default function App(): JSX.Element {
         //     The overlay writes master-FX values, layer mixes and freeze straight
         //     onto the compositor; its freeze is kept for the freeze decision below.
         let seqFreeze: boolean | null = null
+        // the shared beat clock first : the auto-pilot's bars (below) and every
+        // sequencer after it read this frame's beat, not the last frame's (a
+        // step counted in bars landed two frames late)
+        const beats = soniClockTick(now, c.bpm, linkBeats(now, false) ?? midi.clockBeats(now), linkQuantum())
         if (st.sequence.enabled) {
           const rec = {
             setFxInput: (scope: { kind: 'master' }, id: string, name: string, v: number): void => {
@@ -1712,7 +1716,6 @@ export default function App(): JSX.Element {
         // With Ableton Link, on the beat as it sounds : the latency lead is the
         // picture's (a projector's delay), the sound does not wait for it.
         {
-          const beats = soniClockTick(now, c.bpm, linkBeats(now, false) ?? midi.clockBeats(now), linkQuantum())
           tickSonifySeq(now, beats)
           tickKeySeq(now, beats)
           // and the Seq page's Body rule timeline, on the same bars
