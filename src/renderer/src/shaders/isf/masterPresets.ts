@@ -4,6 +4,7 @@
 // onto the locked unit without replacing it.
 
 import type { LayerState } from '@shared/types'
+import { colorizeInputs } from './colorTables'
 
 /** Which layer a node in a chain preset reads, resolved when the preset is
  *  applied : the lowest, the highest, or the second active layer. */
@@ -1542,6 +1543,84 @@ export const MASTER_PRESETS: MasterPreset[] = [
       { shaderId: 'fx-grain', inputs: { character: 1, amount: 0.08, size: 1.5, chroma: 0, parasites: 0 } }
     ],
     vibe: { contrast: 1.05, saturation: 0.95, gamma: 1, autoLevel: 0.2 }
+  },
+
+  // ── Early Digital : the looks of the first digital video instruments (a 4-bit
+  //    store, a color table, a key that writes), rebuilt from Colorize and the
+  //    frame-store effects and named for what they look like. The table is the
+  //    palette here : the Vibe leaves the picture's colors alone (mixSrc 1), or
+  //    it would map them again through its own stops. ──
+  {
+    name: 'Iridescent Bands', group: 'Early Digital',
+    fx: [
+      { shaderId: 'fx-colorize', inputs: colorizeInputs('Oil on water', { mapping: 5 }) },
+      { shaderId: 'fx-store-zoom', inputs: { zoom: 1, stretch: 0, magnify: 1, mirror: 0, panX: 0, panY: 0, scrollX: 0, scrollY: 0, lines: 256, wide: 1.5, wet: 1 } }
+    ],
+    vibe: { mixSrc: 1, contrast: 1.02, saturation: 1, gamma: 1, autoLevel: 0.1 }
+  },
+  {
+    name: 'Four-Bit Video', group: 'Early Digital',
+    fx: [
+      { shaderId: 'fx-store-zoom', inputs: { zoom: 1, stretch: 0, magnify: 1, mirror: 0, panX: 0, panY: 0, scrollX: 0, scrollY: 0, lines: 256, wide: 1.5, wet: 1 } },
+      { shaderId: 'fx-colorize', inputs: colorizeInputs('Newsprint', { mapping: 4 }) }
+    ],
+    vibe: { mixSrc: 1, contrast: 1.03, saturation: 1.05, gamma: 1, autoLevel: 0.15 }
+  },
+  {
+    name: 'Level Lines', group: 'Early Digital',
+    fx: [
+      { shaderId: 'fx-colorize', inputs: colorizeInputs('Ember', { mapping: 6, levels: 10 }) },
+      { shaderId: 'fx-grain', inputs: { character: 1, amount: 0.06, size: 1.5, chroma: 0, parasites: 0 } }
+    ],
+    vibe: { mixSrc: 1, contrast: 1.04, saturation: 0.95, gamma: 1, autoLevel: 0.15 }
+  },
+  {
+    name: 'Ghost in Negative', group: 'Early Digital',
+    fx: [
+      { shaderId: 'node-fieldstore', inputs: { mode: 2, show: 0, key: 0, threshold: 0.4, invert: 0, clock: 1, every: 6, size: 2, bits: 4, slideX: 0, slideY: 0, hue: 0.08, drift: 0.05, keep: 0, mix: 1 } },
+      { shaderId: 'fx-colorize', inputs: colorizeInputs('Cyanotype', { depth: -0.7 }) }
+    ],
+    vibe: { mixSrc: 1, contrast: 1.05, saturation: 0.95, gamma: 1, autoLevel: 0.15 }
+  },
+  {
+    name: 'Doppelganger', group: 'Early Digital',
+    fx: [
+      { shaderId: 'node-fieldstore', inputs: { mode: 3, show: 0, key: 0, threshold: 0.5, invert: 0, clock: 1, every: 12, size: 2, bits: 4, slideX: 0.25, slideY: 0, hue: 0.08, drift: 0.05, keep: 0, mix: 1 } },
+      { shaderId: 'fx-colorize', inputs: colorizeInputs('Copper', { mapping: 2, depth: 0.8, soft: 0.5 }) }
+    ],
+    vibe: { mixSrc: 1, contrast: 1.05, saturation: 0.95, gamma: 1, autoLevel: 0.15 }
+  },
+  {
+    name: 'Patterned Glass', group: 'Early Digital',
+    fx: [
+      { shaderId: 'fx-store-zoom', inputs: { zoom: 4, stretch: 0, magnify: 0, mirror: 0, panX: 0, panY: 0, scrollX: 0, scrollY: 0, lines: 256, wide: 1.5, wet: 0.5 } },
+      { shaderId: 'fx-colorize', inputs: colorizeInputs('Sea glass', { mapping: 3, depth: 0.85, soft: 0.4 }) }
+    ],
+    vibe: { mixSrc: 1, contrast: 1.02, saturation: 1, gamma: 1, autoLevel: 0.1 }
+  },
+  {
+    name: 'Overlap Mirror', group: 'Early Digital',
+    fx: [
+      { shaderId: 'fx-store-zoom', inputs: { zoom: 1, stretch: 0, magnify: 1, mirror: 1, panX: 0.25, panY: 0, scrollX: 0, scrollY: 0, lines: 360, wide: 1.2, wet: 0.5 } },
+      { shaderId: 'fx-colorize', inputs: colorizeInputs('Dusk', { depth: 0.6, soft: 0.3 }) }
+    ],
+    vibe: { mixSrc: 1, contrast: 1.03, saturation: 0.95, gamma: 1, autoLevel: 0.15 }
+  },
+  {
+    name: 'Cycling Stamps', group: 'Early Digital',
+    fx: [
+      { shaderId: 'node-fieldstore', inputs: { mode: 1, show: 0, key: 0, threshold: 0.45, invert: 0, clock: 1, every: 6, size: 2, bits: 4, slideX: 0, slideY: 0, hue: 0.08, drift: 0.05, keep: 0, mix: 1 } },
+      { shaderId: 'fx-colorize', inputs: colorizeInputs('Night signal', { mapping: 7, turns: 2, cycle: 1 }) }
+    ],
+    vibe: { mixSrc: 1, contrast: 1.05, saturation: 1, gamma: 1, autoLevel: 0.15 }
+  },
+  {
+    name: 'Banded Negative', group: 'Early Digital',
+    fx: [
+      { shaderId: 'fx-colorize', inputs: colorizeInputs('Two inks', { mapping: 7, depth: -0.8, turns: 4 }) },
+      { shaderId: 'fx-store-zoom', inputs: { zoom: 1, stretch: 0, magnify: 1, mirror: 0, panX: 0, panY: 0, scrollX: 0, scrollY: 0, lines: 256, wide: 1.5, wet: 1 } }
+    ],
+    vibe: { mixSrc: 1, contrast: 1.02, saturation: 1, gamma: 1, autoLevel: 0.1 }
   },
 
   // ── Dome : safe under a fisheye. No vignette (Context's depth darkens the

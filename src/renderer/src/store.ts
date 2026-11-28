@@ -1582,8 +1582,11 @@ function buildThemeComposition(theme: Theme, clips: CollageClips | null): Compos
     // drawn by chance (a Perspective lays the whole treated picture on its plane).
     const must = theme.stackFx?.[i]
     if (must?.length) {
-      const fx = themeFx(pickOf(must), i)
-      if (fx) l.fx = [...l.fx.filter((f) => f.shaderId !== fx.shaderId), fx]
+      // (an entry may be a short chain, 'a+b' : it closes the rack in that order)
+      for (const id of pickOf(must).split('+')) {
+        const fx = themeFx(id, i)
+        if (fx) l.fx = [...l.fx.filter((f) => f.shaderId !== fx.shaderId), fx]
+      }
     }
     l.blend = i === 0 ? 'normal' : pickOf(theme.blends)
     l.opacity = i === 0 ? 1 : rr(0.65, 1)

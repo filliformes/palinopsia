@@ -356,6 +356,12 @@ export const CONTROL_GROUPS: Record<string, ControlGroup[]> = {
     g('crawl', 'band', 'cycle', 'steps', 'palette', 'stops'),
     g('colors', 'colorA', 'colorB', 'colorC', 'colorD', 'colorE')
   ],
+  // Colorize : how a level is picked · how the table turns (its sixteen colors
+  // are the strip above the columns, ColorTableStrip)
+  'fx-colorize': [
+    g('map', 'mapping', 'depth', 'levels', 'soft'),
+    g('turn', 'rotate', 'cycle', 'turns', 'settle')
+  ],
   'fx-store-zoom': [
     g('zoom', 'zoom', 'stretch', 'magnify', 'mirror'),
     g('place', 'panX', 'panY', 'scrollX', 'scrollY'),
@@ -893,6 +899,15 @@ const DIMS: Record<string, (q: Dim) => Why> = {
     if (is('stops', 2)) put(d, ['colorC'], 'Only the first stops are used.')
     if (is('stops', 2, 3)) put(d, ['colorD'], 'Only the first stops are used.')
     if (is('stops', 2, 3, 4)) put(d, ['colorE'], 'Only the first stops are used.')
+    return d
+  },
+  'fx-colorize': ({ isnt, zero }) => {
+    const d: Why = {}
+    if (zero('depth')) {
+      put(d, ['mapping', 'levels', 'soft', 'rotate', 'cycle', 'turns', 'settle'], 'Depth is at 0 : the picture is untouched.')
+      return d
+    }
+    if (isnt('mapping', 7)) put(d, ['turns'], 'Repeats is for the REPEAT type.')
     return d
   },
   'fx-store-zoom': ({ at, zero }) =>

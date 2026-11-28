@@ -18,6 +18,8 @@ import { useShallow } from 'zustand/react/shallow'
 import { CollageStrip } from './CollageStrip'
 import { ModelStrip, type ModelTarget } from './ModelStrip'
 import { SilhouetteFxStrip, SilhouetteStrip } from './SilhouetteStrip'
+import { ColorTableStrip } from './ColorTableStrip'
+import { COLORIZE_KEYS } from '../shaders/isf/colorTables'
 import { ContextMenu, type MenuItem } from './ContextMenu'
 import { floatModTargets, hasModulationOn, useFxMenuItems } from './fxMenu'
 import { fxArrayFor, modTargetKey, useStore, type FxScope } from '../store'
@@ -773,6 +775,10 @@ export function Inspector(): JSX.Element {
       {/* Native Silhouette source : camera status + the explicit turn-on. */}
       {shaderId === 'gen-silhouette' && <SilhouetteStrip />}
       {shaderId === 'node-silhouette' && <SilhouetteFxStrip />}
+      {/* Colorize : its sixteen colors as one strip (they stay out of the columns) */}
+      {shaderId === 'fx-colorize' && modTargetFor && (
+        <ColorTableStrip values={values} onChange={onChange} modTargetFor={modTargetFor} />
+      )}
       {audioCfg && <VideoTransport layer={audioCfg.layer} slot={audioCfg.slot} state={audioCfg.state} audio />}
       {/* Native Collage source : the folder / assemblage picker strip. */}
       {collageCfg && (
@@ -949,7 +955,7 @@ export function Inspector(): JSX.Element {
                       // Many parameters : sorted into titled columns, like the sources.
                       <GroupedControls
                         groups={CONTROL_GROUPS[shaderId]}
-                        inputs={inputsForShader(shaderId)}
+                        inputs={shaderId === 'fx-colorize' ? inputsForShader(shaderId).filter((i) => !COLORIZE_KEYS.includes(i.name)) : inputsForShader(shaderId)}
                         values={values}
                         onChange={onChange}
                         modTargetFor={modTargetFor}

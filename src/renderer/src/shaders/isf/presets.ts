@@ -7,11 +7,18 @@
 // Bools follow the store's numeric convention (0/1). Angles are radians.
 
 import { HELD_AT_REST } from '../../engine/heldObject'
+import { colorizeInputs, COLORIZE_DEFAULTS } from './colorTables'
 
 export interface ShaderPreset {
   name: string
   values: Record<string, number | number[]>
 }
+
+// Colorize : every input set, the sixteen levels from one of the named tables.
+const cz = (name: string, table: string, v: Partial<typeof COLORIZE_DEFAULTS>): ShaderPreset => ({
+  name,
+  values: colorizeInputs(table, v)
+})
 
 export const PRESETS_BY_ID: Record<string, ShaderPreset[]> = {
   // ── Convolution nodes (need a sidechain layer; Réponse uses host history) ──
@@ -518,7 +525,11 @@ export const PRESETS_BY_ID: Record<string, ShaderPreset[]> = {
     { name: 'Motion reveal', values: { mode: 5, show: 0, key: 2, threshold: 0.3, invert: 0, clock: 0, every: 5, size: 2, bits: 4, slideX: 0, slideY: 0, hue: 0.08, drift: 0.05, keep: 0, mix: 1 } },
     { name: 'Vanish', values: { mode: 6, show: 0, key: 2, threshold: 0.3, invert: 0, clock: 0, every: 5, size: 2, bits: 5, slideX: 0, slideY: 0, hue: 0.08, drift: 0.05, keep: 0, mix: 1 } },
     { name: 'First arrivals', values: { mode: 7, show: 0, key: 2, threshold: 0.35, invert: 0, clock: 0, every: 5, size: 2, bits: 4, slideX: 0, slideY: 0, hue: 0.08, drift: 0.05, keep: 0, mix: 1 } },
-    { name: 'Drifting lattice', values: { mode: 0, show: 0, key: 0, threshold: 0.5, invert: 0, clock: 1, every: 4, size: 2, bits: 4, slideX: 0.32, slideY: 0.18, hue: 0.08, drift: 0.05, keep: 0, mix: 1 } }
+    { name: 'Drifting lattice', values: { mode: 0, show: 0, key: 0, threshold: 0.5, invert: 0, clock: 1, every: 4, size: 2, bits: 4, slideX: 0.32, slideY: 0.18, hue: 0.08, drift: 0.05, keep: 0, mix: 1 } },
+    // the early digital looks : the live figure over a copy of itself that slides
+    // away, and a ghost that keeps catching up a few frames behind
+    { name: 'Doppelganger', values: { mode: 3, show: 0, key: 0, threshold: 0.5, invert: 0, clock: 1, every: 12, size: 2, bits: 4, slideX: 0.25, slideY: 0, hue: 0.08, drift: 0.05, keep: 0, mix: 1 } },
+    { name: 'Persistence', values: { mode: 2, show: 0, key: 0, threshold: 0.4, invert: 0, clock: 1, every: 3, size: 2, bits: 4, slideX: 0, slideY: 0, hue: 0.08, drift: 0.05, keep: 0, mix: 1 } }
   ],
   // ── Force Lines (incrustation along the image's gradients) ──
   'fx-force-lines': [
@@ -991,6 +1002,23 @@ export const PRESETS_BY_ID: Record<string, ShaderPreset[]> = {
     { name: 'Half strobe', values: { rate: 5, depth: 0.7, hard: 0.5, swap: 0.3 } },
     { name: 'Panic', values: { rate: 20, depth: 0.9, hard: 1, swap: 0.5 } }
   ],
+  'fx-colorize': [
+    cz('Sixteen levels', 'Ink to paper', {}),
+    cz('Negative ink', 'Cyanotype', { depth: -1 }),
+    cz('Oil on water', 'Oil on water', { mapping: 5 }),
+    cz('Survey contours', 'Ember', { mapping: 6, levels: 10 }),
+    cz('Color cycling', 'Dusk', { mapping: 7, turns: 3, cycle: 1.5 }),
+    cz('Thermal steps', 'Thermal', { levels: 12 }),
+    cz('Tinted film', 'Copper', { mapping: 2, soft: 0.6 }),
+    cz('Through glass', 'Sea glass', { mapping: 3, depth: 0.85, soft: 0.4 }),
+    cz('Split primaries', 'Bruise', { mapping: 4, levels: 8 }),
+    cz('Hue swap', 'Two-ink print', { mapping: 1, soft: 0.3 }),
+    cz('Five levels', 'Ember', { levels: 5 }),
+    cz('Slow reload', 'Moss', { soft: 0.2, settle: 1.2 }),
+    cz('Banded negative', 'Two inks', { mapping: 7, depth: -0.8, turns: 4 }),
+    cz('Newsprint', 'Newsprint', { levels: 8 }),
+    cz('Signal lines', 'Night signal', { mapping: 7, turns: 2, cycle: -0.5 })
+  ],
   'fx-colorizer': [
     { name: 'Duotone plum', values: { gain: 1, bias: 0, fold: 0, mixSrc: 0, low: [0.05, 0.06, 0.12, 1], mid: [0.7, 0.3, 0.35, 1], high: [0.95, 0.9, 0.7, 1], invert: 0 } },
     { name: 'High contrast', values: { gain: 2.2, bias: 0, fold: 0, mixSrc: 0, low: [0.02, 0.02, 0.03, 1], mid: [0.5, 0.5, 0.5, 1], high: [1, 1, 1, 1], invert: 0 } },
@@ -1253,7 +1281,11 @@ export const PRESETS_BY_ID: Record<string, ShaderPreset[]> = {
     { name: 'Overflow mirror', values: { zoom: 1.8, stretch: 0, magnify: 1, mirror: 1, panX: 0.35, panY: 0, scrollX: 0, scrollY: 0, lines: 256, wide: 1.5, wet: 1 } },
     { name: 'Zoomed-out tiles', values: { zoom: 0.7, stretch: 0, magnify: 1, mirror: 2, panX: 0, panY: 0.2, scrollX: 0, scrollY: 0.03, lines: 320, wide: 1.5, wet: 1 } },
     { name: 'Sixty-four lines', values: { zoom: 1.2, stretch: 0, magnify: 1, mirror: 0, panX: 0, panY: 0, scrollX: 0, scrollY: 0, lines: 64, wide: 1, wet: 1 } },
-    { name: 'Folding scroll', values: { zoom: 2, stretch: -0.3, magnify: 1, mirror: 2, panX: 0.1, panY: 0, scrollX: -0.04, scrollY: 0.025, lines: 360, wide: 2, wet: 0.9 } }
+    { name: 'Folding scroll', values: { zoom: 2, stretch: -0.3, magnify: 1, mirror: 2, panX: 0.1, panY: 0, scrollX: -0.04, scrollY: 0.025, lines: 360, wide: 2, wet: 0.9 } },
+    // the picture double-exposed with its own blocks (patterned glass), and with
+    // its reflection where the store's address runs off the end
+    { name: 'Soft pixels', values: { zoom: 4, stretch: 0, magnify: 0, mirror: 0, panX: 0, panY: 0, scrollX: 0, scrollY: 0, lines: 256, wide: 1.5, wet: 0.5 } },
+    { name: 'Overlap mirror', values: { zoom: 1, stretch: 0, magnify: 1, mirror: 1, panX: 0.25, panY: 0, scrollX: 0, scrollY: 0, lines: 360, wide: 1.2, wet: 0.5 } }
   ],
   // ── Compress (JPEG / DCT intra artifacts) ──
   'fx-compress': [

@@ -20,6 +20,8 @@ export const SHADER_BLURBS: Record<string, string> = {
     'The everyday brightness, contrast, gamma, saturation and lift control. Use it to sit a layer properly in the mix before anything else touches it. Pulling saturation down is often what makes a busy composite read clearly.',
   'fx-hue-rotate':
     'Rotates every color around the color wheel, so reds become greens, greens become blues, and so on. It can push the shift harder in the bright parts or the dark parts instead of evenly. Good for recoloring a source without flattening it the way a palette map does. Given a cycle rate, it keeps turning the whole picture around the wheel on its own.',
+  'fx-colorize':
+    'Reads the picture through a table of sixteen colors you set, the way an early digital video instrument did : stepped bands, channel sums that wrap into oil-on-water colors, contour lines at each level. Eight ways to pick a level (tone, hue, tint, glass, channels, wrap, contour, repeat), and one depth that runs from nothing through zero into the negative. Turn the table by hand or let it cycle.',
   'fx-colorizer':
     'Takes the image down to brightness alone and paints it back with three colors: one for the darks, one for the mid-tones and one for the lights. Push the gain or bias and the fold wraps the overflow back into range, carving extra color bands out of a smooth gradient; invert runs the map backward into a color negative. Modeled on analog video colorizers.',
   'fx-threshold':

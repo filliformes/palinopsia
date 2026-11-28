@@ -81,6 +81,7 @@ import slitBuffer from './fx/SlitBuffer.fs?raw'
 import differenceBloom from './fx/DifferenceBloom.fs?raw'
 import triangleFlicker from './fx/TriangleFlicker.fs?raw'
 import colorizer from './fx/Colorizer.fs?raw'
+import colorize from './fx/Colorize.fs?raw'
 import wavefold from './fx/Wavefold.fs?raw'
 import rutt from './fx/Rutt.fs?raw'
 import crtScreen from './fx/CrtScreen.fs?raw'
@@ -3043,6 +3044,15 @@ export const FX_SHADERS: IsfShader[] = [
     // fold reaches 1 now that it only folds the over/under-range (it used to
     // crossfade to the negative, flat at 0.5). invert is never rolled.
     curated: { gain: [0.5, 2.5], bias: [-0.4, 0.4], fold: [0, 1], mixSrc: [0.15, 0.4], invert: [0, 0] }
+  },
+  {
+    // The 16-level color table. The dice keep depth on the positive side (the
+    // negative turns a dark ground pale and the blends under it bleach : by hand)
+    // and never turn the table (rotate, cycle : a turned table puts a pale color
+    // on black, the same bleach; measured 11-28, 48 draws on Swell, Shapes and
+    // Murmuration : with them, black shares of 0.8 went to 0 under any blend).
+    id: 'fx-colorize', name: 'Colorize', category: 'FX', source: colorize,
+    curated: { depth: [0.6, 1], levels: [6, 16], soft: [0, 0.5], rotate: [0, 0], cycle: [0, 0], turns: [2, 5], settle: [0, 0.3] }
   },
   {
     id: 'fx-wavefold', name: 'Wavefold', category: 'FX', source: wavefold,

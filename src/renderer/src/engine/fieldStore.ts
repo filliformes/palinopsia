@@ -1,4 +1,5 @@
 // Field Store : a key-gated store that never fades.
+// third-party: Fairlight CVI (the key-gated, never-fading store : an idea, no code)
 //
 // The trails and multi-images of the early digital video instruments were not
 // feedback. There was ONE low-resolution store; live video was written into it

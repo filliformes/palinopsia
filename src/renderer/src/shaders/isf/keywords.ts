@@ -48,6 +48,7 @@ export const SHADER_KEYWORDS: Record<string, string[]> = {
   'fx-aperture': ['iris', 'vignette', 'gate', 'mask', 'lens'],
   'fx-byte-corrupt': ['bitcrush', 'glitch', 'corrupt', 'distortion', 'data'],
   'fx-chroma-shift': ['chromatic aberration', 'rgb split', 'detune', 'chorus', 'fringe'],
+  'fx-colorize': ['color table', 'lut', 'palette', 'color cycling', 'posterize', 'solarize', 'negative', 'contour', 'digital'],
   'fx-colorizer': ['colorize', 'saturation', 'gradient', 'analog', 'tint', 'filter'],
   'fx-compress': ['compression', 'bitcrush', 'glitch', 'jpeg', 'blocks'],
   'fx-context': ['atmosphere', 'haze', 'depth', 'fog', 'vignette'],
