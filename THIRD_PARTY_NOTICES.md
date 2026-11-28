@@ -474,6 +474,18 @@ the OFL. `scripts/signal-flow/build.mjs` copies them from `src/renderer/src/font
 These works shaped features without any of their code being taken. Ideas and published
 methods are free to build on; naming them is a matter of respect.
 
+- **Diffusion curves** : Alexandrina Orzan, Adrien Bousseau, Holger Winnemöller, Pascal
+  Barla, Joëlle Thollot and David Salesin, "Diffusion Curves: A Vector Representation for
+  Smooth-Shaded Images", ACM Transactions on Graphics 27(3), article 92 (SIGGRAPH 2008),
+  https://doi.org/10.1145/1360612.1360691. A curve that parts the plane with a color on
+  each side, the image between the curves filled in smoothly from those colors. The method
+  behind the Diffusion source (`engine/DiffusionSource.ts`), written for Palinopsia from the
+  published method; no code taken. Its multigrid relaxation follows the multi-scale
+  relaxation of Palinopsia's own Inflate node (`inflateNode.ts`).
+- **mmeshy** (https://mmeshy.com; a free browser editor, no license stated, no source):
+  still mesh-gradient pictures built from soft colored strokes drawn as lines, arcs,
+  circles or with a pencil. Behind the Diffusion source's drawing tools (pencil, line, arc,
+  circle). Idea only, no code taken; its name is not used in the app.
 - **Orb** (MIT): splitting red, green and blue more toward the rim of a glass shape, used
   in Inflate's glass dispersion (`inflateNode.ts`).
 - **Paper Shaders** (https://github.com/paper-design/shaders, https://shaders.paper.design,

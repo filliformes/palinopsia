@@ -207,6 +207,7 @@ const RANDOMIZE_SKIP: Record<string, RegExp> = {
   // own color and its highlights roll.
   'gen-gridmesh': /^(light1Color|light2Color|emission|ambientColor)$/,
   // Relief : its colors and ground go together (its presets).
+  'gen-diffuse': /^(color[1-4]|ground)$/,
   'gen-relief': /^(color[1-5]|ground|edgeColor)$/,
   // Point Cloud : the points carry the picture's colors on the house ground.
   'gen-pointcloud': /^ground$/,
