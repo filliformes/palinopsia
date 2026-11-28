@@ -114,10 +114,10 @@ void main() {
     float wsb = (0.12 * size + 0.22 * bb) * uSway * sin(s1 * kw - uT * (1.6 + h1) + h3 * 6.283);
     la = off * (size * 0.32 + uSpread * ba * 0.45) + wsa;
     lb = off * (size * 0.32 + uSpread * bb * 0.45) + wsb;
-    float rr = max(0.55 * uPx, size * 0.035 * (0.6 + 0.8 * h2));
+    float rr = max(0.7 * uPx, size * 0.05 * (0.6 + 0.8 * h2));
     ra = rr * (1.0 - 0.7 * clamp(ba / win, 0.0, 1.0));
     rb = rr * (1.0 - 0.7 * clamp(bb / win, 0.0, 1.0));
-    alpha = (0.4 + 0.45 * h3) * (1.0 - 0.75 * clamp((ba + bb) * 0.5 / win, 0.0, 1.0));
+    alpha = (0.55 + 0.4 * h3) * (1.0 - 0.7 * clamp((ba + bb) * 0.5 / win, 0.0, 1.0));
   }
   A += nA * la;
   B += nB * lb;
@@ -946,7 +946,7 @@ export class BrushSource implements NativeGenerator {
         const R = st.size * 0.045 * this.h + 1.5
         area = (2 * st.size * this.h + 2 * R) * 2 * R
       } else {
-        const R = (st.brush === 0 ? (st.size / B) * 0.95 : st.size * 0.035) * this.h + 1.5
+        const R = (st.brush === 0 ? (st.size / B) * 0.95 : st.size * 0.05) * this.h + 1.5
         if (st.brush === 0) stride = Math.max(1, Math.min(8, Math.round((1.5 * R) / segPx)))
         quads = Math.ceil((k1 - k0) / stride) * B
         area = (segPx * stride + 2 * R) * 2 * R

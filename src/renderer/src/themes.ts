@@ -1355,7 +1355,7 @@ export const THEMES: Theme[] = [
     bgSources: ['solid-color'],
     bgOpacity: 0,
     presets: { 'gen-brushes': ['Ink sketch', 'Dry oils', 'Smoke wisps', 'Night hatching', 'On the bar', 'Back and forth', 'Traveling worms'] },
-    pickInputs: { 'gen-brushes': { rate: [0.4, 0.55, 0.7] }, 'fx-grade': { brightness: [0], contrast: [1.04, 1.1], saturation: [1], lift: [0], gamma: [1] } },
+    pickInputs: { 'gen-brushes': { rate: [0.6, 0.7, 0.8] }, 'fx-grade': { brightness: [0], contrast: [1.04, 1.1], saturation: [1], lift: [0], gamma: [1] } },
     layerFx: ['fx-grade'],
     blends: ['normal'], layers: [1, 1], useB: 0, feedback: 0, density: 0.5, drift: 0.1,
     vibe: { mixSrc: 1 },
@@ -1369,7 +1369,7 @@ export const THEMES: Theme[] = [
     palette: [[0.02, 0.02, 0.025, 1], [0.4, 0.3, 0.24, 1], [0.9, 0.84, 0.74, 1]],
     sources: ['gen-brushes'],
     // the picture below, seen only through the strokes that paint with it
-    stack: [['dye-field', 'gen-fluid', 'cloud-study', 'oil-cloud', 'organic'], ['gen-brushes']],
+    stack: [['cloud-study', 'rgb-osc', 'interference', 'organic', 'gen-fluid'], ['gen-brushes']],
     muted: [0],
     reads: { 'gen-brushes': 0 },
     bgSources: ['solid-color'],
