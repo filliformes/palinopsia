@@ -1690,7 +1690,8 @@ export const THEMES: Theme[] = [
     bgOpacity: 0,
     presets: { 'gen-stamp': ['Rubber stamps', 'Hand prints'] },
     pickInputs: {
-      'gen-stamp': { auto: [1, 1.5, 2.5], shape: [1, 3, 4, 5] },
+      // (scattered by themselves : Hand prints lands where you click, all on one spot otherwise)
+      'gen-stamp': { auto: [1, 1.5, 2.5], shape: [1, 3, 4, 5], place: [1, 3], trail: [0.04] },
       'fx-grain': { character: [1], amount: [0.04, 0.06], parasites: [0], chroma: [0] }
     },
     layerFx: ['fx-grain'],
@@ -1707,7 +1708,8 @@ export const THEMES: Theme[] = [
     palette: [K, [0.3, 0.26, 0.22, 1], [0.92, 0.86, 0.78, 1]],
     sources: ['gen-stamp'],
     // the picture, muted : seen only as the copies it becomes
-    stack: [['erosion', 'cloud-study', 'oil-cloud', 'op-art', 'gen-lattice'], ['gen-stamp']],
+    // (lit pictures : a copy of a dark one is a dark patch on the dark ground)
+    stack: [['cloud-study', 'op-art', 'scan'], ['gen-stamp']],
     muted: [0],
     reads: { 'gen-stamp': 0 },
     bgSources: ['solid-color'],
