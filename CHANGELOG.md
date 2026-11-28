@@ -7,6 +7,22 @@ that CI builds into cross-platform releases.
 
 ### Added
 
+- **Diffusion : colors carried on curves spread into a living gradient** (new native source
+  `gen-diffuse`, `engine/DiffusionSource.ts`; the method of diffusion curves, Orzan, Bousseau,
+  Winnemöller, Barla, Thollot and Salesin, SIGGRAPH 2008, written from the paper and credited in
+  THIRD_PARTY_NOTICES Part 6). Each curve holds a color on each side (two-sided bands into a
+  constraint image), averaged down a pyramid and relaxed coarse to fine (Jacobi, the curves held,
+  a screened equation so REACH says how far a color travels before the ground), every frame :
+  0.4 / 0.5 / 0.6 ms GPU at detail low / normal / high, 1080p, RTX 4070 laptop. Curves from
+  drawn strokes (TOOL pencil / line / arc / circle on the preview; mouse strokes logged in the
+  slot's `handOps`, one undo step each, saved; pinches live), wandering curves, the people of the
+  sidechain layer (the Silhouette effect's shared finder), the paths of its moving things (the
+  Synth's finder) or its contour levels (a GPU pass). Character : darkness, matte, bands, grain,
+  soften, linger. 14 presets, the **Gradient** master chains (Soft Dust, Afterimage Field, Dots in
+  the Dark, Gradient Riso), themes Soft Field, Contour Field, Gradient Wake (Living Surfaces) and
+  Aura (Film Wall). A native source rather than an effect : drawn strokes need the slot's
+  hand-made log (undo, sessions), which only sources keep; the picture-made curves come from
+  the layer picked as sidechain.
 - **Point Cloud : a Model's own depth, and the points of a 3D file** (`engine/PointCloudSource.ts`,
   new `engine/meshPoints.ts` and `engine/cloudGpu.ts`, `workers/strataWorker.ts`,
   `engine/strataClouds.ts`, `askDepth` on `ModelSource` / `GridMeshSource`,
