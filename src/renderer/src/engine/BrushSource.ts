@@ -352,6 +352,7 @@ export class BrushSource implements NativeGenerator {
   private cleared = false
   private undoNow = false
   private strokeNow = false
+  private seedNow = true // (a fresh engine : its first frame)
 
   constructor(gl: WebGL2RenderingContext, private w: number, private h: number) {
     const g = (this.g = new EngineGL(gl, 'brushes'))
@@ -407,7 +408,7 @@ export class BrushSource implements NativeGenerator {
     const blank = ops !== undefined && ops.length === 0 && this.rawOps !== undefined && this.rawOps.length === 0
     this.rawOps = ops
     this.pendingOps = ops ?? []
-    if (blank) this.cleared = true
+    if (blank) { this.cleared = true; this.seedNow = true }
   }
 
   private I(k: string, d: number, lo = 0, hi = 1): number {
@@ -652,13 +653,7 @@ export class BrushSource implements NativeGenerator {
         w.stroke = this.begin(w.x, w.y, { cap: len * 2 })
         continue
       }
-      w.vary += dt
-      // a gesture : a curving sweep, turned back at the frame's edges
-      w.a += (Math.sin(w.vary * 1.3) + Math.sin(w.vary * 0.57 + 1.7)) * curve * dt * 3.2
-      const nx = w.x + (Math.cos(w.a) * pace * dt) / fa, ny = w.y + Math.sin(w.a) * pace * dt
-      if (nx < 0.06 || nx > 0.94 || ny < 0.06 || ny > 0.94) w.a += dt * 7
-      w.x = Math.max(0.02, Math.min(0.98, nx))
-      w.y = Math.max(0.02, Math.min(0.98, ny))
+      this.walk(w, dt, pace, curve, fa)
       this.add(w.stroke, w.x, w.y, this.now - w.stroke.t0)
       w.left -= dt
       if (w.left <= 0 || w.stroke.n >= PTS) {
@@ -669,6 +664,38 @@ export class BrushSource implements NativeGenerator {
         // (a page with almost nothing on it fills quickly, then breathes at RATE)
         if (this.aliveCount() < 5) w.gap *= 0.25
       }
+    }
+  }
+
+  /** A gesture : a curving sweep, turned back at the frame's edges. */
+  private walk(w: Walker, dt: number, pace: number, curve: number, fa: number): void {
+    w.vary += dt
+    w.a += (Math.sin(w.vary * 1.3) + Math.sin(w.vary * 0.57 + 1.7)) * curve * dt * 3.2
+    const nx = w.x + (Math.cos(w.a) * pace * dt) / fa, ny = w.y + Math.sin(w.a) * pace * dt
+    if (nx < 0.06 || nx > 0.94 || ny < 0.06 || ny > 0.94) w.a += dt * 7
+    w.x = Math.max(0.02, Math.min(0.98, nx))
+    w.y = Math.max(0.02, Math.min(0.98, ny))
+  }
+
+  /** A blank page under the wanderer starts with a third of its strokes already
+   *  painted, each somewhere in its loop (a Generate or a fresh pick shows a living
+   *  page at once instead of filling for a minute). */
+  private seedPage(): void {
+    const pace = 0.06 + 0.9 * Math.pow(this.I('pace', 0.4), 1.4)
+    const curve = this.I('curve', 0.45)
+    const len = this.I('length', 3, 0.3, 20)
+    const n = Math.round(this.I('count', 24, 1, 48) / 3)
+    const fa = this.frame[0]
+    for (let i = 0; i < n; i++) {
+      const w = this.spawnWalker()
+      const st = this.begin(w.x, w.y)
+      const L = len * (0.6 + 0.8 * this.rand())
+      for (let t = 1 / 30; t <= L && st.n < PTS; t += 1 / 30) {
+        this.walk(w, 1 / 30, pace, curve, fa)
+        this.add(st, w.x, w.y, t)
+      }
+      this.end(st)
+      st.ph = this.rand() * this.cycle(st)
     }
   }
 
@@ -851,6 +878,10 @@ export class BrushSource implements NativeGenerator {
       for (const w of this.walkers) w.stroke = null
     }
     if (this.pendingOps) { const o = this.pendingOps; this.pendingOps = null; this.syncLog(o) }
+    if (this.seedNow) {
+      this.seedNow = false
+      if (Math.round(num(this.inputs, 'draw', 1)) === 1 && !this.strokes.length) this.seedPage()
+    }
     if (this.undoNow) {
       this.undoNow = false
       let last: Stroke | null = null
