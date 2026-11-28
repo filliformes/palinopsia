@@ -20,6 +20,7 @@
 //   /opsia/layer{n}/source/{A|B}/fx/{i}/{input}       f 0..1 → range
 //   /opsia/layer{n}/source/{A|B}/preset               i n (1-based) | s name : recall one of the source's presets
 //   /opsia/layer{n}/source/{A|B}/drop                  f x f y [f size] : Marbling, a drop at (x, y) (0..1, y up; size × the drop size, default 1)
+//   /opsia/layer{n}/source/{A|B}/stamp                 f x f y [f size] [f hue] : Stamp, a copy at (x, y); /note f pitch [f velocity] : a note
 //   /opsia/layer{n}/fx/{i}/{input}                    f 0..1 → range
 //   /opsia/layer{n}/video[/{A|B}]/play|loop|grain     >= 0.5 (slotless form: first video slot)
 //   /opsia/layer{n}/video[/{A|B}]/direction            i index | f 0..1 | s forward|reverse|pendulum
@@ -44,6 +45,7 @@
 //   /opsia/bg/source/{input}                           f 0..1 → range (color/point2D: N args)
 //   /opsia/bg/source/preset                            i n (1-based) | s name : recall one of its presets
 //   /opsia/bg/source/drop                              f x f y [f size] : Marbling on the Background, a drop at (x, y)
+//   /opsia/bg/source/stamp · note                     Stamp on the Background (as the layer one)
 //   /opsia/bg/fx/{i}/{input}                           f 0..1 → range
 //   /opsia/density|proximity                            f 0..1 (field macros)
 //   /opsia/gesture                                      f 0..1 (Gesture ⇄ Texture)
@@ -97,6 +99,8 @@
 //   /opsia/cue/scene i                                  put scene i (1-based) on the cue (0 : nothing)
 //   /opsia/cue/take · /next · /prev                     triggers : TAKE on the next bar, the scene after / before on the cue
 //   /opsia/launch/quantize                              i index | f 0..1 | s off|beat|bar|bar2 : Launch on the beat
+//   /opsia/pin/<what> [f]                               Persistent : >= 0.5 pins what the path names (its address after /opsia/), < 0.5 lets it go, no value turns it over
+//   /opsia/pin/key s [f] · /opsia/pin/clear             any pin by its key · let every pin go (trigger)
 //   /opsia/vary                                         trigger (the Transport's Vary, at its spread)
 //   /opsia/touch x y [s]                                a tap on every Touch and Ripple (0..1, y up; s strength, default 1)
 //   /opsia/touch/hold x y · /opsia/touch/up             a finger held there (drags as it moves) · let it go
