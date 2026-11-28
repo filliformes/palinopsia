@@ -328,6 +328,10 @@ Darabi, S., Shechtman, E., Barnes, C., Goldman, D. B., & Sen, P. (2012). Image m
 
 ↳ The Mosaïque node's patch matching (orientation search, gradient term, re-tint and seam melt).
 
+Orzan, A., Bousseau, A., Winnemöller, H., Barla, P., Thollot, J., & Salesin, D. (2008). Diffusion curves: A vector representation for smooth-shaded images. *ACM Transactions on Graphics, 27*(3), Article 92 (Proceedings of SIGGRAPH 2008). https://doi.org/10.1145/1360612.1360691
+
+↳ The Diffusion source : curves with a color on each side, the image between them filled in smoothly from those colors. Palinopsia holds the two colors on thin bands beside each curve and solves a screened Laplace equation by multigrid relaxation, where the paper solves a Poisson equation from the curves' color jumps.
+
 Forbes, A. G., & Villegas, J. (2015). Video granular synthesis. In P. Rosin (Ed.), *Computational Aesthetics in Graphics, Visualization, and Imaging (Expressive 2015)* (pp. 195–201). The Eurographics Association. https://doi.org/10.2312/exp.20151192
 
 ↳ The Granular FX (Hann-windowed video grains, scattered, rotated and resynthesized).
@@ -762,6 +766,7 @@ Wright, M., & Freed, A. (1997). Open SoundControl: A new protocol for communicat
 
 Entries above whose details could not all be confirmed against a primary source:
 
+- Orzan et al. (2008): title, authors, venue and DOI checked against the hgpu.org listing and a search of the HAL and ACM records on 2026-11-28 (the HAL page refused automated reading); the article number (92) and the paper's own solver details were not checked against the paper itself. Search results also list the DOI 10.1145/1399504.1360691 (the SIGGRAPH 2008 papers' own record) for the same paper.
 - Ryoichi Kurokawa (the Strata credit in THIRD_PARTY_NOTICES.md, part 6): the MUTEK, Mira, Sedition, Ars Electronica, Dialog Festival, Cifra and ZKM pages were read through search excerpts on 2026-11-25, not opened (the session's network refused those hosts); each claim is to check against its page.
 - Bayer (1973): the page numbering (26-11 to 26-15 in volume 1 of the ICC '73 Conference Record) comes from library indexes, not from the proceedings themselves.
 - Sobel and Feldman (1968): the talk was never published; the title follows the form cited in later literature (first described in print by Duda and Hart, 1973, pp. 271–272).

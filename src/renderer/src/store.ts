@@ -1289,7 +1289,7 @@ function withClearedHandOps(src: SourceSlot, name: string, value: number | numbe
     if (!(typeof value === 'number' && value >= 0.5) || (typeof prev === 'number' && prev >= 0.5)) return src
     return { ...src, handOps: src.handOps.slice(0, -1) }
   }
-  if (name !== 'clear' || (src.shaderId !== 'gen-marble' && src.shaderId !== 'gen-relief' && src.shaderId !== 'gen-brushes') || !src.handOps?.length) return src
+  if (name !== 'clear' || (src.shaderId !== 'gen-marble' && src.shaderId !== 'gen-relief' && src.shaderId !== 'gen-brushes' && src.shaderId !== 'gen-diffuse') || !src.handOps?.length) return src
   if (!(typeof value === 'number' && value >= 0.5)) return src
   return { ...src, handOps: [] }
 }
@@ -1545,7 +1545,7 @@ function buildThemeComposition(theme: Theme, clips: CollageClips | null): Compos
       slot.collagePool = clips.pool
     }
     // (a new empty log is a blank page : Generate over a Relief starts a new drawing)
-    if (id === 'gen-relief' || id === 'gen-brushes') slot.handOps = []
+    if (id === 'gen-relief' || id === 'gen-brushes' || id === 'gen-diffuse') slot.handOps = []
     if (id === 'gen-text') {
       slot.text = pickLines(theme.words)
       // Half the time another layer fills the letters : the type becomes a window.

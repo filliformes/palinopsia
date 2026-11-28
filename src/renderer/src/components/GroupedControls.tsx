@@ -70,6 +70,11 @@ export const CONTROL_GROUPS: Record<string, ControlGroup[]> = {
     g('loop and brush', 'replay', 'speed', 'tail', 'hold', 'rest', 'sync', 'count', 'freeze', 'brush', 'size', 'density', 'dry', 'sway'),
     g('strokes and paint', 'spread', 'hatch', 'angle', 'paint', 'colorPick', 'color1', 'color2', 'color3', 'color4', 'color5', 'opacity', 'ground', 'groundOp')
   ],
+  'gen-diffuse': [
+    g('curves', 'curves', 'count', 'speed', 'drift', 'people', 'sens', 'trail', 'levels', 'picture', 'reseed'),
+    g('drawing and color', 'tool', 'width', 'bend', 'colorPick', 'clear', 'color1', 'color2', 'color3', 'color4', 'sides', 'along', 'breathe'),
+    g('spread and finish', 'reach', 'soften', 'linger', 'detail', 'ground', 'groundOp', 'darkness', 'matte', 'bands', 'grain', 'audio')
+  ],
   'gen-terrain': [
     // (three columns of 18, 18 and 15)
     g('land and steps', 'own', 'raise', 'soundSpeed', 'soundGain', 'surge', 'height', 'smooth', 'peaks', 'rough', 'settle', 'scale', 'evolve', 'edges', 'terraces', 'sharp', 'contours', 'lineWidth', 'lineColor'),
@@ -463,6 +468,18 @@ const DIMS: Record<string, (q: Dim) => Why> = {
     if (zero('side')) put(d, ['sideUse'], 'Sidechain is at 0.')
     if (zero('groundOp')) put(d, ['ground'], 'Ground opacity is at 0.')
     if (zero('flow')) put(d, ['flowSpeed', 'bands', 'split', 'ripple'], 'Flowing is at 0.')
+    return d
+  },
+  // Diffusion (engine/DiffusionSource.ts) : each source of curves reads its own controls
+  'gen-diffuse': ({ zero, is, isnt }) => {
+    const d: Why = {}
+    if (is('curves', 0) || is('curves', 4)) put(d, ['count', 'reseed'], 'Only the wandering curves are counted (they also stand in while the people or the moving things give none).')
+    if (isnt('curves', 2)) put(d, ['people'], 'Only the people are counted.')
+    if (isnt('curves', 3)) put(d, ['sens', 'trail'], 'Only the moving things are sensed and leave paths.')
+    if (isnt('curves', 4)) put(d, ['levels'], 'Only the contours have levels.')
+    if (is('curves', 0) || is('curves', 1)) put(d, ['picture'], 'Only curves found in the sidechain layer take its colors.')
+    if (isnt('tool', 2)) put(d, ['bend'], 'Only the arc bends.')
+    if (zero('groundOp')) put(d, ['ground'], 'Ground opacity is at 0.')
     return d
   },
   // Time Glitch : with no damage inside or after, the clock and the damage

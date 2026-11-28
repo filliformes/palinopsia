@@ -2508,6 +2508,64 @@ export const GENERATORS: IsfShader[] = [
     }
   },
   {
+    // Native (engine/DiffusionSource.ts) : colors carried on curves, each with a color on
+    // each side, spread into a gradient by a multigrid relaxation every frame.
+    // third-party: Diffusion curves (Orzan et al. 2008)
+    id: 'gen-diffuse',
+    name: 'Diffusion',
+    category: 'Generator',
+    native: true,
+    dice: true,
+    source: `/*${JSON.stringify({
+      DESCRIPTION:
+        'Diffusion : colors carried on curves spread into a gradient. Every curve holds a color on each of its two sides (TWO SIDES : the same color both ways, a soft line, or two colors meeting at an edge), and the picture between the curves is the smoothest field that takes those colors, solved again every frame, so it moves as the curves move. Draw them on the preview (TOOL : pencil, line, arc, circle; by the mouse, one undo step each, or by a pinch), and CURVES FROM adds curves of its own : curves that WANDER, the outline of the PEOPLE in the layer picked as SIDECHAIN (found as the Silhouette effect finds them), the paths its MOVING THINGS leave, or its CONTOUR levels (until the people or the moving things give curves, the wandering ones stand in). REACH says how far a color travels before the dark ground takes it back; SOFTEN blurs the edges, LINGER lets the field follow its curves slowly. DARKNESS, MATTE (less color, no glare), BANDS (the gradient in steps) and GRAIN keep it in a dark, matte world.',
+      CATEGORIES: ['Generator', 'Painterly'],
+      INPUTS: [
+        { NAME: 'curves', TYPE: 'long', VALUES: [0, 1, 2, 3, 4], LABELS: ['my strokes', 'wander', 'people', 'moving things', 'contours'], DEFAULT: 1, LABEL: 'curves from' },
+        { NAME: 'count', TYPE: 'float', MIN: 1, MAX: 10, DEFAULT: 4, INTEGER: true, LABEL: 'how many' },
+        { NAME: 'speed', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.3, LABEL: 'speed' },
+        { NAME: 'drift', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.25, LABEL: 'strokes drift' },
+        { NAME: 'people', TYPE: 'long', VALUES: [1, 2, 3, 4], LABELS: ['1', '2', '3', '4'], DEFAULT: 2, LABEL: 'people' },
+        { NAME: 'sens', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.9, LABEL: 'sense' },
+        { NAME: 'trail', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.4, LABEL: 'path length' },
+        { NAME: 'levels', TYPE: 'float', MIN: 2, MAX: 12, DEFAULT: 5, INTEGER: true, LABEL: 'contour levels' },
+        { NAME: 'picture', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0, LABEL: 'picture colors' },
+        { NAME: 'tool', TYPE: 'long', VALUES: [0, 1, 2, 3], LABELS: ['pencil', 'line', 'arc', 'circle'], DEFAULT: 0, LABEL: 'tool' },
+        { NAME: 'width', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.1, LABEL: 'line width' },
+        { NAME: 'bend', TYPE: 'float', MIN: -1, MAX: 1, DEFAULT: 0.5, LABEL: 'arc bend' },
+        { NAME: 'colorPick', TYPE: 'long', VALUES: [0, 1, 2, 3, 4], LABELS: ['in turn', 'color 1', 'color 2', 'color 3', 'color 4'], DEFAULT: 0, LABEL: 'draws in' },
+        { NAME: 'clear', TYPE: 'event', LABEL: 'clear ▸' },
+        { NAME: 'reseed', TYPE: 'event', LABEL: 'new curves ▸' },
+        { NAME: 'color1', TYPE: 'color', DEFAULT: [0.62, 0.5, 0.36, 1], LABEL: 'color 1' },
+        { NAME: 'color2', TYPE: 'color', DEFAULT: [0.22, 0.3, 0.36, 1], LABEL: 'color 2' },
+        { NAME: 'color3', TYPE: 'color', DEFAULT: [0.46, 0.2, 0.17, 1], LABEL: 'color 3' },
+        { NAME: 'color4', TYPE: 'color', DEFAULT: [0.38, 0.43, 0.36, 1], LABEL: 'color 4' },
+        { NAME: 'ground', TYPE: 'color', DEFAULT: [0.018, 0.018, 0.022, 1], LABEL: 'ground' },
+        { NAME: 'groundOp', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 1, LABEL: 'ground opacity' },
+        { NAME: 'sides', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.55, LABEL: 'two sides' },
+        { NAME: 'along', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.4, LABEL: 'along the curve' },
+        { NAME: 'breathe', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.15, LABEL: 'colors wander' },
+        { NAME: 'reach', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.55, LABEL: 'reach' },
+        { NAME: 'soften', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.15, LABEL: 'soften' },
+        { NAME: 'linger', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.2, LABEL: 'linger' },
+        { NAME: 'detail', TYPE: 'long', VALUES: [0, 1, 2], LABELS: ['low', 'normal', 'high'], DEFAULT: 1, LABEL: 'detail' },
+        { NAME: 'darkness', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.25, LABEL: 'darkness' },
+        { NAME: 'matte', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.5, LABEL: 'matte' },
+        { NAME: 'bands', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0, LABEL: 'bands' },
+        { NAME: 'grain', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.25, LABEL: 'grain' },
+        { NAME: 'audio', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0, LABEL: 'audio' }
+      ]
+    })}*/`,
+    // Where the curves come from and the drawing tools are staging : never dealt. The
+    // colors roll through its presets.
+    curated: {
+      curves: [1, 1], count: [3, 6], speed: [0.15, 0.45], drift: [0.1, 0.4], people: [2, 2], sens: [0.9, 0.9], trail: [0.4, 0.4], levels: [5, 5], picture: [0, 0],
+      tool: [0, 0], width: [0.05, 0.25], bend: [0.5, 0.5], colorPick: [0, 0], groundOp: [1, 1],
+      sides: [0.3, 0.85], along: [0.2, 0.7], breathe: [0.05, 0.3], reach: [0.4, 0.7], soften: [0.05, 0.35], linger: [0.1, 0.4], detail: [1, 1],
+      darkness: [0.15, 0.45], matte: [0.35, 0.75], bands: [0, 0], grain: [0.15, 0.4], audio: [0, 0]
+    }
+  },
+  {
     // Native (engine/ModelSource.ts, meshes engine/modelMesh.ts, files engine/modelParse.ts
     // read in workers/modelWorker.ts) : a 3D object, built in or from a file, lit in the
     // materials Relief and Inflate share. The file rides on the slot (modelPath).
