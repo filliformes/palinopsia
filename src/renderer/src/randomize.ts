@@ -301,7 +301,8 @@ const DERIVED_COLORS: Record<string, (out: Record<string, number | number[]>, sk
   // else one rolled hue climbing through the sixteen levels
   'fx-colorize': (o, sk) => {
     if (chance(0.35)) return ramp(o, COLORIZE_KEYS, sk)
-    const t = pick(COLOR_TABLES)
+    // (never Night signal : mostly dark levels, it can black a lit picture out)
+    const t = pick(COLOR_TABLES.filter((x) => x.name !== 'Night signal'))
     COLORIZE_KEYS.forEach((k, i) => {
       if (!sk?.test(k)) o[k] = [t.colors[i][0], t.colors[i][1], t.colors[i][2], 1]
     })
@@ -843,8 +844,10 @@ const GROUND_FX: Record<string, (f: FxInstance) => Ground | null> = {
   'fx-halftone': (f) => (f.inputs.mode === 3 ? null : 'lit'), // (3 : dots of light on black)
   'fx-dither': (f) => (f.inputs.color === 2 ? 'mid' : null), // (ink on paper)
   'fx-threshold': () => 'mid',
-  // Colorize below zero reads the negative : a dark ground comes out pale
-  'fx-colorize': (f) => (Number(f.inputs.depth ?? 1) < -0.3 ? 'lit' : null)
+  // Colorize below zero reads the negative : a dark ground comes out pale; a
+  // turned table (rotate, cycle) can put any of its colors on black
+  'fx-colorize': (f) =>
+    Number(f.inputs.depth ?? 1) < -0.3 ? 'lit' : Number(f.inputs.rotate ?? 0) > 0.02 || Math.abs(Number(f.inputs.cycle ?? 0)) > 0.001 ? 'mid' : null
 }
 const RANK: Record<Ground, number> = { dark: 0, mid: 1, lit: 2 }
 /** A layer's own picture : both its sources together, then what its effects do. */

@@ -90,7 +90,7 @@ export function ColorTableStrip({
       <div className="flex items-center gap-1.5">
         <span className="w-14 shrink-0 font-mono text-[9px] uppercase tracking-wide text-muted" title="The sixteen colors the picture is read through, darks at the left">table</span>
         <select
-          className="input select-compact h-5 w-40 text-[11px]"
+          className="input select-compact w-40 px-1 py-0.5 text-[11px]"
           value={named ?? ''}
           onChange={(e) => {
             const t = COLOR_TABLES.find((x) => x.name === e.target.value)

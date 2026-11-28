@@ -222,11 +222,13 @@ void main() {
   } else if (mapping == 5) {
     // The three channels' levels added, wrapping past the top (a 4-bit sum's
     // overflow) : the bands break where any one channel steps. SOFT adds the
-    // fractions back in, toward a smooth sum.
+    // fractions back in, toward a smooth sum. Each wrap runs darks to lights
+    // and jumps back (a sawtooth : black stays on the first band).
     vec3 v = c * n;
     vec3 fl = floor(min(v, vec3(n - 0.001)));
-    float s = fl.r + fl.g + fl.b + clamp(soft, 0.0, 1.0) * (dot(v - fl, vec3(1.0)) - 0.5);
-    outc = tableAt(mod(s, n), n, rot, true);
+    float sf = clamp(soft, 0.0, 1.0);
+    float s = fl.r + fl.g + fl.b + sf * dot(v - fl, vec3(1.0));
+    outc = tableAt(mod(s, n) - 0.5 * sf, n, rot, false);
   } else if (mapping == 6) {
     // A line where the tone crosses a level (pixel-true : its width in
     // composition pixels, the distance read off the tone's own slope), in that
@@ -248,11 +250,11 @@ void main() {
     outc = mix(c, lc, line);
   } else {
     // The table run REPEATS times across the tones, wrapping.
+    // Each run goes darks to lights and jumps back (black stays on the first
+    // band, white on the last).
     float t = floor(clamp(turns, 1.0, 8.0) + 0.5);
-    float x = l * t;
-    outc = tableAt(mod(x * n - 0.5, n), n, rot, true);
-    // white stays on the last band's color rather than wrapping to the first
-    if (l > 0.999) outc = turned(n - 1.0, n, rot);
+    float x = l > 0.999 ? 1.0 : fract(l * t);
+    outc = toneMap(x, n, rot, false);
   }
 
   // Straight alpha out : the picture's own coverage is kept.

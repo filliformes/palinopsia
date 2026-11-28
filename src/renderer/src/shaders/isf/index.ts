@@ -2915,10 +2915,12 @@ export const FX_SHADERS: IsfShader[] = [
   },
   {
     // The 16-level color table. The dice keep depth on the positive side (the
-    // negative turns a dark ground pale and the blends under it bleach : by hand),
-    // the turning slow (a stepped table hopping fast is a flicker) and the settle short.
+    // negative turns a dark ground pale and the blends under it bleach : by hand)
+    // and never turn the table (rotate, cycle : a turned table puts a pale color
+    // on black, the same bleach; measured 11-28, 48 draws on Swell, Shapes and
+    // Murmuration : with them, black shares of 0.8 went to 0 under any blend).
     id: 'fx-colorize', name: 'Colorize', category: 'FX', source: colorize,
-    curated: { depth: [0.6, 1], levels: [6, 16], soft: [0, 0.5], rotate: [0, 1], cycle: [-0.25, 0.25], turns: [2, 5], settle: [0, 0.3] }
+    curated: { depth: [0.6, 1], levels: [6, 16], soft: [0, 0.5], rotate: [0, 0], cycle: [0, 0], turns: [2, 5], settle: [0, 0.3] }
   },
   {
     id: 'fx-wavefold', name: 'Wavefold', category: 'FX', source: wavefold,

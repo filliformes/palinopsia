@@ -2418,7 +2418,8 @@ export const THEMES: Theme[] = [
     vibe: { mixSrc: 1 },
     context: { trails: 0, haze: 0 },
     palette: [K, [0.37, 0.2, 0.09, 1], [0.85, 0.64, 0.36, 1], [0.96, 0.89, 0.73, 1]],
-    sources: ['shapes', 'murmuration', 'particle-drift', 'organic', 'filaments'],
+    // (no Shapes : its sparse dots over black came out 82 % black)
+    sources: ['murmuration', 'particle-drift', 'organic', 'filaments'],
     layerFx: ['fx-grade'],
     stackFx: [['node-fieldstore+fx-colorize']],
     presets: { 'node-fieldstore': ['Doppelganger'], 'fx-colorize': ['Tinted film', 'Through glass'] },
