@@ -47,6 +47,10 @@ const PER_FRAME = 64
 
 const SYNC_BEATS = [0, 0.125, 0.25, 0.5, 1, 2, 4]
 
+/** Columns of the heap the falling copies pile on, and how high it can grow (frame heights). */
+const HEAP_COLS = 64
+const HEAP_MAX = 0.6
+
 // source of a copy's picture (the PICTURE menu)
 const SRC_SHAPE = 0
 const SRC_LIVE = 1
@@ -68,7 +72,7 @@ layout(location = 1) in vec4 a1; // birth life vx vy
 layout(location = 2) in vec4 a2; // fall spin shrink seed
 layout(location = 3) in vec4 a3; // r g b alpha
 layout(location = 4) in vec4 a4; // src layer aspect shape
-layout(location = 5) in vec4 a5; // leave pop - -
+layout(location = 5) in vec4 a5; // leave pop rest -
 uniform float uT;
 uniform float uHw;
 uniform float uDome;
@@ -106,7 +110,7 @@ void main() {
     vec2 dir = r0 > 1e-4 ? a0.xy / r0 : vec2(cos(a2.w * 6.2832), sin(a2.w * 6.2832));
     vec2 q = p + dir * fall;
     if (uFloor > 0.5) {
-      float rmax = max(0.05, 0.45 - size * 0.3);
+      float rmax = max(0.05, 0.45 - size * 0.3 - a5.z);
       if (length(q) > rmax && a2.x > 0.0) q = normalize(q) * rmax;
       if (a2.x < 0.0 && dot(q, dir) < 0.0) q -= dir * dot(q, dir);
     }
@@ -114,8 +118,9 @@ void main() {
   } else {
     p.y -= fall;
     if (uFloor > 0.5) {
-      if (a2.x > 0.0) p.y = max(p.y, -0.5 + size * 0.32);
-      if (a2.x < 0.0) p.y = min(p.y, 0.5 - size * 0.32);
+      // (REST : how high the heap under it stood when it landed : copies pile on copies)
+      if (a2.x > 0.0) p.y = max(p.y, -0.5 + size * 0.32 + a5.z);
+      if (a2.x < 0.0) p.y = min(p.y, 0.5 - size * 0.32 - a5.z);
     }
   }
   float rot = a0.w + a2.y * age;
@@ -294,6 +299,15 @@ export class StampSource implements NativeGenerator {
   private trailFrom: Map<number, { u: number; v: number }> = new Map()
   private hw = 16 / 18
   private drawnKey = ''
+  // the heaps the falling (and rising) copies land on : how high they stand, in
+  // columns across the frame (on the dome : sectors round the rim)
+  private heap = new Float32Array(HEAP_COLS)
+  private heapUp = new Float32Array(HEAP_COLS)
+  // what each copy laid on a heap (its first column, how many, how much; 0 : none),
+  // taken back off when it leaves : the heap stands as high as the copies still there
+  private heapC0 = new Int16Array(STAMP_MAX)
+  private heapN = new Int16Array(STAMP_MAX)
+  private heapAdd = new Float32Array(STAMP_MAX)
   private drawnN = -1
   private forceDraw = true
   private visionKey = `stamp-${Math.random().toString(36).slice(2)}`
@@ -450,6 +464,9 @@ export class StampSource implements NativeGenerator {
   private clear(): void {
     for (let i = Math.max(this.tail, this.leaving); i < this.head; i++) this.leaveAt(i, this.t)
     this.leaving = this.head
+    this.heap.fill(0)
+    this.heapUp.fill(0)
+    this.heapN.fill(0)
     this.forceDraw = true
   }
 
@@ -490,7 +507,7 @@ export class StampSource implements NativeGenerator {
         return [0.5 + (rad * Math.cos(th)) / (2 * this.hw), 0.5 + rad * Math.sin(th)]
       }
       case PLACE_GRID: {
-        const rows = Math.max(1, Math.round(num(I, 'grid', 6)))
+        const rows = Math.max(1, Math.round(num(I, 'grid', 5)))
         const cols = Math.max(1, Math.round(rows * this.hw * 2))
         const k = this.gridN++ % (rows * cols)
         const cx = k % cols, cy = Math.floor(k / cols)
@@ -549,7 +566,7 @@ export class StampSource implements NativeGenerator {
 
     for (const a of asks) {
       // the hard limit : the oldest goes at once
-      if (this.head - this.tail >= STAMP_MAX) this.tail++
+      if (this.head - this.tail >= STAMP_MAX) this.unheap(this.tail++)
       const i = this.head++
       const s = (i % STAMP_MAX) * FLOATS
       const d = this.data
@@ -599,11 +616,61 @@ export class StampSource implements NativeGenerator {
       d[s + 19] = shape
       d[s + 20] = 1e9
       d[s + 21] = pop
-      d[s + 22] = 0
+      this.heapN[i % STAMP_MAX] = 0
+      d[s + 22] = d[s + 8] !== 0 && num(I, 'floor', 1) > 0.5 ? this.rest(i, x, y, d[s + 2], d[s + 8] > 0) : 0
       d[s + 23] = 0
       this.mark(i)
       if (moves) this.lastMover = i
     }
+  }
+
+  /** Where a falling copy will rest : on top of the heap under it (the columns its
+   *  width covers), which it then raises. On the dome, the sector of the rim it
+   *  falls toward. */
+  private rest(i: number, x: number, y: number, size: number, down: boolean): number {
+    const H = down ? this.heap : this.heapUp
+    let c0: number, c1: number
+    if (domeFill() > 0) {
+      const a = (Math.atan2(y, x) / (Math.PI * 2) + 1) % 1
+      const half = Math.max(0.5, (size * 0.5) / (0.45 * Math.PI * 2) * HEAP_COLS)
+      c0 = Math.floor(a * HEAP_COLS - half)
+      c1 = Math.ceil(a * HEAP_COLS + half)
+    } else {
+      const u = (x / (2 * this.hw) + 0.5) * HEAP_COLS
+      const half = Math.max(0.5, ((size * 0.5) / (2 * this.hw)) * HEAP_COLS)
+      c0 = Math.floor(u - half)
+      c1 = Math.ceil(u + half)
+    }
+    c1 = Math.min(c1, c0 + HEAP_COLS)
+    // it settles into the heap under it (the mean of the columns it covers : a
+    // loose heap, not a wall); on a heap already full it sinks in somewhere inside
+    let top = 0
+    for (let c = c0; c < c1; c++) top += H[((c % HEAP_COLS) + HEAP_COLS) % HEAP_COLS]
+    top /= Math.max(1, c1 - c0)
+    if (top >= HEAP_MAX) return HEAP_MAX * (0.35 + 0.65 * Math.random())
+    // a copy adds about its own area to the columns it covers (thinner where it is wide)
+    const add = (size * 0.6 * size) / Math.max(size, ((c1 - c0) / HEAP_COLS) * (domeFill() > 0 ? 2.8 : 2 * this.hw))
+    for (let c = c0; c < c1; c++) H[((c % HEAP_COLS) + HEAP_COLS) % HEAP_COLS] += add
+    const r = i % STAMP_MAX
+    this.heapC0[r] = (((c0 % HEAP_COLS) + HEAP_COLS) % HEAP_COLS) * (down ? 1 : -1) - (down ? 0 : 1)
+    this.heapN[r] = c1 - c0
+    this.heapAdd[r] = add
+    return top
+  }
+
+  /** A copy leaves the ring : what it laid on its heap comes off. */
+  private unheap(i: number): void {
+    const r = i % STAMP_MAX
+    const n = this.heapN[r]
+    if (!n) return
+    const down = this.heapC0[r] >= 0
+    const H = down ? this.heap : this.heapUp
+    const c0 = down ? this.heapC0[r] : -this.heapC0[r] - 1
+    for (let c = c0; c < c0 + n; c++) {
+      const k = c % HEAP_COLS
+      H[k] = Math.max(0, H[k] - this.heapAdd[r])
+    }
+    this.heapN[r] = 0
   }
 
   /** The frozen picture for copies landing now : a fresh grab of the layer, or
@@ -701,7 +768,7 @@ export class StampSource implements NativeGenerator {
       this.prevT = tr
     }
     // by themselves : a rate, or on the beat
-    const auto = Math.max(0, num(I, 'auto', 0))
+    const auto = Math.max(0, num(I, 'auto', 2))
     const sync = Math.max(0, Math.min(SYNC_BEATS.length - 1, Math.round(num(I, 'sync', 0))))
     if (auto > 0) {
       if (sync > 0) {
@@ -743,10 +810,12 @@ export class StampSource implements NativeGenerator {
       const d = this.data
       const left = d[s + 20] < 1e8 && this.t - d[s + 20] > LEAVE_SEC
       const lived = d[s + 5] > 0 && this.t - d[s + 4] > d[s + 5]
-      if (left || lived || d[s + 15] <= 0) this.tail++
+      if (left || lived || d[s + 15] <= 0) this.unheap(this.tail++)
       else break
     }
     if (this.tail > this.lastMover) this.lastMover = -1
+    // an empty frame : the heaps are gone too
+    if (this.tail === this.head) { this.heap.fill(0); this.heapUp.fill(0) }
     // frozen pictures unused for 10 s give their memory back
     if (this.atlas && performance.now() - this.lastFrozenAt > 10000) {
       let used = false
