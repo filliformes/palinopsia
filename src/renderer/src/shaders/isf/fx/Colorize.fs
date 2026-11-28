@@ -48,7 +48,7 @@ const vec3 LUMA = vec3(0.299, 0.587, 0.114);
 const float TW = 18.0; // the table buffer : 16 levels, the settle cursor, the cycle latch
 
 // The table as set (the inputs), level i (0 .. 15).
-vec3 target(float i) {
+vec3 tableSet(float i) {
   if (i < 7.5) {
     if (i < 3.5) {
       if (i < 1.5) return i < 0.5 ? c1.rgb : c2.rgb;
@@ -70,7 +70,7 @@ vec3 target(float i) {
 vec3 entry(float i) {
   vec2 p = vec2((i + 0.5) / TW, 0.5);
   vec4 e = IMG_NORM_PIXEL(tbl, p);
-  return e.a > 0.5 ? e.rgb : target(i);
+  return e.a > 0.5 ? e.rgb : tableSet(i);
 }
 
 // Hard steps (soft 0 : the change at the middle) to a smooth blend (soft 1).
@@ -150,7 +150,7 @@ void main() {
       for (int j = 0; j < 16; j++) {
         float fj = float(j);
         vec2 pj = vec2((fj + 0.5) / TW, 0.5);
-        vec3 d = abs(IMG_NORM_PIXEL(tbl, pj).rgb - target(fj));
+        vec3 d = abs(IMG_NORM_PIXEL(tbl, pj).rgb - tableSet(fj));
         if (max(max(d.r, d.g), d.b) > 1.5 / 255.0) differs = true;
       }
     }
@@ -161,7 +161,7 @@ void main() {
       gl_FragColor = vec4(floor(nc) / 255.0, fract(nc), 0.0, 1.0);
       return;
     }
-    vec3 want = target(ix);
+    vec3 want = tableSet(ix);
     vec2 pMe = vec2((ix + 0.5) / TW, 0.5);
     vec4 me = IMG_NORM_PIXEL(tbl, pMe);
     if (instant || me.a < 0.5) { gl_FragColor = vec4(want, 1.0); return; }
