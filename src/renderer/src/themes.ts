@@ -246,6 +246,7 @@ export const THEMES: Theme[] = [
   // ── Analog Video Synthesis ────────────────────────────────────────────
   mk({
     id: 'cathode-ray', name: 'Cathode Ray', family: 'Analog Video Synthesis',
+    transition: { kind: 'scan', angle: -90, soft: 0.35, rough: 0.3 },
     blurb: 'Phosphor tube : RGB oscillators run through a scan processor and a CRT surface.',
     world: 'synthetic',
     palette: [K, [0.05, 0.35, 0.12, 1], [0.6, 1.0, 0.5, 1]],
@@ -370,6 +371,7 @@ export const THEMES: Theme[] = [
   }),
   mk({
     id: 'slit-scan', name: 'Slit-Scan', family: 'Glitch / Datamosh',
+    transition: { kind: 'scan', angle: 0, soft: 0.4, rough: 0.5 },
     blurb: 'A moving read-head smears time along one axis : the scanner’s streak.',
     world: 'synthetic',
     palette: [K, [0.1, 0.14, 0.2, 1], [0.68, 0.78, 0.82, 1]],
@@ -413,6 +415,7 @@ export const THEMES: Theme[] = [
   }),
   mk({
     id: 'broken-glass', name: 'Broken Glass', family: 'Glitch / Datamosh',
+    transition: { kind: 'crumble', angle: -90, soft: 0.3, rough: 0.8 },
     blurb: 'A pane over the picture, hit again and again : cracks race out, the shards tilt into the light, fall or heal.',
     world: 'synthetic',
     palette: [K, [0.12, 0.14, 0.18, 1], [0.6, 0.66, 0.72, 1], [0.94, 0.94, 0.92, 1]],
@@ -541,6 +544,7 @@ export const THEMES: Theme[] = [
   }),
   mk({
     id: 'endless-spiral', name: 'Endless Spiral', family: 'Optical / Op-Art',
+    transition: { kind: 'turn', angle: 0, soft: 0.6, rough: 0.45 },
     blurb: 'A pattern wound into itself forever : a spiral of the whole frame, flying inward without end.',
     world: 'parametric',
     palette: [INK, [0.18, 0.18, 0.2, 1], [0.84, 0.82, 0.78, 1]],
@@ -724,6 +728,7 @@ export const THEMES: Theme[] = [
   }),
   mk({
     id: 'tunnel', name: 'Tunnel', family: 'Feedback / Afterimage',
+    transition: { kind: 'zoom', soft: 0.6, rough: 0.5 },
     loops: ['tunnel', 'echo-key', 'rise', 'beat-echo'],
     blurb: 'A feedback tunnel that wanders off-centre : never a fixed mandala.',
     world: 'musical',
@@ -1333,6 +1338,7 @@ export const THEMES: Theme[] = [
   }),
   mk({
     id: 'burning-paper', name: 'Burning Paper', family: 'Living Surfaces',
+    transition: { kind: 'pattern', pattern: 'grain', angle: 90, soft: 0.35, rough: 0.8 },
     blurb: 'Paper catching and charring from its edges : the burn front glows, then turns to ash.',
     world: 'sublimated',
     palette: [K, [0.35, 0.1, 0.03, 1], [0.95, 0.72, 0.4, 1]],
@@ -1885,6 +1891,7 @@ export const THEMES: Theme[] = [
   }),
   mk({
     id: 'shard-garden', name: 'Shard Garden', family: 'Objects',
+    transition: { kind: 'crumble', angle: 0, soft: 0.35, rough: 0.6 },
     blurb: 'Shapes cut into shards, slivers and steps by their noise, breathing in and out of pieces over a slow painted ground.',
     world: 'synthetic',
     palette: [K, [0.16, 0.12, 0.2, 1], [0.88, 0.84, 0.92, 1]],
@@ -1943,6 +1950,7 @@ export const THEMES: Theme[] = [
   }),
   mk({
     id: 'dome-pool', name: 'Pool Overhead', family: 'Dome',
+    transition: { kind: 'iris', soft: 0.6, rough: 0.5 },
     blurb: 'The sky as the surface of a pool seen from below : rings travel to the rim and come back from all round.',
     world: 'sublimated',
     palette: [K, [0.04, 0.1, 0.13, 1], [0.5, 0.7, 0.75, 1]],
@@ -2017,6 +2025,7 @@ export const THEMES: Theme[] = [
   // ── Film Wall : your own films (a Collage folder), cut, graded, damaged ──
   mk({
     id: 'film-wall', name: 'Film Wall', family: 'Film Wall',
+    transition: { kind: 'slide', angle: 180, soft: 0.3, rough: 0.25 },
     blurb: 'A wall of your films cut up like torn paper, every piece its own clip, graded and grained.',
     world: 'monomedia',
     palette: [K, [0.2, 0.18, 0.16, 1], [0.86, 0.82, 0.74, 1]],
@@ -2041,6 +2050,7 @@ export const THEMES: Theme[] = [
   }),
   mk({
     id: 'contact-sheet', name: 'Contact Sheet', family: 'Film Wall',
+    transition: { kind: 'pattern', pattern: 'cells', angle: 0, soft: 0.4, rough: 0.4 },
     blurb: 'Many small films at once, cut into a tight grid of frames, nearly gray.',
     world: 'monomedia',
     palette: [INK, [0.3, 0.3, 0.3, 1], [0.9, 0.9, 0.88, 1]],
@@ -2687,6 +2697,7 @@ export const THEMES: Theme[] = [
   }),
   mk({
     id: 'dot-sea', name: 'Dot Sea', family: 'Space',
+    transition: { kind: 'pattern', pattern: 'dots', angle: -90, soft: 0.4, rough: 0.3 },
     blurb: 'Skimming low over a heaving sea of points that runs to a misty horizon.',
     world: 'sublimated',
     palette: [K, [0.16, 0.22, 0.28, 1], [0.86, 0.92, 0.96, 1]],

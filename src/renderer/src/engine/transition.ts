@@ -69,6 +69,17 @@ float insideQ(vec2 q) {
   vec2 d = vec2(0.5 * uAspect, 0.5) - abs(q);
   return smoothstep(0.0, uPx, min(d.x, d.y));
 }
+// ... over a band f wide (height units; disc units on the dome) : a picture
+// arriving from afar keeps a soft edge, never a hard box
+float insideSoft(vec2 q, float f) {
+  if (DOME) return 1.0 - smoothstep(1.0 - f, 1.0, length(q));
+  vec2 d = vec2(0.5 * uAspect, 0.5) - abs(q);
+  return smoothstep(0.0, f, min(d.x, d.y));
+}
+// The scale a frame turned by a needs to still cover the whole frame (flat)
+float coverScale(float a) {
+  return abs(cos(a)) + max(uAspect, 1.0 / uAspect) * abs(sin(a));
+}
 vec4 oldAt(vec2 q) { return texture(uOld, clamp(toUV(q), 0.0, 1.0)); }
 vec4 newAt(vec2 q) { return texture(uNew, clamp(toUV(q), 0.0, 1.0)); }
 
@@ -276,21 +287,29 @@ void main() {
     // Zoom : through the kept frame into the new one (inward : backing out)
     bool back = uInward > 0.5;
     float so = back ? mix(1.0, 0.45, kk) : 1.0 + 1.7 * kk;
-    float sn = back ? mix(2.4, 1.0, kk) : mix(0.5, 1.0, kk);
+    // (the new picture arrives a little before the end : its edge never lingers as a box)
+    float sn = back ? mix(2.4, 1.0, min(1.0, kk * 1.35)) : mix(0.55, 1.0, min(1.0, kk * 1.35));
     vec2 qo = q / so, qn = q / sn;
     float f = mix(back ? 1.0 - r01 : r01, n01, 0.25 + 0.5 * uRough);
     float m = flip(f, kk, w);
-    float io = insideQ(qo), inn = insideQ(qn);
+    float fe = 0.02 + 0.12 * uSoft;
+    float io = insideSoft(qo, fe), inn = insideSoft(qn, fe);
     m = mix(1.0, m, io) * inn;
     vec4 a = oldAt(qo) * io;
     col = mix(a, newAt(qn), m);
   } else if (uKind == 5) {
     // Turn : the kept frame turns away, the new one turns in (the angle's side
     // picks the sense)
-    float th = (dir.x >= 0.0 ? 1.0 : -1.0) * PI * 0.5;
+    // (flat, each frame grows just enough to keep covering the screen as it
+    // turns : no black corners; on the dome the disc turns in place)
     vec2 qo, qn;
-    if (DOME) { qo = domeRot(q, -kk * th) / (1.0 - 0.12 * kk); qn = domeRot(q, (1.0 - kk) * th) / mix(1.12, 1.0, kk); }
-    else { qo = rot(-kk * th) * q / (1.0 - 0.12 * kk); qn = rot((1.0 - kk) * th) * q / mix(1.12, 1.0, kk); }
+    if (DOME) {
+      float th = (dir.x >= 0.0 ? 1.0 : -1.0) * PI * 0.5;
+      qo = domeRot(q, -kk * th) / (1.0 - 0.12 * kk); qn = domeRot(q, (1.0 - kk) * th) / mix(1.12, 1.0, kk);
+    } else {
+      float th = (dir.x >= 0.0 ? 1.0 : -1.0) * PI * 0.25;
+      qo = rot(-kk * th) * q / coverScale(kk * th); qn = rot((1.0 - kk) * th) * q / coverScale((1.0 - kk) * th);
+    }
     float f = mix(r01, n01, 0.35 + 0.5 * uRough);
     float io = insideQ(qo), inn = insideQ(qn);
     float m = mix(1.0, flip(f, kk, w), io) * inn;
