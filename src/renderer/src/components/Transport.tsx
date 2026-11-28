@@ -28,6 +28,7 @@ import { Blink } from './Blink'
 import { ContextMenu, type MenuItem } from './ContextMenu'
 import { showToast } from './Toast'
 import { SOURCE_EDITOR_KEY } from '../shaders/userShaders'
+import { LaunchQMenu } from './LaunchQMenu'
 import { WorldAmount } from './WorldPage'
 import { worldFilmOff } from '../worlds'
 
@@ -328,6 +329,8 @@ export function Transport(): JSX.Element {
         />
         <span className="w-8 shrink-0 font-mono text-[9px] text-muted">{fmtMorph(morphMs)}</span>
       </div>
+      {/* Launch on the beat : what a recall waits for (launch.ts) */}
+      <LaunchQMenu />
 
       {/* The Source Editor (Alt+E, Cmd+Option+E on a Mac) : your own shaders */}
       <button

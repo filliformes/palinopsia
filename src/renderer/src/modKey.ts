@@ -13,6 +13,7 @@ export function modTargetKey(t: ModTarget): string {
   if (t.kind === 'dome') return `dome:${t.field}`
   if (t.kind === 'outx') return `outx:${t.field}`
   if (t.kind === 'world') return 'world:amount'
+  if (t.kind === 'cue') return 'cue:mix'
   if (t.kind === 'au') return t.slot ? `au:${t.slot}:${t.field}` : `au:${t.field}`
   if (t.kind === 'light') return `light:${t.fixture}:${t.field}`
   if (t.kind === 'cx') return `cx:${t.who}:${t.field}`

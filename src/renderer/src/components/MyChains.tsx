@@ -9,6 +9,7 @@ import { CHAIN_NAME_MAX, chainFromComposition, userChainKey, userChains, useUser
 import { ContextMenu, type MenuItem } from './ContextMenu'
 import { ConfirmModal, PromptModal } from './PromptModal'
 import { showToast } from './Toast'
+import { requestThumb } from '../thumbs'
 
 type Dialog =
   | { kind: 'save'; name: string }
@@ -96,6 +97,7 @@ export function MyChainDialogs({ onSaved }: { onSaved: (key: string) => void }):
       return close()
     }
     userChains.save({ ...chain, name })
+    requestThumb((url) => userChains.setThumb(name, url))
     onSaved(userChainKey(name))
     close()
     if (dropped.length)

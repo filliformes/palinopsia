@@ -12,6 +12,9 @@ import { runSilently } from '../undo'
 import { frameVals } from './frameVals'
 import { liveModValues, modEngine } from './modulation'
 import { audioBus } from './audioIn'
+import { soniBar, soniBeats } from '../audio/soniClock'
+import { THEMES, THEME_FAMILIES } from '../themes'
+import { generateQuietly } from '../actions'
 
 const clamp01 = (v: number): number => (v < 0 ? 0 : v > 1 ? 1 : v)
 const num = (v: unknown, d: number): number => (typeof v === 'number' ? v : d)
@@ -20,6 +23,12 @@ const num = (v: unknown, d: number): number => (typeof v === 'number' ? v : d)
 let running = false
 let dwellStart = 0
 let nextDwellMs = 8000
+// The dwell in bars (seq.dwellUnit 'bars') : the beat of the shared clock the
+// next step lands on (a bar), and the step's length in beats for the countdown.
+let nextBeat = 0
+let dwellBeats = 32
+// Generate rotation : the themes played lately (no repeat for a while).
+const recentThemes: string[] = []
 let arcStart = 0
 let breatheStart = 0
 let burialStart = 0
@@ -57,6 +66,7 @@ function reset(now: number, seq: SequenceState): void {
   burialStart = now
   longTakeStart = now
   nextDwellMs = dwellMs(seq)
+  armBars(seq)
   stepCount = 0
   cadenceUntil = ruptureUntil = monoUntil = 0
   pending = null
@@ -94,6 +104,57 @@ function dwellMs(seq: SequenceState): number {
   return Math.max(500, seq.dwell * 1000 * jitter)
 }
 
+const inBars = (seq: SequenceState): boolean => seq.dwellUnit === 'bars'
+
+/** The dwell in bars : the next step lands on the bar `dwellBars` (humanized
+ *  by whole bars) after the bar this one starts on. */
+function armBars(seq: SequenceState): void {
+  const bar = soniBar()
+  const bars = Math.max(1, Math.round(num(seq.dwellBars, 8) * (1 + (Math.random() * 2 - 1) * clamp01(seq.dwellJitter))))
+  const now = soniBeats()
+  // (a step fired right on its bar counts from that bar, not the next)
+  const top = Math.floor(now / bar + 0.02) * bar
+  dwellBeats = bars * bar
+  nextBeat = top + dwellBeats
+}
+
+/** The dwell is over : the time (seconds) or the bar (bars) has come. */
+function dwellDone(seq: SequenceState, now: number): boolean {
+  if (inBars(seq)) {
+    const b = soniBeats()
+    // the count went back (a Sonify sequencer started alone, Link on or off) :
+    // the dwell starts again on the new count
+    if (b < nextBeat - dwellBeats - 0.5) armBars(seq)
+    return b >= nextBeat - 1e-6
+  }
+  return now - dwellStart >= nextDwellMs
+}
+
+/** The next Generate theme of the rotation : from the family picked (any when
+ *  none), not one of the last few. */
+function pickTheme(seq: SequenceState): string | null {
+  const fam = seq.genFamily ? THEME_FAMILIES.find((f) => f.family === seq.genFamily) : null
+  const pool = (fam ? fam.themes : THEMES).map((t) => t.id)
+  if (!pool.length) return null
+  const fresh = pool.filter((id) => !recentThemes.includes(id))
+  const from = fresh.length ? fresh : pool
+  const id = from[Math.floor(Math.random() * from.length)]
+  recentThemes.push(id)
+  while (recentThemes.length > Math.min(6, Math.max(0, pool.length - 1))) recentThemes.shift()
+  return id
+}
+
+/** A step of the Generate rotation : a fresh theme, the auto-pilot carrying on
+ *  with its own settings (a Generate resets them). */
+function generateStep(seq: SequenceState): void {
+  const id = pickTheme(seq)
+  if (!id) return
+  void generateQuietly(id, () => {
+    const st = useStore.getState()
+    st.setSequence({ ...seq, enabled: true, running: true })
+  })
+}
+
 // Triangle 0→1→0 over `lengthSec` : the Repose–Disturbance–Repose intensity.
 function arcIntensity(now: number, lengthSec: number): number {
   if (lengthSec <= 0) return 0
@@ -117,6 +178,11 @@ function pickNext(
 ): SceneEntry | null {
   const others = scenes.filter((s) => s.id !== curId)
   if (others.length === 0) return null
+  // in order : the scene after the one playing (the first one when none plays)
+  if (seq.mode === 'order') {
+    const i = scenes.findIndex((s) => s.id === curId)
+    return scenes[(i + 1) % scenes.length]
+  }
   const fresh = others.filter((s) => !recent.includes(s.id))
   const pool = fresh.length ? fresh : others
   const cur = scenes.find((s) => s.id === curId)?.tags
@@ -314,7 +380,8 @@ export function tickSequencer(now: number, comp: SeqComp, c: CompositionState): 
     return null
   }
   const scenes = st.scenes
-  if (scenes.length === 0) return null
+  const gen = seq.source === 'generate'
+  if (scenes.length === 0 && !gen) return null
   if (!running) {
     running = true
     reset(now, seq)
@@ -332,6 +399,18 @@ export function tickSequencer(now: number, comp: SeqComp, c: CompositionState): 
   // Pick + fire the next scene (normal / rupture / monomedia + cadence), and log
   // the AVU to the play history for the relation-score export.
   const advance = (): void => {
+    if (gen) {
+      // the Generate rotation : a fresh theme each step (no scenes needed)
+      stepCount++
+      generateStep(seq)
+      history.push({ sceneId: '', name: `Generate (${seq.genFamily || 'any family'})`, atMs: now - historyStart })
+      if (history.length > 500) history.shift()
+      dwellStart = now
+      nextDwellMs = dwellMs(seq)
+      armBars(seq)
+      armed = false
+      return
+    }
     const next = pickNext(scenes, seq, st.activeSceneId, arcInt)
     if (next) {
       stepCount++
@@ -369,6 +448,7 @@ export function tickSequencer(now: number, comp: SeqComp, c: CompositionState): 
     }
     dwellStart = now
     nextDwellMs = dwellMs(seq)
+    armBars(seq)
     armed = false
   }
 
@@ -379,8 +459,8 @@ export function tickSequencer(now: number, comp: SeqComp, c: CompositionState): 
   // while the veil creeps. Manual skip still works.
   const busy = now < ruptureUntil || now < monoUntil || pending !== null
   const fired = triggerFired(seq.audioAdvance)
-  if (!busy && scenes.length > 1 && !seq.longTake.enabled) {
-    const dwellElapsed = now - dwellStart >= nextDwellMs
+  if (!busy && (scenes.length > 1 || gen) && !seq.longTake.enabled) {
+    const dwellElapsed = dwellDone(seq, now)
     if (seq.audioAdvance === 'off') {
       if (dwellElapsed) advance()
     } else {
@@ -433,6 +513,14 @@ export function sequencerLongTakeLevel(): number {
 export function sequencerSkip(): void {
   const st = useStore.getState()
   const seq = st.sequence
+  if (seq.source === 'generate') {
+    generateStep(seq)
+    dwellStart = performance.now()
+    nextDwellMs = dwellMs(seq)
+    armBars(seq)
+    armed = false
+    return
+  }
   if (st.scenes.length < 2) return
   const arcInt = arcIntensity(performance.now(), seq.arc.enabled ? seq.arc.lengthSec : 0)
   const next = pickNext(st.scenes, seq, st.activeSceneId, arcInt)
@@ -442,12 +530,22 @@ export function sequencerSkip(): void {
   while (recent.length > Math.max(0, seq.noRepeat)) recent.shift()
   dwellStart = performance.now()
   nextDwellMs = dwellMs(seq)
+  armBars(seq)
   armed = false // clear any pending audio/chaos arm so the fresh dwell is honoured
 }
 
 /** ms remaining until the next auto-advance (for the UI countdown). */
 export function sequencerCountdownMs(): number {
-  return running ? Math.max(0, nextDwellMs - (performance.now() - dwellStart)) : 0
+  if (!running) return 0
+  const st = useStore.getState()
+  if (inBars(st.sequence)) return Math.max(0, ((nextBeat - soniBeats()) * 60000) / Math.max(1, st.composition.bpm))
+  return Math.max(0, nextDwellMs - (performance.now() - dwellStart))
+}
+
+/** Bars until the next auto-advance (the dwell counted in bars), else null. */
+export function sequencerBarsLeft(): number | null {
+  if (!running || !inBars(useStore.getState().sequence)) return null
+  return Math.max(0, (nextBeat - soniBeats()) / soniBar())
 }
 
 /** True while the dwell has elapsed and the sequencer is waiting for an audio/

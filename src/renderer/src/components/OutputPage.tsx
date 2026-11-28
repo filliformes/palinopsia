@@ -23,6 +23,7 @@ import { showToast } from './Toast'
 import { currentFps, formatHz } from '../perf'
 import { DomeRoutes, ndiDotClass, ndiLine, useNdiTrouble } from './OutputRoutes'
 import { captureScreenshot, outputRecorder, recordingFormats, encoderAccepts, DXV_MAX_EDGE, type RecordingFormat } from '../recorder'
+import { idleStatus } from '../idleReturn'
 import { MidiLearnOverlay } from './MidiLearnOverlay'
 import { DomeViewer, domeSeatChanged, takeDomeSeat, useDomeSeat } from './DomeViewer'
 import { domeCam, DOME_EYES, type DomePosture } from '../engine/domeView'
@@ -995,9 +996,84 @@ export function OutputPage({
               output for 1.5 s, or press <span className="text-text">Ctrl+Shift+O</span> anywhere.
               That returns to the operator UI, it does not disarm this toggle.
             </p>
+            <IdleReturnBox />
           </Section>
         </aside>
       </div>
+    </div>
+  )
+}
+
+// Idle return (idleReturn.ts) : nobody seen for N minutes brings back a scene,
+// or the session as saved. Saved with the session, off by default; it reads the
+// Body tracker when it runs and never starts the camera.
+function IdleReturnBox(): JSX.Element {
+  const ir = useStore((s) => s.idleReturn)
+  const set = useStore((s) => s.setIdleReturn)
+  const scenes = useStore((s) => s.scenes)
+  const hasFile = useStore((s) => !!s.sessionPath)
+  const [, tick] = useState(0)
+  useEffect(() => {
+    if (!ir?.on) return
+    const t = window.setInterval(() => tick((n) => n + 1), 1000)
+    return () => window.clearInterval(t)
+  }, [ir?.on])
+  const on = !!ir?.on
+  const st = idleStatus()
+  const btn = (lit: boolean): string =>
+    `rounded border px-3 py-1 font-mono text-[11px] transition-colors ${lit ? 'border-accent bg-accent/15 text-accent' : 'border-border bg-panel3/70 text-muted hover:bg-panel3 hover:text-text'}`
+  const fmt = (ms: number): string => `${Math.floor(ms / 60000)}:${String(Math.floor((ms % 60000) / 1000)).padStart(2, '0')}`
+  return (
+    <div className="mt-1 flex flex-col gap-1 border-t border-border/40 pt-1.5">
+      <div className="flex items-center gap-2">
+        <button
+          onClick={() => set({ on: !on })}
+          className={`${btn(on)} flex-1`}
+          title="Idle return : when the Body tracker has seen nobody (no body, hands or face; the Room tracker : no person) for the minutes set, a chosen scene comes back, or the session as its file holds it (unsaved changes go to a recovery copy first), so the piece opens fresh for the next visitor. It reads the tracker only while it runs (Body page) : it never starts the camera. Saved with the session. Off : long drift stays."
+        >
+          {on ? 'Idle return ON' : 'Idle return'}
+        </button>
+        <InfoDot text="Needs the Body page's tracking on (a camera you started). The age clock modulator (waves : age) counts the hours of the show; set its IDLE to start it again on each return." />
+      </div>
+      {on && ir && (
+        <>
+          <label className="flex items-center gap-2 text-[11px] text-muted">
+            after
+            <input
+              type="number"
+              min={0.5}
+              max={240}
+              step={0.5}
+              value={ir.minutes}
+              onChange={(e) => set({ minutes: Number(e.target.value) })}
+              className="input w-16 text-[11px]"
+              title="Minutes with nobody seen (0.5 to 240)"
+            />
+            min with nobody
+          </label>
+          <label className="flex items-center gap-2 text-[11px] text-muted">
+            back to
+            <select
+              value={ir.to === 'session' ? '__session' : ir.sceneId}
+              onChange={(e) => (e.target.value === '__session' ? set({ to: 'session' }) : set({ to: 'scene', sceneId: e.target.value }))}
+              className="input select-compact min-w-0 flex-1 text-[11px]"
+            >
+              <option value="">{scenes.length ? `the first scene (${scenes[0].name})` : 'the first scene (none yet)'}</option>
+              {scenes.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.name}
+                </option>
+              ))}
+              <option value="__session" disabled={!hasFile}>
+                the session as saved{hasFile ? '' : ' (save it first)'}
+              </option>
+            </select>
+          </label>
+          <p className="font-mono text-[10px] leading-snug text-muted">
+            {!st.tracking ? 'Tracking off (Body page) : the clock waits.' : st.fired ? 'Returned : waits for someone to come.' : `Nobody seen for ${fmt(st.idleMs)} of ${fmt(ir.minutes * 60000)}.`}
+          </p>
+        </>
+      )}
     </div>
   )
 }

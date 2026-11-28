@@ -703,7 +703,7 @@ function scenes(args: Record<string, unknown>): McpResult {
       return read({ content: [text(list.map((x, i) => ({ scene: i + 1, name: x.name, ...(s.activeSceneId === x.id ? { active: true } : {}) })))] })
     case 'recall': {
       const sc = pick()
-      s.recallScene(sc.id)
+      s.recallScene(sc.id, { now: true }) // (at once : the tool waits for its result)
       return { content: [text(`Recalling ${sc.name} (it morphs over ${(s.morphMs / 1000).toFixed(1)} s).`)] }
     }
     case 'save': {

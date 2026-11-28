@@ -64,6 +64,7 @@ export const GENERATOR_BLURBS: Record<string, string> = {
 
 export const MODULATOR_BLURBS: Record<string, string> = {
   'lfo': 'A repeating wave that rises and falls forever : sine, triangle, square, saw, or the random and Spastic shapes. The everyday modulator for steady, cyclic movement. Pick the shape and the speed, and bind it to any control.',
+  'age': 'The age of the show : it rises from 0 when the app starts to 1 after the hours you set, so an installation can change slowly over a whole day (colors fading, a layer creeping in). Then it holds, starts again, or comes back down. Its ⟳ starts it again, and it can start again each time the installation returns after nobody was there.',
   'ramp': 'Sweeps once from start to finish over a set time, then stops, or loops if you ask it to. A one-shot glide rather than a repeating wave. Use it for a slow build, a fade, or a single move on a trigger : its ↯ can fire it from the sound (a kick in a band) or from another modulator.',
   'adsr': 'An envelope with four stages (attack, decay, sustain and release) : the shape a note makes when it swells and dies. Fire it and a control rises, settles, and falls. Borrowed from synthesizers for shaping one gesture over time. Its ↯ fires it on its own : a kick in a frequency band, a hit, or another modulator crossing a line.',
   'arp': 'Steps through a row of evenly spaced levels on a clock, walking up, down, or at random. A stepped sequence rather than a smooth wave. The Slip control lets it skip beats so the rhythm turns unpredictable.',

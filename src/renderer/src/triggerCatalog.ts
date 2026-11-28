@@ -39,7 +39,7 @@ export function triggerOptions(st: St = useStore.getState(), opts: { self?: bool
     'rand:layer:0', 'rand:layer:1', 'rand:layer:2', 'rand:layer:3'
   ])
   core('Effects', ['master:chain'])
-  core('Scenes', ['scene:next', 'scene:prev'])
+  core('Scenes', ['scene:next', 'scene:prev', 'fire:cuetake', 'cue:next', 'cue:prev', 'cue:clear'])
   core('Tempo and sound', ['fire:tap'])
   if (opts.self) {
     const a = actionInfo('act:rule:self:off', st)

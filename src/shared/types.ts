@@ -367,6 +367,7 @@ export type ModulatorType =
   | 'cellular'
   | 'steps'
   | 'controller'
+  | 'age'
 
 // Which audio feature an `audio` modulator follows (bus in engine/audioIn.ts).
 // `noisiness` (spectral flatness) is the crossmodal partner of image saturation :
@@ -866,6 +867,10 @@ export interface ModulatorConfig {
   steps: StepsConfig
   // Controller : the slot is a MIDI / OSC control (its mapping : mod:in:<slot>).
   controller: ControlInputConfig
+  // Age clock : the hours of the show, 0 when it starts (the app launched, ⟳,
+  // and with `idle` an installation's idle return) to 1 after `hours`; then it
+  // holds at 1, starts again, or comes back down (`end`).
+  age: { hours: number; end: 'hold' | 'loop' | 'bounce'; idle: boolean }
   // Takeover (any type but controller) : how its control takes the slot over
   // (its mapping : mod:take:<slot>; none learned, it never acts). Absent : the
   // defaults (DEFAULT_TAKEOVER).
@@ -963,6 +968,9 @@ export type ModTarget =
   // The World amount : how much of the active World's mood is on (0 = the mood
   // it found, 1 = all of it). A final override like the Background's.
   | { kind: 'world'; field: 'amount' }
+  // The cue fader : how far the picture has gone from the scene playing toward
+  // the cued one (0 here, 1 the cue : it is taken there). Runtime, cue.ts.
+  | { kind: 'cue'; field: 'mix' }
   // The Audio Layer (session state outside the composition) : its volume and
   // A/B mix; a slot's volume and pan, and a sound file's playhead, speed and
   // trim (shared/auMod.ts). A final override on the audio engine, each frame.
@@ -1220,6 +1228,10 @@ export interface SceneEntry {
   // Added from another session file (Add a session as scenes) : where it came
   // from, in words ("the session Alpha", "“Intro” in Alpha"), for its tooltip.
   from?: string
+  // A small still of the scene (a JPEG data URL, ~160 px on its long side),
+  // taken when it is saved or updated (thumbs.ts, through the async capture
+  // ring). Absent in older sessions : taken the first time the scene plays.
+  thumb?: string
 }
 
 // The scene-relation schema : the sequencer's data model.
@@ -1237,7 +1249,7 @@ export interface SceneTags {
 // The generative scene / relation sequencer (macro-form engine). Session-scoped,
 // sits BESIDE `scenes` (never inside a composition : that would recurse). See
 // docs/opsia-sequencer-spec.md. S3 fields (cadence/rupture/monomedia) ship inert.
-export type SequenceMode = 'weighted' | 'arc' | 'shuffle'
+export type SequenceMode = 'weighted' | 'arc' | 'shuffle' | 'order'
 export type SequenceTransition = 'morph' | 'cut' | 'auto'
 export type MonomediaStyle = 'black' | 'freeze'
 export interface SequenceState {
@@ -1275,6 +1287,30 @@ export interface SequenceState {
   // the next audio transient/onset, or a chaos modulator crossing a threshold
   //. 'off' = plain timer.
   audioAdvance: 'off' | 'transient' | 'onset' | 'chaos'
+  // The dwell counted in bars of the shared beat clock (BPM, Ableton Link, a
+  // MIDI clock followed) instead of seconds : each step lands on a bar. Absent :
+  // seconds, as before.
+  dwellUnit?: 'sec' | 'bars'
+  dwellBars?: number // 1..64
+  // What a step plays : the next saved scene (absent : scenes, as before) or a
+  // fresh Generate of a theme (from one family, or any : `genFamily` '' ).
+  source?: 'scenes' | 'generate'
+  genFamily?: string
+}
+
+// Launch on the beat : a scene recall, a chain step, a layer's next source, its
+// A↔B crossfade or Generate waits for the next beat, bar or two bars of the
+// shared beat clock (launch.ts). 'off' : at once, as before.
+export type LaunchQuantize = 'off' | 'beat' | 'bar' | 'bar2'
+
+// Idle return (installations) : nobody seen by the Body tracker for `minutes`
+// (Close or Room, whichever runs; it never starts the camera) brings back a
+// chosen scene, or the session as its file holds it. Saved with the session.
+export interface IdleReturn {
+  on: boolean
+  minutes: number // 0.5..240
+  to: 'scene' | 'session'
+  sceneId: string // the scene to bring back ('' : the first one)
 }
 
 // ── The Seq page's lanes (one transport over every sequencer) ─────────
@@ -1457,6 +1493,10 @@ export interface Session {
   // Optional for back-compat with sessions saved before they were persisted.
   globalSpeed?: number
   morphMs?: number
+  // Launch on the beat : what a recall waits for (absent : the machine's own).
+  launchQ?: LaunchQuantize
+  // Idle return (installations) : absent, off.
+  idleReturn?: IdleReturn
   // Metasurface draw sequencer : the recorded path + its playback timing.
   // The live cursor / active toggle stay runtime; only the gesture persists.
   surface?: SurfaceSequencer

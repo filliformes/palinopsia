@@ -267,6 +267,15 @@ class BodyTracker {
     return { running: this.running, error: this.err }
   }
 
+  /** Someone in front of the camera now (a body, hands or a face held for a
+   *  quarter second, or a person the Room tracker follows); null while nothing
+   *  is tracked (the camera off : the idle return never counts then). */
+  someoneSeen(): boolean | null {
+    if (!this.running || !this.cfg?.enabled) return null
+    const p = this.presState
+    return p.body.on || p.hands.on || p.face.on || (this.roomOn() && roomTracker.status().people > 0)
+  }
+
   /** The Room tracker reads the pose (Pose on, tracker Room). */
   private roomOn(): boolean {
     const c = this.cfg

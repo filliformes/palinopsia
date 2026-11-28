@@ -30,6 +30,8 @@ export interface SearchOption {
   /** Concept tags searched alongside the name : the musician's vocabulary, so
    *  "reverb" / "bitcrush" / "delay" / "paint" surface the matching effects. */
   keywords?: string[]
+  /** A small still before the label (my chains' : thumbs.ts). */
+  thumb?: string
 }
 
 /** Match `q` against one option. Lower is better; null = no match.
@@ -309,6 +311,7 @@ export function SearchSelect({
                         idx === cursor ? 'bg-accent/15 text-accent' : 'hover:text-accent'
                       } ${o.value === value && !resetAfterPick ? 'text-accent' : ''}`}
                     >
+                      {o.thumb && <img src={o.thumb} alt="" draggable={false} className="mr-1.5 inline-block h-[18px] w-8 rounded-sm object-cover align-middle" />}
                       {o.prefix}
                       {o.label}
                       <DepthMark id={o.value} />

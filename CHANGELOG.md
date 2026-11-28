@@ -7,6 +7,41 @@ that CI builds into cross-platform releases.
 
 ### Added
 
+- **Show control : launch on the beat, the cue on one fader, scene stills, scenes in order,
+  idle return** (new `launch.ts`, `cue.ts`, `engine/cueMod.ts`, `thumbs.ts`,
+  `idleReturn.ts`, `components/LaunchQMenu.tsx`, `LaunchRing.tsx`, `CueStrip.tsx`).
+  **Launch on the beat** : the store's `launchQ` (`off | beat | bar | bar2`, the session's
+  `launchQ`, also `opsia.launchQ`) gates `recallScene` (new `opts : { now, from, ms }`),
+  the chain / layer source / A↔B actions (`actions.ts launchKind`), Generate (the button and
+  the `act:gen:*` actions, after the recovery copy) and `takeCue`; one waiting press per kind
+  on the shared beat clock (`soniBeats`, `soniBar` : Link's quantum, a MIDI clock), a press
+  within 0.08 beat after a boundary lands on it, a count that goes back re-anchors; ticked
+  in App after `soniClockTick`. MIDI `transport:launchq`, OSC `/opsia/launch/quantize`, the
+  MCP's scene recall stays at once. **Scene stills** : `SceneEntry.thumb` (a ~160 px JPEG
+  data URL) taken through a one-off `captureKick('thumb', 'rgba-up', 160)` + harvest a frame
+  or two later, encoded with `OffscreenCanvas.convertToBlob` (never a synchronous read of
+  the canvas); on save / update, and for a scene without one once its recall has landed
+  unchanged; written onto the scene in place (no undo step, `thumbsVersion` redraws) and
+  left out of the Save-changes fingerprint; my chains' `thumb` (`userChains.setThumb`,
+  `SearchOption.thumb`). **The cue** : store `cue { sceneId, mix, end }` (runtime), App feeds
+  `cueComposition` (surface.ts `blendComposition` of the live and the cued composition, the
+  structure held with hysteresis at 0.46 / 0.54 under a 320 ms `beginCrossfade`); at the cue
+  end `recallScene(id, { now, ms: 0 })` and the cue end flips (two decks); TAKE =
+  `recallScene(id, { now, from: the blend shown })` through the launch queue (bar when LAND
+  is off). ModTarget `{ kind: 'cue', field: 'mix' }` (modulation, Macro, `cue:mix`); MIDI
+  `cue:mix`, `fire:cuetake`, `cue:next`, `cue:prev`, `cue:clear` (also in the trigger
+  catalog); OSC `/opsia/cue/{mix,scene,take,next,prev}`. morph.ts is untouched : a
+  transition plugs in at `recallScene`'s `from` / `ms`. **The auto-pilot** :
+  `SequenceMode 'order'`, `dwellUnit 'sec' | 'bars'` + `dwellBars` (each step on a bar of the
+  shared clock, `sequencerBarsLeft`), `source 'scenes' | 'generate'` + `genFamily` (the
+  rotation through `actions.ts generateQuietly`, the auto-pilot's settings restored in the
+  same silent step). **Idle return** : the session's `idleReturn { on, minutes, to, sceneId }`
+  (Output page, Installation mode), `bodyTracker.someoneSeen()` (null while not tracking : the
+  clock waits; it never starts the camera), a scene recall or the session file reloaded
+  (recovery copy first, its running auto-pilot kept). **The `age` modulator** (waves) : 0..1
+  over `age.hours` since the app started or ⟳, then hold / again / back down; `age.idle`
+  restarts it on an idle return (`modEngine.restartAges`).
+
 - **Point Cloud : a Model's own depth, and the points of a 3D file** (`engine/PointCloudSource.ts`,
   new `engine/meshPoints.ts` and `engine/cloudGpu.ts`, `workers/strataWorker.ts`,
   `engine/strataClouds.ts`, `askDepth` on `ModelSource` / `GridMeshSource`,
@@ -183,6 +218,12 @@ that CI builds into cross-platform releases.
   color; coordinates relative to the first point, as for LAS). The media scheme serves the two extensions; a
   `.csv` is not served (it could be any table on the disk) : a CSV of points reads once
   renamed `.xyz`.
+
+### Changed
+
+- **A session saved with the scene auto-pilot running opens with it paused** (`loadSession`
+  sets `sequence.running` false; the kiosk boot in App.tsx starts it again). Settles the
+  10-30 question by the simplest choice.
 
 ## v1.3.5 — 2026-11-19
 
