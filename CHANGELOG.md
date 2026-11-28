@@ -7,6 +7,39 @@ that CI builds into cross-platform releases.
 
 ### Added
 
+- **Parametric : a ring mode** (`engine/ParametricSource.ts`, its own small program). The live
+  spectrum bent round a circle, bass at the bottom (the dome's front) going round by the right
+  to treble, each band a bar standing outward from **ring radius** as far as **ring thickness**
+  at full; **ring mirror** runs both halves bass to treble; **scale** is the bar count (16 to
+  192), **scan speed** turns it; a fine circle marks the radius. Coverage is analytic (radius
+  and arc in pixels). On the full dome it is measured on the dome's disc (Fong, as the dome
+  stage spreads the frame) : round, at the zenith, its outer edge kept above the horizon;
+  nothing re-projected. The ring controls grey out in the other modes, mono greys the color.
+  Six presets (the ten older ones now set every input), chains **Sound · Ring Echo** and
+  **Dome · Halo**, the Dome theme **Spectrum Ring**.
+- **Ripple : hits by band** (`engine/rippleNode.ts`). Off in every existing preset and chain.
+  The sound's hits split in three bands (under 200 Hz, to 2 kHz, above), each with its own
+  hits from the audio bus's existing transient on that band's bins (the same fixed rule as the
+  whole sound's hits). Lows drop wide stones near the middle (or the point), mids on a circle
+  between, highs small stones further out (toward the horizon on the dome); **band spread**
+  scatters them, **band colors** tints each ring with its **low / mid / high color** as it
+  travels at the wave speed, most where the water moves. A 'by band' column, four presets,
+  the chain **Sound · Band Water**.
+- **Event buttons named for what they do** (`shaders/isf/eventActions.ts`). Every trigger
+  button shows its action (CLEAR ▸, REGROW ▸, RESEED ▸, BREAK ▸, SAMPLE ▸, SHUFFLE ▸...)
+  instead of FIRE ▸ : a table for the built-ins whose label is not the action, then a header's
+  own `"ACTION"` (an Opsia extension, for your shaders), then the label. All 73 event inputs of
+  the 56 shaders and nodes that have one checked : none left on a bare FIRE. The Source
+  Editor's preview controls too.
+- **Persistent single Sonify controls; pins over OSC and the Agent** (`persist.ts`
+  `keepSonifyPins` / `soniPin`, new `pinAddress.ts`). Right-click a Sonify slider (or a Synth /
+  Signal patchbay depth) → **Persistent** / **Set in every scene**, key `soni:<param>` : the
+  value holds through a scene recall, the scene sequencer, Sonify's dice and reset and its
+  sequencer's preset steps, its modulation rows held like any control's. The whole-Sonify pin
+  now holds its modulation rows on recall too. OSC `/opsia/pin/<what> [0|1]` on the map's own
+  paths, `/opsia/pin/key <key>`, `/opsia/pin/clear`, advertised for the layers, Sonify, the
+  modulators and Macro knobs; the Agent's **pins** tool (list / pin / unpin / clear, 17 tools).
+
 - **Point Cloud : a Model's own depth, and the points of a 3D file** (`engine/PointCloudSource.ts`,
   new `engine/meshPoints.ts` and `engine/cloudGpu.ts`, `workers/strataWorker.ts`,
   `engine/strataClouds.ts`, `askDepth` on `ModelSource` / `GridMeshSource`,

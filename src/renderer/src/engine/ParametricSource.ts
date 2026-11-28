@@ -22,6 +22,7 @@
 // (Fong's square to disc, as the dome stage spreads the frame), so it stays round
 // there, its center at the zenith and its outer edge kept above the horizon. It
 // is never re-projected : the frame is stretched over the dome like any other.
+// third-party: Resolume 7.29 release notes (the idea of a spectrum drawn round a circle; no code)
 
 import { audioBus } from './audioIn'
 import { glGeneration } from './glGeneration'

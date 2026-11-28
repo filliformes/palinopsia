@@ -16,6 +16,8 @@
 // rings). On the dome (full-dome fill) the water lives on the dome's disc (the
 // zenith in the middle, rings round on the dome) and the disc's rim is the wall :
 // a ring dropped at the zenith comes back from all round.
+//
+// third-party: Resolume 7.29 release notes (the idea of drops laid out by band; no code)
 
 import type { ConvNode, NodeContext } from './convNodes'
 import type { SourcePointer } from './nativeGenerators'
