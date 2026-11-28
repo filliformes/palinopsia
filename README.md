@@ -73,7 +73,7 @@ older shots stay in `docs/images/`.)*
 - [The layer stack](#the-layer-stack) : each strip in four steps (IN · MIX · FX · OUT) : sources · A/B mix · racks · blends · masks · feedback · [the Mixer](#the-mixer) : A·B crossfader · hue harmony · coupling to the sound · [the Audio Layer](#the-audio-layer) : sound files, live inputs and NDI® sources into Sonify's mix
 - [Video sources](#video-sources) : import (DXV/HAP/ProRes…) · transport · modulatable playhead · granulation · the clip's own sound (level, volume) · [sound files](#audio-sources) (Import audio) · [Spout / Syphon input](#spout--syphon-input)
 - [Collage](#collage--a-wall-of-films-key-source-gen-collage) : a wall of films cut up by the Autocutter partition · four shapes (cut-up, mosaic, torn, shaped) · stack · warp · folder or Assemble-bank feed
-- [The Transport bar](#the-transport-bar-bottom) · [Feel : whole-picture dials](#feel--whole-picture-dials-key-g)
+- [The Transport bar](#the-transport-bar-bottom) · [Scene transitions](#scene-transitions) : wipe, iris, slide, zoom, turn, crumble, scan, pattern · [Feel : whole-picture dials](#feel--whole-picture-dials-key-g)
 - [Macro Controller](#macro-controller-16-knobs--xy-pads) (16 knobs + XY pads) · [Modulation brain](#modulation-brain-8-modulators--matrix) : 20 modulator types in six families · [shaping a binding](#shaping-a-binding--combine-threshold-integrate) : combine · threshold · integrate · [colors by their parts](#colors-by-their-parts) : hue · saturation · brightness · alpha
 - [Sequencer](#sequencer-key-q) (in the app, or in a window of its own) : lanes under one transport (scenes · Sonify keys · the Body rule timeline · light cues) · auto-pilot · long-forms (Burial · Long-Take · Frame-Weave)
 - [Worlds / diegesis](#worlds--diegesis-key-w) : the World editor · World amount
@@ -889,7 +889,8 @@ Left → right:
   **LINK n** badge beside it says the tempo is shared with [Ableton Link](#ableton-link) ·
   **SPD** global speed (1/64×–64×, log; double-click → 1×) · **MORPH** time (0–30 s,
   default 1 s : scene recalls, Randomize, Variation, the sequencer, sessions, New and
-  Generate all morph over this, live). (**Proximity** and its `◑` moved to [Feel](#feel--whole-picture-dials-key-g) in v1.3.4.)
+  Generate all morph over this, live), and beside it the [scene transition](#scene-transitions)
+  it hands over through (**dissolve** until you pick another). (**Proximity** and its `◑` moved to [Feel](#feel--whole-picture-dials-key-g) in v1.3.4.)
 - **`{ }`** (opens the [Source Editor](#source-editor--your-own-shaders-alte), also
   `Alt+E`, `Cmd+Option+E` on a Mac) · **World** (opens the World editor, also key `W`) + the World selector (the active World reads *· film off* when its film is not playing as it sets it, as after New) + its amount : the [World amount](#worlds--diegesis-key-w), the fader right after the menu (no label of its own), with Learn and its **M** · **❄ Freeze** :
   hold the output on the current frame (the button lights while held; also key `H` or a
@@ -941,6 +942,55 @@ while black comes back too), and it holds through scene changes. At Morph 0 it i
 cut (Flash safety still nets a fast flicker). A frame frozen (`H`) under Black comes
 back lit. It is never saved : a launch, a session or a scene always starts shown.
 MIDI / OSC learnable, a Body rule action, in `Ctrl+K`, and `/opsia/black`.
+
+### Scene transitions
+
+How a whole new picture takes over from the one on screen : a **scene recall** (a chip,
+keys `1`-`9`, a pad, OSC), the **sequencer**'s steps, **New**, **Generate**, **Init** and a
+**session opened**, all over the **Morph time**. The button right of the MORPH slider names
+the transition; click it to choose. **Dissolve** (the default) is the Morph as it always
+was : every number eases when the two scenes share their structure, else the layers hand
+over one by one, live. Every other kind is a **handover** : the frame on screen is kept,
+the new scene starts at once (after its shaders have compiled), and it takes the screen
+through a shape :
+
+- **wipe** : a soft, torn edge travels across the frame;
+- **iris** : a round opening grows from the middle (**inward** : closes in from the rim);
+- **slide** : the picture on screen is pushed out, the new one slides in behind it;
+- **zoom** : flies through the picture into the new one (**inward** : backs out of it);
+- **turn** : the picture on screen turns away as the new one turns in;
+- **crumble** : the picture breaks into torn pieces that fall away in turn;
+- **scan** : the new picture is taken over line by line, interlaced, a smear running ahead
+  of the front;
+- **pattern** : the new picture comes through **grain**, growing **dots**, **cells** or
+  **blinds**.
+
+**angle** is the way it travels (0° right, 90° up, -90° down : the default), **soft** how
+wide the edge is, **rough** how torn and grainy (0 : a clean soft line); a hard TV wipe is
+not on offer. Seventeen ready-made ones sit under the controls. Picked for the whole set,
+it is saved with the session and remembered on this computer, like the Morph time.
+**A scene can have its own** : right-click its chip → **Transition…**, then untick
+**follow the global one**; that scene's recall (and the sequencer stepping onto it) hands
+over through it. **Generate : themes choose** (in the same panel, off at first) lets the
+eleven themes that name a transition (Cathode Ray and Slit Scan scan, Broken Glass and
+Shard Garden crumble, Film Wall slides, Tunnel zooms, Dome Pool opens an iris…) play
+their own. Randomize and Vary keep their live morph.
+
+**On the dome** (full-dome fill) every transition is round and centered : the zenith is
+the middle, a wipe opens round it from the angle's side, a slide turns round it, a zoom
+and an iris go out from it, pieces fall outward down the walls, scan lines and blinds are
+rings. With a Morph of 0 a scene change stays a cut.
+
+MIDI Learn takes the kind, the angle, soft and rough (Learn mode, then the button or the
+panel); OSC : `/opsia/transition` (a name, an index or 0..1),
+`/opsia/transition/angle · soft · rough · inward · pattern · preset`; dataflou
+`transition`, `transition/angle · soft · rough`. **Flash safety** : a transition changes
+each part of the frame once, so it is not a strobe (over twelve 2 s handovers Flash safety
+held nothing; a crumble over a contrasty picture once held a few small patches, which is
+Flash safety doing its job); it still nets anything that would be. Cost : one full-size
+pass while a handover runs, nothing otherwise : 59-60 fps at 1080p, and on a 4096 dome
+the frame rate of the scene it goes to (RTX 4070). The first handover after a launch
+compiles while the frame is held.
 
 ### Depth (2.5D)
 
@@ -2345,6 +2395,14 @@ spinning output is not read as motion. Every slider takes a modulator or a Macro
 saved with the session; a New session or an older file starts at identity. While the
 fulldome is on, its own mapping moves the frame and these wait. One pass, skipped at
 identity : 60 fps unmoved, 59 moved, 57 spinning with mirrored edges (1080p, RTX 4070).
+
+**Slide and glide.** **slide** is the time a move takes to arrive (0 to 10 s, 0 = at once) :
+offset, scale, rotate and spin then travel to a new value, whoever set it (the slider, a
+modulator, a Macro knob, MIDI, OSC, a scene or a session), and **glide** is how they land :
+0 slows softly into the mark, 1 springs past it and settles back. A rotation goes the
+short way round; with a slide, ↺ brings the frame home along the way (the spin's turn
+included). Both are modulatable and reach OSC (`/opsia/output/slide · glide`) and dataflou.
+The [Transform](#effects) effect has the same pair for its zoom, pos and rotate.
 
 ### Fulldome
 
@@ -4020,7 +4078,7 @@ FX treat the whole composite before the finalizers.
 | **Streak** | Uniform 16-tap directional blur : camera-drag motion smear (not luma-gated). |
 | **Sharpen** | 3×3 unsharp mask : makes dithers bite and posterized bands snap. |
 | **Fold** | A single-axis mirror at a movable seam with a slide offset : one deliberate fold, kept asymmetric. |
-| **Transform** | Zoom / pan / rotate the sampling frame (wrap or clamp), with **edge crop** (independent up / down / left / right insets); with Shape set, clips the layer into a geometric silhouette. |
+| **Transform** | Zoom / pan / rotate the sampling frame (wrap or clamp), with **edge crop** (independent up / down / left / right insets); with Shape set, clips the layer into a geometric silhouette. **Slide** makes zoom, pos and rotate travel to a new value over that many seconds instead of jumping, **glide** sets how they land (softly, or springing past the mark and back). |
 | **Stutter** | Probabilistic frame holds : horizontal bands freeze independently on their own irregular clocks, with optional blackout (no manual fire : it runs on its own clock). |
 | **Sync Loss** | Vertical hold rolling away plus horizontal tear bands on a stepped clock : the broken-monitor register. |
 | **Row Echo** | Chance-selected row bands freeze onto their top line and repeat downward : a line-hold smear. |
@@ -4437,7 +4495,13 @@ unless the slot actually holds a video or a sound file (Import audio).
 | `/opsia/randomize[/{scope}]` | trigger | Fire Randomize at the Transport's intensity (scope defaults to `all`; `sources`, `sourceparams`, `sourcefx`, `sourcefxonly`, `layer`, `layerfxonly`, `master`, `finishing`, `modulators`) |
 | `/opsia/randomize/masterparams · macro · inspector · sonify · resolume · background` | trigger | The other randomizes, exactly as MIDI Learn fires them : the master FX parameters in place, the Macro knob values (`meta`, the old name, still works), the selected Inspector unit, the Sonify patch, the Resolume pins, the Background's dice |
 | `/opsia/output/x · y · scale · rotate · spin · feather` | f 0..1 | The **output transform** (0.5 = none for x, y, scale, rotate, spin; scale runs 0 to 2) |
+| `/opsia/output/slide · glide` | f 0..1 | The output transform's **slide** (0..10 s, the time a move takes to arrive; 0 = at once) and **glide** (0 lands softly, 1 springs past and back) |
 | `/opsia/output/flipx · flipy` | bool | Flips (≥ 0.5) |
+| `/opsia/transition` | i / f / s | The **scene transition** : `dissolve` · `wipe` · `iris` · `slide` · `zoom` · `turn` · `crumble` · `scan` · `pattern` (a name, an index or 0..1) |
+| `/opsia/transition/angle · soft · rough` | f 0..1 | Its angle (-180..180°, 0.5 = to the right), edge width, torn edge |
+| `/opsia/transition/inward` | bool | From the rim in (≥ 0.5) |
+| `/opsia/transition/pattern` | i / f / s | `grain` · `dots` · `cells` · `blinds` |
+| `/opsia/transition/preset` | i / s | A ready-made transition (1-based, or its name) |
 | `/opsia/output/edge` | i / f / s | `black` · `repeat` · `mirror` |
 | `/opsia/output/reset` | trigger | Back to the frame as it is |
 | `/opsia/audiolayer/volume · mix · mute` | f / bool | The **Audio Layer** : its volume (a gain, 0..2, 1 = as it comes), A to B (0.5 = both whole), mute (≥ 0.5) |

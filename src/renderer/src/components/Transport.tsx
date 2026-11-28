@@ -24,6 +24,7 @@ import { MidiLearnOverlay } from './MidiLearnOverlay'
 import { MidiClockBadge } from './MidiPanel'
 import { ToastDock } from './Toast'
 import { TBTN, TBTN_IDLE_ON, TBTN_LIT } from './buttonStyles'
+import { TransitionButton } from './TransitionPicker'
 import { Blink } from './Blink'
 import { ContextMenu, type MenuItem } from './ContextMenu'
 import { showToast } from './Toast'
@@ -328,6 +329,8 @@ export function Transport(): JSX.Element {
           title={`Morph ${fmtMorph(morphMs)} (scenes, Randomize, New, Generate) : double-click for 1s`}
         />
         <span className="w-8 shrink-0 font-mono text-[9px] text-muted">{fmtMorph(morphMs)}</span>
+        {/* The scene transition the Morph hands over through (TransitionPicker.tsx) */}
+        <TransitionButton />
       </div>
       {/* Launch on the beat : what a recall waits for (launch.ts) */}
       <LaunchQMenu />

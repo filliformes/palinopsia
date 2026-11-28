@@ -1232,6 +1232,9 @@ export interface SceneEntry {
   // taken when it is saved or updated (thumbs.ts, through the async capture
   // ring). Absent in older sessions : taken the first time the scene plays.
   thumb?: string
+  // This scene's own transition (shared/transition.ts : a Transition, read
+  // through sanitizeTransition) : absent = the global one
+  transition?: unknown
 }
 
 // The scene-relation schema : the sequencer's data model.
@@ -1497,6 +1500,8 @@ export interface Session {
   launchQ?: LaunchQuantize
   // Idle return (installations) : absent, off.
   idleReturn?: IdleReturn
+  // The scene transition (shared/transition.ts) : absent = dissolve (older files)
+  transition?: unknown
   // Metasurface draw sequencer : the recorded path + its playback timing.
   // The live cursor / active toggle stay runtime; only the gesture persists.
   surface?: SurfaceSequencer

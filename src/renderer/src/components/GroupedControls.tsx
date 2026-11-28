@@ -350,7 +350,7 @@ export const CONTROL_GROUPS: Record<string, ControlGroup[]> = {
     g('store', 'lines', 'wide', 'wet')
   ],
   'fx-transform': [
-    g('frame', 'zoom', 'posX', 'posY', 'rotate', 'wrap'),
+    g('frame', 'zoom', 'posX', 'posY', 'rotate', 'wrap', 'slide', 'glide'),
     g('mask', 'shape', 'cropUp', 'cropDown', 'cropLeft', 'cropRight', 'cutout')
   ]
 }
@@ -854,6 +854,7 @@ const DIMS: Record<string, (q: Dim) => Why> = {
     if (is('shape', 0) && ['cropUp', 'cropDown', 'cropLeft', 'cropRight'].every(zero))
       put(d, ['cutout'], 'Nothing is cropped or shaped : nothing to cut out.')
     if (is('shape', 1, 15)) put(d, ['rotate'], 'A circle or a ring looks the same turned.')
+    if (zero('slide')) put(d, ['glide'], 'With no slide, moves arrive at once.')
     return d
   },
   'fx-palette': ({ is }) => {

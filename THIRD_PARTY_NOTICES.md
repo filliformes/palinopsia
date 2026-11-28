@@ -837,6 +837,15 @@ methods are free to build on; naming them is a matter of respect.
     when nobody is there, from the /aging/ sketch of junimagelab (Dongjun Choi's type
     sketches, https://junimagelab.github.io; no license is published there, so nothing of
     it was copied).
+- **Scene transitions and slide / glide** : the idea of handing a scene over through a
+  wipe, a slide, a zoom or a turn rather than only a crossfade, and of a transform whose
+  moves glide to their new value, came from the 2026-10-19 study of Arkestra 3 (a closed,
+  paid VJ program whose chains crossfade with wipe, slide and zoom transitions); the wipe,
+  iris, push and pattern wipes themselves are the long common vocabulary of film editing
+  and video mixers. Idea only : the shapes (`engine/transition.ts`, their round forms on
+  the dome included), the crumble, scan and pattern handovers, and the spring follower
+  behind slide and glide (`shared/glide.ts`, a textbook damped second-order system) were
+  written for Palinopsia. No code was taken.
 - **The research behind the instrument**: every paper, book, thesis and talk Palinopsia
   draws on is listed, with what it shaped, in [docs/bibliography.md](docs/bibliography.md).
   That includes the theses of Corbeil-Perron, Boucher and Basanta, whose ideas the

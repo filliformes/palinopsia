@@ -69,8 +69,12 @@ import { DOME_MOD_RANGE, defaultSourceFit, isDomeFill } from '@shared/dome';
 import { DomeStage, type DomeGrain } from './dome';
 import { domeFill, setDomeFill, setDomeGrain } from './domeSignal';
 import { OutXformStage, outXformActive } from './outXform';
+import { TransitionStage } from './transition';
+import { FX_GLIDE, glideFxUnit, type FxGlideState } from './fxGlide';
+import type { Transition } from '@shared/transition';
 import type { OutXform, OutXformField } from '@shared/outXform';
 import { OUT_IDENTITY, OUTX_MOD_RANGE } from '@shared/outXform';
+import { makeGlider, glideStep, type Glider } from '@shared/glide';
 import { FrameCapture, captureSize, type CaptureFormat, type CapturedFrame } from './frameCapture';
 import { HARMONY_GLSL, MEANS_FS, abSwatches, abSwatchWanted } from './abHarmony';
 import { GridReadback } from './gridReadback';
@@ -783,6 +787,7 @@ interface FxUnit {
   sidechain?: SidechainRef | null;
   sidechain2?: SidechainRef | null; // second input (Matte's matte)
   locked?: boolean; // a pinned finishing stage (the master's Vibe, Context, Finalizer)
+  glide?: FxGlideState; // slide and glide on its way (engine/fxGlide.ts : Transform)
 }
 
 // Everything a native node needs beyond its input texture: the sidechain
@@ -984,6 +989,8 @@ class FxRack {
         if (wet === cur) continue; // node was inert (no sidechain) : passthrough
       } else if (u.isf) {
         const target = chain.next();
+        const fg = FX_GLIDE[u.shaderId];
+        if (fg) glideFxUnit(u, u.isf as unknown as Parameters<typeof glideFxUnit>[1], fg); // slide and glide
         u.isf.setValue('inputImage', handle(cur, chain.w, chain.h) as unknown as number);
         pushAudioTex(u.isf, this.shared.audioTex); // rack FX that declare `audioTex` (per-band / per-block audio)
         this.shared.redirect.redirect = target.fbo;
@@ -1913,6 +1920,9 @@ export class ISFLayer {
   }
 }
 
+// the output transform's rotation (index 3) is an angle : glided the short way
+const OUTX_WRAP = [0, 0, 0, 360, 0];
+
 export class Compositor {
   gl: WebGL2RenderingContext;
   layers: ISFLayer[] = [];
@@ -2041,11 +2051,19 @@ export class Compositor {
   private xfadeActive = false;
   private xfadeStartMs = -1;
   private xfadeMs = 0;
+  private xfadeK = 0; // the dissolve / handover's linear progress this frame
   // Session change (beginSceneChange) : the frozen frame is HELD, not dissolved,
   // until the new composition has no deferred loads two frames running.
   private sceneHold = false;
   private sceneHoldSince = -1;
   private sceneSettled = 0;
+  // A shaped scene transition (beginTransition, shared/transition.ts) : the same
+  // hold as a session change, then the kept frame handed over to the new picture
+  // through a wipe / iris / slide / zoom / turn / crumble / scan / pattern
+  // (engine/transition.ts) instead of a dissolve. Null = a plain dissolve.
+  private trans: Transition | null = null;
+  private transSeed = 0;
+  private transStage: TransitionStage | null = null;
   // The texture presented last frame : snapshotted into `snapshot` the moment a
   // crossfade begins (so no per-frame blit in the steady state).
   private lastPresent: WebGLTexture | null = null;
@@ -2072,6 +2090,11 @@ export class Compositor {
   private outX: OutXformStage | null = null;
   private outXCfg: OutXform = OUT_IDENTITY;
   private outXSpin = 0; // spin integrated so far, degrees
+  // Slide and glide (shared/glide.ts) : offset x / y, scale, rotate, spin on
+  // their way to the set values, and the transform drawn from them
+  private outXGlide: Glider = makeGlider(5);
+  private outXGlided: OutXform = OUT_IDENTITY;
+  private outXTarget = [0, 0, 1, 0, 0];
   private outTex: WebGLTexture | null = null;
   private domeTex: WebGLTexture | null = null;
   // Monomedia "freeze" drop: hold the last presented frame on screen (the
@@ -2318,6 +2341,7 @@ export class Compositor {
    *  (old-scene) frame : snapshot it here rather than blitting every frame. */
   beginCrossfade(ms: number): void {
     if (ms <= 20) return;
+    this.trans = null;
     // (Already showing the snapshot : a hold or a dissolve in progress. Never copy
     // a texture into its own framebuffer.)
     if (this.lastPresent && this.lastPresent !== this.snapshot.tex) this.copyInto(this.snapshot.fbo, this.lastPresent);
@@ -2332,14 +2356,52 @@ export class Compositor {
    *  would keep playing the OLD session), then dissolve into it over `ms`.
    *  Called before this frame's syncFromState, like beginCrossfade. */
   beginSceneChange(ms: number): void {
+    this.trans = null;
     if (!this.lastPresent) return; // nothing on screen yet (the launch restore)
     if (this.lastPresent !== this.snapshot.tex) this.copyInto(this.snapshot.fbo, this.lastPresent);
     this.xfadeActive = true;
     this.xfadeStartMs = -1;
     this.xfadeMs = Math.max(40, ms);
+    this.xfadeK = 0;
     this.sceneHold = true;
     this.sceneHoldSince = -1;
     this.sceneSettled = 0;
+  }
+
+  /** A scene transition with a shape : like beginSceneChange (the frame on
+   *  screen held still until the new composition has compiled), then the kept
+   *  frame handed over to the new, live picture over `ms` through `t`'s shape
+   *  (engine/transition.ts). A dissolve is beginSceneChange itself. Called before
+   *  this frame's syncFromState. A new one mid-way starts from the frame on
+   *  screen (the half-handed-over one). */
+  beginTransition(t: Transition, ms: number): void {
+    if (t.kind === 'dissolve') { this.beginSceneChange(ms); return; }
+    if (!this.lastPresent) return;
+    this.beginSceneChange(ms);
+    this.trans = t;
+    this.transSeed = Math.floor(Math.random() * 64);
+    // Compile and draw it once now, while the frame on screen is held : the
+    // first handover of a run otherwise paid its compile on its first frame
+    // (a dropped frame or two, measured)
+    if (!this.transStage) {
+      try {
+        const gl = this.gl;
+        this.transStage = new TransitionStage(gl);
+        gl.bindVertexArray(this.vao);
+        this.transStage.render(this.xfadeTarget.fbo, this.snapshot.tex, this.snapshot.tex, this.w, this.h, t, 0, 0, 0);
+        gl.bindVertexArray(null);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      } catch (e) {
+        console.error((e as Error).message);
+        this.trans = null;
+      }
+    }
+  }
+
+  /** The shaped transition under way, or null (tests, the readout). */
+  transitionState(): { kind: string; k: number } | null {
+    if (!this.xfadeActive || !this.trans) return null;
+    return { kind: this.trans.kind, k: this.sceneHold ? -1 : this.xfadeK }; // -1 : still holding
   }
 
   /** Swap two layer slots' engine Layers (renderers, videos, feedback, racks).
@@ -2396,7 +2458,7 @@ export class Compositor {
       aspect: this.w / Math.max(1, this.h),
       dome: d,
       domeRot: d ? ((d.rotate + this.domeSpinDeg()) * Math.PI) / 180 : 0,
-      outX: !d && outXformActive(this.outXCfg, this.outXSpin) ? this.outXCfg : null,
+      outX: !d && outXformActive(this.outXGlided, this.outXSpin) ? this.outXGlided : null,
       outXSpin: this.outXSpin,
       warp: !d && this.warpActive ? this.warpCorners.slice() : null
     };
@@ -3156,7 +3218,23 @@ export class Compositor {
   }
   /** Back to no spin angle (the transform's reset). */
   resetOutXformSpin(): void {
+    // sliding, the turn so far goes into the rotation on its way home (no jump)
+    if (this.outXCfg.slide > 0.001 && this.outXGlide.set) this.outXGlide.x[3] += this.outXSpin;
     this.outXSpin = 0;
+  }
+
+  /** The output transform as drawn this frame : the set values, or on their
+   *  way there (slide and glide). */
+  private glideOutXform(dt: number): OutXform {
+    const c = this.outXCfg;
+    const t = this.outXTarget;
+    t[0] = c.offsetX; t[1] = c.offsetY; t[2] = c.scale; t[3] = c.rotate; t[4] = c.spin;
+    if (!(c.slide > 0.001)) {
+      glideStep(this.outXGlide, t, 0, 0, dt);
+      return c;
+    }
+    const x = glideStep(this.outXGlide, t, c.slide, c.glide, dt, OUTX_WRAP);
+    return { ...c, offsetX: x[0], offsetY: x[1], scale: Math.max(0, x[2]), rotate: x[3], spin: x[4] };
   }
 
   /** The Finalizer shape AFTER THE WARP : the projector's warp corners (null :
@@ -4167,8 +4245,24 @@ export class Compositor {
     if (this.xfadeActive && !this.sceneHold) {
       if (this.xfadeStartMs < 0) this.xfadeStartMs = timeMs;
       let k = (timeMs - this.xfadeStartMs) / this.xfadeMs;
+      this.xfadeK = Math.max(0, Math.min(1, k));
       if (k >= 1) {
         this.xfadeActive = false;
+        this.trans = null;
+      } else if (this.trans) {
+        // A shaped handover (engine/transition.ts) : round about the zenith
+        // under the dome's fill
+        try {
+          if (!this.transStage) this.transStage = new TransitionStage(gl);
+          gl.bindVertexArray(this.vao);
+          this.transStage.render(this.xfadeTarget.fbo, this.snapshot.tex, composite, this.w, this.h,
+            this.trans, k, this.transSeed, this.domeCfg ? domeFill() : 0);
+          gl.bindVertexArray(null);
+          present = this.xfadeTarget.tex;
+        } catch (e) {
+          console.error((e as Error).message);
+          this.trans = null; // a dissolve from here on
+        }
       } else {
         k = k * k * (3 - 2 * k); // smoothstep
         this.blendInto(this.xfadeTarget.fbo, this.snapshot.tex, composite, 'normal', k);
@@ -4212,12 +4306,13 @@ export class Compositor {
     this.outTex = null;
     let shown = present;
     if (!this.domeCfg) {
-      this.outXSpin = (this.outXSpin + this.outXCfg.spin * rawDt) % 360;
-      if (outXformActive(this.outXCfg, this.outXSpin)) {
+      const ox = (this.outXGlided = this.glideOutXform(rawDt));
+      this.outXSpin = (this.outXSpin + ox.spin * rawDt) % 360;
+      if (outXformActive(ox, this.outXSpin)) {
         try {
           if (!this.outX) this.outX = new OutXformStage(gl);
           gl.bindVertexArray(this.vao);
-          shown = this.outX.render(present, this.w, this.h, this.outXCfg, this.outXSpin);
+          shown = this.outX.render(present, this.w, this.h, ox, this.outXSpin);
           this.outTex = shown;
         } catch (e) {
           console.error((e as Error).message);
@@ -4339,6 +4434,8 @@ export class Compositor {
     this.abSwatchCaps.clear();
     disposeTarget(gl, this.snapshot);
     disposeTarget(gl, this.xfadeTarget);
+    this.transStage?.dispose();
+    this.transStage = null;
     if (this.blackTarget) { disposeTarget(gl, this.blackTarget); this.blackTarget = null; }
     if (this.fxOpac) { disposeTarget(gl, this.fxOpac[0]); disposeTarget(gl, this.fxOpac[1]); }
     if (this.audioTexGL) { gl.deleteTexture(this.audioTexGL); this.audioTexGL = null; }

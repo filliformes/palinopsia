@@ -258,7 +258,9 @@ export const INPUT_HINTS: Record<string, Record<string, string>> = {
     cropLeft: 'Cuts the left edge to black (to transparent with cutout). A fixed matte : it does not move with zoom or pan.',
     cropRight: 'Cuts the right edge to black (to transparent with cutout). A fixed matte : it does not move with zoom or pan.',
     shape: 'NONE = the zoom / pan / rotate frame. Any shape instead clips the layer into that silhouette : zoom, pos and rotate then size, move and spin the shape while the picture stays put.',
-    cutout: 'Makes the crop margins and the outside of the shape transparent instead of black, so a circle becomes a picture-in-picture over the layers below.'
+    cutout: 'Makes the crop margins and the outside of the shape transparent instead of black, so a circle becomes a picture-in-picture over the layers below.',
+    slide: 'The time a move takes to arrive, seconds : zoom, pos and rotate travel to a new value (from the slider, a modulator, MIDI, OSC or a scene) instead of jumping. 0 = at once.',
+    glide: 'How a move lands : 0 slows softly into the mark, 1 springs past it and settles back. Needs a slide.'
   },
   'fx-perspective': {
     tilt: 'Leans the plane back so its top recedes into the distance (negative : the bottom recedes). Toward the ends it lies almost flat, a floor seen from just above.',

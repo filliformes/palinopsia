@@ -18,6 +18,7 @@
 import type { CompositionState, FxInstance, LayerState, ModAssignment, ModulatorConfig, SourceSlot } from '@shared/types'
 import { modEngine } from './engine/modulation'
 import { inputsForShader } from './shaders/isf/inputs'
+import type { Transition } from '@shared/transition'
 
 let state: { from: CompositionState; startMs: number; ms: number } | null = null
 
@@ -26,11 +27,14 @@ let state: { from: CompositionState; startMs: number; ms: number } | null = null
 // it, layers whose new shader was still waiting its turn in the per-frame compile
 // budget kept playing the OLD session for seconds, popping over one by one.
 let pendingSceneChange: number | null = null
+// ... and the shape it hands over through (a scene transition), null = dissolve
+let pendingTransition: Transition | null = null
 
 /** A session load (or New / Generate at Morph 0) : the render loop holds, then
  *  dissolves over `dissolveMs` (see above). */
 export function requestSceneChange(dissolveMs = 500): void {
   pendingSceneChange = dissolveMs
+  pendingTransition = null
 }
 
 /** The render loop calls this once per frame : the dissolve ms of a scene change
@@ -39,6 +43,46 @@ export function consumeSceneChange(): number | null {
   const v = pendingSceneChange
   pendingSceneChange = null
   return v
+}
+
+/** The shape of the scene change consumeSceneChange just gave (and clears it) :
+ *  null = a dissolve. Read right after it, the same frame. */
+export function consumeTransition(): Transition | null {
+  const t = pendingTransition
+  pendingTransition = null
+  return t
+}
+
+// ── Scene transitions (shared/transition.ts) ────────────────────────────────
+// THE door every whole-picture change goes through (a scene recall, the scene
+// sequencer, New, Generate, Init, a session opened) : `t` a dissolve (or none,
+// or a Morph under 20 ms) = exactly what the caller did before, `live()`; any
+// other kind = the new composition at once (the store already holds it : the
+// engine syncs to it this frame) while the Compositor keeps the frame on screen
+// and hands it over through the shape over `ms` (Compositor.beginTransition),
+// after the new shaders have compiled. Returns true when it took the handover.
+// A launch on the beat (show control) calls this when the beat lands.
+export function transitionTo(t: Transition | null | undefined, ms: number, live: () => void): boolean {
+  if (!t || t.kind === 'dissolve' || ms <= 20) {
+    live()
+    return false
+  }
+  cancelMorph() // the engine plays the target at once; the shape carries the change
+  pendingSceneChange = ms
+  pendingTransition = t
+  return true
+}
+
+/** A scene move through `t` : beginSceneMorph when it is a dissolve. */
+export function sceneMorphWith(
+  t: Transition | null | undefined,
+  from: CompositionState,
+  target: CompositionState,
+  ms: number,
+  now: number,
+  opts?: { couplingFromTarget?: boolean }
+): void {
+  transitionTo(t, ms, () => beginSceneMorph(from, target, ms, now, opts))
 }
 
 /** Move from `from` (what the store held) to `target` over `ms` : an all-live

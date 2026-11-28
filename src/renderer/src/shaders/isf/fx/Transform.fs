@@ -1,5 +1,5 @@
 /*{
-  "DESCRIPTION": "Transform : zoom / pan / rotate the sampling frame, either wrapping at the edges or leaving the uncovered area transparent, and crop the four edges (up/down/left/right) to black. The compositional utility: place, scale and frame a source inside the layer before FX and blending. With Shape set, the layer is instead clipped into a chosen geometric silhouette (circle, polygon, star, heart…) that you move with Pos, size with Zoom, and spin with Rotate; the crop still applies on top. Cutout turns the crop margins and the outside of the shape transparent instead of black, so the layers below show through.",
+  "DESCRIPTION": "Transform : zoom / pan / rotate the sampling frame, either wrapping at the edges or leaving the uncovered area transparent, and crop the four edges (up/down/left/right) to black. The compositional utility: place, scale and frame a source inside the layer before FX and blending. With Shape set, the layer is instead clipped into a chosen geometric silhouette (circle, polygon, star, heart…) that you move with Pos, size with Zoom, and spin with Rotate; the crop still applies on top. Cutout turns the crop margins and the outside of the shape transparent instead of black, so the layers below show through. Slide makes zoom, pos and rotate travel to a new value over that many seconds instead of jumping; Glide sets how they land, softly (0) or springing past the mark and back (1). The engine does the travel (FxRack), so the uniforms this shader reads are already on their way.",
   "CREDIT": "Palinopsia",
   "ISFVSN": "2",
   "CATEGORIES": ["FX", "Utility"],
@@ -17,7 +17,9 @@
     { "NAME": "shape",  "TYPE": "long",  "VALUES": [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20],
       "LABELS": ["none","circle","square","rectangle","triangle","pentagon","hexagon","heptagon","octagon","diamond","star 5","star 6","ellipse","rounded","cross","ring","half-circle","heart","crescent","trapezoid","capsule"],
       "DEFAULT": 0 },
-    { "NAME": "cutout", "TYPE": "bool", "DEFAULT": false, "LABEL": "cut to transparent" }
+    { "NAME": "cutout", "TYPE": "bool", "DEFAULT": false, "LABEL": "cut to transparent" },
+    { "NAME": "slide",  "TYPE": "float", "MIN": 0.0, "MAX": 10.0, "DEFAULT": 0.0 },
+    { "NAME": "glide",  "TYPE": "float", "MIN": 0.0, "MAX": 1.0,  "DEFAULT": 0.0 }
   ]
 }*/
 

@@ -41,6 +41,33 @@ that CI builds into cross-platform releases.
   (recovery copy first, its running auto-pilot kept). **The `age` modulator** (waves) : 0..1
   over `age.hours` since the app started or ⟳, then hold / again / back down; `age.idle`
   restarts it on an idle return (`modEngine.restartAges`).
+- **Scene transitions** (`shared/transition.ts`, `engine/transition.ts`, `morph.ts`
+  `transitionTo` / `sceneMorphWith` / `consumeTransition`, `Compositor.beginTransition`,
+  `components/TransitionPicker.tsx`). A scene recall, the sequencer's steps, New, Generate,
+  Init and a session opened hand the picture over through a **transition**, over the Morph
+  time : **dissolve** (the default : the Morph exactly as before), **wipe**, **iris**,
+  **slide**, **zoom**, **turn**, **crumble**, **scan** and **pattern** (grain, dots, cells,
+  blinds), each with angle, soft, rough and (where it reads) inward. A shaped one keeps the
+  frame on screen (held, like a session change, until the new shaders have compiled) and
+  hands it over to the new live picture in one full-size pass; edges always soft and torn by
+  noise, never a hard wipe. Under the dome's fill every kind is round about the zenith
+  (wipes open round it, slides turn round it, pieces fall outward, scan lines and blinds are
+  rings). The button beside MORPH (17 ready-made ones); a scene's own through its chip's
+  right-click → **Transition…** (`SceneEntry.transition`, `setSceneTransition`); the global
+  one saved with the session (`Session.transition`) and remembered (`opsia.transition`);
+  **Generate : themes choose** (`opsia.themeTransitions`, off) plays the eleven themes that
+  name one (`Theme.transition`). MIDI Learn `transport:transition`, `transAngle`,
+  `transSoft`, `transRough`; OSC `/opsia/transition[/angle|soft|rough|inward|pattern|preset]`
+  (OSCQuery); dataflou `transition`, `transition/angle|soft|rough`. Randomize and Vary keep
+  their live morph. Part 6 of the register credits the idea.
+- **Slide and glide** (`shared/glide.ts`, `engine/fxGlide.ts`). The output transform
+  (`OutXform.slide` 0..10 s, `glide` 0..1; Output page sliders with M; OSC
+  `/opsia/output/slide|glide`; dataflou `output/slide|glide`) and the **Transform** effect
+  (`slide`, `glide` inputs; the rack moves zoom, pos and rotate before the draw) : a move
+  travels to its new value over the slide time (0 = at once, as before), landing softly or
+  springing past and back. A damped second-order follower, sub-stepped, rotations the short
+  way round; ↺ with a slide brings the frame home along the way. Transform's presets all set
+  both (two new ones : Slow drift, Elastic frame); the dice never roll them.
 
 - **Point Cloud : a Model's own depth, and the points of a 3D file** (`engine/PointCloudSource.ts`,
   new `engine/meshPoints.ts` and `engine/cloudGpu.ts`, `workers/strataWorker.ts`,

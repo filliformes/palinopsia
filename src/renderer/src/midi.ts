@@ -56,6 +56,7 @@ import { actionLabel, fireAction } from './actions'
 import { seqTransportPlay, seqTransportPlaying, seqTransportStop, seqTransportToggle } from './engine/ruleSeq'
 import { stepCue } from './cue'
 import { LAUNCH_QS } from './launch'
+import { TRANSITION_KINDS } from '@shared/transition'
 
 const SONI_VOICE_KEYS = ['spectra', 'orbit', 'flow', 'events', 'raster', 'sstv', 'filter', 'chord', 'collage', 'signal', 'assemblage', 'synth'] as const
 // Field-macro CC targets → their store setters. These "feel" dials aren't
@@ -252,6 +253,10 @@ export interface MidiDevice {
 // transport:speed   CC → global speed 1/64×..64× (log, like the slider)
 // transport:morph   CC → morph time (same power curve as the slider)
 // transport:prox    CC → proximity 0..1
+// transport:transition  CC → the scene transition's kind (dissolve … pattern, in
+//                   the picker's order; shared/transition.ts)
+// transport:transAngle / transSoft / transRough  CC → its angle (-180..180°),
+//                   soft, rough (0..1)
 // transport:varyAmount  CC → the Vary amount 1..100 % (the slider beside Vary)
 // transport:randAmount  CC → the Randomize amount 2..100 % (AMT, beside Randomize)
 // audiolayer:volume CC → the Audio Layer's volume 0..200 %
@@ -413,6 +418,14 @@ export function midiTargetLabel(id: string): string {
       return 'MORPH'
     case 'transport:prox':
       return 'PROXIMITY'
+    case 'transport:transition':
+      return 'TRANSITION kind'
+    case 'transport:transAngle':
+      return 'TRANSITION angle'
+    case 'transport:transSoft':
+      return 'TRANSITION soft'
+    case 'transport:transRough':
+      return 'TRANSITION rough'
     case 'transport:varyAmount':
       return 'VARY amount'
     case 'transport:randAmount':
@@ -1240,6 +1253,10 @@ export function applyContinuous(id: string, t: number): boolean {
     case 'transport:prox': st.setProximity(t); return true
     case 'transport:launchq': st.setLaunchQ(LAUNCH_QS[Math.min(LAUNCH_QS.length - 1, Math.floor(t * LAUNCH_QS.length))]); return true
     case 'cue:mix': st.setCueMix(t); return true
+    case 'transport:transition': st.setTransition({ kind: TRANSITION_KINDS[Math.min(TRANSITION_KINDS.length - 1, Math.floor(t * TRANSITION_KINDS.length))] }); return true
+    case 'transport:transAngle': st.setTransition({ angle: Math.round(-180 + t * 360) }); return true
+    case 'transport:transSoft': st.setTransition({ soft: Math.round(t * 100) / 100 }); return true
+    case 'transport:transRough': st.setTransition({ rough: Math.round(t * 100) / 100 }); return true
     // the sliders' own ranges and steps (Transport.tsx)
     case 'transport:varyAmount': st.setVaryAmt(Math.round((0.01 + t * 0.99) * 100) / 100); return true
     case 'transport:randAmount': st.setRandIntensity(Math.round((0.02 + t * 0.98) * 100) / 100); return true
@@ -1321,6 +1338,10 @@ export function readContinuous(id: string, base = false): number | null {
     case 'transport:prox': return clamp01(st.proximity)
     case 'transport:launchq': return clamp01((LAUNCH_QS.indexOf(st.launchQ) + 0.5) / LAUNCH_QS.length)
     case 'cue:mix': return clamp01(liveMods.get('cue:mix') ?? st.cue.mix)
+    case 'transport:transition': return clamp01((TRANSITION_KINDS.indexOf(st.transition.kind) + 0.5) / TRANSITION_KINDS.length)
+    case 'transport:transAngle': return clamp01((st.transition.angle + 180) / 360)
+    case 'transport:transSoft': return clamp01(st.transition.soft)
+    case 'transport:transRough': return clamp01(st.transition.rough)
     case 'transport:varyAmount': return clamp01((st.varyAmt - 0.01) / 0.99)
     case 'transport:randAmount': return clamp01((st.randIntensity - 0.02) / 0.98)
     case 'audiolayer:volume': return clamp01((liveMods.get('au:volume') ?? st.audioLayer.volume) / 2)

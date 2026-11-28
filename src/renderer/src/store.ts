@@ -104,7 +104,8 @@ import { sanitizeEnvTrigger } from './engine/envTrigger'
 import { sanitizeBodyMod } from './engine/bodyClutch'
 import { samePattern, sanitizeSteps } from './engine/stepSeq'
 import { DEPTH_RES_DEFAULT, DEPTH_RES_STEPS } from './engine/depthEstimate'
-import { beginSceneMorph, beginRelayMorph, cancelMorph, requestSceneChange } from './morph'
+import { beginSceneMorph, beginRelayMorph, cancelMorph, requestSceneChange, sceneMorphWith, transitionTo } from './morph'
+import { sanitizeTransition, TRANSITION_DEFAULT, type Transition } from '@shared/transition'
 import { DEFAULT_LIGHT_PATH } from './lightPath'
 import { autoSurfacePos } from './surface'
 import { defaultSoniConfig, sessionSonify, sonifyEngine, type SoniConfig } from './audio/sonify'
@@ -2521,6 +2522,19 @@ interface StoreState {
    *  session and on this computer, like the Morph time. */
   launchQ: LaunchQuantize
   setLaunchQ: (q: LaunchQuantize) => void
+  // Scene transitions (shared/transition.ts) : the shape a scene recall, the
+  // sequencer, New, Generate and a session opened hand the picture over
+  // through, over the Morph time. Dissolve = the Morph as ever. Saved with the
+  // session and remembered on this computer, like the Morph time. A scene's own
+  // (SceneEntry.transition) wins for that scene.
+  transition: Transition
+  setTransition: (patch: Partial<Transition>) => void
+  // Generate takes the theme's own transition when it names one (off : the
+  // global one; this computer's, never in a session)
+  themeTransitions: boolean
+  setThemeTransitions: (on: boolean) => void
+  // A scene's own transition (null : follows the global one)
+  setSceneTransition: (id: string, t: Transition | null) => void
   // The Transport's Vary amount (0.01..1) and Randomize amount (0.02..1) :
   // this computer's (localStorage), never in a session, like Speed and Morph.
   varyAmt: number
@@ -4049,6 +4063,28 @@ export const useStore = create<StoreState>((set, get) => ({
     set({ launchQ: q })
     if (q === 'off') cancelLaunches() // (what waited lands now? no : it is dropped, the menu says so)
   },
+  transition: (() => {
+    try { return sanitizeTransition(JSON.parse(localStorage.getItem('opsia.transition') || 'null')) ?? { ...TRANSITION_DEFAULT } } catch { return { ...TRANSITION_DEFAULT } }
+  })(),
+  setTransition: (patch) => {
+    const t = sanitizeTransition({ ...get().transition, ...patch }) ?? { ...TRANSITION_DEFAULT }
+    try { localStorage.setItem('opsia.transition', JSON.stringify(t)) } catch { /* private window */ }
+    set({ transition: t })
+  },
+  themeTransitions: (() => { try { return localStorage.getItem('opsia.themeTransitions') === '1' } catch { return false } })(),
+  setThemeTransitions: (on) => {
+    try { localStorage.setItem('opsia.themeTransitions', on ? '1' : '0') } catch { /* private window */ }
+    set({ themeTransitions: on })
+  },
+  setSceneTransition: (id, t) =>
+    set((s) => ({
+      scenes: s.scenes.map((x) => {
+        if (x.id !== id) return x
+        const { transition: _old, ...rest } = x
+        const clean = t ? sanitizeTransition(t) : undefined
+        return clean ? { ...rest, transition: clean } : rest
+      })
+    })),
   varyAmt: (() => {
     const v = lsNum('opsia.varAmount')
     return Number.isFinite(v) && v > 0 ? Math.max(0.01, Math.min(1, v)) : 0.3
@@ -5631,7 +5667,8 @@ export const useStore = create<StoreState>((set, get) => ({
   outXform: OUT_IDENTITY,
   setOutXform: (patch) => set((s) => ({ outXform: sanitizeOutXform({ ...s.outXform, ...patch }) })),
   outXformReset: 0,
-  resetOutXform: () => set((s) => ({ outXform: OUT_IDENTITY, outXformReset: s.outXformReset + 1 })),
+  // (the slide and glide stay : with a slide, the frame travels home)
+  resetOutXform: () => set((s) => ({ outXform: { ...OUT_IDENTITY, slide: s.outXform.slide, glide: s.outXform.glide }, outXformReset: s.outXformReset + 1 })),
   space: loadSpace(),
   // (a refused host, from OSC or the page, leaves the one before : it fell back
   // to the default and the positions went to this computer)
@@ -6657,7 +6694,9 @@ export const useStore = create<StoreState>((set, get) => ({
       // engine morphs to it over morphMs, live (App loop reads morph.ts).
       // Normalize defensively (idempotent) : a scene may predate a schema field.
       const composition = keep(s, normalizeComposition(scene.composition))
-      beginSceneMorph(opts?.from ?? s.composition, composition, opts?.ms ?? s.morphMs, performance.now())
+      // (through the scene's own transition, else the global one : morph.ts; the cue's
+      // commit passes ms 0, a cut; TAKE passes the blend on screen as `from`)
+      sceneMorphWith(sanitizeTransition(scene.transition) ?? s.transition, opts?.from ?? s.composition, composition, opts?.ms ?? s.morphMs, performance.now())
       notePatterns(s.composition.modulators, composition.modulators)
       resetCouplingState(true) // a stale cut mustn't seed the recalled scene (a drift keeps its momentum : the recall eases)
       // Restore the scene's World for the selector label (composition already
@@ -6904,7 +6943,7 @@ export const useStore = create<StoreState>((set, get) => ({
         s,
         normalizeComposition(variation > 0 ? varyComposition(scene.composition, variation) : scene.composition)
       )
-      beginSceneMorph(s.composition, composition, Math.max(0, crossfadeMs), performance.now())
+      sceneMorphWith(sanitizeTransition(scene.transition) ?? s.transition, s.composition, composition, Math.max(0, crossfadeMs), performance.now())
       notePatterns(s.composition.modulators, composition.modulators)
       const worlds = ensureWorld(s.worlds, scene.world)
       const world = worldIdIn(worlds, scene.world, s.world)
@@ -6989,11 +7028,14 @@ export const useStore = create<StoreState>((set, get) => ({
       // Morph into it over the Morph time (layer by layer, live : morph.ts relay);
       // at 0, a clean cut once the new one has compiled. (The Audio Layer fades
       // out over it too.)
-      if (s.morphMs > 20) { beginRelayMorph(s.composition, built, s.morphMs, performance.now()); audioLayer.releaseOver(s.morphMs) }
-      else {
-        cancelMorph()
-        requestSceneChange(0)
-      }
+      transitionTo(s.transition, s.morphMs, () => {
+        if (s.morphMs > 20) beginRelayMorph(s.composition, built, s.morphMs, performance.now())
+        else {
+          cancelMorph()
+          requestSceneChange(0)
+        }
+      })
+      if (s.morphMs > 20) audioLayer.releaseOver(s.morphMs)
       return {
         name: 'Untitled',
         composition: built,
@@ -7047,11 +7089,14 @@ export const useStore = create<StoreState>((set, get) => ({
     set((s) => {
       resetCouplingState()
       const comp = keep(s, makeInitComposition(s.composition.bpm))
-      if (s.morphMs > 20) { beginRelayMorph(s.composition, comp, s.morphMs, performance.now()); audioLayer.releaseOver(s.morphMs) }
-      else {
-        cancelMorph()
-        requestSceneChange(0)
-      }
+      transitionTo(s.transition, s.morphMs, () => {
+        if (s.morphMs > 20) beginRelayMorph(s.composition, comp, s.morphMs, performance.now())
+        else {
+          cancelMorph()
+          requestSceneChange(0)
+        }
+      })
+      if (s.morphMs > 20) audioLayer.releaseOver(s.morphMs)
       const world = s.worlds.some((w) => w.id === 'incongruent') ? 'incongruent' : s.world
       if (world !== s.world) localStorage.setItem('opsia.world', world)
       return {
@@ -7113,11 +7158,16 @@ export const useStore = create<StoreState>((set, get) => ({
       // at 0, a clean cut once the new one has compiled.
       comp = keep(s, comp) // what you pinned rides through a Generate too
       // (the Audio Layer fades out over the Morph time too)
-      if (s.morphMs > 20) { beginRelayMorph(s.composition, comp, s.morphMs, performance.now()); audioLayer.releaseOver(s.morphMs) }
-      else {
-        cancelMorph()
-        requestSceneChange(0)
-      }
+      // (a theme that names its own transition plays it when Generate is set to)
+      const themeT = s.themeTransitions && theme.transition ? sanitizeTransition({ ...TRANSITION_DEFAULT, ...theme.transition }) : undefined
+      transitionTo(themeT ?? s.transition, s.morphMs, () => {
+        if (s.morphMs > 20) beginRelayMorph(s.composition, comp, s.morphMs, performance.now())
+        else {
+          cancelMorph()
+          requestSceneChange(0)
+        }
+      })
+      if (s.morphMs > 20) audioLayer.releaseOver(s.morphMs)
       // (its Feel macros are set below : the generated session's own, saved with it)
       if (world) localStorage.setItem('opsia.world', theme.world)
       return {
@@ -7181,11 +7231,13 @@ export const useStore = create<StoreState>((set, get) => ({
     // A session from before a World flagged its modulator : its slot 8 is
     // recognized once, here (adoptLegacyWorldMod), never again after.
     const incoming = adoptLegacyWorldMod(normalizeComposition(s.composition))
-    if (before.morphMs > 20) beginRelayMorph(before.composition, incoming, before.morphMs, performance.now())
-    else {
-      cancelMorph()
-      requestSceneChange()
-    }
+    transitionTo(before.transition, before.morphMs, () => {
+      if (before.morphMs > 20) beginRelayMorph(before.composition, incoming, before.morphMs, performance.now())
+      else {
+        cancelMorph()
+        requestSceneChange()
+      }
+    })
     resetCouplingState()
     // Restore the session's World (self-contained → add to bank if missing).
     const cur = get()
@@ -7243,6 +7295,8 @@ export const useStore = create<StoreState>((set, get) => ({
       // keeps the current (localStorage-restored) values rather than resetting.
       globalSpeed: typeof s.globalSpeed === 'number' ? Math.max(1 / 64, Math.min(64, s.globalSpeed)) : cur.globalSpeed,
       morphMs: typeof s.morphMs === 'number' ? Math.max(0, Math.min(30000, s.morphMs)) : cur.morphMs,
+      // (the session's transition; an older file keeps the current one)
+      transition: sanitizeTransition(s.transition) ?? cur.transition,
       // The Sonify step sequence travels with the session (opens paused at 0),
       // the key sequence too (stopped); an older file keeps the current one.
       soniSeq: sanitizeSoniSeq(s.soniSeq, cur.soniSeq),
@@ -7270,6 +7324,7 @@ export const useStore = create<StoreState>((set, get) => ({
     localStorage.setItem('opsia.launchQ', get().launchQ)
     cancelLaunches() // (a press waiting for the bar belonged to the session gone)
     setCueMixBase(0)
+    try { localStorage.setItem('opsia.transition', JSON.stringify(get().transition)) } catch { /* private window */ }
     persistSoniSeq(get().soniSeq)
     persistSoniKeySeq(get().soniKeySeq)
     // The Resolume mapping is per session : a session that carries one brings it
@@ -7368,6 +7423,7 @@ export const useStore = create<StoreState>((set, get) => ({
       morphMs: s.morphMs,
       launchQ: s.launchQ,
       ...(s.idleReturn ? { idleReturn: s.idleReturn } : {}),
+      transition: s.transition,
       // The drawn gesture + its timing travel with the session; the live cursor,
       // active + play toggles are runtime and reset on load.
       surface: {

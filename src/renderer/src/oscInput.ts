@@ -75,6 +75,7 @@
 //   /opsia/randomize[/{scope}]                          trigger (at the Transport's intensity)
 //   /opsia/randomize/masterparams|macro|inspector|sonify|resolume|background  trigger (MIDI Learn's own; meta = macro)
 //   /opsia/output/x|y|scale|rotate|spin|feather         f 0..1 (the output transform; 0.5 = none for x y scale rotate spin)
+//   /opsia/output/slide|glide                           f 0..1 (slide : moves take 0..10 s to arrive; glide : land softly .. spring past and back)
 //   /opsia/output/flipx|flipy                           >= 0.5
 //   /opsia/output/edge                                  i index | f 0..1 | s black|repeat|mirror
 //   /opsia/output/reset                                 trigger (back to the frame as it is)
@@ -86,6 +87,11 @@
 //   /opsia/space/{voice}/follow                         >= 0.5 (follow the picture, else fixed)
 //   /opsia/panic                                        trigger (flush self-feeding buffers)
 //   /opsia/mod/<n>/in · take f   (+ /note f)            a modulator slot's controller input / takeover, 0..1 (a note : velocity, 0 = off)
+//   /opsia/transition                                   s name | i index | f 0..1 : the scene transition's kind (dissolve wipe iris slide zoom turn crumble scan pattern)
+//   /opsia/transition/angle|soft|rough                  f 0..1 (angle -180..180°, 0.5 = 0)
+//   /opsia/transition/inward                            >= 0.5
+//   /opsia/transition/pattern                           s name | i index | f 0..1 (grain dots cells blinds)
+//   /opsia/transition/preset                            s name | i n (a ready-made one, 1-based)
 //   /opsia/black                                        >= 0.5 fades the whole show to black over the Morph time, < 0.5 back (no value : over)
 //   /opsia/cue/mix f                                    0..1 : the cue fader (taken at the cue's end)
 //   /opsia/cue/scene i                                  put scene i (1-based) on the cue (0 : nothing)
@@ -137,6 +143,7 @@ import { setKnobTarget, commitKnob } from './metaSmooth'
 import { firePanic, fireVariation } from './commands'
 import { fireTrigger, randIntensity } from './midi'
 import { OUT_EDGES, OUTX_MOD_RANGE, type OutXformField } from '@shared/outXform'
+import { TRANSITION_KINDS, TRANSITION_PATTERNS, TRANSITION_PRESETS } from '@shared/transition'
 import { GENERATORS, SHADER_BY_ID } from './shaders/isf'
 import { inputsForShader } from './shaders/isf/inputs'
 import { SPACE_FIELDS, SPACE_FIELD_RANGE, SPACE_PIECES, SPACE_VOICES, placeField, placePatch, type SpaceField, type SpaceMode, type SpaceVoice } from '@shared/spatial'
@@ -1283,7 +1290,7 @@ function route(address: string, args: Args, host = ''): void {
       // The output transform : the whole frame moved as one picture.
       const ctl = segs[2]
       const sliders: Record<string, OutXformField> = {
-        x: 'offsetX', y: 'offsetY', scale: 'scale', rotate: 'rotate', spin: 'spin', feather: 'feather'
+        x: 'offsetX', y: 'offsetY', scale: 'scale', rotate: 'rotate', spin: 'spin', feather: 'feather', slide: 'slide', glide: 'glide'
       }
       const f = sliders[ctl]
       if (f) {
@@ -1410,6 +1417,30 @@ function route(address: string, args: Args, host = ''): void {
       } else if ((f === 'take' || f === 'next' || f === 'prev') && rising(address, n)) {
         if (f === 'take') st.takeCue()
         else stepCue(f === 'next' ? 1 : -1)
+      }
+      return
+    }
+
+    case 'transition': {
+      // The scene transition (shared/transition.ts) : what the next scene recall,
+      // New, Generate or session hands over through, over the Morph time.
+      const ctl = segs[2]
+      if (ctl === undefined) {
+        const k = enumFrom(args, TRANSITION_KINDS)
+        if (k) st.setTransition({ kind: k })
+      } else if (ctl === 'angle') st.setTransition({ angle: Math.round(-180 + clamp01(n) * 360) })
+      else if (ctl === 'soft') st.setTransition({ soft: clamp01(n) })
+      else if (ctl === 'rough') st.setTransition({ rough: clamp01(n) })
+      else if (ctl === 'inward') st.setTransition({ inward: n >= 0.5 })
+      else if (ctl === 'pattern') {
+        const p = enumFrom(args, TRANSITION_PATTERNS)
+        if (p) st.setTransition({ pattern: p })
+      } else if (ctl === 'preset') {
+        const a = args[0]
+        const p = a && typeof a.value === 'string'
+          ? TRANSITION_PRESETS.find((x) => x.name.toLowerCase() === String(a.value).trim().toLowerCase())
+          : TRANSITION_PRESETS[Math.round(n) - 1]
+        if (p) st.setTransition({ ...p.t })
       }
       return
     }
@@ -1986,6 +2017,16 @@ function enumerateLeaves(): Leaf[] {
     add(`/opsia/mod/${i}/take`, 0, 1, 0, `M${i}'s takeover : a value 0..1 that takes the modulator over while it moves, then hands it back`, false)
     add(`/opsia/mod/${i}/take/note`, 0, 1, 0, `M${i}'s takeover as a note : its velocity (0..1, 0 = off) pulls the modulator over on the envelope`, false)
   }
+  {
+    const tr = st.transition
+    add('/opsia/transition', 0, 1, TRANSITION_KINDS.indexOf(tr.kind) / (TRANSITION_KINDS.length - 1), 'Scene transition : its kind (dissolve · wipe · iris · slide · zoom · turn · crumble · scan · pattern; a name, an index or 0..1)')
+    add('/opsia/transition/angle', 0, 1, (tr.angle + 180) / 360, 'Scene transition : the way it travels (-180..180°, 0.5 = to the right)')
+    add('/opsia/transition/soft', 0, 1, tr.soft, 'Scene transition : how wide the edge is')
+    add('/opsia/transition/rough', 0, 1, tr.rough, 'Scene transition : how torn the edge is')
+    add('/opsia/transition/inward', 0, 1, tr.inward ? 1 : 0, 'Scene transition : from the rim in (>= 0.5)')
+    add('/opsia/transition/pattern', 0, 1, TRANSITION_PATTERNS.indexOf(tr.pattern) / (TRANSITION_PATTERNS.length - 1), 'Scene transition : the pattern (grain · dots · cells · blinds)')
+    add('/opsia/transition/preset', 1, TRANSITION_PRESETS.length, 0, 'Scene transition : a ready-made one (1-based, or its name)', false)
+  }
   add('/opsia/black', 0, 1, st.black ? 1 : 0, 'Black : >= 0.5 fades the whole show (picture and sound) to black over the Morph time, < 0.5 brings it back')
   add('/opsia/cue/mix', 0, 1, st.cue.mix, 'The cue fader : from the scene playing toward the cued one (taken at the cue end; after a take the next cue sits at the other end)')
   add('/opsia/cue/scene', 0, st.scenes.length, st.cue.sceneId ? st.scenes.findIndex((x) => x.id === st.cue.sceneId) + 1 : 0, 'The scene on the cue (1-based; 0 : none)')
@@ -2005,6 +2046,8 @@ function enumerateLeaves(): Leaf[] {
     add('/opsia/output/rotate', 0, 1, n01('rotate'), 'Output transform : rotate (0.5 = none)')
     add('/opsia/output/spin', 0, 1, n01('spin'), 'Output transform : spin speed (0.5 = still)')
     add('/opsia/output/feather', 0, 1, n01('feather'), 'Output transform : feathered edges')
+    add('/opsia/output/slide', 0, 1, n01('slide'), 'Output transform : slide, the time a move takes to arrive (0..10 s, 0 = at once)')
+    add('/opsia/output/glide', 0, 1, n01('glide'), 'Output transform : glide, how a move lands (0 softly .. 1 springing past and back)')
     add('/opsia/output/flipx', 0, 1, ox.flipX ? 1 : 0, 'Output transform : flip x (>= 0.5)')
     add('/opsia/output/flipy', 0, 1, ox.flipY ? 1 : 0, 'Output transform : flip y (>= 0.5)')
     add('/opsia/output/edge', 0, 1, OUT_EDGES.indexOf(ox.edge) / 2, 'Output transform : edge (black · repeat · mirror)')

@@ -20,6 +20,7 @@ const STILLS_KEY = 'opsia.sceneStills'
 function stillsPref(): boolean {
   try { return localStorage.getItem(STILLS_KEY) !== '0' } catch { return true }
 }
+import { SceneTransitionMenu, sceneTransitionLabel } from './TransitionPicker'
 
 // Step to the scene one slot before/after the active one (wrapping). A pad
 // bound to scene:prev / scene:next fires this same path; with no active scene
@@ -53,6 +54,8 @@ export function SceneBank(): JSX.Element {
     null
   )
   const dragId = useRef<string | null>(null)
+  // a scene's own transition (TransitionPicker.tsx)
+  const [transMenu, setTransMenu] = useState<{ x: number; y: number; sceneId: string } | null>(null)
 
   function onDrop(e: DragEvent, beforeId: string | null): void {
     e.preventDefault()
@@ -241,12 +244,18 @@ export function SceneBank(): JSX.Element {
             },
             { label: 'Duplicate scene', onClick: () => duplicateScene(menu.sceneId) },
             { label: 'Rename scene…', onClick: () => setRenamingId(menu.sceneId) },
+            {
+              label: sceneTransitionLabel(scenes.find((s) => s.id === menu.sceneId)?.transition),
+              title: 'How the picture hands over when this scene is recalled : the global transition, or one of its own',
+              onClick: () => setTransMenu({ x: menu.x, y: menu.y, sceneId: menu.sceneId })
+            },
             { divider: true, label: '' },
             { label: 'Delete scene', onClick: () => deleteScene(menu.sceneId), danger: true }
           ]}
           onClose={() => setMenu(null)}
         />
       )}
+      {transMenu && <SceneTransitionMenu {...transMenu} onClose={() => setTransMenu(null)} />}
     </div>
     </div>
   )
