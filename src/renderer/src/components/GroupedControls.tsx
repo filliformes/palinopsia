@@ -393,6 +393,13 @@ const DIMS: Record<string, (q: Dim) => Why> = {
     else if (is('gradient', 1)) put(d, ['color'], 'Gradient is on : colA, colB and colC paint it.')
     return d
   },
+  // Parametric (engine/ParametricSource.ts) : the ring's three controls draw only the ring
+  'gen-parametric': ({ isnt, is }) => {
+    const d: Why = {}
+    if (isnt('mode', 4)) put(d, ['radius', 'thickness', 'mirror'], 'Only the ring mode is drawn round a circle.')
+    if (is('mono', 1)) put(d, ['color'], 'Mono is on : it draws in white.')
+    return d
+  },
   // Silhouette (engine/SilhouetteSource.ts) : the shadow color only colors SHADOW;
   // the trail color only tints the MATTE's echoes, so it needs a trail.
   'gen-silhouette': ({ zero, isnt }) => {

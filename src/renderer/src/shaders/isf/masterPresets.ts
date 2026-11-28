@@ -1544,6 +1544,16 @@ export const MASTER_PRESETS: MasterPreset[] = [
     context: { depth: 0 }
   },
   {
+    // echoes falling in toward the zenith (a ring, a halo : anything round in the middle)
+    name: 'Dome · Halo', group: 'Dome',
+    fx: [
+      { shaderId: 'fx-feedback-zoom', inputs: { zoom: 0.985, twist: 0, amount: 0.5, center: [0.5, 0.5], drift: 0, edge: 1 } },
+      { shaderId: 'fx-grade', inputs: { contrast: 1.05, saturation: 1, lift: 0 } }
+    ],
+    vibe: { contrast: 1.05, saturation: 1, gamma: 1, autoLevel: 0.15 },
+    context: { depth: 0, bloom: 0.22, lightGlow: 0.08 }
+  },
+  {
     name: 'Dome · Sky', group: 'Dome',
     fx: [
       { shaderId: 'fx-hue-rotate', inputs: { shift: 0, byLuma: 0, rate: 0.01 } },
@@ -1578,6 +1588,16 @@ export const MASTER_PRESETS: MasterPreset[] = [
       { shaderId: 'fx-rutt', inputs: { lines: 90, amp: 0.12, width: 0.22, color: 0.7, relief: 1 } }
     ],
     vibe: { contrast: 1.1, saturation: 1, gamma: 1, autoLevel: 0.15 }
+  },
+  {
+    // the Parametric ring's echoes travel outward, ring after ring (the center held still)
+    name: 'Sound · Ring Echo', group: 'Sound',
+    fx: [
+      { shaderId: 'fx-feedback-zoom', inputs: { zoom: 1.025, twist: 0, amount: 0.55, center: [0.5, 0.5], drift: 0, edge: 1 } },
+      { shaderId: 'fx-grade', inputs: { contrast: 1.08, saturation: 1, lift: 0 } }
+    ],
+    vibe: { contrast: 1.08, saturation: 1, gamma: 1, autoLevel: 0.15 },
+    context: { depth: 0, bloom: 0.2 }
   },
   {
     name: 'Droste Spiral', group: 'Space',

@@ -1841,18 +1841,21 @@ export const GENERATORS: IsfShader[] = [
     dice: true, // (a procedural signal without audio : needs nothing; measured 11-08)
     source: `/*${JSON.stringify({
       DESCRIPTION:
-        'Parametric : a literal audio→image reading (a test-pattern raster). Draws the audio as a hard raster, a waveform trace, spectrum bars, or a scrolling spectrogram, on a log frequency axis (bass left, treble right). Local audio input gives the real spectrum and wave; OSC audio gives its six bands; with no audio it runs a test signal. Abstract by design : a raster/waveform/spectrogram, never an oscilloscope.',
+        'Parametric : a literal audio→image reading (a test-pattern raster). Draws the audio as a hard raster, a waveform trace, spectrum bars or a scrolling spectrogram, on a log frequency axis (bass left, treble right), or as a RING : the spectrum bent round a circle, bass at the bottom round to treble, each band a bar standing outward (RING RADIUS, RING THICKNESS, RING MIRROR for both halves bass to treble; SCAN SPEED turns it); on the dome it stays round, in the middle, above the horizon. Local audio input gives the real spectrum and wave; OSC audio gives its six bands; with no audio it runs a test signal. Abstract by design : a raster/waveform/spectrogram, never an oscilloscope.',
       CATEGORIES: ['Generator'],
       INPUTS: [
-        { NAME: 'mode', TYPE: 'long', VALUES: [0, 1, 2, 3], LABELS: ['raster', 'waveform', 'bars', 'spectrogram'], DEFAULT: 0, LABEL: 'mode' },
+        { NAME: 'mode', TYPE: 'long', VALUES: [0, 1, 2, 3, 4], LABELS: ['raster', 'waveform', 'bars', 'spectrogram', 'ring'], DEFAULT: 0, LABEL: 'mode' },
         { NAME: 'gain', TYPE: 'float', MIN: 0.0, MAX: 4.0, DEFAULT: 1.2, LABEL: 'gain' },
         { NAME: 'scale', TYPE: 'float', MIN: 0.0, MAX: 1.0, DEFAULT: 0.4, LABEL: 'scale (per mode)' },
         { NAME: 'scan', TYPE: 'float', MIN: 0.0, MAX: 1.0, DEFAULT: 0.3, LABEL: 'scan speed' },
         { NAME: 'mono', TYPE: 'bool', DEFAULT: true, LABEL: 'mono (white)' },
-        { NAME: 'color', TYPE: 'color', DEFAULT: [0.6, 0.85, 1.0, 1.0] }
+        { NAME: 'color', TYPE: 'color', DEFAULT: [0.6, 0.85, 1.0, 1.0] },
+        { NAME: 'radius', TYPE: 'float', MIN: 0.02, MAX: 0.4, DEFAULT: 0.2, LABEL: 'ring radius' },
+        { NAME: 'thickness', TYPE: 'float', MIN: 0.02, MAX: 0.4, DEFAULT: 0.18, LABEL: 'ring thickness' },
+        { NAME: 'mirror', TYPE: 'bool', DEFAULT: false, LABEL: 'ring mirror', COMPACT: true }
       ]
     })}*/`,
-    curated: { gain: [0.6, 2.0], scale: [0.1, 0.8], scan: [0.1, 0.7] }
+    curated: { gain: [0.6, 2.0], scale: [0.1, 0.8], scan: [0.1, 0.7], radius: [0.1, 0.26], thickness: [0.08, 0.2] }
   },
   {
     // Native neural cellular automaton (engine/NcaSource.ts) : a texture learnt

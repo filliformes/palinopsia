@@ -571,16 +571,23 @@ export const PRESETS_BY_ID: Record<string, ShaderPreset[]> = {
   ],
   // ── Parametric (audio → raster / waveform / bars / spectrogram) ──
   'gen-parametric': [
-    { name: 'Raster mono', values: { mode: 0, gain: 1.2, scale: 0.4, scan: 0.3, mono: 1, color: [0.6, 0.85, 1, 1] } },
-    { name: 'Raster cyan', values: { mode: 0, gain: 1.4, scale: 0.6, scan: 0.5, mono: 0, color: [0.2, 0.9, 1, 1] } },
-    { name: 'Waveform', values: { mode: 1, gain: 1.2, scale: 0.4, scan: 0.3, mono: 1 } },
-    { name: 'Waveform amber', values: { mode: 1, gain: 1.6, scale: 0.6, scan: 0.3, mono: 0, color: [1, 0.7, 0.2, 1] } },
-    { name: 'Bars', values: { mode: 2, gain: 1.2, scale: 0.4, scan: 0.3, mono: 1 } },
-    { name: 'Bars magenta', values: { mode: 2, gain: 1.4, scale: 0.5, scan: 0.3, mono: 0, color: [0.9, 0.2, 0.6, 1] } },
-    { name: 'Spectrogram', values: { mode: 3, gain: 1.2, scale: 0.4, scan: 0.3, mono: 0, color: [0.5, 0.8, 1, 1] } },
-    { name: 'Spectrogram slow', values: { mode: 3, gain: 1.4, scale: 0.4, scan: 0.1, mono: 0, color: [0.7, 0.5, 1, 1] } },
-    { name: 'Spectrogram fast', values: { mode: 3, gain: 1.2, scale: 0.4, scan: 0.7, mono: 1 } },
-    { name: 'Test pattern', values: { mode: 0, gain: 1.6, scale: 0.8, scan: 0.6, mono: 1, color: [1, 1, 1, 1] } }
+    { name: 'Raster mono', values: { mode: 0, gain: 1.2, scale: 0.4, scan: 0.3, mono: 1, color: [0.6, 0.85, 1, 1], radius: 0.2, thickness: 0.18, mirror: 0 } },
+    { name: 'Raster cyan', values: { mode: 0, gain: 1.4, scale: 0.6, scan: 0.5, mono: 0, color: [0.2, 0.9, 1, 1], radius: 0.2, thickness: 0.18, mirror: 0 } },
+    { name: 'Waveform', values: { mode: 1, gain: 1.2, scale: 0.4, scan: 0.3, mono: 1, color: [0.6, 0.85, 1, 1], radius: 0.2, thickness: 0.18, mirror: 0 } },
+    { name: 'Waveform amber', values: { mode: 1, gain: 1.6, scale: 0.6, scan: 0.3, mono: 0, color: [1, 0.7, 0.2, 1], radius: 0.2, thickness: 0.18, mirror: 0 } },
+    { name: 'Bars', values: { mode: 2, gain: 1.2, scale: 0.4, scan: 0.3, mono: 1, color: [0.6, 0.85, 1, 1], radius: 0.2, thickness: 0.18, mirror: 0 } },
+    { name: 'Bars magenta', values: { mode: 2, gain: 1.4, scale: 0.5, scan: 0.3, mono: 0, color: [0.9, 0.2, 0.6, 1], radius: 0.2, thickness: 0.18, mirror: 0 } },
+    { name: 'Spectrogram', values: { mode: 3, gain: 1.2, scale: 0.4, scan: 0.3, mono: 0, color: [0.5, 0.8, 1, 1], radius: 0.2, thickness: 0.18, mirror: 0 } },
+    { name: 'Spectrogram slow', values: { mode: 3, gain: 1.4, scale: 0.4, scan: 0.1, mono: 0, color: [0.7, 0.5, 1, 1], radius: 0.2, thickness: 0.18, mirror: 0 } },
+    { name: 'Spectrogram fast', values: { mode: 3, gain: 1.2, scale: 0.4, scan: 0.7, mono: 1, color: [0.6, 0.85, 1, 1], radius: 0.2, thickness: 0.18, mirror: 0 } },
+    { name: 'Test pattern', values: { mode: 0, gain: 1.6, scale: 0.8, scan: 0.6, mono: 1, color: [1, 1, 1, 1], radius: 0.2, thickness: 0.18, mirror: 0 } },
+    // the ring : the spectrum round a circle (good on the dome : round, in the middle)
+    { name: 'Ring', values: { mode: 4, gain: 1.2, scale: 0.45, scan: 0.15, mono: 1, color: [0.6, 0.85, 1, 1], radius: 0.2, thickness: 0.18, mirror: 0 } },
+    { name: 'Ring mirror', values: { mode: 4, gain: 1.3, scale: 0.5, scan: 0, mono: 1, color: [0.6, 0.85, 1, 1], radius: 0.2, thickness: 0.18, mirror: 1 } },
+    { name: 'Ring spokes', values: { mode: 4, gain: 1.4, scale: 1, scan: 0.1, mono: 0, color: [1, 0.78, 0.45, 1], radius: 0.24, thickness: 0.14, mirror: 0 } },
+    { name: 'Ring halo', values: { mode: 4, gain: 1.6, scale: 0.8, scan: 0.2, mono: 0, color: [0.55, 0.8, 1, 1], radius: 0.32, thickness: 0.08, mirror: 1 } },
+    { name: 'Ring sun', values: { mode: 4, gain: 1.3, scale: 0.2, scan: 0.05, mono: 0, color: [1, 0.55, 0.25, 1], radius: 0.06, thickness: 0.32, mirror: 1 } },
+    { name: 'Ring overhead', values: { mode: 4, gain: 1.2, scale: 0.6, scan: 0.25, mono: 1, color: [0.6, 0.85, 1, 1], radius: 0.16, thickness: 0.2, mirror: 1 } }
   ],
   // ── Audio (an imported sound file's waveform). Looks only : the volume and
   // keep pitch are the sound's, never touched by a preset.

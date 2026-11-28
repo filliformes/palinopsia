@@ -1,7 +1,8 @@
 // ParametricSource : the "Parametric" diegesis generator, a literal audio-buffer
 // → texture reading. Each frame it reads the audio bus's spectrum or waveform,
 // uploads it to a small 1-D texture and draws it as a hard raster, a waveform
-// trace, spectrum bars, or a scrolling spectrogram. Native node (no ISF
+// trace, spectrum bars, a scrolling spectrogram, or a ring (the spectrum bent
+// round a circle, bass to treble, each band standing outward). Native node (no ISF
 // compile) : a TS class the layer owns, like TextSource.
 //
 // Where the signal comes from:
@@ -16,9 +17,15 @@
 // GL hygiene : its own VAO (never the default one the ISF runtime wires), the
 // shared programs are rebuilt after a GPU reset, and the spectrogram history
 // targets are only allocated once the spectrogram mode is first drawn.
+//
+// The ring on the dome (full-dome fill) : it is measured on the dome's disc
+// (Fong's square to disc, as the dome stage spreads the frame), so it stays round
+// there, its center at the zenith and its outer edge kept above the horizon. It
+// is never re-projected : the frame is stretched over the dome like any other.
 
 import { audioBus } from './audioIn'
 import { glGeneration } from './glGeneration'
+import { domeFill } from './domeSignal'
 
 const AUDIO_W = 512 // columns of the audio texture
 const F_LO = 30
@@ -37,11 +44,12 @@ const HEAD = `#version 300 es
 precision highp float; in vec2 vUV; out vec4 frag;
 uniform sampler2D uAudio;
 uniform float uGain, uScale, uSeam, uMono; uniform vec3 uColor; uniform vec2 uRes;
+uniform float uRadius, uThick, uMirror, uFill, uSpin;
 float aud(float x){ return textureLod(uAudio, vec2(clamp(x, 0.0, 1.0), 0.125), 0.0).r; }
 void out1(float v){ frag = vec4(mix(uColor, vec3(1.0), uMono) * v, 1.0); }
 `
 
-const FS: Record<'raster' | 'wave' | 'bars' | 'show', string> = {
+const FS: Record<'raster' | 'wave' | 'bars' | 'show' | 'ring', string> = {
   // Raster : hard columns, each lit when its band beats its own threshold
   // (louder = more columns), plus scanning seams where the band is alive.
   raster: HEAD + `
@@ -114,6 +122,45 @@ void main(){
   }
   out1(inBar * step(vUV.y, m * uGain));
 }`,
+  // Ring : the spectrum bent round a circle, bass at the bottom (the dome's
+  // front) going round by the right to treble, each band a bar standing outward
+  // from the radius, as long as it is loud (thickness at full). MIRROR runs both
+  // halves bass to treble, the left the right's reflection. Scale sets how many
+  // bars, a gap between them once they are wide enough; a fine circle marks the
+  // radius so silence still draws the ring. Coverage is analytic (radius and
+  // arc in pixels) : the edges stay one pixel soft at any size, on the dome too.
+  ring: HEAD + `
+void main(){
+  vec2 p = vUV * 2.0 - 1.0;
+  vec2 q = uFill > 0.0
+    ? 0.5 * vec2(p.x * sqrt(1.0 - 0.5 * p.y * p.y), p.y * sqrt(1.0 - 0.5 * p.x * p.x))
+    : 0.5 * vec2(p.x * uRes.x / uRes.y, p.y);
+  float r = length(q);
+  float px = max(fwidth(r), 1e-6);
+  float lw = max(1.0, uRes.y / 1080.0);
+  if (r < uRadius - 3.0 * px * lw || r > uRadius + uThick + 3.0 * px) { out1(0.0); return; }
+  float a = fract(atan(q.x, -q.y) / 6.2831853 + uSpin);
+  float t = uMirror > 0.5 ? 1.0 - abs(1.0 - 2.0 * a) : a;
+  float n = floor(mix(16.0, 192.0, uScale));
+  float nt = uMirror > 0.5 ? max(4.0, floor(n * 0.5)) : n;
+  float k = min(floor(t * nt), nt - 1.0);
+  int i0 = int(floor(k / nt * ${AUDIO_W}.0));
+  int i1 = max(i0, int(ceil((k + 1.0) / nt * ${AUDIO_W}.0)) - 1);
+  float m = 0.0;
+  for (int i = 0; i < 64; i++) {
+    if (i0 + i > i1) break;
+    m = max(m, texelFetch(uAudio, ivec2(min(i0 + i, ${AUDIO_W - 1}), 0), 0).r);
+  }
+  float len = clamp(m * uGain, 0.0, 1.0) * uThick;
+  // across the bar : the arc each bar holds, in pixels, a gap once it is wide
+  float arcPx = (uMirror > 0.5 ? 3.14159265 : 6.2831853) * r / nt / px;
+  float gap = arcPx >= 3.0 ? max(1.0, 0.2 * arcPx) : 0.0;
+  float ft = fract(t * nt);
+  float across = gap > 0.0 ? clamp(min(ft, 1.0 - ft) * arcPx - 0.5 * gap + 0.5, 0.0, 1.0) : 1.0;
+  float along = clamp((r - uRadius) / px + 0.5, 0.0, 1.0) * clamp((uRadius + len - r) / px + 0.5, 0.0, 1.0);
+  float base = clamp(0.5 * lw + 0.5 - abs(r - uRadius) / px, 0.0, 1.0);
+  out1(max(across * along, 0.55 * base));
+}`,
   // Spectrogram display : stored magnitudes, gain + contrast applied here so a
   // knob change reaches the whole history at once (scale 0.4 = linear).
   show: HEAD + `
@@ -152,7 +199,7 @@ interface Target {
 }
 
 type ProgKey = keyof typeof FS | 'spec'
-const UNIFORMS = ['uAudio', 'uHist', 'uGain', 'uScale', 'uSeam', 'uMono', 'uColor', 'uRes', 'uRows'] as const
+const UNIFORMS = ['uAudio', 'uHist', 'uGain', 'uScale', 'uSeam', 'uMono', 'uColor', 'uRes', 'uRows', 'uRadius', 'uThick', 'uMirror', 'uFill', 'uSpin'] as const
 interface Prog {
   prog: WebGLProgram
   u: Record<(typeof UNIFORMS)[number], WebGLUniformLocation | null>
@@ -193,7 +240,7 @@ function paramProg(gl: WebGL2RenderingContext, key: ProgKey): Prog {
   return g
 }
 
-const MODE_KEY: (keyof typeof FS)[] = ['raster', 'wave', 'bars', 'show']
+const MODE_KEY: (keyof typeof FS)[] = ['raster', 'wave', 'bars', 'show', 'ring']
 
 // OSC waveform : cycles across the frame for each of the six bands.
 const OSC_CYCLES = [1.5, 3, 6, 12, 24, 48]
@@ -211,6 +258,7 @@ export class ParametricSource {
   private lastClock: number | null = null
   private tSig = 0 // integrated test-signal time
   private seam = 0 // raster seam phase (fract)
+  private spin = 0 // the ring's turn (fract)
   private rowAcc = 0 // spectrogram rows owed (fractional carry)
   private oscPh = new Float64Array(6)
   private disposed = false
@@ -354,7 +402,7 @@ export class ParametricSource {
     this.lastClock = clock
     this.tSig = (this.tSig + dt) % (Math.PI * 2000)
 
-    const mode = Math.max(0, Math.min(3, Math.round(this.num('mode', 0))))
+    const mode = Math.max(0, Math.min(4, Math.round(this.num('mode', 0))))
     const gain = this.num('gain', 1)
     const scale = Math.max(0, Math.min(1, this.num('scale', 0.4)))
     const scan = Math.max(0, Math.min(1, this.num('scan', 0.3)))
@@ -363,6 +411,9 @@ export class ParametricSource {
     const col = Array.isArray(c) ? c : [0.6, 0.85, 1]
     // Raster seams : scan 0.3 = the original 0.7 seams per second.
     this.seam = (this.seam + dt * 0.7 * (scan / 0.3)) % 1
+    // The ring turns round its center (the zenith on the dome) : scan 1 = a
+    // turn in 20 s, 0 = still.
+    this.spin = (this.spin + dt * 0.05 * scan) % 1
 
     this.fillBuffer(mode, dt)
     if (mode === 1) {
@@ -443,6 +494,21 @@ export class ParametricSource {
     gl.uniform1f(g.u.uMono, mono)
     gl.uniform3f(g.u.uColor, col[0] ?? 0.6, col[1] ?? 0.85, col[2] ?? 1)
     gl.uniform2f(g.u.uRes, this.w, this.h)
+    if (mode === 4) {
+      // the ring's size in frame heights; its outer edge kept clear of the
+      // frame's edge, and on the dome above the horizon (DOME_FILL : the
+      // horizon's radius on the disc), both scaled down together when they reach
+      const fill = domeFill()
+      let rad = Math.max(0.01, Math.min(0.45, this.num('radius', 0.2)))
+      let thick = Math.max(0.005, Math.min(0.45, this.num('thickness', 0.18)))
+      const reach = fill > 0 ? 0.5 * Math.min(1, fill) * 0.94 : 0.47
+      if (rad + thick > reach) { const k = reach / (rad + thick); rad *= k; thick *= k }
+      gl.uniform1f(g.u.uRadius, rad)
+      gl.uniform1f(g.u.uThick, thick)
+      gl.uniform1f(g.u.uMirror, this.num('mirror', 0) >= 0.5 ? 1 : 0)
+      gl.uniform1f(g.u.uFill, fill)
+      gl.uniform1f(g.u.uSpin, this.spin)
+    }
     gl.drawArrays(gl.TRIANGLES, 0, 3)
     gl.bindVertexArray(null)
     gl.bindFramebuffer(gl.FRAMEBUFFER, null)
