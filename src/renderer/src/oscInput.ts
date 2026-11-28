@@ -86,6 +86,11 @@
 //   /opsia/space/{voice}/follow                         >= 0.5 (follow the picture, else fixed)
 //   /opsia/panic                                        trigger (flush self-feeding buffers)
 //   /opsia/mod/<n>/in · take f   (+ /note f)            a modulator slot's controller input / takeover, 0..1 (a note : velocity, 0 = off)
+//   /opsia/transition                                   s name | i index | f 0..1 : the scene transition's kind (dissolve wipe iris slide zoom turn crumble scan pattern)
+//   /opsia/transition/angle|soft|rough                  f 0..1 (angle -180..180°, 0.5 = 0)
+//   /opsia/transition/inward                            >= 0.5
+//   /opsia/transition/pattern                           s name | i index | f 0..1 (grain dots cells blinds)
+//   /opsia/transition/preset                            s name | i n (a ready-made one, 1-based)
 //   /opsia/black                                        >= 0.5 fades the whole show to black over the Morph time, < 0.5 back (no value : over)
 //   /opsia/vary                                         trigger (the Transport's Vary, at its spread)
 //   /opsia/touch x y [s]                                a tap on every Touch and Ripple (0..1, y up; s strength, default 1)
@@ -133,6 +138,7 @@ import { setKnobTarget, commitKnob } from './metaSmooth'
 import { firePanic, fireVariation } from './commands'
 import { fireTrigger, randIntensity } from './midi'
 import { OUT_EDGES, OUTX_MOD_RANGE, type OutXformField } from '@shared/outXform'
+import { TRANSITION_KINDS, TRANSITION_PATTERNS, TRANSITION_PRESETS } from '@shared/transition'
 import { GENERATORS, SHADER_BY_ID } from './shaders/isf'
 import { inputsForShader } from './shaders/isf/inputs'
 import { SPACE_FIELDS, SPACE_FIELD_RANGE, SPACE_PIECES, SPACE_VOICES, placeField, placePatch, type SpaceField, type SpaceMode, type SpaceVoice } from '@shared/spatial'
@@ -1393,6 +1399,30 @@ function route(address: string, args: Args, host = ''): void {
       return
     }
 
+    case 'transition': {
+      // The scene transition (shared/transition.ts) : what the next scene recall,
+      // New, Generate or session hands over through, over the Morph time.
+      const ctl = segs[2]
+      if (ctl === undefined) {
+        const k = enumFrom(args, TRANSITION_KINDS)
+        if (k) st.setTransition({ kind: k })
+      } else if (ctl === 'angle') st.setTransition({ angle: Math.round(-180 + clamp01(n) * 360) })
+      else if (ctl === 'soft') st.setTransition({ soft: clamp01(n) })
+      else if (ctl === 'rough') st.setTransition({ rough: clamp01(n) })
+      else if (ctl === 'inward') st.setTransition({ inward: n >= 0.5 })
+      else if (ctl === 'pattern') {
+        const p = enumFrom(args, TRANSITION_PATTERNS)
+        if (p) st.setTransition({ pattern: p })
+      } else if (ctl === 'preset') {
+        const a = args[0]
+        const p = a && typeof a.value === 'string'
+          ? TRANSITION_PRESETS.find((x) => x.name.toLowerCase() === String(a.value).trim().toLowerCase())
+          : TRANSITION_PRESETS[Math.round(n) - 1]
+        if (p) st.setTransition({ ...p.t })
+      }
+      return
+    }
+
     case 'black': {
       // Black : the whole show to black over the Morph time (>= 0.5) or back. A
       // value, not a trigger : a controller's toggle stays in step with it (a
@@ -1956,6 +1986,16 @@ function enumerateLeaves(): Leaf[] {
     add(`/opsia/mod/${i}/in/note`, 0, 1, 0, `M${i}'s controller input as a note : its velocity (0..1, 0 = off), played as the input's envelope`, false)
     add(`/opsia/mod/${i}/take`, 0, 1, 0, `M${i}'s takeover : a value 0..1 that takes the modulator over while it moves, then hands it back`, false)
     add(`/opsia/mod/${i}/take/note`, 0, 1, 0, `M${i}'s takeover as a note : its velocity (0..1, 0 = off) pulls the modulator over on the envelope`, false)
+  }
+  {
+    const tr = st.transition
+    add('/opsia/transition', 0, 1, TRANSITION_KINDS.indexOf(tr.kind) / (TRANSITION_KINDS.length - 1), 'Scene transition : its kind (dissolve · wipe · iris · slide · zoom · turn · crumble · scan · pattern; a name, an index or 0..1)')
+    add('/opsia/transition/angle', 0, 1, (tr.angle + 180) / 360, 'Scene transition : the way it travels (-180..180°, 0.5 = to the right)')
+    add('/opsia/transition/soft', 0, 1, tr.soft, 'Scene transition : how wide the edge is')
+    add('/opsia/transition/rough', 0, 1, tr.rough, 'Scene transition : how torn the edge is')
+    add('/opsia/transition/inward', 0, 1, tr.inward ? 1 : 0, 'Scene transition : from the rim in (>= 0.5)')
+    add('/opsia/transition/pattern', 0, 1, TRANSITION_PATTERNS.indexOf(tr.pattern) / (TRANSITION_PATTERNS.length - 1), 'Scene transition : the pattern (grain · dots · cells · blinds)')
+    add('/opsia/transition/preset', 1, TRANSITION_PRESETS.length, 0, 'Scene transition : a ready-made one (1-based, or its name)', false)
   }
   add('/opsia/black', 0, 1, st.black ? 1 : 0, 'Black : >= 0.5 fades the whole show (picture and sound) to black over the Morph time, < 0.5 brings it back')
   add('/opsia/vary', 0, 1, 0, 'Vary : a variant of the whole scene at the Transport spread (trigger)', false)
