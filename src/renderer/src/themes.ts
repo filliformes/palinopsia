@@ -1344,6 +1344,65 @@ export const THEMES: Theme[] = [
   // Vibe at source mix 1) and a crisp World (little haze or trails : flat
   // color and sharp edges are the look). Its slow motion never sweeps what
   // re-deals or reloads it.
+  // Diffusion : colors carried on curves spread into a soft field, kept dark and matte (its
+  // presets, the Vibe at source mix 1, a World with no haze : the gradient is the air).
+  mk({
+    id: 'soft-field', name: 'Soft Field', family: 'Living Surfaces',
+    blurb: 'Curves carrying a color on each side drift through the dark, and the colors spread between them into one slow, matte gradient.',
+    world: 'parametric',
+    palette: [[0.018, 0.018, 0.022, 1], [0.3, 0.3, 0.32, 1], [0.62, 0.5, 0.36, 1]],
+    sources: ['gen-diffuse'],
+    bgSources: ['solid-color'],
+    bgOpacity: 0,
+    presets: {'gen-diffuse': ['Ash and ochre', 'Slate dusk', 'Oxblood', 'Moss', 'Bruise', 'Slow breath', 'Wide field', 'Banded', 'Hard edges']},
+    pickInputs: { 'fx-grade': { brightness: [0], contrast: [1.02, 1.08], saturation: [1], lift: [0], gamma: [1] } },
+    layerFx: ['fx-grade'],
+    layers: [1, 1], useB: 0, feedback: 0, density: 0.5, drift: 0.1,
+    blends: ['normal'],
+    vibe: { mixSrc: 1 },
+    context: { trails: 0, haze: 0, bloom: 0, depth: 0, lightGlow: 0, pbrTexture: 0 },
+    motion: { ...SLOW, rate: [0.005, 0.03], skip: '^(curves|tool|colorPick|detail|people|levels|groundOp|bands|picture|audio|count|sens|trail|width|bend|bloom|lift|haze)$' }
+  }),
+  mk({
+    id: 'contour-field', name: 'Contour Field', family: 'Living Surfaces',
+    blurb: 'A moving field you never see, cut into its brightness levels; each level line carries two colors that spread into a soft, shifting map.',
+    world: 'parametric',
+    palette: [[0.018, 0.018, 0.022, 1], [0.3, 0.3, 0.32, 1], [0.62, 0.5, 0.36, 1]],
+    sources: ['gen-diffuse'],
+    stack: [['gen-diffuse'], ['drift-field', 'swell', 'dye-field']],
+    reads: { 'gen-diffuse': 1 },
+    muted: [1],
+    bgSources: ['solid-color'],
+    bgOpacity: 0,
+    presets: {'gen-diffuse': ['Contours', 'Picture contours']},
+    pickInputs: { 'gen-diffuse': { curves: [4], levels: [4, 5, 6, 7] }, 'fx-grade': { brightness: [0], contrast: [1.02, 1.08], saturation: [1], lift: [0], gamma: [1] } },
+    layerFx: ['fx-grade'],
+    layers: [2, 2], useB: 0, feedback: 0, density: 0.5, drift: 0.1,
+    blends: ['normal'],
+    vibe: { mixSrc: 1 },
+    context: { trails: 0, haze: 0, bloom: 0, depth: 0, lightGlow: 0, pbrTexture: 0 },
+    motion: { ...SLOW, rate: [0.005, 0.03], skip: '^(curves|tool|colorPick|detail|people|levels|groundOp|bands|picture|audio|count|sens|trail|width|bend|bloom|lift|haze)$' }
+  }),
+  mk({
+    id: 'gradient-wake', name: 'Gradient Wake', family: 'Living Surfaces',
+    blurb: 'A flock you never see leaves paths of color behind it, and the paths spread into a soft field that dissolves from their tails.',
+    world: 'parametric',
+    palette: [[0.018, 0.018, 0.022, 1], [0.3, 0.3, 0.32, 1], [0.62, 0.5, 0.36, 1]],
+    sources: ['gen-diffuse'],
+    stack: [['gen-diffuse'], ['murmuration', 'particle-drift']],
+    reads: { 'gen-diffuse': 1 },
+    muted: [1],
+    bgSources: ['solid-color'],
+    bgOpacity: 0,
+    presets: {'gen-diffuse': ['Paths of light']},
+    pickInputs: { 'gen-diffuse': { curves: [3], sens: [1], trail: [0.6, 0.75] }, 'fx-grade': { brightness: [0], contrast: [1.02, 1.08], saturation: [1], lift: [0], gamma: [1] } },
+    layerFx: ['fx-grade'],
+    layers: [2, 2], useB: 0, feedback: 0, density: 0.5, drift: 0.1,
+    blends: ['normal'],
+    vibe: { mixSrc: 1 },
+    context: { trails: 0, haze: 0, bloom: 0, depth: 0, lightGlow: 0, pbrTexture: 0 },
+    motion: { ...SLOW, rate: [0.005, 0.03], skip: '^(curves|tool|colorPick|detail|people|levels|groundOp|bands|picture|audio|count|sens|trail|width|bend|bloom|lift|haze)$' }
+  }),
   mk({
     id: 'liquid-metal', name: 'Liquid Metal', family: 'Living Surfaces',
     blurb: "Strokes of molten chrome writing themselves on a dark page, fusing where they cross, and when the lamp goes round every reflection slides along them.",
@@ -2125,6 +2184,25 @@ export const THEMES: Theme[] = [
   // layer (opaque), a luminous field on the layer above, MUTED (seen only through
   // them), as the Silhouette's FILL (reads). Hole presets keep their rooms, the
   // cutout sets them on the ground, the shade keeps their own light on the field.
+  // Diffusion around the people of your films : their outline carries two colors that
+  // spread into a gradient floating over the films (its ground let go).
+  mk({
+    id: 'aura', name: 'Aura', family: 'Film Wall',
+    blurb: 'The people in your films ringed by a soft field of color : their outline carries a color inside and one outside, and both spread as they move.',
+    world: 'monomedia',
+    palette: [K, [0.22, 0.3, 0.36, 1], [0.62, 0.5, 0.36, 1]],
+    sources: ['gen-collage'], needsClips: true,
+    stack: [['gen-collage'], ['gen-diffuse']],
+    reads: { 'gen-diffuse': 0 },
+    presets: { 'gen-diffuse': ['Around the dancer'] },
+    pickInputs: { 'gen-collage': { feed: [0], cuts: [2, 3], shape: [0, 1], stack: [0], gap: [0], mask: [0] }, 'gen-diffuse': { curves: [2], groundOp: [0, 0.35] } },
+    layerFx: ['fx-grade'],
+    bgSources: ['drift-field'],
+    bgOpacity: 0,
+    blends: ['normal'], layers: [2, 2], useB: 0, feedback: 0,
+    vibe: { mixSrc: 0.8 },
+    motion: { skip: '^(curves|tool|colorPick|detail|people|levels|groundOp|picture|cuts|films|threshold|smooth)$' }
+  }),
   mk({
     id: 'inhabited', name: 'Inhabited', family: 'Film Wall',
     blurb: 'The people in your films made of a moving painted field, their own light still on them.',

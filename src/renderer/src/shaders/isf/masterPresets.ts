@@ -880,6 +880,30 @@ export const MASTER_PRESETS: MasterPreset[] = [
     fx: [{ shaderId: 'fx-dither', inputs: {levels: 2, scale: 2, amount: 1, pattern: 8, color: 2, ink: [0.07, 0.07, 0.09, 1], paper: [0.93, 0.91, 0.86, 1], angle: 0.785, boil: 0} }],
     vibe: { mixSrc: 1, contrast: 1.04, saturation: 1, gamma: 1, autoLevel: 0, splitTone: 0 }
   },
+  // ── Gradient : chains for Diffusion (soft fields kept matte : grain, an afterimage, dots, a print) ──
+  {
+    name: 'Soft Dust', group: 'Gradient',
+    fx: [{ shaderId: 'fx-grain', inputs: { character: 1, amount: 0.16, size: 1.6, chroma: 0, parasites: 0 } }],
+    vibe: { mixSrc: 1, contrast: 1.04, saturation: 0.9, gamma: 1, autoLevel: 0, splitTone: 0.08 }
+  },
+  {
+    name: 'Afterimage Field', group: 'Gradient',
+    fx: [
+      { shaderId: 'fx-phosphene', inputs: { sensitivity: 0.5, persistence: 0.72, strength: 0.45, complement: 1, threshold: 0.5 } },
+      { shaderId: 'fx-grain', inputs: { character: 1, amount: 0.12, size: 1.5, chroma: 0, parasites: 0 } }
+    ],
+    vibe: { mixSrc: 1, contrast: 1.02, saturation: 0.92, gamma: 1, autoLevel: 0, splitTone: 0.05 }
+  },
+  {
+    name: 'Dots in the Dark', group: 'Gradient',
+    fx: [{ shaderId: 'fx-halftone', inputs: {mode: 0, cell: 6, angle: 0.785, shape: 0, gain: 0.1, soft: 0.25, grit: 0.25, misreg: 0.1, ink: [0.86, 0.8, 0.7, 1], ink2: [0.62, 0.3, 0.22, 1], paper: [0.02, 0.02, 0.025, 1], amount: 0.85} }],
+    vibe: { mixSrc: 1, contrast: 1.03, saturation: 1, gamma: 1, autoLevel: 0, splitTone: 0 }
+  },
+  {
+    name: 'Gradient Riso', group: 'Gradient',
+    fx: [{ shaderId: 'fx-riso', inputs: {inks: 2, ink1: [0.62, 0.42, 0.22, 1], ink2: [0.16, 0.3, 0.42, 1], ink3: [1, 0.91, 0, 1], screen: 0, cell: 3, contrast: 1.15, misreg: 0.3, drift: 0.1, seed: 11, starve: 0.3, paper: [0.9, 0.88, 0.82, 1], tooth: 0.35, amount: 1} }],
+    vibe: { mixSrc: 1, contrast: 1.02, saturation: 1, gamma: 1, autoLevel: 0, splitTone: 0 }
+  },
   // ── Landscape : chains for a Terrain (a land seen across, a map from above) ──
   {
     name: 'Survey Print', group: 'Landscape',

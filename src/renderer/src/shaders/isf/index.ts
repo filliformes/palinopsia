@@ -2454,7 +2454,7 @@ export const GENERATORS: IsfShader[] = [
         { NAME: 'speed', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.3, LABEL: 'speed' },
         { NAME: 'drift', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.25, LABEL: 'strokes drift' },
         { NAME: 'people', TYPE: 'long', VALUES: [1, 2, 3, 4], LABELS: ['1', '2', '3', '4'], DEFAULT: 2, LABEL: 'people' },
-        { NAME: 'sens', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.8, LABEL: 'sense' },
+        { NAME: 'sens', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.9, LABEL: 'sense' },
         { NAME: 'trail', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.4, LABEL: 'path length' },
         { NAME: 'levels', TYPE: 'float', MIN: 2, MAX: 12, DEFAULT: 5, INTEGER: true, LABEL: 'contour levels' },
         { NAME: 'picture', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0, LABEL: 'picture colors' },
@@ -2477,7 +2477,7 @@ export const GENERATORS: IsfShader[] = [
         { NAME: 'soften', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.15, LABEL: 'soften' },
         { NAME: 'linger', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.2, LABEL: 'linger' },
         { NAME: 'detail', TYPE: 'long', VALUES: [0, 1, 2], LABELS: ['low', 'normal', 'high'], DEFAULT: 1, LABEL: 'detail' },
-        { NAME: 'darkness', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.35, LABEL: 'darkness' },
+        { NAME: 'darkness', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.25, LABEL: 'darkness' },
         { NAME: 'matte', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.5, LABEL: 'matte' },
         { NAME: 'bands', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0, LABEL: 'bands' },
         { NAME: 'grain', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.25, LABEL: 'grain' },
@@ -2487,10 +2487,10 @@ export const GENERATORS: IsfShader[] = [
     // Where the curves come from and the drawing tools are staging : never dealt. The
     // colors roll through its presets.
     curated: {
-      curves: [1, 1], count: [3, 6], speed: [0.15, 0.45], drift: [0.1, 0.4], people: [2, 2], sens: [0.8, 0.8], trail: [0.4, 0.4], levels: [5, 5], picture: [0, 0],
+      curves: [1, 1], count: [3, 6], speed: [0.15, 0.45], drift: [0.1, 0.4], people: [2, 2], sens: [0.9, 0.9], trail: [0.4, 0.4], levels: [5, 5], picture: [0, 0],
       tool: [0, 0], width: [0.05, 0.25], bend: [0.5, 0.5], colorPick: [0, 0], groundOp: [1, 1],
       sides: [0.3, 0.85], along: [0.2, 0.7], breathe: [0.05, 0.3], reach: [0.4, 0.7], soften: [0.05, 0.35], linger: [0.1, 0.4], detail: [1, 1],
-      darkness: [0.25, 0.55], matte: [0.35, 0.75], bands: [0, 0], grain: [0.15, 0.4], audio: [0, 0]
+      darkness: [0.15, 0.45], matte: [0.35, 0.75], bands: [0, 0], grain: [0.15, 0.4], audio: [0, 0]
     }
   },
   {

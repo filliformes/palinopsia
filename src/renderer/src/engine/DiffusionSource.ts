@@ -52,8 +52,8 @@ const GRID = 96 // the sidechain on a small grid, for the moving things
 const ROWS = [360, 540, 720] // the solve's height, per DETAIL
 const MIN_LEVEL = 8 // the pyramid stops when a level is this small
 const TOP_ITERS = 64
-const MID_ITERS = 10
-const FINE_ITERS = 6
+const MID_ITERS = 12
+const FINE_ITERS = 8
 const LOG_V = 1 // the log entry's version (its first number)
 const LIVE_MAX = 48 // pinch strokes kept (they are not logged)
 const FEED_EDGE = 384 // the people finder's read, long edge
@@ -252,7 +252,7 @@ void main() {
   vec3 over = max(rgb - 0.42, 0.0);
   rgb = rgb - over + over / (1.0 + uMatte * 3.0 * over);
   // DARKNESS : the whole field sinks toward the ground, the mids first
-  rgb = pow(max(rgb, 0.0), vec3(1.0 + 0.9 * uDark)) * (1.0 - 0.45 * uDark);
+  rgb = pow(max(rgb, 0.0), vec3(1.0 + 0.7 * uDark)) * (1.0 - 0.35 * uDark);
   // GRAIN : a fine moving tooth (half as strong on the dome, where the frame is enlarged)
   vec2 gp = floor(gl_FragCoord.xy);
   float g = hash(gp + floor(uT * 24.0) * vec2(17.0, 41.0)) - 0.5;
@@ -260,7 +260,7 @@ void main() {
   // BANDS : the gradient in steps (the grain breaks them a little)
   if (uBands > 0.0) {
     float n = floor(mix(24.0, 3.0, uBands));
-    rgb = floor(rgb * n + 0.5 + g * gk * 0.9) / n;
+    rgb = floor(rgb * n + 0.5 + g * gk * 0.3) / n;
   }
   rgb *= 1.0 + g * gk * 0.32;
   rgb += g * gk * 0.012;
@@ -538,7 +538,7 @@ export class DiffusionSource implements NativeGenerator {
     }
     this.drawing.delete(ev.pid)
     if (ev.phase === 'cancel') return
-    if (d.tool !== 0) { d.pts.length = 2; d.pts.push(x, y) }
+    // (the release carries where the press was : the last move is the end)
     const sh = shapePoints(d.tool, d.pts, d.bend)
     if (!sh) return
     const c: Curve = { pts: sh.pts, closed: sh.closed, base: d.base, hw: d.hw, seed: this.rand() * 40 }
@@ -674,7 +674,7 @@ export class DiffusionSource implements NativeGenerator {
     const life = 0.3 + 5.7 * Math.pow(clamp01(num(this.inputs, 'trail', 0.4)), 1.5)
     const fresh = this.readSide(nowMs)
     if (fresh) {
-      const cfg = { ...defaultSynth(), on: true, sens: clamp01(num(this.inputs, 'sens', 0.8)), grid: 'free' as const, voices: 'poly' as const, slide: false }
+      const cfg = { ...defaultSynth(), on: true, sens: clamp01(num(this.inputs, 'sens', 0.9)), grid: 'free' as const, voices: 'poly' as const, slide: false }
       const table = new Float32Array([110, 220, 440, 880])
       this.player.step({
         cur: this.cur, prev: this.prev, rgba: this.rgba, fresh: false, dt: Math.max(dt, 1 / 60), nowMs, cfg, table,
@@ -871,7 +871,9 @@ export class DiffusionSource implements NativeGenerator {
       if (this.nInst >= MAX_SEGS) return
       const j = (i + 1) % n
       const [bx, by] = at(j)
-      const u = (i + 0.5) / segs
+      const u0 = (i + 0.5) / segs
+      // (round a closed curve and back : no seam where it meets itself)
+      const u = c.closed ? 1 - Math.abs(2 * u0 - 1) : u0
       const x = this.shift + c.base + along * 2 * u
       this.ramp(pal, x, tmp, 0)
       this.ramp(pal, x + 1, tmp, 3)
@@ -1042,7 +1044,7 @@ export class DiffusionSource implements NativeGenerator {
     const soften = clamp01(num(I, 'soften', 0.15))
     const lod = Math.min(this.mLevels - 1, soften * soften * 6)
     this.showP.use().i1('uM', 0).f2('RENDERSIZE', this.w, this.h).f2('uTexel', 1 / L0.w, 1 / L0.h)
-      .f1('uLod', lod).f1('uDark', clamp01(num(I, 'darkness', 0.35))).f1('uMatte', clamp01(num(I, 'matte', 0.5)))
+      .f1('uLod', lod).f1('uDark', clamp01(num(I, 'darkness', 0.25))).f1('uMatte', clamp01(num(I, 'matte', 0.5)))
       .f1('uBands', clamp01(num(I, 'bands', 0))).f1('uGrain', clamp01(num(I, 'grain', 0.25))).f1('uT', this.grainT)
       .f1('uLift', lift).f1('uFill', fill ? 1 : 0)
     g.bind(0, this.M![this.mi])
