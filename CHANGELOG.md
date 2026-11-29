@@ -426,6 +426,11 @@ looks, the sound as a ring and as land, Complex Output, and the dome over NDI at
 - **Parametric in silence** (`engine/ParametricSource.ts`) : with no sound at all (the bus on
   *both*, no local input, no OSC band) every mode now plays its test signal, as its header says;
   it drew the six OSC bands at zero, an empty frame. OSC chosen alone still draws its bands.
+- **Sonify turned on during a timed dice** (`store.ts` setSonify, `audio/soniTween.ts`) : a
+  Sonify dice timed to Morph, rolled while the sound was off, kept feeding the engine its patch
+  ("off") for the rest of the Morph time once Sonify was turned on, and landed there : every voice
+  silent under a page that said on. Turning Sonify on or off now ends the tween, like any other
+  change to the sound.
 
 ## v1.3.5 — 2026-11-19
 
