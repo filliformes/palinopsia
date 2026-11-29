@@ -87,9 +87,13 @@ export class Prog {
     if (!x || this.gl.getProgramParameter(this.p, x.COMPLETION_STATUS_KHR)) this.linked = true
     return this.linked
   }
-  /** It compiled and linked (asked once; waits for the link if it is not done). */
+  /** It compiled and linked. False while it still links (never waits : a node
+   *  then passes its picture through, a source draws nothing, for those frames) :
+   *  a program an engine made on its first render (Depth Scan's, lazily) waited
+   *  for its link right there, 1.6 s of frozen frame (measured). Asked once done. */
   get ok(): boolean {
     if (this.okKnown !== null) return this.okKnown
+    if (!this.done()) return false
     const gl = this.gl
     let ok = true
     for (const s of [this.v, this.f]) {
