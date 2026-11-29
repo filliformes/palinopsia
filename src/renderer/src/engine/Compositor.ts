@@ -1124,6 +1124,13 @@ class ChainBuffers {
 }
 
 /** One layer: A/B ISF sources with their racks, a layer rack, and feedback. */
+/** A layer's picture targets (kept between live transitions). */
+interface LayerTargets {
+  pp: PingPong;
+  scratchA: { fbo: WebGLFramebuffer; tex: WebGLTexture };
+  scratchB: { fbo: WebGLFramebuffer; tex: WebGLTexture };
+}
+
 export class ISFLayer {
   pp: PingPong;
   blend: BlendMode = 'normal';
@@ -1283,10 +1290,22 @@ export class ISFLayer {
   // Spatial mask on this layer's stack contribution (null = none).
   mask: LayerMask | null = null;
 
-  constructor(private shared: SharedGL, public w: number, public h: number) {
-    this.pp = new PingPong(shared.gl, w, h);
-    this.scratchA = makeTarget(shared.gl, w, h);
-    this.scratchB = makeTarget(shared.gl, w, h);
+  constructor(private shared: SharedGL, public w: number, public h: number, reuse?: LayerTargets) {
+    // (`reuse` : the targets of a layer that left, cleared : Compositor.detachScene)
+    if (reuse && reuse.pp.w === w && reuse.pp.h === h) {
+      this.pp = reuse.pp;
+      this.scratchA = reuse.scratchA;
+      this.scratchB = reuse.scratchB;
+      const gl = shared.gl;
+      this.pp.clear(gl);
+      gl.clearColor(0, 0, 0, 0);
+      for (const t of [this.scratchA, this.scratchB]) { gl.bindFramebuffer(gl.FRAMEBUFFER, t.fbo); gl.clear(gl.COLOR_BUFFER_BIT); }
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    } else {
+      this.pp = new PingPong(shared.gl, w, h);
+      this.scratchA = makeTarget(shared.gl, w, h);
+      this.scratchB = makeTarget(shared.gl, w, h);
+    }
     this.rackA = new FxRack(shared);
     this.rackB = new FxRack(shared);
     this.rackLayer = new FxRack(shared);
@@ -1961,6 +1980,15 @@ export class ISFLayer {
   /** Release every GL resource this layer owns (renderers, racks, buffers).
    *  `parkAs` : this layer's index when the whole engine is rebuilt, its films
    *  then parked for the next engine (parkVideo) instead of let go. */
+  /** Free everything but the picture targets, handed back for a new layer
+   *  (a live transition's next fresh scene : no allocation mid-show). */
+  disposeKeepTargets(): LayerTargets {
+    this.keepTargets = true;
+    try { this.dispose(); } finally { this.keepTargets = false; }
+    return { pp: this.pp, scratchA: this.scratchA, scratchB: this.scratchB };
+  }
+  private keepTargets = false;
+
   dispose(parkAs = -1): void {
     const gl = this.shared.gl;
     this.personA?.dispose();
@@ -2001,9 +2029,11 @@ export class ISFLayer {
     this.rackLoop.dispose();
     this.delay?.dispose();
     this.delay = null;
-    this.pp.dispose(gl);
-    disposeTarget(gl, this.scratchA);
-    disposeTarget(gl, this.scratchB);
+    if (!this.keepTargets) {
+      this.pp.dispose(gl);
+      disposeTarget(gl, this.scratchA);
+      disposeTarget(gl, this.scratchB);
+    }
     this.reagent?.dispose(gl);
     this.stackReagent?.dispose(gl);
     this.means?.dispose(gl);
@@ -2562,7 +2592,7 @@ export class Compositor {
     for (const k of Compositor.SCENE_KEYS) o[k] = self[k];
     const old = this.layers;
     this.layers = old.map((L) => {
-      const n = new ISFLayer(this.shared, this.w, this.h);
+      const n = new ISFLayer(this.shared, this.w, this.h, this.spareTargets.pop());
       n.clockSec = L.clockSec;
       return n;
     });
@@ -2611,29 +2641,48 @@ export class Compositor {
     return this.outLive.tex;
   }
 
-  /** The transition is over (or replaced) : the outgoing scene's resources go. */
-  private endOutgoing(): void {
+  /** The transition is over (or replaced) : the outgoing scene stops rendering
+   *  and its resources go, a piece a frame (retireStep : freeing a whole scene at
+   *  once cost the frame the transition ended on 0.5 s, measured). `now` : all
+   *  at once (the engine itself is going). */
+  private endOutgoing(now = false): void {
     const o = this.outgoing;
+    if (o) {
+      this.outgoing = null;
+      this.outSlow = 0;
+      this.outSkip = false;
+      this.retiring.push(o);
+    }
+    if (now) while (this.retiring.length) this.retireStep();
+  }
+  private retiring: Record<string, unknown>[] = [];
+  private spareTargets: LayerTargets[] = [];
+  /** Free one piece of a scene that has left (a layer, or then the rest). */
+  private retireStep(): void {
+    const o = this.retiring[0];
     if (!o) return;
-    this.outgoing = null;
-    this.outSlow = 0;
-    this.outSkip = false;
-    this.swapScene(o);
     try {
-      this.layers.forEach((L) => L.dispose());
-      this.masterRack.dispose();
-      this.bgRack.dispose();
-      this.bgIsf?.cleanup();
-      this.bgCollage?.dispose();
-      this.bgParam?.dispose();
-      disposeNativeSlot(this.bgNat);
-      this.cameraless?.dispose();
-      this.filmDamage?.dispose();
+      const layers = o.layers as ISFLayer[];
+      const L = layers.pop();
+      if (L) {
+        // its targets wait for the next live transition's fresh layers (allocating
+        // four layers' worth at 2048² stalled the frame a transition began on)
+        if (this.spareTargets.length < 4 && L.w === this.w && L.h === this.h) this.spareTargets.push(L.disposeKeepTargets());
+        else L.dispose();
+        return;
+      }
+      (o.masterRack as FxRack).dispose();
+      (o.bgRack as FxRack).dispose();
+      (o.bgIsf as ISFRenderer | null)?.cleanup();
+      (o.bgCollage as CollageSource | null)?.dispose();
+      (o.bgParam as ParametricSource | null)?.dispose();
+      disposeNativeSlot(o.bgNat as NativeSlot | null);
+      (o.cameraless as Cameraless | null)?.dispose();
+      (o.filmDamage as FilmDamage | null)?.dispose();
     } catch (e) {
       console.warn('[transition] outgoing scene dispose', e);
-    } finally {
-      this.swapScene(o);
     }
+    this.retiring.shift();
   }
 
   /** Test builds : is the outgoing scene rendering live, and at what pace. */
@@ -4250,6 +4299,7 @@ export class Compositor {
   render(timeMs: number) {
     const gl = this.gl;
     this.abSwatchHarvest();
+    if (this.retiring.length) this.retireStep(); // (a scene that has left : a piece a frame)
 
     // Per-layer clocks (the Speed control): dt · speed, master at realtime.
     // The global-speed multiplier scales the real delta before it feeds any
@@ -4766,8 +4816,10 @@ export class Compositor {
    *  compositor's worth of programs and RGBA16F targets. */
   dispose(): void {
     const gl = this.gl;
-    this.endOutgoing();
+    this.endOutgoing(true);
     if (this.outLive) { disposeTarget(gl, this.outLive); this.outLive = null; }
+    for (const t of this.spareTargets) { t.pp.dispose(gl); disposeTarget(gl, t.scratchA); disposeTarget(gl, t.scratchB); }
+    this.spareTargets = [];
     this.shared.isf?.dispose();
     this.layers.forEach((L, i) => L.dispose(i)); // films parked for the next engine
     this.layers = [];
