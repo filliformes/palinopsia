@@ -284,7 +284,10 @@ void main(){
   vec4 W = texture(wet, uv);
   float m = k * areaOf(D.rgb);
   vec3 c = blendMode(mode, D.rgb, W.rgb);
-  vec4 r = vec4(mix(D.rgb, c, W.a * m), mix(D.a, W.a, m));
+  // normal takes the effect's alpha too (an effect that cuts, cuts inside its
+  // area); a blend mode lays the effect ON the picture, like a layer : it adds
+  // its coverage, never cuts (a Silhouette on screen left a black hole)
+  vec4 r = vec4(mix(D.rgb, c, W.a * m), mode == 0 ? mix(D.a, W.a, m) : max(D.a, W.a * m));
   o = all(equal(r, r)) ? r : D; // (a NaN from the effect : what came in)
 }`;
 
