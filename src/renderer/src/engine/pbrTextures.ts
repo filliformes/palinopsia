@@ -64,6 +64,22 @@ interface Loading {
   maps: PbrMaps | null // null until every map settled (loaded or fallback)
 }
 
+// One texture upload every 40 ms : the maps of a material arrive together.
+let uploadQueue: Array<() => void> = []
+let uploading = false
+function uploadSoon(fn: () => void): void {
+  uploadQueue.push(fn)
+  if (uploading) return
+  uploading = true
+  const step = (): void => {
+    const f = uploadQueue.shift()
+    if (f) { try { f() } catch (e) { console.warn('[pbr] upload', e) } }
+    if (uploadQueue.length) setTimeout(step, 40)
+    else uploading = false
+  }
+  setTimeout(step, 0)
+}
+
 export class PbrLib {
   private neutral: PbrMaps
   private cache = new Map<number, Loading>()
@@ -113,16 +129,31 @@ export class PbrLib {
   private fetchTex(url: string, fallback: TextureHandle): Promise<TextureHandle> {
     return new Promise((resolve) => {
       const img = new Image()
+      // Decoded off the main thread and uploaded one map at a time (uploadSoon) :
+      // an <img> handed to texImage2D was decoded right there, four maps of a
+      // material at once, a 1.3 s frozen frame the first time Scan dealt one.
       img.onload = () => {
+        const ready = typeof createImageBitmap === 'function'
+          ? img.decode().catch(() => {}).then(() => createImageBitmap(img, { imageOrientation: 'flipY' })).catch(() => null)
+          : Promise.resolve(null)
+        void ready.then((bmp) => uploadSoon(() => upload(bmp)))
+      }
+      const upload = (bmp: ImageBitmap | null): void => {
         const gl = this.gl
         const tex = gl.createTexture()!
         this.owned.push(tex)
         gl.bindTexture(gl.TEXTURE_2D, tex)
         // Upright in GL (image top at v = 1) whatever flip state the ISF runtime
         // or a video upload last left behind, then back to the neutral default.
-        gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true)
-        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img)
-        gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false)
+        // (an ImageBitmap carries its own orientation : flipped when made)
+        if (bmp) {
+          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, bmp)
+          bmp.close()
+        } else {
+          gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true)
+          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img)
+          gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false)
+        }
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT)
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT)
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR)
