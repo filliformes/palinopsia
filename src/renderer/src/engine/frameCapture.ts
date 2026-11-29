@@ -160,6 +160,27 @@ export function captureSize(srcW: number, srcH: number, maxEdge: number, format:
   return { w, h }
 }
 
+// One program per format and context, shared by every capture and never freed
+// with one : a one-off capture (a scene's thumbnail) made a new FrameCapture
+// and linked its program again, and a link asked for while the engine compiled
+// a scene's shaders in the background waited behind them (measured : a 1.2 s
+// frozen frame at a scene's still). The engine links them all at start
+// (warmCaptureFormats).
+const shared = new WeakMap<WebGL2RenderingContext, Map<CaptureFormat, WebGLProgram>>()
+function programFor(gl: WebGL2RenderingContext, format: CaptureFormat): WebGLProgram {
+  let m = shared.get(gl)
+  if (!m) shared.set(gl, (m = new Map()))
+  let p = m.get(format)
+  if (!p) m.set(format, (p = compile(gl, FS[format])))
+  return p
+}
+/** Link every capture program now (the engine's start). */
+export function warmCaptureFormats(gl: WebGL2RenderingContext): void {
+  for (const f of Object.keys(FS) as CaptureFormat[]) {
+    try { programFor(gl, f) } catch (e) { console.warn('[frameCapture]', e) }
+  }
+}
+
 export class FrameCapture {
   private prog: WebGLProgram | null = null
   private progFormat: CaptureFormat | null = null
@@ -187,8 +208,7 @@ export class FrameCapture {
   private useFormat(format: CaptureFormat): void {
     if (this.progFormat === format) return
     const gl = this.gl
-    if (this.prog) gl.deleteProgram(this.prog)
-    this.prog = compile(gl, FS[format])
+    this.prog = programFor(gl, format) // (shared : see programFor)
     this.progFormat = format
     this.uSrc = gl.getUniformLocation(this.prog, 'src')
     this.uOut = gl.getUniformLocation(this.prog, 'uOut')
@@ -351,6 +371,7 @@ export class FrameCapture {
     this.pool = []
     this.freePbos()
     if (this.target) { gl.deleteFramebuffer(this.target.fbo); gl.deleteTexture(this.target.tex); this.target = null }
-    if (this.prog) { gl.deleteProgram(this.prog); this.prog = null; this.progFormat = null }
+    this.prog = null // (shared, it stays : see programFor)
+    this.progFormat = null
   }
 }

@@ -75,8 +75,9 @@ import type { Transition } from '@shared/transition';
 import type { OutXform, OutXformField } from '@shared/outXform';
 import { OUT_IDENTITY, OUTX_MOD_RANGE } from '@shared/outXform';
 import { makeGlider, glideStep, type Glider } from '@shared/glide';
-import { FrameCapture, captureSize, type CaptureFormat, type CapturedFrame } from './frameCapture';
+import { FrameCapture, captureSize, warmCaptureFormats, type CaptureFormat, type CapturedFrame } from './frameCapture';
 import { IsfLoader } from './isfAsync';
+import { collectEngines, enginesReady, type EngineGL } from './organicGL';
 import { HARMONY_GLSL, MEANS_FS, abSwatches, abSwatchWanted } from './abHarmony';
 import { GridReadback } from './gridReadback';
 import { BLEND_MODES, LOOP_BLENDS } from '@shared/types';
@@ -824,6 +825,9 @@ interface FxUnit {
   sidechain2?: SidechainRef | null; // second input (Matte's matte)
   locked?: boolean; // a pinned finishing stage (the master's Vibe, Context, Finalizer)
   glide?: FxGlideState; // slide and glide on its way (engine/fxGlide.ts : Transform)
+  // a native node's engines while their programs still link in the background
+  // (organicGL) : the unit passes the picture through until they have
+  engines?: EngineGL[];
 }
 
 // Everything a native node needs beyond its input texture: the sidechain
@@ -898,9 +902,11 @@ class FxRack {
           if (nativeWaits(this.shared)) continue;
           if (budgetSpent(this.shared.budget)) continue;
           this.shared.budget.n--;
+          const sid = inst.shaderId;
+          const made = collectEngines(() => makeConvNode(this.shared.gl, sid));
           unit = {
             instId: inst.id, shaderId: inst.shaderId, isf: null, enabled: inst.enabled, opacity: 1,
-            node: makeConvNode(this.shared.gl, inst.shaderId)
+            node: made.value, engines: made.engines.length ? made.engines : undefined
           };
         } else {
           const src = sourceById(inst.shaderId);
@@ -917,6 +923,7 @@ class FxRack {
       unit.enabled = inst.enabled;
       unit.opacity = inst.opacity ?? 1;
       unit.locked = !!inst.locked;
+      if (unit.engines && !enginesReady(unit.engines)) this.shared.budget.deferred++; // (still linking : a morph waits)
       if (native) {
         // Native node: refresh its base params (modulation overlays these before
         // render via setUnitInput) and the sidechain ref. The unit keeps ONE map,
@@ -1003,6 +1010,12 @@ class FxRack {
       const dry = cur;
       let wet: WebGLTexture;
       if (u.node) {
+        // its programs still link in the background (organicGL) : the picture
+        // passes through until they have (asking would wait for them)
+        if (u.engines) {
+          if (!enginesReady(u.engines)) continue;
+          u.engines = undefined;
+        }
         // Native convolution node : runs its own multi-pass render.
         if (!nodeCtx) continue; // rack not given a node context this frame
         if (this.shared.gl.isContextLost()) continue; // GPU reset : draw nothing until the engine rebuilds
@@ -1057,7 +1070,9 @@ class FxRack {
     for (const u of this.units) {
       if (u.node) {
         u.node.dispose();
-        u.node = makeConvNode(this.shared.gl, u.shaderId);
+        const made = collectEngines(() => makeConvNode(this.shared.gl, u.shaderId));
+        u.node = made.value;
+        u.engines = made.engines.length ? made.engines : undefined;
       }
       // ISF effects with persistent buffers (trails, echoes, time memories) : zero
       // them too. Forcing a size change makes the runtime reallocate each target,
@@ -2233,6 +2248,7 @@ export class Compositor {
     const wrapped = makeRedirectableGL(gl);
     this.shared = { gl, rgl: wrapped.gl, redirect: wrapped.state, budget: { n: 0, until: 0, deferred: 0 } };
     this.shared.isf = new IsfLoader(wrapped.gl);
+    warmCaptureFormats(gl); // (linked now, never while a scene compiles : frameCapture.ts)
     this.shared.scanMaps = (idx) => {
       if (!this.pbrLib) this.pbrLib = new PbrLib(this.gl);
       return this.pbrLib.get(idx);
