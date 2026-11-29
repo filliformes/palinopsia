@@ -17,6 +17,7 @@ type Done = { cloud: DrawCloud; area: number | null } | { error: string }
 class StrataClouds {
   private worker: Worker | null = null
   private places = new Map<number, CloudState>()
+  private placeErrAt = new Map<number, number>()
   private meshes = new WeakMap<MeshData, CloudState>()
   private filePoints = new WeakMap<MeshData, PointsState>()
   private waiting = new Map<number, (s: Done) => void>()
@@ -56,9 +57,15 @@ class StrataClouds {
   /** One of the four places (strataPlaces.ts PLACE_NAMES). */
   place(i: number): CloudState {
     const cur = this.places.get(i)
-    if (cur) return cur
+    // (a place is made by our own code : its only failure is the worker going down, for
+    // a file's huge scan made beside it. Asked again a few seconds later, never kept
+    // as an error for the rest of the show)
+    if (cur && !(typeof cur === 'object' && 'error' in cur && performance.now() - (this.placeErrAt.get(i) ?? 0) > 3000)) return cur
     this.places.set(i, 'making')
-    this.ask({ t: 'place', id: this.nextId++, place: i }, (s) => this.places.set(i, 'error' in s ? s : s.cloud))
+    this.ask({ t: 'place', id: this.nextId++, place: i }, (s) => {
+      if ('error' in s) this.placeErrAt.set(i, performance.now())
+      this.places.set(i, 'error' in s ? s : s.cloud)
+    })
     return 'making'
   }
 
