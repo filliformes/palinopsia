@@ -27,7 +27,7 @@
 // third-party: Cellular automata (the cave smoothing rule; THIRD_PARTY_NOTICES.md Part 6)
 // third-party: Fast third-order texture filtering (the cubic B-spline from four bilinear taps)
 
-import { EngineGL, SlotClock, num, col, Edge, type Prog, type Target } from './organicGL'
+import { EngineGL, SlotClock, num, col, Edge, Prog, type Target } from './organicGL'
 import type { NativeGenerator, SourcePointer } from './nativeGenerators'
 import { domeFill } from './domeSignal'
 import { tempoBpm } from './tempoSignal'
@@ -381,6 +381,48 @@ void main() {
   o = c.a > 0.0 ? vec4(c.rgb / c.a, c.a) : vec4(0.0);
 }`
 
+// ── The programs : one set per context, shared by every Automata ─────────
+// Compiling (and the blocking status reads) cost 30-90 ms a set : made once, by the
+// launch prewarm (warmAutomata), a slot or a scene that brings the source in finds
+// them ready and creates nothing but its buffers. Remade after a GPU reset (a new
+// generation : the old objects are dead).
+
+interface Progs {
+  gen: number
+  item: Prog
+  trace: Prog
+  dot: Prog
+  show: Prog
+}
+const PROGS = new WeakMap<WebGL2RenderingContext, Progs>()
+
+/** Every slot's segments as nothing (kind -1) : the trace buffer's first content,
+ *  made once (3.4 MB, 3 ms to fill). */
+let NONE: Float32Array | null = null
+function noSegments(): Float32Array {
+  if (!NONE) {
+    NONE = new Float32Array(SLOTS * MAX_SEG * SEG_FLOATS)
+    for (let i = 0; i < SLOTS * MAX_SEG; i++) NONE[i * SEG_FLOATS + 7] = -1
+  }
+  return NONE
+}
+
+function progsFor(gl: WebGL2RenderingContext): Progs {
+  const gen = glGeneration()
+  let p = PROGS.get(gl)
+  if (!p || p.gen !== gen) {
+    p = {
+      gen,
+      item: new Prog(gl, ITEM_FS, 'automata', ITEM_VS),
+      trace: new Prog(gl, TRACE_FS, 'automata', TRACE_VS),
+      dot: new Prog(gl, DOT_FS, 'automata', DOT_VS),
+      show: new Prog(gl, SHOW_FS, 'automata')
+    }
+    PROGS.set(gl, p)
+  }
+  return p
+}
+
 // ── The page ─────────────────────────────────────────────────────────────
 
 interface Cell {
@@ -479,10 +521,11 @@ export class AutomataSource implements NativeGenerator {
 
   constructor(gl: WebGL2RenderingContext, private w: number, private h: number) {
     this.g = new EngineGL(gl, 'automata')
-    this.itemP = this.g.prog(ITEM_FS, ITEM_VS)
-    this.traceP = this.g.prog(TRACE_FS, TRACE_VS)
-    this.dotP = this.g.prog(DOT_FS, DOT_VS)
-    this.show = this.g.prog(SHOW_FS)
+    const P = progsFor(gl)
+    this.itemP = P.item
+    this.traceP = P.trace
+    this.dotP = P.dot
+    this.show = P.show
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false)
     gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1)
     // the glyphs' cells : one layer a slot
@@ -526,8 +569,7 @@ export class AutomataSource implements NativeGenerator {
     this.segBuf = gl.createBuffer()!
     this.segVao = vaoFor(this.segBuf, SLOTS * MAX_SEG * SEG_FLOATS * 4, 3)
     // every segment starts as nothing (kind -1)
-    const none = new Float32Array(SLOTS * MAX_SEG * SEG_FLOATS)
-    for (let i = 0; i < SLOTS * MAX_SEG; i++) none[i * SEG_FLOATS + 7] = -1
+    const none = noSegments()
     gl.bindBuffer(gl.ARRAY_BUFFER, this.segBuf)
     gl.bufferSubData(gl.ARRAY_BUFFER, 0, none)
     gl.bindBuffer(gl.ARRAY_BUFFER, null)
@@ -911,7 +953,7 @@ export class AutomataSource implements NativeGenerator {
   render(targetFbo: WebGLFramebuffer, clockSec: number): void {
     const g = this.g
     const gl = g.gl
-    if (this.gen !== glGeneration() || !g.ok) {
+    if (this.gen !== glGeneration() || !this.itemP.ok || !this.traceP.ok || !this.dotP.ok || !this.show.ok) {
       // a GPU reset (this engine is rebuilt with the compositor) or a failed compile
       gl.bindFramebuffer(gl.FRAMEBUFFER, targetFbo)
       gl.viewport(0, 0, this.w, this.h)
@@ -970,7 +1012,8 @@ export class AutomataSource implements NativeGenerator {
       this.prevT = tr
     }
 
-    this.runJobs(this.firstFrame ? 9 : 3)
+    // (the first frame writes what 6 ms allow, the rest of the page grows in after)
+    this.runJobs(this.firstFrame ? 6 : 3)
     this.firstFrame = false
 
     // morphs ending : the old glyph to the history, or away
