@@ -73,10 +73,11 @@ export function SceneBank(): JSX.Element {
     recallScene(id, e.ctrlKey || e.metaKey ? { now: true } : undefined)
   }
 
+  // One framed panel, as the Master FX strip : the bank on the left, the cue on its
+  // right (it wraps under the bank when the column is narrow).
   return (
-    <div className="flex min-w-0 flex-col gap-1.5">
-    {scenes.length > 1 && <CueStrip />}
-    <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+    <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5 rounded-md border border-border bg-panel2/40 p-2">
+    <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
       <button
         className="btn px-2 py-0.5 text-[11px]"
         onClick={saveScene}
@@ -257,6 +258,11 @@ export function SceneBank(): JSX.Element {
       )}
       {transMenu && <SceneTransitionMenu {...transMenu} onClose={() => setTransMenu(null)} />}
     </div>
+    {scenes.length > 1 && (
+      <div className="ml-auto flex min-w-0 shrink-0 border-l border-border/60 pl-3">
+        <CueStrip />
+      </div>
+    )}
     </div>
   )
 }

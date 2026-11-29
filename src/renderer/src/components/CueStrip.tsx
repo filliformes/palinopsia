@@ -103,7 +103,7 @@ export function CueStrip(): JSX.Element {
         )}
         {wait && <span className="font-mono text-[9px] text-accent2">fader to {cue.end === 1 ? 'the left' : 'the right'} first</span>}
         {open && (
-          <div className="absolute left-0 top-full z-50 mt-1 w-[360px] rounded border border-border bg-panel p-2 shadow-lg">
+          <div className="absolute right-0 top-full z-50 mt-1 w-[360px] rounded border border-border bg-panel p-2 shadow-lg">
             <AssignRow target={CUE_TARGET} bound={bound} />
           </div>
         )}
