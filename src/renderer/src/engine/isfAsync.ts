@@ -64,6 +64,7 @@ interface Compile {
   parser: ParsedIsf | null // null : a kept program (parse the source again to build)
   at: number // started (ms)
   kept?: boolean // a program handed back by a disposed renderer (see the header)
+  linkedAt?: number // when the link was seen complete
 }
 
 interface Entry {
@@ -90,6 +91,10 @@ const BUILDS_PER_TICK = 3
 const BUILD_MS_PER_TICK = 4
 // Compiles running at once (the rest queue here).
 const MAX_IN_FLIGHT = 4
+// A new program is first drawn this long after its link completed : drawn at
+// once, its first frame waited on the GPU process for the driver's own work on
+// it (200-900 ms, untraced, measured on Randomize spikes 2026-11-29).
+export const SETTLE_MS = 250
 // Programs kept per shader for reuse (see the header).
 const POOLED_PER_ID = 2
 
@@ -277,8 +282,15 @@ export class IsfLoader {
   }
 
   /** Has this compile finished linking? Never waits. */
-  private done(c: Compile): boolean {
-    return !!c.kept || !this.ext || !!this.gl.getProgramParameter(c.p, this.ext.COMPLETION_STATUS_KHR)
+  private done(c: Compile, settle = true): boolean {
+    if (c.kept || !this.ext) return true
+    if (c.linkedAt === undefined) {
+      if (!this.gl.getProgramParameter(c.p, this.ext.COMPLETION_STATUS_KHR)) return false
+      c.linkedAt = performance.now()
+    }
+    // (and a moment more : the driver finishes its own work on a new program in
+    // the background, and a first draw right away waited for it, see SETTLE_MS)
+    return !settle || performance.now() - c.linkedAt >= SETTLE_MS
   }
 
   /** Every compile of `id` asked for so far has finished (or a renderer waits). */
@@ -292,12 +304,12 @@ export class IsfLoader {
   /** A renderer of `id` ready to play : undefined while it compiles (asked for
    *  here, ahead of the prefetches, if nothing is under way; `canStart` : the
    *  frame's budget), null when the source does not compile. */
-  take(id: string, source: string, canStart: () => boolean = () => true): ISFRenderer | null | undefined {
+  take(id: string, source: string, canStart: () => boolean = () => true, settle = true): ISFRenderer | null | undefined {
     const e = this.entry(id, source)
     if (e.failed) return null
     let r = e.ready.shift()?.r
     if (!r) {
-      const i = e.compiles.findIndex((c) => this.done(c))
+      const i = e.compiles.findIndex((c) => this.done(c, settle))
       if (i >= 0) {
         const [c] = e.compiles.splice(i, 1)
         r = this.build(id, e, c) ?? undefined

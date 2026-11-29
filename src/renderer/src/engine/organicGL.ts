@@ -12,6 +12,7 @@
 //   the ISF runtime owns (the shared default-VAO trap froze the whole app once).
 
 import { noteLink, queueLink } from './linkGate'
+import { SETTLE_MS } from './isfAsync'
 import organicLib from '../shaders/isf/lib/organic.glsl?raw'
 import organicRelief from '../shaders/isf/lib/organicRelief.glsl?raw'
 
@@ -88,13 +89,20 @@ export class Prog {
     })
   }
   private issued = false
+  private linkedAt = -1
   private gone = false
   /** The link has finished (never waits). */
   done(): boolean {
     if (this.linked) return true
     if (!this.issued) return false
     const x = parallelExt(this.gl)
-    if (!x || this.gl.getProgramParameter(this.p, x.COMPLETION_STATUS_KHR)) this.linked = true
+    if (!x) return (this.linked = true)
+    if (this.linkedAt < 0) {
+      if (!this.gl.getProgramParameter(this.p, x.COMPLETION_STATUS_KHR)) return false
+      this.linkedAt = performance.now()
+    }
+    // (a moment more before the first draw : isfAsync SETTLE_MS)
+    if (performance.now() - this.linkedAt >= SETTLE_MS) this.linked = true
     return this.linked
   }
   /** It compiled and linked. False while it still links (never waits : a node

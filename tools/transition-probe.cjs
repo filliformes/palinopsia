@@ -17,6 +17,7 @@
 //           --post ms (default 900 here) : the frame each one costs when it first
 //           plays in this run. Run it on a fresh launch (after the warm-up).
 //           --only <id,...> : the sweep on these ids only
+//           --deep : the effects in every rack (source, layer, Loop, Background, Master)
 //
 // Columns : max = the longest frame (ms) from the trigger on, >20 / >33 = frames
 // over 20 / 33 ms, long = long tasks (> 50 ms, PerformanceObserver), hold = how
@@ -154,9 +155,17 @@ async function connect() {
     }
     for (const id of pick(reg.sources)) await sweep(`source ${id}`, `window.__store.getState().setSourceShader(1, 'A', ${JSON.stringify(id)})`)
     await S("st.setSourceShader(1, 'A', null); return 1")
-    for (const id of pick(reg.fx)) {
-      await sweep(`fx ${id}`, `window.__store.getState().addFx({ kind: 'layer', layer: 0 }, ${JSON.stringify(id)})`,
-        "const f = st.composition.layers[0].fx.at(-1); if (f) st.removeFx({ kind: 'layer', layer: 0 }, f.id); return 1")
+    // --deep : every effect in the other racks too (a source's own rack, the Loop
+    // rack, the Background's and the Master's), where Randomize also deals them
+    const scopes = has('deep')
+      ? [['layer', "{ kind: 'layer', layer: 0 }", 'st.composition.layers[0].fx'], ['sourceA', "{ kind: 'sourceA', layer: 0 }", 'st.composition.layers[0].sourceAFx'],
+         ['loop', "{ kind: 'loop', layer: 0 }", 'st.composition.layers[0].loopFx'], ['background', "{ kind: 'background' }", 'st.composition.background.fx'], ['master', "{ kind: 'master' }", 'st.composition.master']]
+      : [['layer', "{ kind: 'layer', layer: 0 }", 'st.composition.layers[0].fx']]
+    for (const [name, scope, list] of scopes) {
+      for (const id of pick(reg.fx)) {
+        await sweep(`fx ${id} (${name})`, `window.__store.getState().addFx(${scope}, ${JSON.stringify(id)})`,
+          `const l = ${list} || []; const f = l.filter((x) => x.shaderId === ${JSON.stringify(id)} && !x.locked).at(-1); if (f) st.removeFx(${scope}, f.id); return 1`)
+      }
     }
     console.log(`sweep : ${rows.length} first uses, ${bad.length} over 50 ms or with a long task; worst ${Math.max(...rows.map((r) => r.max))} ms`)
     await S(`st.setMorphMs(${restore.morph}); return 1`)

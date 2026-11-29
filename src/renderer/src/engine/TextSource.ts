@@ -91,6 +91,10 @@ interface TextProg {
 // the same context object but kills its programs; the engine then rebuilds its
 // sources, and the first new one finds the cached program dead and rebuilds it.
 const progs = new WeakMap<WebGL2RenderingContext, TextProg>()
+/** Link the Text program now (the engine's start). */
+export function warmTextSource(gl: WebGL2RenderingContext): void {
+  textProg(gl)
+}
 function textProg(gl: WebGL2RenderingContext): TextProg {
   const have = progs.get(gl)
   if (have && have.gen === glGeneration() && gl.isProgram(have.prog)) return have

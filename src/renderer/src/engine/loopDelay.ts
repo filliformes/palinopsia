@@ -64,6 +64,12 @@ function compile(gl: WebGL2RenderingContext, fs: string): WebGLProgram {
   return p
 }
 
+/** Link the delay ring's programs now (the engine's start) : linked on the first
+ *  delayed feedback mid-show, they froze the frame (1.7 s behind other links, measured). */
+export function warmLoopDelay(gl: WebGL2RenderingContext): void {
+  progs(gl)
+}
+
 function progs(gl: WebGL2RenderingContext): Progs {
   let p = progsByGl.get(gl)
   if (!p || p.gen !== glGeneration()) {

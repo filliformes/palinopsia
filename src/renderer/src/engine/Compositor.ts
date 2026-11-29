@@ -76,6 +76,9 @@ import type { OutXform, OutXformField } from '@shared/outXform';
 import { OUT_IDENTITY, OUTX_MOD_RANGE } from '@shared/outXform';
 import { makeGlider, glideStep, type Glider } from '@shared/glide';
 import { FrameCapture, captureSize, warmCaptureFormats, type CaptureFormat, type CapturedFrame } from './frameCapture';
+import { warmLoopDelay } from './loopDelay';
+import { warmAudioSource } from './AudioSource';
+import { warmTextSource } from './TextSource';
 import { IsfLoader } from './isfAsync';
 import { pumpLinks } from './linkGate';
 import { collectEngines, enginesReady, type EngineGL } from './organicGL';
@@ -2324,6 +2327,7 @@ export class Compositor {
     try { warmCollageGL(gl); } catch (e) { console.warn('[collage] warm', e); }
     try { warmParametric(gl); } catch (e) { console.warn('[parametric] warm', e); }
     try { warmNodeGL(gl); } catch (e) { console.warn('[convNode] warm', e); }
+    try { warmLoopDelay(gl); warmAudioSource(gl); warmTextSource(gl); } catch (e) { console.warn('[warm]', e); }
     try { this.transStage = new TransitionStage(gl); } catch (e) { console.warn('[transition] warm', e); }
     // the Finalizer's film stages : a live transition's fresh scene makes its own
     // (their programs are shared : sharedProgram.ts)
@@ -3264,7 +3268,8 @@ export class Compositor {
           // one at a time, and only while nothing else compiles : a scene change
           // goes first, and a native waiting on busy() never waits long
           if (L.busy() && !L.has(id, source)) return false;
-          const got = L.take(id, source);
+          // (no settle wait : paying the driver's first draw here, at launch, is the point)
+          const got = L.take(id, source, undefined, false);
           if (got === undefined) return false;
           isf = got;
         } else isf = loadIsf(this.shared.rgl, id, source);

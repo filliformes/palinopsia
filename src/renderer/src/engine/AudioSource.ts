@@ -114,6 +114,10 @@ void main(){
 const UNIFORMS = ['uPeaks', 'uLevels', 'uRowOff', 'uCount', 'uRate', 'uT0', 'uT1', 'uPlay', 'uLo', 'uHi', 'uAmp', 'uDim', 'uHead', 'uReady', 'uStyle', 'uColor', 'uGround', 'uRes'] as const
 interface Prog { prog: WebGLProgram; u: Record<(typeof UNIFORMS)[number], WebGLUniformLocation | null>; gen: number }
 const progs = new WeakMap<WebGL2RenderingContext, Prog>()
+/** Link the waveform program now (the engine's start). */
+export function warmAudioSource(gl: WebGL2RenderingContext): void {
+  waveProg(gl)
+}
 function waveProg(gl: WebGL2RenderingContext): Prog {
   const have = progs.get(gl)
   if (have && have.gen === glGeneration()) return have
