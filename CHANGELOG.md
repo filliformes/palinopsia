@@ -103,7 +103,10 @@ looks, the sound as a ring and as land, Complex Output, and the dome over NDI at
   drawn strokes (TOOL pencil / line / arc / circle on the preview; mouse strokes logged in the
   slot's `handOps`, one undo step each, saved; pinches live), wandering curves, the people of the
   sidechain layer (the Silhouette effect's shared finder), the paths of its moving things (the
-  Synth's finder) or its contour levels (a GPU pass). Character : darkness, matte, bands, grain,
+  Synth's finder) or its contour levels (a GPU pass, cut in the picture's own brightness range, the
+  5th to 95th percentile of a small read of it, followed over a second; a picture too flat for
+  contours, paths that hold under 120 unfaded segments or nobody found hand over to the wandering
+  curves; picture colors keep a floor at 0.6 of the palette's brightness). Character : darkness, matte, bands, grain,
   soften, linger. 14 presets, the **Gradient** master chains (Soft Dust, Afterimage Field, Dots in
   the Dark, Gradient Riso), themes Soft Field, Contour Field, Gradient Wake (Living Surfaces) and
   Aura (Film Wall). A native source rather than an effect : drawn strokes need the slot's
