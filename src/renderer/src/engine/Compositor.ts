@@ -800,6 +800,12 @@ const LOAD_MS_PER_FRAME_HOLD = 150;
 const LOADS_PER_FRAME_HOLD = 64;
 // A session change never holds the old frame longer than this, ready or not.
 const SCENE_HOLD_MAX_MS = 6000;
+// ... and with the background loader (isfAsync.ts), no longer than this : the
+// render loop has already played the old picture on, live, while the new
+// shaders compiled (App : sceneChangeWaiting / prefetchReady), so what is left
+// is a native or a node still linking, which joins in when it can. Holding the
+// frame still for it was the freeze (a crumble held 1.3-1.7 s, measured).
+const SCENE_HOLD_ASYNC_MS = 120;
 /** True when this frame's compile budget (count OR time) is exhausted. Every
  *  caller defers a load when it is, so each `true` is one deferred load. */
 function budgetSpent(b: { n: number; until: number; deferred: number }): boolean {
@@ -4422,7 +4428,8 @@ export class Compositor {
       // running (the second lets fresh feedback buffers draw once), or the cap.
       if (this.sceneHoldSince < 0) this.sceneHoldSince = timeMs;
       this.sceneSettled = this.shared.budget.deferred === 0 ? this.sceneSettled + 1 : 0;
-      if (this.sceneSettled >= 2 || timeMs - this.sceneHoldSince > SCENE_HOLD_MAX_MS) this.sceneHold = false;
+      const holdMax = this.shared.isf?.background ? SCENE_HOLD_ASYNC_MS : SCENE_HOLD_MAX_MS;
+      if (this.sceneSettled >= 2 || timeMs - this.sceneHoldSince > holdMax) this.sceneHold = false;
       else present = this.snapshot.tex;
     }
     if (this.xfadeActive && !this.sceneHold) {
