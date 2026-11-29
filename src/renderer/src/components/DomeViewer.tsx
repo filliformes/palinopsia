@@ -1,7 +1,8 @@
 // The dome viewer : DomeSim's picture with a head in it. Look by dragging, walk or
 // fly with the keys or a gamepad, take a seat, read the numbers, see where you
 // stand on the floor plan. It shows on the Output page, over that whole page
-// (expand), or alone in a window of its own (PageWindow.tsx).
+// (expand), alone in a window of its own (PageWindow.tsx), or in the main
+// window's preview (compact : right-click the preview, App.tsx).
 //
 // The keys belong to it only while it has the focus (a click in it; the frame
 // lights), and only the ones it uses : everything else, and every key once the
@@ -61,7 +62,7 @@ const MOVE_KEYS = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyQ', 'KeyE', 'Arro
 const num = (v: number, d = 1): string => v.toFixed(d)
 const deg = (r: number): number => (r * 180) / Math.PI
 
-export function DomeViewer({ inWindow = false, expanded = false, setExpanded, covered = false }: {
+export function DomeViewer({ inWindow = false, expanded = false, setExpanded, covered = false, compact = false }: {
   /** Alone in its own window. */
   inWindow?: boolean
   /** Over the whole Output page. */
@@ -69,13 +70,31 @@ export function DomeViewer({ inWindow = false, expanded = false, setExpanded, co
   setExpanded?: (on: boolean) => void
   /** Another page lies over it. */
   covered?: boolean
+  /** In the main window's preview : always the 3D view, the seats and walk / fly
+   *  only, the plan and the numbers when there is room for them, and it rests
+   *  while the Output page's viewer or the viewer's window draws. */
+  compact?: boolean
 }): JSX.Element {
   const dome = useStore((s) => s.dome)
   const setDomeSim = useStore((s) => s.setDomeSim)
   const setDomeViewWindow = useStore((s) => s.setDomeViewWindow)
-  const view = useStore((s) => s.domeView)
+  const storeView = useStore((s) => s.domeView)
+  const view = compact ? '3d' : storeView
   useDomeSeat((s) => s.v)
   const rootRef = useRef<HTMLDivElement | null>(null)
+  const [resting, setResting] = useState(false)
+  // compact : what the preview's box has room for
+  const [box, setBox] = useState({ w: 9999, h: 9999 })
+  useEffect(() => {
+    const el = rootRef.current
+    if (!compact || !el) return
+    const RO = (el.ownerDocument.defaultView as unknown as typeof globalThis | null)?.ResizeObserver ?? ResizeObserver
+    const ro = new RO(() => setBox({ w: el.clientWidth, h: el.clientHeight }))
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [compact])
+  const showPlan = !compact || (box.h >= 220 && box.w >= 360)
+  const showLines = !compact || (box.h >= 300 && box.w >= 480)
   const [focused, setFocused] = useState(false)
   const keys = useRef(new Set<string>())
   const shift = useRef(false)
@@ -297,7 +316,7 @@ export function DomeViewer({ inWindow = false, expanded = false, setExpanded, co
         onPointerUp={() => { drag.current = null }}
         onLostPointerCapture={() => { drag.current = null }}
         onWheel={(e) => {
-          if (view !== '3d') return
+          if (view !== '3d' || e.ctrlKey || e.metaKey) return // (Ctrl + wheel : the UI's zoom)
           if (inside) {
             // Zoom out : widen the lens to 120°, then keep going by backing the
             // camera away. Zoom in retraces : come forward, then narrow.
@@ -314,12 +333,21 @@ export function DomeViewer({ inWindow = false, expanded = false, setExpanded, co
           view !== '3d'
             ? undefined
             : inside
-              ? 'Drag to look around · wheel out widens, then backs away (wheel in comes back) · double-click : the best seat. Click, then WASD or the arrows walk, Shift runs, F walks or flies (E up, Q down), R is the best seat, Esc lets the keyboard go. A gamepad works too : sticks to move and look, A runs, B is the best seat, Y walks or flies.'
-              : 'Drag to orbit · wheel = distance · double-click resets'
+              ? `Drag to look around · wheel out widens, then backs away (wheel in comes back) · double-click : the best seat. Click, then WASD or the arrows walk, Shift runs, F walks or flies (E up, Q down), R is the best seat, Esc lets the keyboard go. A gamepad works too : sticks to move and look, A runs, B is the best seat, Y walks or flies.${compact ? ' Right-click : the flat master again (Shift+V).' : ''}`
+              : `Drag to orbit · wheel = distance · double-click resets${compact ? ' · right-click : the flat master again (Shift+V)' : ''}`
         }
       >
-        <DomeSim cfg={dome} view={view} covered={covered} onStep={onStep} onInfo={onInfo} />
+        <DomeSim cfg={dome} view={view} covered={covered} yields={compact} onRest={setResting} onStep={onStep} onInfo={onInfo} />
       </div>
+
+      {/* compact : another viewer has the master (one at a time) */}
+      {compact && resting && (
+        <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/70 p-4 text-center font-mono text-[11px] leading-5 text-muted">
+          The 3D dome plays in the other viewer (the Output page or its own window) : one viewer at a time.
+          <br />
+          Right-click : the flat master here.
+        </div>
+      )}
 
       {/* lit : the keyboard is the viewer's */}
       {focused && <div className="pointer-events-none absolute inset-0 border border-accent/70" />}
@@ -345,19 +373,21 @@ export function DomeViewer({ inWindow = false, expanded = false, setExpanded, co
             ))}
           </>
         )}
-        {view === '3d' && <span className="mx-0.5 h-3 w-px bg-border" />}
-        {!inWindow && setExpanded && (
+        {view === '3d' && !compact && <span className="mx-0.5 h-3 w-px bg-border" />}
+        {!inWindow && !compact && setExpanded && (
           <button onClick={() => setExpanded(!expanded)} className={chip(expanded)} title={expanded ? 'Back to the Output page (Esc)' : 'Over the whole page (Esc comes back)'}>
             {expanded ? '⤡ back' : '⤢ expand'}
           </button>
         )}
-        <button
-          onClick={() => { setExpanded?.(false); setDomeViewWindow(!inWindow) }}
-          className={chip(false)}
-          title={inWindow ? 'Back onto the Output page' : 'The viewer alone in a window of its own (a second screen)'}
-        >
-          {inWindow ? '⇲ back into the app' : '⧉ window'}
-        </button>
+        {!compact && (
+          <button
+            onClick={() => { setExpanded?.(false); setDomeViewWindow(!inWindow) }}
+            className={chip(false)}
+            title={inWindow ? 'Back onto the Output page' : 'The viewer alone in a window of its own (a second screen)'}
+          >
+            {inWindow ? '⇲ back into the app' : '⧉ window'}
+          </button>
+        )}
       </div>
 
       {view === '3d' && dome.sim.readings && (
@@ -366,17 +396,20 @@ export function DomeViewer({ inWindow = false, expanded = false, setExpanded, co
           {inside && dome.sim.back < 0.01 && (
             <div className="pointer-events-none absolute left-1/2 top-1/2 h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/70 bg-black/40" />
           )}
-          <div className="pointer-events-none absolute bottom-2 left-2 rounded bg-black/60 px-2 py-1 font-mono text-[10px] leading-4 text-white/75">
-            <div ref={line1} className="text-white" />
-            <div ref={line2} />
-            <div ref={line3} />
-            <div ref={line4} />
-            {focused && <div className="text-accent">WASD or arrows move · Shift runs · F walk / fly · R best seat · Esc lets go</div>}
-          </div>
-          {inside && (
+          {showLines && (
+            // compact : over the preview's capsules, the first two lines
+            <div className={`pointer-events-none absolute left-2 rounded bg-black/60 px-2 py-1 font-mono text-[10px] leading-4 text-white/75 ${compact ? 'bottom-10' : 'bottom-2'}`}>
+              <div ref={line1} className="text-white" />
+              <div ref={line2} />
+              {!compact && <div ref={line3} />}
+              {!compact && <div ref={line4} />}
+              {focused && <div className="text-accent">WASD or arrows move · Shift runs · F walk / fly · R best seat · Esc lets go</div>}
+            </div>
+          )}
+          {inside && showPlan && (
             <svg
               viewBox={`${-R * 1.12} ${-R * 1.12} ${R * 2.24} ${R * 2.24}`}
-              className="absolute bottom-2 right-2 h-28 w-28 cursor-crosshair touch-none rounded bg-black/60"
+              className={`absolute cursor-crosshair touch-none rounded bg-black/60 ${compact ? 'right-2 top-2 h-20 w-20' : 'bottom-2 right-2 h-28 w-28'}`}
               onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); onMap(e) }}
               onPointerMove={onMap}
             >

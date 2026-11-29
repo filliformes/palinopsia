@@ -68,6 +68,29 @@ export function saveDomeCam(): void {
  *  canvas; `spin` is the mapping's spin as it plays, degrees a second. */
 export const domeFrame = { serial: 0, spin: 0 }
 
+/** One viewer at a time takes the master off the card : each one copies the
+ *  whole master (4096² on the dome) and builds its mips. The Output page's viewer
+ *  and the viewer's own window say when they last drew; the main window's preview
+ *  (a viewer that yields) rests while one of them does. Wall-clock times : the
+ *  page windows have clocks of their own. */
+const viewerAt = new Map<number, number>()
+let viewerIds = 0
+export function newViewerId(): number {
+  return ++viewerIds
+}
+export function viewerDrew(id: number): void {
+  viewerAt.set(id, Date.now())
+}
+export function viewerGone(id: number): void {
+  viewerAt.delete(id)
+}
+/** Another viewer drew in the last half second. */
+export function otherViewerLive(id: number): boolean {
+  const now = Date.now()
+  for (const [k, t] of viewerAt) if (k !== id && now - t < 500) return true
+  return false
+}
+
 const CLEAR = 0.4 // how near the screen a head may come, meters
 
 /** How far from the middle of the room a head at height y may go. */

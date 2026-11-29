@@ -2224,6 +2224,11 @@ interface StoreState {
   setDomeView: (v: '3d' | 'master' | 'equirect') => void
   domeViewWindow: boolean
   setDomeViewWindow: (on: boolean) => void
+  /** The main window's preview shown as the 3D dome viewer while the dome is on
+   *  (right-click the preview, or Shift+V). Per computer (`opsia.previewDome`),
+   *  never in a session; with the dome off the preview is the flat picture. */
+  previewDome: boolean
+  setPreviewDome: (on: boolean) => void
   resolumePageOpen: boolean
   setResolumePageOpen: (on: boolean) => void
   setResolume: (patch: Partial<ResolumeMap>) => void
@@ -5710,6 +5715,11 @@ export const useStore = create<StoreState>((set, get) => ({
   setDomeView: (domeView) => set({ domeView }),
   domeViewWindow: false,
   setDomeViewWindow: (on) => set({ domeViewWindow: on }),
+  previewDome: (() => { try { return localStorage.getItem('opsia.previewDome') === '1' } catch { return false } })(),
+  setPreviewDome: (on) => {
+    try { localStorage.setItem('opsia.previewDome', on ? '1' : '0') } catch { /* private storage : this run only */ }
+    set({ previewDome: on })
+  },
   resolumePageOpen: false,
   setResolumePageOpen: (on) => set({ resolumePageOpen: on }),
   setResolume: (patch) =>

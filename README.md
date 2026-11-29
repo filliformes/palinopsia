@@ -2536,6 +2536,16 @@ recordings and stills. Keystone warp is off in dome mode (a dome is mapped by it
     the middle, zenith at the top). All of this is preview only : nothing reaches the output.
   - **⤢ expand** puts the viewer over the whole page (**Esc** comes back), **⧉ window** in a
     window of its own, for a second screen.
+  - **In the main preview** : with the dome on, **right-click the preview** and pick **Show as
+    the 3D dome** (or press **Shift+V**) : the preview becomes the viewer, sized to it, with its
+    seats and walk / fly at the top left, the floor plan at the top right and the first two
+    numbers when the preview is large enough. Drag looks, the wheel zooms, a click then WASD
+    walks. Clicking or dragging on the picture (Marbling, Relief, the brushes, Touch, Ripple…)
+    and turning a 3D object (Model, Grid Mesh, Point Cloud) wait for the flat master : right-click
+    again, **Show the flat master**. With the dome off the preview is the flat picture; the
+    choice is this computer's, never the session's. One viewer at a time takes the master : while
+    the Output page's viewer is in its own window, or the viewer's own window is open, the
+    preview rests and says so (the Output page in the app covers the preview anyway).
   - It takes the full master straight from the graphics card (no readback), mipmapped, up to
     4096² at the display's rate, and takes fewer frames by itself the moment the show slows;
     hidden, covered or closed, it costs nothing.

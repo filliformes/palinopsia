@@ -20,7 +20,7 @@ import { useEffect, useRef } from 'react'
 import { domeRoom, type DomeConfig } from '@shared/dome'
 import { outputCanvas } from '../engine/outputCanvas'
 import { currentFps } from '../perf'
-import { domeCam, domeFrame, lookDir, RotationMeter, STRIP_H, STRIP_W, ViewerGovernor } from '../engine/domeView'
+import { domeCam, domeFrame, lookDir, newViewerId, otherViewerLive, RotationMeter, STRIP_H, STRIP_W, viewerDrew, viewerGone, ViewerGovernor } from '../engine/domeView'
 
 const VS = `#version 300 es
 in vec3 aPos;
@@ -284,18 +284,23 @@ function buildRoom(): { pos: Float32Array; floor: [number, number]; wall: [numbe
   return { pos: new Float32Array(v), floor, wall, figure: [N * 9, 2 + 24 * 4] }
 }
 
-export function DomeSim({ cfg, view = '3d', covered = false, onStep, onInfo }: {
+export function DomeSim({ cfg, view = '3d', covered = false, yields = false, onRest, onStep, onInfo }: {
   cfg: DomeConfig
   view?: '3d' | 'master' | 'equirect'
   /** Another page lies over it : take and draw nothing. */
   covered?: boolean
+  /** Rest while another viewer draws (the main window's preview : one viewer at
+   *  a time takes the master, engine/domeView.ts). */
+  yields?: boolean
+  /** It starts or stops resting for another viewer. */
+  onRest?: (resting: boolean) => void
   /** Each frame, before drawing : move the camera. */
   onStep?: (dt: number) => void
   onInfo?: (i: DomeSimInfo) => void
 }): JSX.Element {
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
-  const live = useRef({ cfg, view, covered, onStep, onInfo })
-  live.current = { cfg, view, covered, onStep, onInfo }
+  const live = useRef({ cfg, view, covered, yields, onRest, onStep, onInfo })
+  live.current = { cfg, view, covered, yields, onRest, onStep, onInfo }
 
   useEffect(() => {
     const canvas = canvasRef.current
@@ -342,6 +347,8 @@ export function DomeSim({ cfg, view = '3d', covered = false, onStep, onInfo }: {
     let dead = false
     const teardown: Array<() => void> = []
     let raf = 0
+    const vid = newViewerId()
+    let resting = false
 
     const start = (): void => {
       const dome = build(VS, FS)
@@ -481,8 +488,15 @@ export function DomeSim({ cfg, view = '3d', covered = false, onStep, onInfo }: {
         raf = win.requestAnimationFrame(draw)
         const dt = last ? Math.min(0.1, (now - last) / 1000) : 0
         last = now
-        const { cfg: c, view: vw, covered: cov, onStep: step, onInfo: tell } = live.current
+        const { cfg: c, view: vw, covered: cov, yields: yld, onRest: rest, onStep: step, onInfo: tell } = live.current
         if (!onScreen || cov || canvas.ownerDocument.hidden || canvas.clientWidth === 0) { meter.reset(); return }
+        if (yld && otherViewerLive(vid)) {
+          meter.reset()
+          if (!resting) { resting = true; rest?.(true) }
+          return
+        }
+        if (resting) { resting = false; lastCam = ''; rest?.(false) }
+        if (!yld) viewerDrew(vid)
         step?.(dt)
         if (now - govAt >= 1000) {
           rate = govAt ? (takes * 1000) / (now - govAt) : 0
@@ -633,6 +647,7 @@ export function DomeSim({ cfg, view = '3d', covered = false, onStep, onInfo }: {
       raf = win.requestAnimationFrame(draw)
       teardown.push(() => {
         win.cancelAnimationFrame(raf)
+        viewerGone(vid)
         io?.disconnect()
         if (fence) gl.deleteSync(fence)
         gl.deleteBuffer(pbo)

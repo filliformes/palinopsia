@@ -287,6 +287,21 @@ looks, the sound as a ring and as land, Complex Output, and the dome over NDI at
   Measured on an RTX 4070 laptop, dome 4096² : 0.03 ms of the window's thread a take; a light
   scene 60 fps closed and open, also with NDI at 4096² 60; a scene that fills the card 50.5 fps
   closed, 49.6 open (before : 51.5 closed, 46.2 open).
+- **The preview as the 3D dome** (`App.tsx`, `components/DomeViewer.tsx` `compact`,
+  `components/DomeSim.tsx` `yields`, `engine/domeView.ts`, store `previewDome`) : with the dome
+  on, right-click the main preview (**Show as the 3D dome** / **Show the flat master**, the
+  current one checked) or press **Shift+V** (it was an unlisted second V). The preview shows the
+  dome viewer sized to it : seats and walk / fly, the floor plan and two lines of numbers when
+  there is room, no expand or window buttons; the canvas keeps rendering the master under it.
+  The preview's own pointer play (painting sources, held 3D objects) does not reach the picture
+  there (the menu item says so); the right-click menu still works over the viewer. Dome off :
+  the flat picture again, the choice kept per computer (`opsia.previewDome`), never in a
+  session. One viewer at a time : viewers note when they draw (`viewerDrew`), and the preview's
+  rests while another drew in the last half second (the Output page's or the viewer's window),
+  with a note. The viewer's wheel leaves Ctrl + wheel to the UI zoom. Measured on the RTX 4070
+  laptop, dome 4096² : a light scene 59.1 fps flat, 59.0 with the Output page's viewer, 58.8 with
+  the preview in 3D (three rounds each); a heavy scene 57.2 with the Output page's viewer, 55.6
+  with the preview's (noisy, 50-60 both); with the viewer's window open the preview rests, 59.2.
 - **Where the dome goes** (new `components/OutputRoutes.tsx`, in the Output page's Fulldome
   section) : one small block that says what is live and what is not. NDI : the master's
   size, the rate sent against the rate asked, a receiver or none, the frames lost; the

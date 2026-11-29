@@ -81,7 +81,7 @@ import { DepthMenu } from './components/DepthMenu'
 import { AssemblePanel } from './components/AssemblePanel'
 import { BackgroundPanel } from './components/BackgroundPanel'
 import { OutputPage } from './components/OutputPage'
-import { DomeViewerPage } from './components/DomeViewer'
+import { DomeViewer, DomeViewerPage } from './components/DomeViewer'
 import { PageWindow } from './components/PageWindow'
 import { SonifyPage } from './components/SonifyPage'
 import { WorldPage } from './components/WorldPage'
@@ -714,6 +714,18 @@ export default function App(): JSX.Element {
   const resolumePageOpen = useStore((s) => s.resolumePageOpen)
   const domeOn = useStore((s) => s.dome.enabled)
   const domeRes = useStore((s) => s.dome.res)
+  // The preview as the 3D dome (right-click it, or Shift+V) : only while the dome
+  // is on. Under a page that covers the preview, the viewer rests.
+  const previewDome = useStore((s) => s.previewDome)
+  const preview3d = domeOn && previewDome
+  const previewCovered = useStore(
+    (s) =>
+      (s.outputPageOpen && !s.outputPageWindow) || (s.complexPageOpen && !s.complexPageWindow) || s.lightsPageOpen ||
+      (s.sonifyPageOpen && !s.sonifyPageWindow) || s.worldPageOpen || s.sourceEditorOpen ||
+      (s.sequencePageOpen && !s.sequencePageWindow) || (s.bodyPageOpen && !s.bodyPageWindow) || s.resolumePageOpen
+  )
+  const [previewMenu, setPreviewMenu] = useState<{ x: number; y: number } | null>(null)
+  useEffect(() => { if (!domeOn) setPreviewMenu(null) }, [domeOn])
   // Spout / Syphon off : release the capture's GPU buffers.
   useEffect(() => {
     if (shareActive) return
@@ -1047,6 +1059,14 @@ export default function App(): JSX.Element {
         e.preventDefault()
         if (e.shiftKey) cycleContextPreset()
         else openContextInInspector()
+        return
+      }
+      // Shift+V: the preview as the 3D dome (the dome on), and back to the flat master.
+      if (e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey && !inField && e.key.toLowerCase() === 'v') {
+        e.preventDefault()
+        const st = useStore.getState()
+        if (st.dome.enabled) st.setPreviewDome(!st.previewDome)
+        else showToast('The 3D dome preview needs the dome on (Output, Fulldome or Ctrl+F)', 'warn')
         return
       }
       // V: the big preview (the panels under it folded away), and back.
@@ -2515,6 +2535,12 @@ export default function App(): JSX.Element {
             // never past what the column holds (a smaller window, a bigger UI
             // zoom, another display) : the bar and some panels always stay below
             style={!bigPreview && previewH !== null ? { height: previewH, maxHeight: `calc(100% - ${PREVIEW_ROOM}px)` } : undefined}
+            // the dome on : the flat master or the 3D dome
+            onContextMenu={(e) => {
+              if (!domeOn) return
+              e.preventDefault()
+              setPreviewMenu({ x: e.clientX, y: e.clientY })
+            }}
           >
             <canvas
               ref={canvasRef}
@@ -2529,11 +2555,13 @@ export default function App(): JSX.Element {
                 imageRendering: renderScale < 1 ? 'pixelated' : 'auto'
               }}
             />
-            <PreviewPointerOverlay canvasRef={canvasRef} />
+            {/* the 3D dome over the canvas, which keeps rendering the master under it
+                (the viewer takes it off the card) */}
+            {preview3d ? <DomeViewer compact covered={previewCovered} /> : <PreviewPointerOverlay canvasRef={canvasRef} />}
             <PictureCapsule
               big={bigPreview}
               onBig={() => setBigPreview((b) => !b)}
-              output={domeOn ? `dome ${domeRes}²` : `${Math.round(compW * renderScale)}×${Math.round(compH * renderScale)}`}
+              output={domeOn ? `dome ${domeRes}²${preview3d ? ' · 3D' : ''}` : `${Math.round(compW * renderScale)}×${Math.round(compH * renderScale)}`}
               outputTitle={
                 domeOn
                   ? `Dome : a ${domeRes}² master from a ${Math.round(compW * renderScale)}×${Math.round(compH * renderScale)} composition`
@@ -2650,6 +2678,26 @@ export default function App(): JSX.Element {
 
       {/* ── Transport (BPM + Randomize) ───────────────────────────── */}
       <Transport />
+      {previewMenu && domeOn && (
+        <RecentMenu
+          x={previewMenu.x}
+          y={previewMenu.y}
+          header="Preview"
+          items={[
+            {
+              label: `${previewDome ? '✓' : '\u2003'} Show as the 3D dome`,
+              onClick: () => useStore.getState().setPreviewDome(true),
+              title: 'The preview becomes the dome viewer : the room at its real size, drag to look, the wheel zooms, seats at the top left, click it then WASD walks. Clicking or dragging on the picture (Marbling, Relief, Brushes, Stamp, Diffusion, Touch, Ripple…) and turning a 3D object (Model, Grid Mesh, Point Cloud) wait for the flat master. Shift+V'
+            },
+            {
+              label: `${previewDome ? '\u2003' : '✓'} Show the flat master`,
+              onClick: () => useStore.getState().setPreviewDome(false),
+              title: 'The preview shows the domemaster itself : clicking and dragging on the picture play on the sources again. Shift+V'
+            }
+          ]}
+          onClose={() => setPreviewMenu(null)}
+        />
+      )}
 
       {/* ── Output / Mapping page : full-screen takeover (canvas keeps
              rendering underneath so the live mirror + engine never stop) ── */}
