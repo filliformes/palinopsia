@@ -56,6 +56,7 @@ const MID_ITERS = 12
 const FINE_ITERS = 8
 const LOG_V = 1 // the log entry's version (its first number)
 const LIVE_MAX = 48 // pinch strokes kept (they are not logged)
+const MIN_TRAIL_SEGS = 120 // the moving things' paths, fewer segments in all : the wanderers stand in
 const FEED_EDGE = 384 // the people finder's read, long edge
 
 export const DIFFUSE_TOOLS = ['pencil', 'line', 'arc', 'circle']
@@ -1029,7 +1030,11 @@ export class DiffusionSource implements NativeGenerator {
     const px = 1 / L0.h
     this.nInst = 0
     const trails = mode === 3 ? this.trailCurves() : []
-    if ((mode === 2 && this.hasMask) || trails.length >= 2) this.foundAt = nowMs
+    // (the paths count once they give a field something to hold : seven short new
+    // trails, 48 segments in all, left Gradient Wake a black frame, p99 0.05)
+    let trailSegs = 0
+    for (const c of trails) trailSegs += Math.max(0, (c.pts.length >> 1) - 1)
+    if ((mode === 2 && this.hasMask) || (trails.length >= 2 && trailSegs >= MIN_TRAIL_SEGS)) this.foundAt = nowMs
     // until the picture gives curves (no sidechain, nobody found, nothing moving for
     // 2 s, a single path, a picture too flat for contours), the wandering curves stand
     // in : never a dead black frame
