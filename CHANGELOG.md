@@ -31,9 +31,12 @@ looks, the sound as a ring and as land, Complex Output, and the dome over NDI at
   by rows / columns, breathe, audio, a sidechain layer's brightness per glyph. `seed` (script)
   makes the page reproducible. A settings change rewrites glyphs from their seeds within a 3 ms
   budget a frame. **No black first frame** : the page is written in the frame the source is
-  created on (9 ms budget, the rest grow in), and a new `nativeWarmer` path
+  created on (6 ms budget, the rest grow in), its programs are made once per context and shared, and a new `nativeWarmer` path
   (`nativeGenerators.ts WARMERS`, `Compositor.prewarmShader`, App's prewarm queue) builds and
   draws a small page at launch so the programs are compiled before a scene brings it in.
+  Measured on the RTX 4070 : the frame it is switched in on takes 22-30 ms, as a prewarmed ISF
+  source does (23-34 ms), the page whole on that first frame; 60 fps (p95 17-17.6 ms) with every
+  preset at 1080p, 0 console errors.
   Thirteen presets, the **Script** chain group (3), themes Alien Script, Rune Morph, Written
   Picture. Credits : cellular automata (von Neumann; Gardner 1970; Wolfram 1983, 2002; Johnson,
   Yannakakis and Togelius 2010) and fast third-order texture filtering (Sigg and Hadwiger 2005)
