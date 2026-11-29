@@ -426,6 +426,14 @@ looks, the sound as a ring and as land, Complex Output, and the dome over NDI at
 - **Parametric in silence** (`engine/ParametricSource.ts`) : with no sound at all (the bus on
   *both*, no local input, no OSC band) every mode now plays its test signal, as its header says;
   it drew the six OSC bands at zero, an empty frame. OSC chosen alone still draws its bands.
+- **Diffusion's newest strokes no longer vanish** (`engine/DiffusionSource.ts`) : past about
+  twenty long pencil strokes the list of curve segments was full and every later stroke, the
+  one being drawn first, drew nothing. The pencil keeps its smoothed line with half the points
+  and the list holds 65,536 segments. Its grain no longer turns to a pattern after a minute.
+- **Living Brushes and Diffusion read a damaged session safely** : a logged stroke with a
+  number that is not one is left out (in Diffusion it could turn the whole field black).
+- **Stamp lets go of shrunk copies** (`engine/StampSource.ts`) : with SHRINK and no LIFE a copy
+  shrunk to nothing stayed counted and redrawn until the cap pushed it out.
 
 ## v1.3.5 — 2026-11-19
 
