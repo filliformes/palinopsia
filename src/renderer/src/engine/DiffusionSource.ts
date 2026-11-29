@@ -48,7 +48,8 @@ import { SynthPlayer, defaultSynth } from '../audio/synthPlay'
 import { silhouetteFinder, type FinderClient } from './silhouetteNode'
 
 const STRIDE = 12 // a segment : a.xy b.xy | left rgb, half width | right rgb, (unused)
-const MAX_SEGS = 24000
+const MAX_SEGS = 65536 // (3 MB of instances : about a hundred pencil strokes across the frame)
+const PENCIL_GAP = 0.0012 // frame heights : under one pixel of the finest solve (720 rows)
 const GRID = 96 // the sidechain on a small grid, for the moving things
 const ROWS = [360, 540, 720] // the solve's height, per DETAIL
 const MIN_LEVEL = 8 // the pyramid stops when a level is this small
@@ -352,7 +353,16 @@ function shapePoints(tool: number, raw: number[], bend: number): { pts: Float32A
       p = q
       if (p.length > 4000) break
     }
-    return { pts: Float32Array.from(p), closed: false }
+    // (the cutting leaves points 0.6 of a solve pixel apart : the curve is kept with points
+    // at least PENCIL_GAP apart, so a stroke across the frame's height takes about 570
+    // segments, not 1,140 : about twenty of those filled the old 24,000 and every
+    // stroke after them, the one being drawn first, was left out of the picture)
+    const out: number[] = [p[0], p[1]]
+    for (let i = 2; i + 1 < p.length - 2; i += 2) {
+      if (Math.hypot(p[i] - out[out.length - 2], p[i + 1] - out[out.length - 1]) >= PENCIL_GAP) out.push(p[i], p[i + 1])
+    }
+    out.push(p[p.length - 2], p[p.length - 1])
+    return { pts: Float32Array.from(out), closed: false }
   }
   const L = Math.hypot(x1 - x0, y1 - y0)
   if (tool === 3) {
