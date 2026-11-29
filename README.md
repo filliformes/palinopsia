@@ -89,7 +89,7 @@ older shots stay in `docs/images/`.)*
 **The vocabulary**
 - [Sources](#sources-61) (61 : 60 generators and the [Audio](#audio-sources) source of a sound file) · [Effects](#effects) (66 FX) ·
   [Native nodes](#native-nodes) (36) · [Master finalizers](#master-finalizers--pinned-always-last)
-- [Blend modes](#blend-modes) (20)
+- [Blend modes](#blend-modes) (20) · [an effect's blend and area](#blend-and-area--how-and-where-an-effect-lands) : how and where each effect lands
 - [Source Editor](#source-editor--your-own-shaders-alte) : write your own generators and effects, or start from a copy of any built-in one
 
 **Control & internals**
@@ -4005,7 +4005,8 @@ compound on every pass, see [the layer stack](#the-layer-stack)), **Master FX**,
   Mosh, Datamosh, Mosh Blocks, Compress, Databend, Byte Corrupt, Ringing), **Color**,
   **Convolution**, **Distortion**, **Feedback**, **Film** (Aperture, Grain), **Frame Store**
   (Field Store, Shatter, Crawl, Store Zoom), **Glass** (Glass, Rain on Glass), **Glitch**,
-  **Optical** (Phosphene, Pulfrich, Optical Rain), **Print** (Dither, Halftone, Riso), **Stylize**, **Time** and **Utility**. Each unit has enable, dry/wet **opacity** (double-click → 1),
+  **Optical** (Phosphene, Pulfrich, Optical Rain), **Print** (Dither, Halftone, Riso), **Stylize**, **Time** and **Utility**. Each unit has enable, dry/wet **opacity** (double-click → 1), a
+  [**blend** and an **area**](#blend-and-area--how-and-where-an-effect-lands),
   drag-reorder, presets, a dice `⚄`, and a **reset `↺`** (the whole effect back to
   its defaults).
 - **Right-click any effect** (its chip, or its name in the Inspector) to **copy**
@@ -4121,6 +4122,43 @@ compound on every pass, see [the layer stack](#the-layer-stack)), **Master FX**,
 An effect's position in a rack matters: effects apply top-to-bottom. Source FX treat
 one slot before the A/B mix; Layer FX treat the mixed layer before its blend; Master
 FX treat the whole composite before the finalizers.
+
+### Blend and area : how and where an effect lands
+
+Every effect unit, in every rack (source A / B, layer, Loop, Background, Master FX, and
+the three finishing stages opened in the Inspector), has a slim **blend · area** line
+under its name in the Inspector :
+
+- **blend** : how the effect's result lands on the picture that came into it. **normal**
+  lays it over, as effects always did (the dry/wet then mixes the two). The others are
+  the layers' own per-pixel modes, the same math : **add**, **subtract**, **multiply**,
+  **screen**, **overlay**, **soft light**, **hard light**, **darken**, **lighten**,
+  **difference**, **exclusion**, **dodge**, **burn**, **lighter color**. An Edge on
+  **screen** draws its lines over the picture instead of replacing it; a Halftone on
+  **multiply** prints into it; a Feedback on **difference** turns only where the echo
+  differs. (The modes that read neighbors or keep a state, weave, luma key, consume, wrap
+  and 50 add, stay with the layers.)
+- **area** : where the effect applies; outside it, the picture passes untouched.
+  **whole frame** (the default), **circle** (center x / y, radius in picture heights,
+  softness from a hard edge to a fade from the center), **gradient** (an angle and a
+  position : the effect grows across the frame that way), **its brightness** (where the
+  picture coming into the effect is between **from** and **to** : the highlights only,
+  or the shadows), **a layer** (where another layer is bright : a Silhouette source on
+  Layer 2 puts the effect on the people only, Text on the letters). **invert** turns any
+  area over. The dry/wet still sets how much of the effect shows inside it.
+
+Every one of them is a control like the effect's own : **M** to modulate it, a Macro
+knob, pinnable (Persistent), saved in sessions, scenes, your chains and layer presets,
+eased by a morph (the numbers glide, the blend, the area's kind, its layer and invert
+switch halfway), one undo step a change, and reached over OSC at
+`…/fx/{i}/unit/<blend|area|layer|x|y|radius|angle|position|from|to|softness|invert|mix>`.
+Copying an effect copies its blend and area too. The dice and Generate leave them at
+normal over the whole frame. A blend, an area kind or invert **switches at most three
+times a second**, however fast a modulator or a controller asks (a difference blend
+thrown back and forth ten times a second is a strobe); Flash safety still guards the
+rest. An effect at normal over the whole frame costs nothing extra : no pass, no read;
+set off it, one light pass a unit (one shared program, made when the app starts, so the
+first use never waits).
 
 ### The catalogue (66 effects)
 
@@ -4503,6 +4541,7 @@ another protocol and is not shown.
 | `…/source/{A\|B}/note` | f [f] | **Stamp** : a note, as a MIDI note-on lays one (pitch 0..127, velocity 0..1 or 1..127; default 1) |
 | `…/source/{A\|B}/fx/{i}/{input}` | f · color · point2D | A Source-FX unit input |
 | `…/fx/{i}/{input}` | f · color · point2D | A Layer-FX unit input |
+| `…/fx/{i}/unit/{mix|blend|area|layer|x|y|radius|angle|position|from|to|softness|invert}` | f · i · s | A unit's own controls in any rack (also `…/source/{A|B}/fx/{i}/unit/…`, `…/loop/fx/{i}/unit/…`, `master/fx/{i}/unit/…`, `master/{vibe|context|finalizer}/unit/…`, `bg/fx/{i}/unit/…`) : `mix` its dry/wet 0..1; `blend` and `area` a name (`screen`, `circle`...), an integer index or 0..1 over the menu; `layer` an integer 1..4 or 0..1; the numbers 0..1 over their ranges; `invert` ≥ 0.5 |
 | `…/coupling/mode` | i / f / s | `off·lean·hocket·cut·gate·drift` |
 | `…/coupling/amount` · `…/tightness` | f | Coupling depth / tightness |
 | `…/coupling/feature` | i / f / s | `level·flux·transient·centroid·band·pitch·noisiness` : an index `0`–`6` or a name reaches all seven, a `0..1` float spreads over the first six (as it always did); advertised and mirrored as an int |

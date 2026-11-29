@@ -956,7 +956,9 @@ const UNIT_SWITCH_MS = 1000 / 3;
 function unitSwitches(u: FxUnit, now: number): void {
   const b = u.ba.blend, a = u.ba.area, i = u.ba.inv;
   if (b === u.shownBlend && a === u.shownArea && i === u.shownInv) return;
-  if (now - u.switchAt < UNIT_SWITCH_MS) return;
+  // (a test build's sweep may shorten it : tools/fxblend-sweep.cjs; compiled out otherwise)
+  const hold = import.meta.env.VITE_OPSIA_TEST ? ((globalThis as { __fxSwitchMs?: number }).__fxSwitchMs ?? UNIT_SWITCH_MS) : UNIT_SWITCH_MS;
+  if (now - u.switchAt < hold) return;
   u.shownBlend = b; u.shownArea = a; u.shownInv = i; u.switchAt = now;
 }
 /** What the unit pass reads off a unit. */
