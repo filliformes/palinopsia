@@ -60,19 +60,29 @@ export function launchOnBeat(q: LaunchQuantize, key: string, tag: string, label:
   const unit = launchUnit(q)
   if (unit <= 0 || inLaunch) {
     pending.delete(key)
-    run()
+    runNow(run)
     return
   }
   const now = soniBeats()
   const at = landing(now, unit)
   if (at <= now) {
     pending.delete(key)
-    run()
+    runNow(run)
     notify()
     return
   }
   pending.set(key, { key, tag, label, from: now, at, unit, run })
   notify()
+}
+
+// A press that lands at once runs as a launch too : its store action calls back
+// in here (recallScene, Generate…), and outside a launch it queued itself again,
+// landed at once again (a press within GRACE of the beat), and so on until the
+// stack ran out (measured : a 1-2 s frozen frame, then the press was lost).
+function runNow(run: () => void): void {
+  if (inLaunch) { run(); return }
+  inLaunch = true
+  try { run() } finally { inLaunch = false }
 }
 
 /** True while a queued press runs : its own store action must not queue it
