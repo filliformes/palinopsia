@@ -37,7 +37,14 @@
 //     with the engine, and the natives that link their own (native sources and
 //     nodes) wait for the loader to be idle (busy()) before they are made;
 //   · twenty compiles at once queue in the driver all the same : at most
-//     MAX_IN_FLIGHT run, the rest wait their turn here (a requested one first).
+//     MAX_IN_FLIGHT run, the rest wait their turn here (a requested one first);
+//   · a NEW program's first draw still costs the GPU process 200-600 ms in the
+//     driver (traced : untraced work inside a WebGL flush on CrGpuMain), even
+//     when its link was a cache hit. So a disposed renderer's program comes back
+//     here, linked and already drawn (the bridge's cleanup), and the next
+//     renderer of that shader is built around it : no new driver work. The
+//     launch warm-up's programs stay this way too, so a shader's first use in a
+//     show is a reuse. At most POOLED_PER_ID kept per shader.
 
 import { Renderer as ISFRenderer, Parser as ISFParser } from 'interactive-shader-format'
 
@@ -52,8 +59,9 @@ interface Compile {
   v: WebGLShader
   f: WebGLShader
   p: WebGLProgram
-  parser: ParsedIsf
+  parser: ParsedIsf | null // null : a kept program (parse the source again to build)
   at: number // started (ms)
+  kept?: boolean // a program handed back by a disposed renderer (see the header)
 }
 
 interface Entry {
@@ -80,8 +88,15 @@ const BUILDS_PER_TICK = 3
 const BUILD_MS_PER_TICK = 4
 // Compiles running at once (the rest queue here).
 const MAX_IN_FLIGHT = 4
+// Programs kept per shader for reuse (see the header).
+const POOLED_PER_ID = 2
 
-type Tagged = ISFRenderer & { __opsiaIsfId?: string }
+type Tagged = ISFRenderer & {
+  __opsiaIsfId?: string
+  __opsiaIsfSource?: string
+  gl?: WebGL2RenderingContext
+  program?: { vShader?: WebGLShader; fShader?: WebGLShader; program?: WebGLProgram }
+}
 
 export class IsfLoader {
   private entries = new Map<string, Entry>()
@@ -92,13 +107,21 @@ export class IsfLoader {
   private busyNow = false
   // the paint-to-screen program every renderer shares (see the header)
   private paint: PaintProgram | null = null
-  // A renderer taken from here and disposed : its shader is no longer live.
-  private disposed = (r: ISFRenderer): void => {
-    const id = (r as Tagged).__opsiaIsfId
-    if (!id) return
-    ;(r as Tagged).__opsiaIsfId = undefined
+  // A renderer taken from here and disposed : its shader is no longer live, and
+  // its program comes back for reuse (true : kept, the caller must not free it).
+  private disposed = (r: ISFRenderer): boolean => {
+    const t = r as Tagged
+    const id = t.__opsiaIsfId
+    if (!id) return false
+    t.__opsiaIsfId = undefined
     const e = this.entries.get(id)
-    if (e && e.live > 0) e.live--
+    if (!e) return false
+    if (e.live > 0) e.live--
+    const pr = t.program
+    if (t.gl !== this.gl || !pr?.program || !pr.vShader || !pr.fShader || t.__opsiaIsfSource !== e.source) return false
+    if (e.compiles.filter((c) => c.kept).length >= POOLED_PER_ID) return false
+    e.compiles.push({ v: pr.vShader, f: pr.fShader, p: pr.program, parser: null, at: performance.now(), kept: true })
+    return true
   }
 
   constructor(private gl: WebGL2RenderingContext) {
@@ -224,7 +247,7 @@ export class IsfLoader {
 
   /** Has this compile finished linking? Never waits. */
   private done(c: Compile): boolean {
-    return !this.ext || !!this.gl.getProgramParameter(c.p, this.ext.COMPLETION_STATUS_KHR)
+    return !!c.kept || !this.ext || !!this.gl.getProgramParameter(c.p, this.ext.COMPLETION_STATUS_KHR)
   }
 
   /** Every compile of `id` asked for so far has finished (or a renderer waits). */
@@ -253,6 +276,7 @@ export class IsfLoader {
     if (r) {
       e.live++
       ;(r as Tagged).__opsiaIsfId = id
+      ;(r as Tagged).__opsiaIsfSource = e.source
       return r
     }
     if (!e.compiles.length && !e.queued && canStart()) this.start(id, source, performance.now(), true)
@@ -268,7 +292,19 @@ export class IsfLoader {
    *  runtime's own setup, minus the compile). Null : it did not compile. */
   private build(id: string, e: Entry, c: Compile): ISFRenderer | null {
     const gl = this.gl
-    if (!gl.getProgramParameter(c.p, gl.LINK_STATUS)) {
+    if (!c.parser) {
+      // a kept program : the runtime's model is made again from the source
+      try {
+        const p = new ISFParser() as unknown as ParsedIsf & { parse: (f: string) => void }
+        p.parse(e.source)
+        if (!p.valid) throw new Error('parse')
+        c.parser = p
+      } catch {
+        this.free(c)
+        return null
+      }
+    }
+    if (!c.kept && !gl.getProgramParameter(c.p, gl.LINK_STATUS)) {
       const log = gl.getShaderInfoLog(c.f) || gl.getProgramInfoLog(c.p) || 'link'
       console.error('[ISF] load failed for', id, log)
       this.free(c)
@@ -302,7 +338,8 @@ export class IsfLoader {
         prog.bindVertices()
         this.generatePersistentBuffers()
       }
-      ;(r as unknown as { sourceChanged: (f: string, v: string, m: ParsedIsf) => void }).sourceChanged(c.parser.fragmentShader, c.parser.vertexShader, c.parser)
+      const parser = c.parser
+      ;(r as unknown as { sourceChanged: (f: string, v: string, m: ParsedIsf) => void }).sourceChanged(parser.fragmentShader, parser.vertexShader, parser)
       delete r.setupGL
       if (!r.valid) {
         console.error('[ISF] load failed for', id, r.error)
@@ -324,7 +361,7 @@ export class IsfLoader {
   tick(now: number): void {
     const t0 = performance.now()
     let flying = 0
-    for (const e of this.entries.values()) for (const c of e.compiles) if (!this.done(c)) flying++
+    for (const e of this.entries.values()) for (const c of e.compiles) if (!c.kept && !this.done(c)) flying++
     this.inFlight = flying
     while (this.inFlight < MAX_IN_FLIGHT && this.order.length) {
       const id = this.order.shift()!
@@ -338,7 +375,7 @@ export class IsfLoader {
     for (const [id, e] of this.entries) {
       for (let i = 0; i < e.compiles.length && built < BUILDS_PER_TICK && performance.now() - t0 < BUILD_MS_PER_TICK; i++) {
         const c = e.compiles[i]
-        if (!this.done(c)) continue
+        if (c.kept || !this.done(c)) continue // (a kept program waits for a taker as it is)
         e.compiles.splice(i--, 1)
         const r = this.build(id, e, c)
         if (r) e.ready.push({ r, at: now })
@@ -350,7 +387,7 @@ export class IsfLoader {
         e.ready.splice(i--, 1)
       }
       for (let i = 0; i < e.compiles.length; i++) {
-        if (now - e.compiles[i].at < UNCLAIMED_MS) continue
+        if (e.compiles[i].kept || now - e.compiles[i].at < UNCLAIMED_MS) continue
         this.free(e.compiles[i])
         e.compiles.splice(i--, 1)
       }
@@ -376,14 +413,17 @@ export class IsfLoader {
 
 // Renderer disposals, told by the texture bridge's cleanup() (a real disposal,
 // not the runtime's setupGL clearing the previous source).
-const disposeHooks = new Set<(r: ISFRenderer) => void>()
-function onIsfDispose(fn: (r: ISFRenderer) => void): void {
+const disposeHooks = new Set<(r: ISFRenderer) => boolean>()
+function onIsfDispose(fn: (r: ISFRenderer) => boolean): void {
   disposeHooks.add(fn)
 }
-function offIsfDispose(fn: (r: ISFRenderer) => void): void {
+function offIsfDispose(fn: (r: ISFRenderer) => boolean): void {
   disposeHooks.delete(fn)
 }
-/** isfTextureBridge : a renderer was disposed. */
-export function isfDisposed(r: ISFRenderer): void {
-  for (const fn of disposeHooks) fn(r)
+/** isfTextureBridge : a renderer was disposed. True : a loader kept its program
+ *  (the bridge must not free it). */
+export function isfDisposed(r: ISFRenderer): boolean {
+  let kept = false
+  for (const fn of disposeHooks) if (fn(r)) kept = true
+  return kept
 }
