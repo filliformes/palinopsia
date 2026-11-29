@@ -18,6 +18,7 @@
 // the zenith in the middle), so a ring is round on the dome all the way to the rim and
 // a swirl turns round the touch as you see it.
 
+import { sharedProgram } from './sharedProgram'
 import type { ConvNode, NodeContext } from './convNodes'
 import type { SourcePointer } from './nativeGenerators'
 import { glGeneration } from './glGeneration'
@@ -197,24 +198,10 @@ interface Prog { p: WebGLProgram; locs: Map<string, WebGLUniformLocation | null>
 interface Ring { x: number; y: number; t: number; a: number }
 interface Lens { x: number; y: number; a: number; held: boolean }
 
+// (one program per context, shared and kept : sharedProgram.ts : a node made
+// mid-show linked its own and froze the frame for the link)
 function compile(gl: WebGL2RenderingContext, fs: string): Prog {
-  const mk = (t: number, s: string): WebGLShader => {
-    const sh = gl.createShader(t)!
-    gl.shaderSource(sh, s)
-    gl.compileShader(sh)
-    if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) throw new Error('[touch] ' + (gl.getShaderInfoLog(sh) || 'shader'))
-    return sh
-  }
-  const p = gl.createProgram()!
-  const v = mk(gl.VERTEX_SHADER, VS), f = mk(gl.FRAGMENT_SHADER, fs)
-  gl.attachShader(p, v)
-  gl.attachShader(p, f)
-  gl.bindAttribLocation(p, 0, 'p')
-  gl.linkProgram(p)
-  gl.deleteShader(v)
-  gl.deleteShader(f)
-  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error('[touch] ' + (gl.getProgramInfoLog(p) || 'link'))
-  return { p, locs: new Map() }
+  return { p: sharedProgram(gl, VS, fs, 'touch'), locs: new Map() }
 }
 
 /** The field's size for a picture (W x H) : half its height, at most 720 rows;
@@ -563,7 +550,7 @@ export class TouchNode implements ConvNode {
     const gl = this.gl
     if (this.gen !== glGeneration()) return
     this.freeTargets()
-    if (this.progs) for (const p of Object.values(this.progs)) gl.deleteProgram(p.p)
+    // (its programs are shared : sharedProgram.ts)
     if (this.vao) {
       gl.bindVertexArray(this.vao)
       if (this.quad) gl.deleteBuffer(this.quad)

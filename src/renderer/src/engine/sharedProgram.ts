@@ -12,16 +12,16 @@ import { glGeneration } from './glGeneration'
 
 const cache = new WeakMap<WebGL2RenderingContext, { gen: number; progs: Map<string, WebGLProgram> }>()
 
-/** The program for this vertex + fragment source (attribute 0 bound to `p`),
+/** The program for this vertex + fragment source (attribute 0 bound to `attr`),
  *  linked once per context. Never delete it : it is shared. */
-export function sharedProgram(gl: WebGL2RenderingContext, vs: string, fs: string, label: string): WebGLProgram {
+export function sharedProgram(gl: WebGL2RenderingContext, vs: string, fs: string, label: string, attr = 'p'): WebGLProgram {
   let c = cache.get(gl)
   // (a GPU reset kills every program while the context object lives on)
   if (!c || c.gen !== glGeneration()) {
     c = { gen: glGeneration(), progs: new Map() }
     cache.set(gl, c)
   }
-  const key = vs + '\u0000' + fs
+  const key = attr + '\u0000' + vs + '\u0000' + fs
   const have = c.progs.get(key)
   if (have) return have
   const compile = (type: number, src: string): WebGLShader => {
@@ -36,7 +36,7 @@ export function sharedProgram(gl: WebGL2RenderingContext, vs: string, fs: string
   const f = compile(gl.FRAGMENT_SHADER, fs)
   gl.attachShader(p, v)
   gl.attachShader(p, f)
-  gl.bindAttribLocation(p, 0, 'p')
+  gl.bindAttribLocation(p, 0, attr)
   gl.linkProgram(p)
   if (!gl.getProgramParameter(p, gl.LINK_STATUS)) console.error(`[${label}] link:`, gl.getProgramInfoLog(p))
   gl.deleteShader(v)
