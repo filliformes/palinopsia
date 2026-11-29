@@ -1017,12 +1017,14 @@ export const THEMES: Theme[] = [
     blends: ['normal', 'lighten'], layers: [1, 1], useB: 0, feedback: 0, density: 0.4
   }),
   // ── The quantum vacuum (Fluctuations) : a matte dark foam, the pairs as sharp
-  // points, never bloom or haze over it (they would grey the dark). Its motion
-  // never sweeps the palette (a color jump), the sound or the pull.
+  // points, never bloom or haze over it : the Monomedia World (no sound bound to
+  // the haze; Synthetic's swept haze greyed the dark to a flat 0.15-0.2, measured)
+  // and no motion on the grade's lift. Its motion never sweeps the palette (a
+  // color jump), the sound or the pull.
   mk({
     id: 'quantum-vacuum', name: 'Quantum Vacuum', family: 'Space',
     blurb: 'Empty space, never quite empty : a dark foam of trembling waves, pairs of particles flickering out of it and annihilating.',
-    world: 'synthetic',
+    world: 'monomedia',
     context: { haze: 0, bloom: 0, trails: 0, depth: 0 },
     palette: [K, [0.16, 0.2, 0.36, 1], [1.0, 0.8, 0.5, 1]],
     sources: ['gen-fluctuations'],
@@ -1038,12 +1040,12 @@ export const THEMES: Theme[] = [
     layerFx: ['fx-grade'],
     blends: ['normal'], layers: [1, 1], useB: 0, feedback: 0, density: 0.4,
     vibe: { mixSrc: 1 },
-    motion: { skip: '^(palette|audio|pull|plates|ground)$' }
+    motion: { skip: '^(palette|audio|pull|plates|ground|lift)$' }
   }),
   mk({
     id: 'casimir', name: 'Casimir', family: 'Space',
     blurb: 'Two plates in the quantum vacuum : between them only the waves that fit can live, the foam calms, and the plates are drawn together.',
-    world: 'synthetic',
+    world: 'monomedia',
     context: { haze: 0, bloom: 0, trails: 0, depth: 0 },
     palette: [K, [0.4, 0.42, 0.48, 1], [0.86, 0.87, 0.9, 1]],
     sources: ['gen-fluctuations'],
@@ -1059,12 +1061,12 @@ export const THEMES: Theme[] = [
     layerFx: ['fx-grade'],
     blends: ['normal'], layers: [1, 1], useB: 0, feedback: 0, density: 0.4,
     vibe: { mixSrc: 1 },
-    motion: { skip: '^(palette|audio|pull|plates|ground|angle)$' }
+    motion: { skip: '^(palette|audio|pull|plates|ground|angle|lift)$' }
   }),
   mk({
     id: 'cloud-chamber', name: 'Cloud Chamber', family: 'Space',
     blurb: 'The vacuum seen through its tracks : every pair that flickers out of it leaves a trail that lingers and fades.',
-    world: 'synthetic',
+    world: 'monomedia',
     context: { haze: 0, bloom: 0, trails: 0, depth: 0 },
     palette: [K, [0.2, 0.3, 0.4, 1], [0.92, 0.96, 1.0, 1]],
     sources: ['gen-fluctuations'],
@@ -1081,7 +1083,7 @@ export const THEMES: Theme[] = [
     layerFx: ['fx-grade'],
     blends: ['normal'], layers: [1, 1], useB: 0, feedback: 0, density: 0.4,
     vibe: { mixSrc: 1 },
-    motion: { skip: '^(palette|audio|pull|plates|ground|width|mode)$' }
+    motion: { skip: '^(palette|audio|pull|plates|ground|width|mode|lift)$' }
   }),
   mk({
     id: 'oil-sky', name: 'Oil Sky', family: 'Cinematic / Atmospheric',
