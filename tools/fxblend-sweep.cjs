@@ -54,7 +54,7 @@ const opt = (k, d) => { const i = argv.indexOf('--' + k); return i < 0 ? d : arg
 const PORT = Number(opt('port', process.env.PORT || 9561))
 const OUT = opt('out', path.join(require('os').tmpdir(), 'fxblend-sweep'))
 const ONLY = opt('only', '') ? opt('only').split(',') : null
-const SRC = opt('src', 'drift-field')
+const SRC = opt('src', 'rgb-osc')
 const STAGES = String(opt('stages', 'first,sweep,fps,session,undo,morph,mod,osc,rand,dome,sheet')).split(',')
 const REF = opt('ref', null)
 const SAVE_REF = opt('save-ref', null)
@@ -153,6 +153,7 @@ const LIB = String.raw`(() => {
     S().setSourceShader(0, 'A', srcId)
     S().setOpacity(0, 1)
     S().setLayerSpeed(0, 0)
+    S().setGlobalSpeed(1 / 64) // (the master's clock : as still as it goes)
     await frames(30)
   }
   // add a unit and wait for the engine to have it ready (compiled / linked)
@@ -272,9 +273,11 @@ async function main() {
         const { S, C, read, stats, diff, frames, addUnit, removeUnits, setBA, clearBA, seed, unseed, scopeOf } = F
         const rack = ${JSON.stringify(rack)}, id = ${JSON.stringify(id)}
         removeUnits('layer'); removeUnits('master')
+        // the clocks set (before the dry picture : the source reads its layer's clock)
+        C().layers[0].clockSec = 10; C().masterClockSec = 10
         await frames(4)
         const dry = read()
-        // the clocks set, Math.random seeded : a first draw that repeats (deterministic effects)
+        // Math.random seeded : a first draw that repeats (deterministic effects)
         C().layers[0].clockSec = 10; C().masterClockSec = 10
         seed(1234)
         const u = await addUnit(rack, id)
@@ -285,6 +288,7 @@ async function main() {
         const A = read(); await frames(2); const A2 = read()
         out.def = stats(A)
         out.noise = diff(A, A2).max
+        out.noiseMean = diff(A, A2).mean
         out.wetVsDry = diff(A, dry).mean
         // again : remove, add, same seed and clocks (is its frame deterministic ?)
         removeUnits(rack); await frames(3)
@@ -357,7 +361,8 @@ async function main() {
       if (!r.ready) issues.push(`${r.rack}:${r.id} not ready in 6 s`)
       if (r.errors.length) issues.push(`${r.rack}:${r.id} console : ${r.errors[0]}`)
       // the full-cover pass equals the default within the effect's own frame-to-frame noise
-      if (r.fullVsDef > Math.max(tol, r.noise + tol)) r.fullFlag = true
+      // (deterministic : within the 8-bit round trip; moving : its mean within the effect's own frame-to-frame change)
+      if (r.det ? r.fullVsDef > tol : r.fullVsDefMean > r.noiseMean * 1.5 + 0.5) r.fullFlag = true
       const a = r.areas
       if (a.circle.outsideVsDry > tol) issues.push(`${r.rack}:${r.id} circle : outside differs from the dry picture (${a.circle.outsideVsDry})`)
       if (a.circleInv.insideVsDry > tol) issues.push(`${r.rack}:${r.id} inverted circle : inside differs from the dry picture (${a.circleInv.insideVsDry})`)
@@ -373,7 +378,7 @@ async function main() {
       deterministic: det.length,
       refCompared: refRows.length,
       refIdentical: refRows.filter((r) => r.refSame).length,
-      fullCoverOverNoise: rows.filter((r) => r.fullFlag).map((r) => `${r.rack}:${r.id} (${r.fullVsDef} vs noise ${r.noise})`),
+      fullCoverOverNoise: rows.filter((r) => r.fullFlag).map((r) => `${r.rack}:${r.id} (max ${r.fullVsDef} mean ${r.fullVsDefMean.toFixed(2)} vs noise ${r.noise} / ${r.noiseMean.toFixed(2)})`),
       issues
     }
     report.stages.sweep = { summary: s, rows }
@@ -384,7 +389,7 @@ async function main() {
 
   // ── fps per effect at 1080p ──
   if (STAGES.includes('fps')) {
-    await c.ev(`(async () => { const { S, clean, frames } = window.__fxb; await clean(${JSON.stringify(SRC)}); S().setLayerSpeed(0, 1); await frames(10); return true })()`)
+    await c.ev(`(async () => { const { S, clean, frames } = window.__fxb; await clean(${JSON.stringify(SRC)}); S().setLayerSpeed(0, 1); S().setGlobalSpeed(1); await frames(10); return true })()`)
     const size = await c.ev(`[window.__comp.w, window.__comp.h]`)
     const rows = []
     for (const { id, rack } of racks) {
@@ -423,13 +428,13 @@ async function main() {
       const want = [S().composition.layers[0].fx[0].blendArea, S().composition.master.find((f) => f.shaderId === 'fx-edge').blendArea]
       const json = JSON.stringify(S().exportSession())
       S().newSession(); await frames(10)
-      S().loadSession(JSON.parse(json)); await frames(30)
+      S().loadSession(JSON.parse(json)); await window.__fxb.sleep(2500)
       const got = [S().composition.layers[0].fx.find((f) => f.shaderId === 'fx-hue-rotate')?.blendArea, S().composition.master.find((f) => f.shaderId === 'fx-edge')?.blendArea]
       // an old session : a unit with no blendArea at all stays without one
       const old = JSON.parse(json)
       for (const f of old.composition.master) delete f.blendArea
       for (const f of old.composition.layers[0].fx) delete f.blendArea
-      S().loadSession(old); await frames(20)
+      S().loadSession(old); await window.__fxb.sleep(2500) // (a session opens by a dissolve once its shaders are ready)
       const oldOk = S().composition.layers[0].fx.every((f) => !f.blendArea) && S().composition.master.every((f) => !f.blendArea)
       const eng = window.__comp.layers[0].rackLayer.units.map((u) => [u.shownBlend, u.shownArea])
       return { want, got, same: JSON.stringify(want) === JSON.stringify(got), oldOk, engineDefault: eng.every(([b, a]) => b === 0 && a === 0) }
@@ -581,27 +586,29 @@ async function main() {
       window.__fxSwitchMs = undefined
       await clean(${JSON.stringify(SRC)})
       if (!S().composition.master.some((f) => f.locked && f.enabled)) S().toggleFinishing()
+      S().setGlobalSpeed(1); S().setLayerSpeed(0, 1)
       S().setStrobeSafe(0.35)
       S().setMorphMs(1000)
-      let maxWin = 0, dealtSet = 0, frames = 0, longest = 0
+      let maxWin = 0, dealtSet = 0, frames = 0, longest = 0; const per = []
       for (let i = 0; i < 20; i++) {
         S().randomize('all')
-        const t0 = performance.now(); let prev = t0
+        const t0 = performance.now(); let prev = t0, worst = 0
         while (performance.now() - t0 < 1500) {
-          const t = await raf(); longest = Math.max(longest, t - prev); prev = t; frames++
+          const t = await raf(); worst = Math.max(worst, t - prev); longest = Math.max(longest, t - prev); prev = t; frames++
           if (frames % 6 === 0) { const d = C().strobeDebug(); if (d) maxWin = Math.max(maxWin, d.windows) }
         }
         const c = S().composition
         const all = [...c.master, ...(c.background?.fx ?? []), ...c.layers.flatMap((l) => [...l.fx, ...l.sourceAFx, ...l.sourceBFx, ...(l.loopFx ?? [])])]
         dealtSet += all.filter((f) => f.blendArea).length
+        per.push(Math.round(worst))
       }
       S().setMorphMs(0); S().setStrobeSafe(0)
       window.__fxSwitchMs = 0
-      return { presses: 20, maxEngagedWindows: maxWin, unitsWithBlendArea: dealtSet, longestFrame: Math.round(longest) }
+      return { presses: 20, maxEngagedWindows: maxWin, unitsWithBlendArea: dealtSet, longestFrame: Math.round(longest), perPress: per }
     })()`)
     const ok = r.unitsWithBlendArea === 0 && r.maxEngagedWindows === 0
     report.stages.rand = { ...r, ok }
-    console.log(`rand : 20 presses, units dealt off normal / whole : ${r.unitsWithBlendArea}, flash safety engaged windows (max) ${r.maxEngagedWindows}, longest frame ${r.longestFrame} ms ${ok ? 'PASS' : 'CHECK'}`)
+    console.log(`rand : 20 presses, units dealt off normal / whole : ${r.unitsWithBlendArea}, flash safety engaged windows (max) ${r.maxEngagedWindows}, longest frame ${r.longestFrame} ms (per press ${r.perPress.join(' ')}) ${ok ? 'PASS' : 'CHECK'}`)
   }
 
   // ── the dome ──
@@ -609,7 +616,7 @@ async function main() {
     const r = await c.ev(`(async () => {
       const { S, C, clean, addUnit, setBA, frames, fps, thumb } = window.__fxb
       await clean(${JSON.stringify(SRC)})
-      S().setLayerSpeed(0, 1)
+      S().setLayerSpeed(0, 1); S().setGlobalSpeed(1)
       const prev = S().dome
       S().setDome({ enabled: true, mode: 'fisheye', fit: 'fill', res: 2048 })
       await frames(90)
@@ -621,9 +628,10 @@ async function main() {
       await frames(30)
       const f1 = await fps(1500)
       const png = thumb(512, 512).toDataURL('image/png')
+      const size = [C().canvas.width, C().canvas.height]
       S().setDome({ ...prev, enabled: false })
       await frames(60)
-      return { size: [C().canvas.width, C().canvas.height], f0, f1, png }
+      return { size, f0, f1, png }
     })()`)
     fs.writeFileSync(path.join(OUT, 'dome.png'), Buffer.from(r.png.split(',')[1], 'base64'))
     delete r.png

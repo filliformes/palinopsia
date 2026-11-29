@@ -2582,8 +2582,11 @@ export class Compositor {
         this.fxMixInto(t.fbo, dry, wet, u, side);
         return t.tex;
       };
-      const warm: UnitMix = { opacity: 0.5, ba: { ...BA_DEFAULT, area: 1 }, shownBlend: 4, shownArea: 1, shownInv: 0 };
-      this.fxMixInto(this.fxOpac[0].fbo, this.fxOpac[1].tex, this.fxOpac[1].tex, warm, null);
+      // (every area once, each with a blend : a few full-frame draws, once)
+      for (let a = 1; a <= 4; a++) {
+        const warm: UnitMix = { opacity: 0.5, ba: { ...BA_DEFAULT, area: a }, shownBlend: a === 4 ? 10 : 4, shownArea: a, shownInv: a & 1 };
+        this.fxMixInto(this.fxOpac[0].fbo, this.fxOpac[1].tex, this.fxOpac[1].tex, warm, a === 4 ? this.fxOpac[1].tex : null);
+      }
     } catch (e) { console.warn('[fxmix] warm', e); }
     this.shared.blit = (src, dstFbo) => this.copyInto(dstFbo, src);
     this.shared.blitXform = (src, dstFbo, f) => {
