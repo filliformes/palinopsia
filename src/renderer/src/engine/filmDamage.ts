@@ -24,6 +24,8 @@
 //   - dirt and scratches sit on the film, so they ride the Cameraless boil.
 // The grid below only decides WHERE a particle spawns, never its shape.
 
+import { sharedProgram } from './sharedProgram'
+
 export interface FilmDamageParams {
   dust: number // 0..1 : specks per film frame on a curve (0.15 ~1, 0.5 ~17, 1 ~80)
   scratch: number // 0..1 : how often a scratch starts (0.5 ~1.4 live at once, 1 ~5)
@@ -314,21 +316,8 @@ export class FilmDamage {
   private readonly scrBuf = new Float32Array(MAX_SCRATCH * 12)
 
   constructor(private gl: WebGL2RenderingContext) {
-    const compile = (type: number, src: string): WebGLShader => {
-      const s = gl.createShader(type)!
-      gl.shaderSource(s, src)
-      gl.compileShader(s)
-      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS))
-        console.error('[filmDamage] compile:', gl.getShaderInfoLog(s))
-      return s
-    }
-    this.prog = gl.createProgram()!
-    gl.attachShader(this.prog, compile(gl.VERTEX_SHADER, VS))
-    gl.attachShader(this.prog, compile(gl.FRAGMENT_SHADER, FS))
-    gl.bindAttribLocation(this.prog, 0, 'p')
-    gl.linkProgram(this.prog)
-    if (!gl.getProgramParameter(this.prog, gl.LINK_STATUS))
-      console.error('[filmDamage] link:', gl.getProgramInfoLog(this.prog))
+    // (one program per context, shared and kept : sharedProgram.ts)
+    this.prog = sharedProgram(gl, VS, FS, 'filmDamage')
     // Own VAO : the ISF runtime keeps its quads on the DEFAULT VAO's attribute 0,
     // which this stage must never touch (see the default-VAO landmine).
     this.vao = gl.createVertexArray()!
@@ -544,7 +533,7 @@ export class FilmDamage {
 
   dispose(): void {
     const gl = this.gl
-    gl.deleteProgram(this.prog)
+    // (its program is shared : sharedProgram.ts)
     gl.bindVertexArray(this.vao)
     gl.deleteBuffer(this.quad)
     gl.bindVertexArray(null)

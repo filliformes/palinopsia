@@ -2275,6 +2275,9 @@ export class Compositor {
     try { warmCollageGL(gl); } catch (e) { console.warn('[collage] warm', e); }
     try { warmParametric(gl); } catch (e) { console.warn('[parametric] warm', e); }
     try { warmNodeGL(gl); } catch (e) { console.warn('[convNode] warm', e); }
+    // the Finalizer's film stages : a live transition's fresh scene makes its own
+    // (their programs are shared : sharedProgram.ts)
+    try { new Cameraless(gl).dispose(); new FilmDamage(gl).dispose(); } catch (e) { console.warn('[film] warm', e); }
     this.shared.scanMaps = (idx) => {
       if (!this.pbrLib) this.pbrLib = new PbrLib(this.gl);
       return this.pbrLib.get(idx);
@@ -2590,6 +2593,9 @@ export class Compositor {
     if (this.outSkip) return this.outLive.tex;
     this.swapScene(o);
     try {
+      // its sound leaves with its picture (the incoming one's comes in : render)
+      const k = this.xfadeK;
+      for (const L of this.layers) L.soundGain = Math.min(L.soundGain, 1 - k);
       const c = this.renderPicture(timeMs, this.outDt.raw, this.outDt.sec);
       this.copyInto(this.outLive.fbo, c);
     } catch (e) {
@@ -4273,6 +4279,7 @@ export class Compositor {
     // then the incoming one, and the transition stage composites the two through
     // its shape below (no frozen copy of the outgoing frame).
     const outTex = this.outgoing ? this.renderOutgoing(timeMs, rawDt, dtSec) : null;
+    if (this.outgoing) for (const L of this.layers) L.soundGain = Math.min(L.soundGain, this.xfadeK);
     const composite = this.renderPicture(timeMs, rawDt, dtSec);
 
     // Scene crossfade: dissolve the frozen old frame into the new composite.

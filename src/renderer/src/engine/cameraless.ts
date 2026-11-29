@@ -26,6 +26,7 @@
 // clock, and they work with Film Hold off); weave() hands them this stage's boil.
 
 import type { FilmWeave } from './filmDamage'
+import { sharedProgram } from './sharedProgram'
 
 export interface CameralessParams {
   hold: number // 0 off · 1 film-hold · 2 freeze
@@ -137,21 +138,8 @@ export class Cameraless {
   private seedFast = 0
 
   constructor(private gl: WebGL2RenderingContext) {
-    const compile = (type: number, src: string): WebGLShader => {
-      const s = gl.createShader(type)!
-      gl.shaderSource(s, src)
-      gl.compileShader(s)
-      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS))
-        console.error('[cameraless] compile:', gl.getShaderInfoLog(s))
-      return s
-    }
-    this.prog = gl.createProgram()!
-    gl.attachShader(this.prog, compile(gl.VERTEX_SHADER, VS))
-    gl.attachShader(this.prog, compile(gl.FRAGMENT_SHADER, FS))
-    gl.bindAttribLocation(this.prog, 0, 'p')
-    gl.linkProgram(this.prog)
-    if (!gl.getProgramParameter(this.prog, gl.LINK_STATUS))
-      console.error('[cameraless] link:', gl.getProgramInfoLog(this.prog))
+    // (one program per context, shared and kept : sharedProgram.ts)
+    this.prog = sharedProgram(gl, VS, FS, 'cameraless')
     this.quad = gl.createBuffer()!
     gl.bindBuffer(gl.ARRAY_BUFFER, this.quad)
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW)
@@ -347,7 +335,7 @@ export class Cameraless {
 
   dispose(): void {
     const gl = this.gl
-    gl.deleteProgram(this.prog)
+    // (its program is shared : sharedProgram.ts)
     gl.deleteVertexArray(this.vao)
     gl.deleteBuffer(this.quad)
     if (this.held) {
