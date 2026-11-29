@@ -27,7 +27,7 @@ looks, the sound as a ring and as land, Complex Output, and the dome over NDI at
   **place ⇄ momentum** narrows the spectrum and the directions and turns standing waves into
   travelling ones, and the sparks into wave packets. Composited OVER a matte ground (no
   additive light). Under `DOME_FILL` the view is square and the plates shrink to 0.8.
-  Randomize leaves ground, plates, pull and audio to the hand (`RANDOMIZE_SKIP`). Ten presets,
+  Randomize leaves ground, plates, pull and audio to the hand (`RANDOMIZE_SKIP`). Eleven presets,
   master chain group **Vacuum** (Cloud Chamber, Afterglow, Dispersion), Generate themes Quantum
   Vacuum, Casimir and Cloud Chamber (Space family; their motion never sweeps the palette, the
   plates, the pull or the sound). Credits : THIRD_PARTY_NOTICES part 6 "Quantum vacuum" and
