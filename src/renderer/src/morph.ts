@@ -169,6 +169,12 @@ export function beginSceneMorph(
   state = { from: structuredClone(src), startMs: now, ms }
 }
 
+/** A morph, relay or scene change is under way (the picture is on its way
+ *  somewhere) : background chores wait for it to land (App's session push). */
+export function morphBusy(): boolean {
+  return !!(state || relay || pendingSceneChange !== null)
+}
+
 /** Abort any in-flight morph (and drop a not-yet-consumed crossfade). Call when
  *  the composition is REPLACED out from under the morph : New, Load, Undo, Redo
  *  : so the engine stops easing toward a target that no longer exists. */

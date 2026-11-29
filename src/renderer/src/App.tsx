@@ -112,7 +112,7 @@ import type { CompositionState } from '@shared/types'
 import { SceneBank } from './components/SceneBank'
 import { SurfacePad, SurfaceOnToggle } from './components/SurfacePad'
 import { initOscInput, applyOscListen, applyOscOutput, initOscQueryStream, routeOsc } from './oscInput'
-import { morphedComposition, consumeSceneChange, consumeTransition, noteMorphSync, consumeLayerSwaps, relayEnvelopes, relaySoundEnvelopes, morphDebug, sceneChangeWaiting, takePrefetches } from './morph'
+import { morphedComposition, consumeSceneChange, consumeTransition, noteMorphSync, consumeLayerSwaps, relayEnvelopes, relaySoundEnvelopes, morphDebug, sceneChangeWaiting, takePrefetches, morphBusy } from './morph'
 import { blackLevel } from './black'
 
 import { surfaceComposition, nearestSurfaceScene, tracePath, newPlayhead } from './surface'
@@ -2248,17 +2248,25 @@ export default function App(): JSX.Element {
     // playback, one write per pointermove on a slider drag — though main only
     // writes the autosave to disk every 60s. Coalesce to a trailing push at most
     // ~once/second : crash recovery then loses at most the last second of work.
+    // (It costs a frame : 20-28 ms for a big session, measured. So never while
+    // a scene change or a Randomize is under way : it waits for the picture to
+    // land, then for an idle moment.)
     let timer: ReturnType<typeof setTimeout> | null = null
     const push = (): void => {
       const st = useStore.getState()
       void window.api.setCurrentSession({ ...st.exportSession(), opsiaPath: st.sessionPath })
     }
+    const later = (): void => {
+      timer = setTimeout(() => {
+        if (morphBusy()) { later(); return }
+        const idle = (window as { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number }).requestIdleCallback
+        if (idle) idle(() => { timer = null; push() }, { timeout: 2000 })
+        else { timer = null; push() }
+      }, 1000)
+    }
     const schedule = (): void => {
       if (timer) return
-      timer = setTimeout(() => {
-        timer = null
-        push()
-      }, 1000)
+      later()
     }
     push() // seed main with the current session immediately
     const unsub = useStore.subscribe(schedule)
