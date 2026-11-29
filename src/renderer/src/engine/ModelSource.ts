@@ -893,10 +893,14 @@ export class ModelSource implements NativeGenerator {
     this.solidP = g.prog(SOLID_FS, SOLID_VS)
     this.depthP = g.prog(DEPTH_FS, SOLID_VS)
     this.showP = g.prog(SHOW_FS)
+    // Every look's programs now, linking in the background (organicGL Prog) : one
+    // made on the frame a look first needs it was used at once and waited for its
+    // link, a 1.9 s frozen frame when a Randomize dealt the shards (measured).
+    void [this.lineP, this.pointP, this.ptDepthP, this.solidShP, this.depthShP, this.lineShP, this.pointShP, this.ptDepthShP, this.dustP, this.dustLineP]
     acquireMsaa()
   }
 
-  // (line and point programs only once a look needs them : less to compile up front)
+  // (each look's programs : made in the constructor, see there)
   private get lineP(): Prog { return (this.lineP_ ??= this.g.prog(LINE_FS, LINE_VS)) }
   private get pointP(): Prog { return (this.pointP_ ??= this.g.prog(POINT_FS, POINT_VS)) }
   private get ptDepthP(): Prog { return (this.ptDepthP_ ??= this.g.prog(POINT_DEPTH_FS, POINT_VS)) }

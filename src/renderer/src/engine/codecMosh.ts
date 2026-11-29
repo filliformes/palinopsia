@@ -22,6 +22,7 @@
 // decodes the input passes through. The readback rows run bottom-up and stay
 // that way through the codec, so the upload needs no flip.
 
+import { sharedProgram } from './sharedProgram'
 import { GridReadback } from './gridReadback'
 import { glGeneration } from './glGeneration'
 import type { ConvNode, NodeContext } from './convNodes'
@@ -131,19 +132,8 @@ export class CodecMoshNode implements ConvNode {
   // ── GL ──────────────────────────────────────────────────────────────────
   private program(fs: string, names: string[]): Prog {
     const gl = this.gl
-    const sh = (type: number, src: string): WebGLShader => {
-      const s = gl.createShader(type)!
-      gl.shaderSource(s, src)
-      gl.compileShader(s)
-      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) console.error('[codecMosh] shader:', gl.getShaderInfoLog(s))
-      return s
-    }
-    const p = gl.createProgram()!
-    gl.attachShader(p, sh(gl.VERTEX_SHADER, VS))
-    gl.attachShader(p, sh(gl.FRAGMENT_SHADER, fs))
-    gl.bindAttribLocation(p, 0, 'p')
-    gl.linkProgram(p)
-    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) console.error('[codecMosh] link:', gl.getProgramInfoLog(p))
+    // (one program per context, shared and kept : sharedProgram.ts)
+    const p = sharedProgram(gl, VS, fs, 'codecMosh')
     const u: Record<string, WebGLUniformLocation | null> = {}
     for (const n of names) u[n] = gl.getUniformLocation(p, n)
     return { p, u }
@@ -610,8 +600,6 @@ export class CodecMoshNode implements ConvNode {
       if (this.decTex) gl.deleteTexture(this.decTex)
       if (this.quad) gl.deleteBuffer(this.quad)
       if (this.vao) gl.deleteVertexArray(this.vao)
-      if (this.pack) gl.deleteProgram(this.pack.p)
-      if (this.out) gl.deleteProgram(this.out.p)
       this.read?.dispose()
     }
     this.decTex = null

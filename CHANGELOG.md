@@ -474,6 +474,22 @@ looks, the sound as a ring and as land, Complex Output, and the dome over NDI at
 
 ### Fixed
 
+- **No more freeze before a scene change** (`engine/isfAsync.ts`, `morph.ts`, `organicGL.ts`,
+  `frameCapture.ts`, `launch.ts`) : recalling a scene, Randomize, a dice or a launch on the beat
+  froze the picture for 0.4 to 1.7 s just before the new state came in (measured on a real
+  18-scene session). The shaders of the new state now compile in the background while the old
+  picture keeps playing (they start the moment the store changes, when a cue is armed or a scene
+  waits for its beat), the native sources and nodes link theirs the same way and play the old
+  engine until the new one can draw, and a session load / New / a shaped transition plays the old
+  picture on, live, instead of holding a still frame while it compiles. **Shaped transitions
+  (wipe, iris, slide, zoom, turn, crumble, scan, pattern) and the session dissolve now hand over
+  between two LIVE pictures** : the outgoing scene keeps rendering (its sources, effects and
+  feedback) until the shape has passed, instead of a frozen copy of its last frame; if the double
+  render runs over the frame budget, the outgoing side drops to every other frame, never to a still. A press landing just
+  after the beat no longer loops on itself until it crashes (a 1-2 s freeze, the press lost). A
+  scene's first still and the autosave's session copy no longer cost a frame mid-change. Check
+  it again with `tools/transition-probe.cjs`.
+
 - **Parametric in silence** (`engine/ParametricSource.ts`) : with no sound at all (the bus on
   *both*, no local input, no OSC band) every mode now plays its test signal, as its header says;
   it drew the six OSC bands at zero, an empty frame. OSC chosen alone still draws its bands.

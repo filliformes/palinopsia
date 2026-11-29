@@ -29,12 +29,55 @@ let state: { from: CompositionState; startMs: number; ms: number } | null = null
 let pendingSceneChange: number | null = null
 // ... and the shape it hands over through (a scene transition), null = dissolve
 let pendingTransition: Transition | null = null
+// What the engine was showing when the change was asked (as shown : a relay's
+// envelopes folded in), and when. Until the new composition has compiled, the
+// render loop goes on feeding the engine THIS, so the old picture keeps moving
+// instead of a frozen frame standing in for it (the "freeze just before the
+// transition" : the engine used to hold its last frame still for as long as the
+// compiles took, up to 6 s).
+let pendingFrom: CompositionState | null = null
+let pendingSince = 0
+// The last composition morphedComposition handed the engine, and the relay's
+// envelopes on it.
+let lastFed: CompositionState | null = null
+let lastFedEnv: number[] | null = null
 
-/** A session load (or New / Generate at Morph 0) : the render loop holds, then
- *  dissolves over `dissolveMs` (see above). */
+function holdFromNow(): void {
+  if (pendingSceneChange !== null) return // already waiting : keep the first picture
+  pendingFrom = lastFed ? shownWith(lastFed, lastFedEnv) : null
+  pendingSince = performance.now()
+}
+
+// Compositions about to play that are not the store's yet (a scene armed as the
+// cue, one launching on the next beat) : the render loop starts compiling their
+// shaders in the background (Compositor.prefetch).
+let prefetches: CompositionState[] = []
+export function requestPrefetch(c: CompositionState | null | undefined): void {
+  if (c && prefetches.length < 8) prefetches.push(c)
+}
+export function takePrefetches(): CompositionState[] {
+  if (!prefetches.length) return prefetches
+  const v = prefetches
+  prefetches = []
+  return v
+}
+
+/** A session load (or New / Generate at Morph 0) : the render loop plays the
+ *  old picture on while the new one compiles, then dissolves over `dissolveMs`
+ *  (see above). */
 export function requestSceneChange(dissolveMs = 500): void {
+  holdFromNow()
   pendingSceneChange = dissolveMs
   pendingTransition = null
+}
+
+/** A scene change is waiting for its shaders : what to keep playing meanwhile
+ *  (null : nothing to play, go at once) and since when. Null when none. */
+export function sceneChangeWaiting(): { from: CompositionState | null; since: number; shaped: boolean } | null {
+  // (shaped : the change keeps its outgoing scene live, so the incoming one
+  // needs renderers of its own : a shape, or a dissolve of 60 ms or more,
+  // Compositor LIVE_CHANGE_MS)
+  return pendingSceneChange === null ? null : { from: pendingFrom, since: pendingSince, shaped: (!!pendingTransition && pendingTransition.kind !== 'dissolve') || pendingSceneChange >= 60 }
 }
 
 /** The render loop calls this once per frame : the dissolve ms of a scene change
@@ -42,6 +85,7 @@ export function requestSceneChange(dissolveMs = 500): void {
 export function consumeSceneChange(): number | null {
   const v = pendingSceneChange
   pendingSceneChange = null
+  pendingFrom = null
   return v
 }
 
@@ -67,7 +111,8 @@ export function transitionTo(t: Transition | null | undefined, ms: number, live:
     live()
     return false
   }
-  cancelMorph() // the engine plays the target at once; the shape carries the change
+  holdFromNow() // (before the morph is cut : its envelopes say what was showing)
+  cancelMorph() // the engine plays the target once it has compiled; the shape carries the change
   pendingSceneChange = ms
   pendingTransition = t
   return true
@@ -127,6 +172,12 @@ export function beginSceneMorph(
   state = { from: structuredClone(src), startMs: now, ms }
 }
 
+/** A morph, relay or scene change is under way (the picture is on its way
+ *  somewhere) : background chores wait for it to land (App's session push). */
+export function morphBusy(): boolean {
+  return !!(state || relay || pendingSceneChange !== null)
+}
+
 /** Abort any in-flight morph (and drop a not-yet-consumed crossfade). Call when
  *  the composition is REPLACED out from under the morph : New, Load, Undo, Redo
  *  : so the engine stops easing toward a target that no longer exists. */
@@ -172,9 +223,18 @@ function lerpQuat(av: unknown, bv: unknown, k: number): number | number[] {
 // master or background unit eased a mode 0 -> 3 through modes 1 and 2).
 // (read each time : inputsForShader keeps its own cache, which the Source Editor
 // clears when a shader of yours changes)
+// (one Set per inputs list : a morph asked for it for every slot and effect,
+// every frame; a list the Source Editor rebuilt is a new key)
+const switchSets = new WeakMap<object, Set<string>>()
 function switchesOf(id: string | null | undefined): Set<string> | null {
   if (!id) return null
-  return new Set(inputsForShader(id).filter((d) => d.type === 'bool' || d.type === 'long').map((d) => d.name))
+  const defs = inputsForShader(id)
+  let set = switchSets.get(defs)
+  if (!set) {
+    set = new Set(defs.filter((d) => d.type === 'bool' || d.type === 'long').map((d) => d.name))
+    switchSets.set(defs, set)
+  }
+  return set
 }
 
 function lerpInputs(
@@ -353,6 +413,13 @@ function morphKnob(a: CompositionState['metaKnobs'][number], b: CompositionState
 /** What the engine should render THIS frame: the eased composition, or the
  *  target unchanged once the morph completes. */
 export function morphedComposition(now: number, target: CompositionState): CompositionState {
+  const c = morphed(now, target)
+  lastFed = c
+  lastFedEnv = envelopes
+  return c
+}
+
+function morphed(now: number, target: CompositionState): CompositionState {
   if (relay) {
     const c = relayedComposition(now, target)
     lastRendered = shown(c)
@@ -816,7 +883,9 @@ export function morphDebug(now = performance.now()): unknown {
 /** The composition as SHOWN (envelopes folded into the opacities) : where a
  *  morph that starts mid-relay begins from. */
 function shown(c: CompositionState): CompositionState {
-  if (!envelopes) return c
-  const e = envelopes
+  return shownWith(c, envelopes)
+}
+function shownWith(c: CompositionState, e: number[] | null): CompositionState {
+  if (!e) return c
   return { ...c, layers: c.layers.map((l, i) => (e[i] !== undefined && e[i] < 1 ? { ...l, opacity: l.opacity * e[i] } : l)) }
 }

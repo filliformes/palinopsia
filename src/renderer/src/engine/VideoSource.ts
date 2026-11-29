@@ -8,6 +8,7 @@
 
 import { trackMediaSink, untrackMediaSink } from './mediaSink'
 import { glGeneration } from './glGeneration'
+import { sharedProgram } from './sharedProgram'
 import { FrameWatch } from './frameWatch'
 
 /** Upload the current frame of a <video> into a GL texture (creating it on
@@ -253,26 +254,17 @@ export class VideoSource {
     const w = vs0.videoWidth, h = vs0.videoHeight
     if (!w || !h) return this.tex
     if (!this.blendProg) {
-      const compile = (type: number, src: string): WebGLShader => {
-        const s = gl.createShader(type)!
-        gl.shaderSource(s, src); gl.compileShader(s)
-        if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) console.error('[grain] compile:', gl.getShaderInfoLog(s))
-        return s
-      }
-      const p = gl.createProgram()!
-      gl.attachShader(p, compile(gl.VERTEX_SHADER,
-        `#version 300 es\nin vec2 p; out vec2 vUV; void main(){ vUV = p*0.5+0.5; gl_Position = vec4(p,0.,1.); }`))
-      gl.attachShader(p, compile(gl.FRAGMENT_SHADER,
+      // (one program per context, shared and kept : sharedProgram.ts : every new
+      // film linked its own, a frozen frame behind the engine's compiles)
+      const p = sharedProgram(gl,
+        `#version 300 es\nin vec2 p; out vec2 vUV; void main(){ vUV = p*0.5+0.5; gl_Position = vec4(p,0.,1.); }`,
         `#version 300 es\nprecision highp float; in vec2 vUV; out vec4 o;
 uniform sampler2D t0, t1, t2; uniform vec3 uW;
 void main(){
   vec2 uv = vUV; // voice textures are already in the engine's orientation
   vec3 c = texture(t0, uv).rgb * uW.x + texture(t1, uv).rgb * uW.y + texture(t2, uv).rgb * uW.z;
   o = vec4(c / max(uW.x + uW.y + uW.z, 0.001), 1.0);
-}`))
-      gl.bindAttribLocation(p, 0, 'p')
-      gl.linkProgram(p)
-      if (!gl.getProgramParameter(p, gl.LINK_STATUS)) console.error('[grain] link:', gl.getProgramInfoLog(p))
+}`, 'grain')
       this.blendProg = p
       // Cache the uniform locations ONCE : getUniformLocation per frame is a
       // driver round-trip (plus a template-string alloc) on the 60fps path.
@@ -732,7 +724,7 @@ void main(){
     this.disposeVoices()
     if (this.blendTex) this.gl.deleteTexture(this.blendTex)
     if (this.blendFbo) this.gl.deleteFramebuffer(this.blendFbo)
-    if (this.blendProg) this.gl.deleteProgram(this.blendProg)
+    this.blendProg = null // (shared : sharedProgram.ts)
     if (this.vao) this.gl.deleteVertexArray(this.vao)
     if (this.quad) this.gl.deleteBuffer(this.quad)
     if (this.blankTex) this.gl.deleteTexture(this.blankTex)

@@ -109,10 +109,11 @@ import { bodyBus } from './engine/bodyIn'
 import { perfMeter } from './engine/perfMeter'
 import { bumpGlGeneration } from './engine/glGeneration'
 import type { BodyGesture } from '@shared/types'
+import type { CompositionState } from '@shared/types'
 import { SceneBank } from './components/SceneBank'
 import { SurfacePad, SurfaceOnToggle } from './components/SurfacePad'
 import { initOscInput, applyOscListen, applyOscOutput, initOscQueryStream, routeOsc } from './oscInput'
-import { morphedComposition, consumeSceneChange, consumeTransition, noteMorphSync, consumeLayerSwaps, relayEnvelopes, relaySoundEnvelopes, morphDebug } from './morph'
+import { morphedComposition, consumeSceneChange, consumeTransition, noteMorphSync, consumeLayerSwaps, relayEnvelopes, relaySoundEnvelopes, morphDebug, sceneChangeWaiting, takePrefetches, morphBusy } from './morph'
 import { blackLevel } from './black'
 
 import { surfaceComposition, nearestSurfaceScene, tracePath, newPlayhead } from './surface'
@@ -1396,7 +1397,7 @@ export default function App(): JSX.Element {
       compositorRef.current = comp
       // Isolated test builds only (built with VITE_OPSIA_TEST=1) : hand the
       // store and the engine to a debugger. Compiled out of real builds.
-      if (import.meta.env.VITE_OPSIA_TEST) Object.assign(window, { __store: useStore, __comp: comp, __midi: midi, __midiHints: pickupHints, __vision: visionBus, __body: bodyBus, __bodyTracker: bodyTracker, __room: roomTracker, __sonify: sonifyEngine, __space: spaceEngine, __rec: outputRecorder, __perf: perfMeter, __morph: morphDebug, __meta: { setKnobImmediate, commitKnob }, __undo: { runSilently, undo }, __personStatus: personStatus, __modEngine: modEngine, __clipAudio: clipAudio, __audioLayer: audioLayer, __audioBus: audioBus, __eqPresets: eqPresets, __sessionMedia: sessionMedia, __link: { linkBeats, linkSettings, setLinkSettings, soniBeats, linkPlay, setLinkPlaying }, __asm: { placeAssemblage }, __depth: depthEngine, __ruleSeq: { ruleSeqPlayhead, seqTransportPlay, seqTransportStop }, __perfRates: { fps: currentFps, skips: () => currentSkips(performance.now()) }, __rand: { randomizeInputs, sources: () => DICE_SOURCES.map((g) => g.id), fx: DICE_FX_IDS }, __lights: lightRuntime, __cx: cxRuntime, __osc: routeOsc, __chan: { InputPick, outputRoute, probeOutputChannels }, __audioMon: monStats, __captureOnce: captureOnce, __gpuCapture: gpuCapture, __domeView: { cam: domeCam, frame: domeFrame }, __ndiCap: ndiCap, __launch: launchTest, __idle: idleTest })
+      if (import.meta.env.VITE_OPSIA_TEST) Object.assign(window, { __store: useStore, __comp: comp, __midi: midi, __midiHints: pickupHints, __vision: visionBus, __body: bodyBus, __bodyTracker: bodyTracker, __room: roomTracker, __sonify: sonifyEngine, __space: spaceEngine, __rec: outputRecorder, __perf: perfMeter, __morph: morphDebug, __meta: { setKnobImmediate, commitKnob }, __undo: { runSilently, undo }, __personStatus: personStatus, __modEngine: modEngine, __clipAudio: clipAudio, __audioLayer: audioLayer, __audioBus: audioBus, __eqPresets: eqPresets, __sessionMedia: sessionMedia, __link: { linkBeats, linkSettings, setLinkSettings, soniBeats, linkPlay, setLinkPlaying }, __asm: { placeAssemblage }, __depth: depthEngine, __ruleSeq: { ruleSeqPlayhead, seqTransportPlay, seqTransportStop }, __perfRates: { fps: currentFps, skips: () => currentSkips(performance.now()) }, __rand: { randomizeInputs, sources: () => DICE_SOURCES.map((g) => g.id), fx: DICE_FX_IDS }, __lights: lightRuntime, __cx: cxRuntime, __osc: routeOsc, __chan: { InputPick, outputRoute, probeOutputChannels }, __audioMon: monStats, __captureOnce: captureOnce, __gpuCapture: gpuCapture, __domeView: { cam: domeCam, frame: domeFrame }, __ndiCap: ndiCap, __launch: launchTest, __idle: idleTest, __registry: { sources: () => GENERATORS.map((g) => g.id), fx: () => [...FX_SHADERS, ...NATIVE_NODES].map((f) => f.id) } })
       // Recording, NDI, Spout / Syphon, the projector and the dome simulator all
       // capture from the render loop (Compositor.captureKick) : a rebuilt engine
       // needs no re-attaching. A real-time recording finds it through this.
@@ -1521,6 +1522,8 @@ export default function App(): JSX.Element {
         [...GENERATORS.filter((g) => !g.native || nativeWarmer(g.id)), ...FX_SHADERS, ...NATIVE_NODES].map((s) => s.id)
       )
     ]
+    const prewarmTries = new Map<string, number>()
+    let prefetched: CompositionState | null = null // the composition last prefetched
     const loop = (): void => {
       if (halted) return // the context was lost : the rebuilt engine takes over
       // The GPU is still two frames behind : skip this one (see gpuBacklogged).
@@ -1539,15 +1542,35 @@ export default function App(): JSX.Element {
       try {
         const now = performance.now()
         const st = useStore.getState()
-        // A session loaded / New at Morph 0 : hold the old frame still until the
-        // new one has fully compiled, then dissolve. (A morph never freezes the
-        // picture : morph.ts eases or relays it live.)
-        const sceneMs = consumeSceneChange()
-        if (sceneMs !== null) {
-          // a scene transition with a shape (morph.ts transitionTo), else the dissolve
-          const tr = consumeTransition()
-          if (tr) comp!.beginTransition(tr, sceneMs)
-          else comp!.beginSceneChange(sceneMs)
+        // The store's composition is new (a recall, a Randomize, a dice, an
+        // edit) : its new shaders start compiling in the background at once
+        // (isfAsync.ts), so the morph finds them ready; a scene armed or
+        // launching on the beat asks the same (morph.ts takePrefetches).
+        if (st.composition !== prefetched) {
+          prefetched = st.composition
+          comp!.prefetch(prefetched, shaderSourceById)
+        }
+        for (const pc of takePrefetches()) comp!.prefetch(pc, shaderSourceById)
+        // A session loaded / New at Morph 0 / a shaped transition : the OLD
+        // picture plays on, live, until the new one's shaders have compiled in
+        // the background, then the change begins (dissolve or shape). It used to
+        // hold the last frame still all that time : the freeze before a change.
+        // (A morph never freezes the picture : morph.ts eases or relays it live.)
+        let holdFrom: CompositionState | null = null
+        const waiting = sceneChangeWaiting()
+        // (a shaped transition : the incoming scene gets renderers of its own, the
+        // outgoing one keeps playing through the shape : Compositor.beginTransition)
+        if (waiting?.shaped) comp!.prefetch(st.composition, shaderSourceById, true)
+        if (waiting && waiting.from && !st.surface.active && now - waiting.since < SCENE_PREP_MAX_MS && !comp!.prefetchReady(st.composition, shaderSourceById, waiting.shaped)) {
+          holdFrom = waiting.from
+        } else {
+          const sceneMs = consumeSceneChange()
+          if (sceneMs !== null) {
+            // a scene transition with a shape (morph.ts transitionTo), else the dissolve
+            const tr = consumeTransition()
+            if (tr) comp!.beginTransition(tr, sceneMs)
+            else comp!.beginSceneChange(sceneMs)
+          }
         }
         // Metasurface : when active, the engine renders a live Gaussian blend of the
         // placed scenes at the cursor (structure snaps to the nearest, numeric params
@@ -1616,9 +1639,12 @@ export default function App(): JSX.Element {
         } else {
           surfaceNearest.current = -1
           surfaceMove.current.t = 0
-          c = morphedComposition(now, st.composition)
-          // the cue fader : a blend toward the cued scene, by hand (cue.ts)
-          c = cueComposition(now, c, comp!) ?? c
+          if (holdFrom) c = holdFrom
+          else {
+            c = morphedComposition(now, st.composition)
+            // the cue fader : a blend toward the cued scene, by hand (cue.ts)
+            c = cueComposition(now, c, comp!) ?? c
+          }
         }
         // With other apps on Ableton Link the tempo is the session's, whatever
         // the scene pad blends or a morph eases through
@@ -2093,8 +2119,17 @@ export default function App(): JSX.Element {
         //    both this warm-up AND every Randomize burst near-instant.
         if (prewarmQueue.length && now - start > 1200) {
           const id = prewarmQueue.pop()!
-          comp!.prewarmShader(id, shaderSourceById(id))
-          if (!prewarmQueue.length) console.info('[prewarm] shader registry warm')
+          // (an ISF compiling in the background, or waiting for a quiet moment :
+          // asked again next frame, never more than PREWARM_TRIES times)
+          if (!comp!.prewarmShader(id, shaderSourceById(id))) {
+            const n = (prewarmTries.get(id) ?? 0) + 1
+            prewarmTries.set(id, n)
+            if (n < PREWARM_TRIES) prewarmQueue.push(id)
+          }
+          if (!prewarmQueue.length) {
+            comp!.prewarmTransition()
+            console.info('[prewarm] shader registry warm')
+          }
         }
         tickFrame(now) // feed the Output HUD's FPS meter
       } catch (e) {
@@ -2218,17 +2253,25 @@ export default function App(): JSX.Element {
     // playback, one write per pointermove on a slider drag — though main only
     // writes the autosave to disk every 60s. Coalesce to a trailing push at most
     // ~once/second : crash recovery then loses at most the last second of work.
+    // (It costs a frame : 20-28 ms for a big session, measured. So never while
+    // a scene change or a Randomize is under way : it waits for the picture to
+    // land, then for an idle moment.)
     let timer: ReturnType<typeof setTimeout> | null = null
     const push = (): void => {
       const st = useStore.getState()
       void window.api.setCurrentSession({ ...st.exportSession(), opsiaPath: st.sessionPath })
     }
+    const later = (): void => {
+      timer = setTimeout(() => {
+        if (morphBusy()) { later(); return }
+        const idle = (window as { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number }).requestIdleCallback
+        if (idle) idle(() => { timer = null; push() }, { timeout: 2000 })
+        else { timer = null; push() }
+      }, 1000)
+    }
     const schedule = (): void => {
       if (timer) return
-      timer = setTimeout(() => {
-        timer = null
-        push()
-      }, 1000)
+      later()
     }
     push() // seed main with the current session immediately
     const unsub = useStore.subscribe(schedule)
@@ -3086,6 +3129,13 @@ function MasterRackStrip(): JSX.Element {
     </>
   )
 }
+
+// A scene change plays the old picture on while its shaders compile in the
+// background : never longer than this (then it goes, and the engine's own hold
+// covers what is left). Measured : a recall's compiles land in 0.1-0.6 s.
+const SCENE_PREP_MAX_MS = 1500
+// A launch warm-up shader still compiling is asked again this many times.
+const PREWARM_TRIES = 600
 
 /** What a sized preview leaves under it in its column : the bar and a strip of
  *  the panels (px, in the column's own units). */

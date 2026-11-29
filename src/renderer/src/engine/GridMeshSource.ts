@@ -376,6 +376,8 @@ export class GridMeshSource implements NativeGenerator {
     this.segP = g.prog(LP_FS, SEG_VS)
     this.ptP = g.prog(LP_FS, PT_VS)
     this.copyP = g.prog(COPY_FS)
+    // the depth programs too, linking in the background (see ModelSource)
+    void [this.triDP, this.segDP, this.ptDP]
     // each on its own vertex array (never the default one, which the ISF runtime owns)
     const mk = (stride: number, attrs: Array<[number, number, number]>, inst: boolean): [WebGLVertexArrayObject, WebGLBuffer] => {
       const vao = gl.createVertexArray()!

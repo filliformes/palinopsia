@@ -30,6 +30,7 @@ import { beginSceneMorph, cancelMorph } from './morph'
 import { beginSonifyTween, holdSoniPush } from './audio/soniTween'
 import type { MenuItem } from './components/ContextMenu'
 import { useStore } from './store'
+import { onSessionLoaded } from './sessionEvents'
 
 const LS = 'opsia.diceTimed'
 // The dice that fade unless turned off : the Transport's Randomize (its scopes,
@@ -122,6 +123,11 @@ export interface RollOpts {
 }
 
 const pendingSteps = new Map<string, ReturnType<typeof setTimeout>>()
+// A session loaded meanwhile : the steps dealt for the old one never land on it.
+onSessionLoaded(() => {
+  for (const t of pendingSteps.values()) clearTimeout(t)
+  pendingSteps.clear()
+})
 
 /** Fire a dice. `roll` gets the Morph time when timed (a dice with a glide of its
  *  own, the Macro knobs, uses it), else null. */

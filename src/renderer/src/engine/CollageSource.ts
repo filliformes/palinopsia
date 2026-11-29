@@ -902,6 +902,11 @@ interface PileGL {
 // landmine). After a GPU reset the same context object comes back with every
 // program dead, so a cached set is only reused while its program is live.
 const shared = new WeakMap<WebGL2RenderingContext, CollageGL>()
+/** Link the Collage programs now (the engine's start) : linked on a Collage's
+ *  first frame, mid-show, they froze it (1.8 s behind a scene's compiles, measured). */
+export function warmCollageGL(gl: WebGL2RenderingContext): void {
+  collageGL(gl)
+}
 function collageGL(gl: WebGL2RenderingContext): CollageGL {
   const hit = shared.get(gl)
   // Valid until a GPU reset bumps the generation. (It used to ask gl.isProgram x3

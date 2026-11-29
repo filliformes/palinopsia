@@ -13,6 +13,7 @@
 // 64 KB) so every cell reads them from the constant cache. The grid wraps (a
 // torus, as in training). Display is a bilinear upscale of the first 3 channels.
 
+import { sharedProgram } from './sharedProgram'
 import { handle, type TextureHandle } from './isfTextureBridge'
 
 export interface NcaTexture {
@@ -167,28 +168,8 @@ export class NcaSource {
 
   constructor(gl: WebGL2RenderingContext, private w: number, private h: number) {
     this.gl = gl
-    const compile = (type: number, src: string): WebGLShader => {
-      const s = gl.createShader(type)!
-      gl.shaderSource(s, src)
-      gl.compileShader(s)
-      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
-        console.error('[nca] compile:', gl.getShaderInfoLog(s))
-        this.ok = false
-      }
-      return s
-    }
-    const link = (fs: string): WebGLProgram => {
-      const p = gl.createProgram()!
-      gl.attachShader(p, compile(gl.VERTEX_SHADER, VS))
-      gl.attachShader(p, compile(gl.FRAGMENT_SHADER, fs))
-      gl.bindAttribLocation(p, 0, 'p')
-      gl.linkProgram(p)
-      if (!gl.getProgramParameter(p, gl.LINK_STATUS)) {
-        console.error('[nca] link:', gl.getProgramInfoLog(p))
-        this.ok = false
-      }
-      return p
-    }
+    // (one program per context, shared and kept : sharedProgram.ts)
+    const link = (fs: string): WebGLProgram => sharedProgram(gl, VS, fs, 'nca')
     this.stepProg = link(STEP_FS)
     this.showProg = link(SHOW_FS)
     for (const n of ['uS0', 'uS1', 'uS2', 'uN', 'uSalt', 'uDamage'])
@@ -377,8 +358,7 @@ export class NcaSource {
   dispose(): void {
     const gl = this.gl
     this.disposeTargets()
-    gl.deleteProgram(this.stepProg)
-    gl.deleteProgram(this.showProg)
+    // (its programs are shared : sharedProgram.ts)
     gl.deleteBuffer(this.ubo)
     gl.bindVertexArray(this.vao)
     gl.deleteBuffer(this.quad)

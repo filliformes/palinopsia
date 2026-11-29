@@ -25,6 +25,7 @@ import { domeFill, domeGrain } from './domeSignal'
 import { Renderer } from 'interactive-shader-format'
 import { tickPhases } from './phases'
 import { glGeneration } from './glGeneration'
+import { isfDisposed } from './isfAsync'
 
 export interface TextureHandle {
   __opsiaTexture: true
@@ -185,7 +186,14 @@ export function installTextureBridge(): void {
     }
     try {
       origCleanup.call(this)
-      this.program?.cleanup?.()
+      // A real disposal hands a loader's program back to it, linked and drawn
+      // (isfAsync : the next renderer of this shader reuses it, no new driver
+      // work); its quad buffer goes, here inside the quarantine VAO.
+      const kept = !this.__opsiaSetup && isfDisposed(this as unknown as Renderer)
+      if (kept) {
+        const b = (this.program as { buffer?: WebGLBuffer } | undefined)?.buffer
+        if (b && gl) gl.deleteBuffer(b)
+      } else this.program?.cleanup?.()
       this.program = undefined
       if (!this.__opsiaSetup) {
         this.paintProgram?.cleanup?.()

@@ -33,7 +33,7 @@ let ready = true // the fader has been at the playing end since this cue was arm
 let base: 0 | 1 = 0 // which side gives the structure : 0 the scene playing, 1 the cue
 let lastFlip = 0
 let committing = false
-let cache: { src: CompositionState; norm: CompositionState } | null = null
+let cache: { src: CompositionState; norm: CompositionState; kept?: { live: CompositionState; pins: readonly string[]; c: CompositionState } } | null = null
 
 /** How far the fader has gone toward the cue, 0..1 (the fader's position read
  *  from the end the cue sits at). */
@@ -74,7 +74,10 @@ export function cueComposition(now: number, live: CompositionState, comp: { begi
     return done()
   }
   if (!cache || cache.src !== scene.composition) cache = { src: scene.composition, norm: normalizeComposition(scene.composition) }
-  const cueComp = keepPersistent(cache.norm, live, st.pins)
+  // (made again only when one of its three changed : it ran every frame the
+  // fader was away from its end)
+  if (!cache.kept || cache.kept.live !== live || cache.kept.pins !== st.pins) cache.kept = { live, pins: st.pins, c: keepPersistent(cache.norm, live, st.pins) }
+  const cueComp = cache.kept.c
   // at the top : taken (the picture is already the cue's)
   if (t >= 0.995) {
     if (!committing) {

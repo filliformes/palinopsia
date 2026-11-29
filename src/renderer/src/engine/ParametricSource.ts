@@ -243,6 +243,14 @@ function paramProg(gl: WebGL2RenderingContext, key: ProgKey): Prog {
 
 const MODE_KEY: (keyof typeof FS)[] = ['raster', 'wave', 'bars', 'show', 'ring']
 
+/** Link every Parametric program now (the engine's start) : one linked on the
+ *  frame a mode first drew froze it (0.7 s behind a scene's compiles, measured). */
+export function warmParametric(gl: WebGL2RenderingContext): void {
+  for (const k of [...(Object.keys(FS) as (keyof typeof FS)[]), 'spec'] as ProgKey[]) {
+    try { paramProg(gl, k) } catch (e) { console.warn('[parametric] warm', e) }
+  }
+}
+
 // OSC waveform : cycles across the frame for each of the six bands.
 const OSC_CYCLES = [1.5, 3, 6, 12, 24, 48]
 

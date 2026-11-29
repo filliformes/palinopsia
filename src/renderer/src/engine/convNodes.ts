@@ -1785,27 +1785,45 @@ class NodeGL {
     return s
   }
 
-  // Lazy : the program is compiled + linked the first time it is used (each
-  // status query is a GPU sync, so a node type only pays for its own passes).
+  // Every pass program is linked when NodeGL is made (the engine's start,
+  // warmNodeGL), in the BACKGROUND (KHR_parallel_shader_compile : no status is
+  // asked until it is used) : linked on a node's first render, mid-show, a pass
+  // froze the frame for its link (1.4 s measured, 2026-11-29).
+  private compileNoWait(type: number, src: string): WebGLShader {
+    const gl = this.gl
+    const s = gl.createShader(type)!
+    gl.shaderSource(s, src)
+    gl.compileShader(s)
+    return s
+  }
+
   private build(fs: string): Prog {
     const gl = this.gl
     let prog: WebGLProgram | null = null
-    const link = (): WebGLProgram => {
-      if (!this.vs) this.vs = this.compile(gl.VERTEX_SHADER, VS)
+    let checked = false
+    const issue = (): WebGLProgram => {
+      if (!this.vs) this.vs = this.compileNoWait(gl.VERTEX_SHADER, VS)
       const p = gl.createProgram()!
       gl.attachShader(p, this.vs)
-      gl.attachShader(p, this.compile(gl.FRAGMENT_SHADER, fs))
+      gl.attachShader(p, this.compileNoWait(gl.FRAGMENT_SHADER, fs))
       gl.bindAttribLocation(p, 0, 'p')
       gl.linkProgram(p)
-      if (!gl.getProgramParameter(p, gl.LINK_STATUS))
-        console.error('[convNode] link:', gl.getProgramInfoLog(p))
       return p
+    }
+    prog = issue()
+    const link = (): WebGLProgram => {
+      if (!prog) prog = issue()
+      if (!checked) {
+        checked = true
+        if (!gl.getProgramParameter(prog, gl.LINK_STATUS))
+          console.error('[convNode] link:', gl.getProgramInfoLog(prog))
+      }
+      return prog
     }
     const cache = new Map<string, WebGLUniformLocation | null>()
     return {
       get prog(): WebGLProgram {
-        if (!prog) prog = link()
-        return prog
+        return link()
       },
       u(n) {
         if (!cache.has(n)) cache.set(n, gl.getUniformLocation(this.prog, n))
@@ -3338,7 +3356,7 @@ export class EternalismNode implements ConvNode {
 // Extra programs live outside NodeGL, built lazily and cached per NodeGL instance
 // (a GPU-reset rebuild of NodeGL gets fresh ones), on the same compile/link path.
 const extraProgs = new WeakMap<NodeGL, Map<string, Prog>>()
-function extraProg(g: NodeGL, key: string, fs: string): Prog {
+function extraProg(g: NodeGL, key: string, fs: string, check = true): Prog {
   let m = extraProgs.get(g)
   if (!m) { m = new Map(); extraProgs.set(g, m) }
   let p = m.get(key)
@@ -3353,13 +3371,21 @@ function extraProg(g: NodeGL, key: string, fs: string): Prog {
     const prog = gl.createProgram()!
     gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, fs))
     gl.bindAttribLocation(prog, 0, 'p'); gl.linkProgram(prog)
-    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) console.error('[convNode] link:', gl.getProgramInfoLog(prog))
+    // (warmNodeGL issues it without asking : it links in the background)
+    if (check && !gl.getProgramParameter(prog, gl.LINK_STATUS)) console.error('[convNode] link:', gl.getProgramInfoLog(prog))
     const cache = new Map<string, WebGLUniformLocation | null>()
     p = { prog, u: (n) => { if (!cache.has(n)) cache.set(n, gl.getUniformLocation(prog, n)); return cache.get(n)! } }
     m.set(key, p)
   }
   return p
 }
+/** Make NodeGL and its extra programs now (the engine's start) : they link in
+ *  the background while the launch settles, never on a node's first render. */
+export function warmNodeGL(gl: WebGL2RenderingContext): void {
+  const g = nodeGL(gl)
+  for (const [k, fs] of [['copyA', F_COPY_A], ['mixPM', F_MIX_PM], ['toileSmooth', F_TOILE_SMOOTH], ['toileFinal', F_TOILE_FINAL]] as const) extraProg(g, k, fs, false)
+}
+
 /** Copy `src` into `fbo` (a viewport rect), alpha kept. */
 function copyA(gl: WebGL2RenderingContext, g: NodeGL, src: WebGLTexture, fbo: WebGLFramebuffer, x: number, y: number, w: number, h: number): void {
   const p = g.use(extraProg(g, 'copyA', F_COPY_A))

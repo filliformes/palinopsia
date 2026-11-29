@@ -12,6 +12,7 @@
 // Cost : one full-size pass while a handover runs (12 piece lookups a pixel for
 // crumble, the heaviest), nothing otherwise.
 
+import { sharedProgram } from './sharedProgram'
 import type { Transition } from '@shared/transition'
 import DOME_GLSL from '../shaders/isf/lib/dome.glsl?raw'
 
@@ -388,21 +389,10 @@ void main() {
   o = col;
 }`
 
+// (one program per context, shared and kept : sharedProgram.ts : the first
+// shaped transition after an engine rebuild linked it again on its first frame)
 function compile(gl: WebGL2RenderingContext): WebGLProgram {
-  const mk = (t: number, s: string): WebGLShader => {
-    const sh = gl.createShader(t)!
-    gl.shaderSource(sh, s)
-    gl.compileShader(sh)
-    if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) throw new Error('[transition] ' + (gl.getShaderInfoLog(sh) || 'shader'))
-    return sh
-  }
-  const p = gl.createProgram()!
-  gl.attachShader(p, mk(gl.VERTEX_SHADER, VS))
-  gl.attachShader(p, mk(gl.FRAGMENT_SHADER, FS))
-  gl.bindAttribLocation(p, 0, 'p')
-  gl.linkProgram(p)
-  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error('[transition] ' + (gl.getProgramInfoLog(p) || 'link'))
-  return p
+  return sharedProgram(gl, VS, FS, 'transition')
 }
 
 const KIND_INDEX: Record<string, number> = { wipe: 1, iris: 2, slide: 3, zoom: 4, turn: 5, crumble: 6, scan: 7, pattern: 8 }
@@ -454,6 +444,6 @@ export class TransitionStage {
   }
 
   dispose(): void {
-    this.gl.deleteProgram(this.prog)
+    // (its program is shared : sharedProgram.ts)
   }
 }

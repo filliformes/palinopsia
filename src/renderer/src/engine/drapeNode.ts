@@ -15,6 +15,7 @@
 // pinch) arrives in the frame's uv; the node keeps its own camera to find what
 // was grabbed and where it is pulled.
 
+import { sharedProgram } from './sharedProgram'
 import type { ConvNode, NodeContext } from './convNodes'
 import type { SourcePointer } from './nativeGenerators'
 import { RELIEF_SHADE } from './reliefShade'
@@ -120,21 +121,9 @@ void main(){ vec4 c = texelFetch(uPic, ivec2(gl_FragCoord.xy), 0); o = c.a > 0.0
 
 interface Grab { idx: Int32Array; w: Float32Array; off: Float32Array; target: [number, number, number]; ndcZ: number; u: number; v: number }
 
+// (one program per context, shared and kept : sharedProgram.ts)
 function compile(gl: WebGL2RenderingContext, vs: string, fs: string, attr: string): WebGLProgram {
-  const mk = (t: number, s: string): WebGLShader => {
-    const sh = gl.createShader(t)!
-    gl.shaderSource(sh, s)
-    gl.compileShader(sh)
-    if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) throw new Error('[drape] ' + (gl.getShaderInfoLog(sh) || 'shader'))
-    return sh
-  }
-  const p = gl.createProgram()!
-  gl.attachShader(p, mk(gl.VERTEX_SHADER, vs))
-  gl.attachShader(p, mk(gl.FRAGMENT_SHADER, fs))
-  gl.bindAttribLocation(p, 0, attr)
-  gl.linkProgram(p)
-  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error('[drape] ' + (gl.getProgramInfoLog(p) || 'link'))
-  return p
+  return sharedProgram(gl, vs, fs, 'drape', attr)
 }
 
 // 4x4 column-major helpers
@@ -702,7 +691,7 @@ export class DrapeNode implements ConvNode {
       if (this.quadVao) gl.deleteVertexArray(this.quadVao)
       for (const b of [this.meshBuf, this.idxBuf, this.quadBuf]) if (b) gl.deleteBuffer(b)
       for (const t of [this.posTex, this.nrmTex]) if (t) gl.deleteTexture(t)
-      for (const p of [this.meshProg, this.behindProg, this.showProg]) if (p) gl.deleteProgram(p)
+      // (its programs are shared : sharedProgram.ts)
       if (this.pic) { gl.deleteTexture(this.pic.tex); gl.deleteFramebuffer(this.pic.fbo) }
     }
     releaseMsaa(gl)
