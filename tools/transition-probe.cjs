@@ -18,6 +18,12 @@
 //           plays in this run. Run it on a fresh launch (after the warm-up).
 //           --only <id,...> : the sweep on these ids only
 //           --deep : the effects in every rack (source, layer, Loop, Background, Master)
+//           --mix <n> : n Randomize / dice triggers in turn (Randomize at Morph 1 s, at
+//           Morph 0, a layer's dice on L0, on L1), the way a show deals them : the
+//           worst frame, how many went over 50 ms, and the programs each one LINKED
+//           (links = a deal that relinked what the launch warm-up had made : the GPU
+//           process waits on those loads, no long task in the page). Run it on a fresh
+//           launch after the warm-up; target : worst under ~50 ms, links ~0.
 //
 // Columns : max = the longest frame (ms) from the trigger on, >20 / >33 = frames
 // over 20 / 33 ms, long = long tasks (> 50 ms, PerformanceObserver), hold = how
@@ -45,6 +51,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 const PROBE = `(() => {
   window.__transitionProbe = async (trigger, { pre = 700, post = 2200, edge = 0 } = {}) => {
     const frames = [], longs = [], held = [], caps = [], kicked = []
+    const links0 = window.__tpLinks || 0
     let po = null
     try { po = new PerformanceObserver((l) => { for (const e of l.getEntries()) longs.push({ t: e.startTime, d: e.duration }) }); po.observe({ type: 'longtask' }) } catch {}
     let prev = null, tTrig = -1
@@ -91,8 +98,21 @@ const PROBE = `(() => {
       long: lt.length,
       longMax: Math.round(Math.max(0, ...lt.map((l) => l.d))),
       hold: h.length ? Math.round(h[h.length - 1] - h[0] + 16) : 0,
+      links: (window.__tpLinks || 0) - links0,
       still: edge > 0 ? still(caps.filter((c) => c.t >= tTrig)) : null,
       before: edge > 0 ? still(caps.filter((c) => c.t < tTrig)) : null
+    }
+  }
+  // every program linked from here on is counted (a deal should link nothing new)
+  if (!window.__tpLinkWrapped) {
+    window.__tpLinkWrapped = true
+    window.__tpLinks = 0
+    const o = WebGL2RenderingContext.prototype.linkProgram
+    WebGL2RenderingContext.prototype.linkProgram = function (p) {
+      window.__tpLinks++
+      // (--verbose : who linked it)
+      if (window.__tpLinkLog) window.__tpLinkLog.push((new Error().stack || '').split('\\n').slice(2, 6).map((l) => l.trim().replace(/^at /, '').replace(/ \\(.*\\)$/, '')).join(' < '))
+      return o.call(this, p)
     }
   }
   return 1
@@ -136,7 +156,7 @@ async function connect() {
   const run = async (label, trig) => {
     const r = await c.ev(`window.__transitionProbe(() => { ${trig} }, { post: ${POST}, edge: ${edge} })`)
     rows.push({ label, ...r })
-    console.log(label.padEnd(22), `max ${String(r.max).padStart(4)} ms  >20 ${String(r.o20).padStart(2)}  >33 ${String(r.o33).padStart(2)}  long ${r.long}${r.long ? ` (${r.longMax} ms)` : ''}  hold ${r.hold} ms` + (edge ? `  still ${r.still} ms (before ${r.before})` : ''))
+    console.log(label.padEnd(22), `max ${String(r.max).padStart(4)} ms  >20 ${String(r.o20).padStart(2)}  >33 ${String(r.o33).padStart(2)}  long ${r.long}${r.long ? ` (${r.longMax} ms)` : ''}  hold ${r.hold} ms  links ${r.links}` + (edge ? `  still ${r.still} ms (before ${r.before})` : ''))
     await sleep(500)
   }
   if (has('sweep')) {
@@ -169,6 +189,26 @@ async function connect() {
     }
     console.log(`sweep : ${rows.length} first uses, ${bad.length} over 50 ms or with a long task; worst ${Math.max(...rows.map((r) => r.max))} ms`)
     await S(`st.setMorphMs(${restore.morph}); return 1`)
+    c.close()
+    process.exit(0)
+  }
+  if (opt('mix', null)) {
+    const n = Number(opt('mix'))
+    if (has('verbose')) await c.ev('window.__tpLinkLog = []; 1')
+    const turns = [['rand', 1000, 'fire:randomize'], ['rand0', 0, 'fire:randomize'], ['dice L0', 1000, 'rand:layer:0'], ['dice L1', 1000, 'rand:layer:1']]
+    for (let i = 0; i < n; i++) {
+      const [label, ms, key] = turns[i % turns.length]
+      await S(`st.setMorphMs(${ms}); return 1`)
+      const r = await c.ev(`window.__transitionProbe(() => { document.querySelector('[data-dice="${key}"]')?.click() }, { pre: 500, post: ${POST}, edge: 0 })`)
+      rows.push({ label, ...r })
+      console.log(`${String(i).padStart(3)} ${label.padEnd(8)} max ${String(r.max).padStart(4)} ms  long ${r.long}${r.long ? ` (${r.longMax})` : ''}  links ${r.links}` + (r.max > 50 ? '  <-' : ''))
+      if (has('verbose')) for (const l of await c.ev('window.__tpLinkLog.splice(0)')) console.log('      link ' + l)
+      await sleep(400)
+    }
+    const mx = rows.map((r) => r.max).sort((a, b) => a - b)
+    console.log(`mix : ${rows.length} triggers, worst ${mx.at(-1)} ms, median ${mx[mx.length >> 1]} ms, over 50 ms ${rows.filter((r) => r.max > 50).length}, long tasks ${rows.filter((r) => r.long).length}, programs linked ${rows.reduce((a, r) => a + r.links, 0)}`)
+    await S(`st.setMorphMs(${restore.morph}); return 1`)
+    if (opt('json', null)) fs.writeFileSync(opt('json'), JSON.stringify(rows, null, 1))
     c.close()
     process.exit(0)
   }
