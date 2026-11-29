@@ -83,11 +83,11 @@ older shots stay in `docs/images/`.)*
 - [Lights](#lights--dmx-fixtures-on-the-picture-key-t) (key `T`, or **LIGHTS** in the Output page's header) : DMX lights (bars, spots, rings, matrices) placed on the picture · a five-step **Set up** guide for an Enttec DMX USB Pro · Art-Net, sACN, WLED · looks, classic and digital effects, tuning · groups · shows · cues · light setups · the console
 - [Sonify : image to sound](#sonify--image-to-sound-key-s) (in the app, or in a window of its own) : twelve voices (Spectra · Filter · Orbit · Raster · Transmission · Flow · Events · Signal · Chord · Synth · Collage · Assemblage) · quantizer (18 scales) · output EQ + glue · audio in recordings · [Space](#space--the-voices-in-the-room) : the voices on a speaker dome, or as objects for SpatGRIS
 - [Assemble : the automatic editor](#assemble--the-automatic-editor-key-e) : corpus point cloud · matching modes · cut pace + time curves · export
-- [Sessions, scenes & themes](#sessions-scenes--themes) : session media (relink · collect) · a session added as scenes · Generate (210 themes, and Init) · [Persistent](#persistent--what-stays-put) controls, layers, effects, sources and modulators · Set in every scene
+- [Sessions, scenes & themes](#sessions-scenes--themes) : session media (relink · collect) · a session added as scenes · Generate (213 themes, and Init) · [Persistent](#persistent--what-stays-put) controls, layers, effects, sources and modulators · Set in every scene
 - [Metasurface](#metasurface--the-continuous-scene-space) · [Randomize & Vary](#randomize--vary) · [Undo](#undo)
 
 **The vocabulary**
-- [Sources](#sources-59) (59 : 58 generators and the [Audio](#audio-sources) source of a sound file) · [Effects](#effects) (66 FX) ·
+- [Sources](#sources-60) (60 : 59 generators and the [Audio](#audio-sources) source of a sound file) · [Effects](#effects) (66 FX) ·
   [Native nodes](#native-nodes) (36) · [Master finalizers](#master-finalizers--pinned-always-last)
 - [Blend modes](#blend-modes) (20)
 - [Source Editor](#source-editor--your-own-shaders-alte) : write your own generators and effects, or start from a copy of any built-in one
@@ -239,7 +239,7 @@ first-ever launch pays this once; it persists on disk afterwards.
 4. **Save a scene**: get something you like, click `+` in the Scene bank, then
    press `1`–`9` to recall it live (recalls morph over MORPH).
 5. **Go fullscreen**: press **`O`**, pick a display, hit fullscreen. Or try
-   **Generate** in the toolbar : 210 themed recipes that build a coherent
+   **Generate** in the toolbar : 213 themed recipes that build a coherent
    session (visuals + World + palette + macro biases + motion) in one click. Its
    first entry, **Init**, is the opposite : a blank session to start from (empty
    layers, no effects, eight plain modulators ready to bind).
@@ -360,7 +360,7 @@ mapper.
 
 A source can take the mouse : click, hold or drag on the **preview** (the big preview,
 `V`, too) and you play on the picture itself. Those sources are **Relief** (a drag draws in its brush), **Living Brushes** (a drag paints a stroke that keeps replaying itself), **Diffusion** (a drag draws a pencil line, a line, an arc or a circle of color that spreads into a gradient), **Fur** (a click parts it, a drag combs it), **Point Cloud** (the points part round the hand and close again when it lets go), **Terrain** (a drag presses the land down, raises it or spreads it apart, and it heals back), **Stamp** (a click lays a copy, a drag a trail of them), **Sand Plate** (a click rings the plate, a drag is a finger through the sand) and **Marbling** (see
-[Sources](#sources-59)), and six effects, **Drape** (a drag grabs the cloth, let go and it
+[Sources](#sources-60)), and six effects, **Drape** (a drag grabs the cloth, let go and it
 falls), **Touch** (the hand pushes, swirls, drags or magnifies the picture, or sends a
 shockwave out from it), **Ripple** (a click drops a stone in the water, a drag is a
 finger trailing through it), **Slick** (a click spills crude oil, a hold pours it, a drag leaves a trail), **Break** (a click breaks the picture right there) and **Droste** (a click or a drag
@@ -524,7 +524,7 @@ Select a slot (its **A** / **B** button) for its controls in the Inspector :
   (its **open** button; picking a source opens it, an installation opens it at boot).
   Off the network the slot says **lost**, and it plays again as soon as the source is
   back. A session remembers the source by its name.
-- a **3D model** or a scan (glb, gltf, obj, stl, ply, las, laz, xyz, pts) dropped on a slot makes it a [Model](#sources-59) of it, once read (a Strata keeps it as its cloud);
+- a **3D model** or a scan (glb, gltf, obj, stl, ply, las, laz, xyz, pts) dropped on a slot makes it a [Model](#sources-60) of it, once read (a Strata keeps it as its cloud);
 - a **film** dropped on a slot plays its soundtrack; a file that cannot play says
   **failed** (click it to try again).
 
@@ -1008,7 +1008,7 @@ map) and Luma Blur (on depth focus) says what the piece does without a map (Para
 lets the picture through, the other two read brightness instead), with a **turn on
 AI** button beside it.
 
-**A Model's true depth** : while a seen layer plays a [Model](#sources-59) with **true
+**A Model's true depth** : while a seen layer plays a [Model](#sources-60) with **true
 depth** on (its default), the depth readers take that object's real depth instead,
 whatever this menu says : drawn with it on the same frame, nearest white, the back of
 its bounding sphere black, nothing around it. The topmost Model seen wins; the AI rests
@@ -3605,7 +3605,7 @@ and bound to nothing : M1 a slow sine, M2 a triangle, M3 a square (on / off), M4
 (a rise and a drop), M5 random steps, M6 smooth random, M7 a looping envelope, M8 a slow
 ramp. The M beside any control binds one. It morphs in like any Generate; what you
 pinned and the session's mappings ride through, and Sonify is left as it is. Then a
-dropdown of **210 visual themes** in 20 families
+dropdown of **213 visual themes** in 20 families
 (Analog Video Synthesis, Glitch/Datamosh (Glitch Loop : the damage goes round the feedback), Cameraless/Direct Film, Optical/Op-Art,
 Organic/Reaction-Diffusion, Data/Parametric (Taken Apart : a scanned place cut and broken on
 the beat, from Strata; Night Sounding : the spectrum as a chart, from the Terrain), Feedback/Afterimage (Monitor Loop and Cross
@@ -3649,7 +3649,7 @@ Sounding Mesh with the Grid Mesh), **Space** (points in space and line
 fields laid on planes : Gravity Well, Starfield, Crystal Room, Dot Sea, Spectral Floor
 with Lattice, Warp Tunnel and Orbit with its tunnel, globe, torus and galaxy, Line Wall
 and Data Floor with Lowercase through Perspective, Crossing with its slanted bars, and
-Oil Cloud, one painted cloud turning in the dark; Lifted Picture, Sand on the Beat and
+Oil Cloud, one painted cloud turning in the dark; Quantum Vacuum, Casimir and Cloud Chamber with Fluctuations, the quantum vacuum; Lifted Picture, Sand on the Beat and
 Wearing Away with the Point Cloud, Raised Land and Sounding Land with the Terrain (the second raised by the sound), Scanned Place
 and Excavation with Strata, Depth Sweep with Depth Scan), and, at the end, **Feel Studies**,
 one theme per Feel macro with everything else held still) + a **Generate** button. Each
@@ -3879,9 +3879,9 @@ don't flood your history.
 
 ---
 
-## Sources (59)
+## Sources (60)
 
-59 sources : 58 generators that produce an image from nothing (all but two : Collage
+60 sources : 59 generators that produce an image from nothing (all but two : Collage
 plays a folder of films, Silhouette reads the Body camera), and **Audio**, the waveform of
 a sound file you import (it needs a file, so no dice or theme deals it; see
 [Audio sources](#audio-sources)). Any generator can fill **Source A or B**
@@ -3890,7 +3890,7 @@ Randomize sub-ranges and its own preset bank. Your own generators from the
 [Source Editor](#source-editor--your-own-shaders-alte) list first, under **my shaders**.
 
 <details>
-<summary><b>The full source catalogue (59)</b> (click to expand)</summary>
+<summary><b>The full source catalogue (60)</b> (click to expand)</summary>
 
 | Source | Description |
 |---|---|
@@ -3898,6 +3898,7 @@ Randomize sub-ranges and its own preset bank. Your own generators from the
 | **Slabs** | Sparse horizontal slabs on a stepped clock with slice-jitter and a rare accent cell : the slice/shuffle glitch register, built to be blended. |
 | **Contour** | Slow marching contour lines over a drifting, domain-warped noise basin : topographic matte line-work. |
 | **Oil Cloud** | One billowing mass of cloud floating in space, ray-traced and painted in oil. A volume of turbulent puffs and deep creases is marched through and lit in two temperatures : the faces toward the light **lit** gold, the band where it turns away **warm**, the shade **cool** blue, the crests white, the creases dark, and a cool light from behind giving the shaded side a pale sheen. Then it is repainted in strokes laid along its forms (the strokes that start on it run past its edge, so its silhouette is painted too). **grow** (a tight ball … a sprawling, bursting cloud), **density** (wisps of smoke … solid paint with a skin), **density 2** (the second, finer layer of puffs), **rotation**, **zoom**, **light** (where it comes from, round the cloud), **evolve** (the churn), **swirl** (plain puffs … curled like stirred paint), **audio** (it swells with the bass). The paint : **brush** (the strokes' size; 0 is the cloud as traced), **mix** (palette knife … wet in wet), **impasto**. **ground** is what lies around it : opaque, or transparent to float it over the layers below. On the full dome (fill) it is kept round and traced at full size, so it stays crisp. Ten presets (Ember bloom, Cauliflower, Smoke, Palette knife, Nebula, Fresco, Pearl, Blood orange, Breathing, Over the layers), the **Warm and Cool** master chain, the **Oil Cloud** Generate theme. |
+| **Fluctuations** | The empty space of quantum physics, never quite empty. The vacuum is the lowest state of a quantum field, yet every wave the field can hold keeps half a quantum of energy and trembles with a random phase : summed, they make a dark seething foam, brightest where the field's energy gathers, seen in depth (a finer, hazed layer behind, big soft lumps out of focus in front). Pairs of particle and antiparticle flicker out of it : each is born at a point, its two sparks run round a small loop in opposite directions and meet again to annihilate, and the brighter a pair, the shorter it lives and the smaller its loop (energy times time stays about half the Planck constant). **energy** (how hard it trembles), **cutoff** (the shortest wave : a coarse or a fine foam), **place ⇄ momentum** (Heisenberg : point sparks and a foam of every wavelength, or sparks spread into ripples and long waves of one wavelength travelling), **speed**, **pairs**, **lifetime**. **plates** brings in two Casimir plates : the field must vanish on them, so between them only the waves that fit can live, the long ones are cut out and the foam inside calms and turns finer; **gap**, **plate angle**, and **pull** (the plates drawn together by the force, one over the gap to the fourth : they hover, snap together and are eased apart again). **palette** : thin film, aurora, ember, ice, heat, mono (the energy in gray) or signed (the field itself, blue below zero, red above). **glow**, **depth**, **audio** (the bass swells the energy, each pair hears its own pitch), **ground** (transparent : over the layers below), and **PAIR BURST ▸**, a wave of pair births running out from the middle. On the full dome it is kept round, the plates in the middle and the burst running out from the zenith. Ten presets, the **Vacuum** master chains (Cloud Chamber, Afterglow, Dispersion), the **Quantum Vacuum**, **Casimir** and **Cloud Chamber** Generate themes. |
 | **Cloud Study** | A ray-traced sky of billowing cloud, repainted in thick oil. The cloud is a volume marched through and lit by a low sun (its own soft shade, a silver lining toward the light, the thick cores still glowing), then painted over in strokes : each laid along the forms, carrying the color under its middle, running dry into streaks at its tail, mixed down to a palette and standing up off a canvas weave that shows where the paint is thin. The cloud : **coverage**, **scale** (one great mass … a mackerel sky of small puffs), **detail** (smooth … torn, wispy edges), **drift** (the wind), **evolve** (the churn), **horizon** (looking up into a wall of cloud at 0, a deck running to the horizon, a strip of land below, at 1), **audio** (the billows swell with the bass). The light : **sun** (round the view), **sun height**, **glow** (the silver lining), **shadow**, and the **sky**, **light** and **shade** colors. The paint : **brush** (the strokes' size; 0 is the cloud as rendered), **mix** (a few flat tones from the palette knife … smooth blends, wet in wet), **impasto** (how thick the paint stands, catching the light), **canvas**. On the full dome (fill) it is stretched like any source but kept square, strokes too. Nine presets (Golden hour, Storm front, Mackerel sky, Nocturne, Wall of cloud, Palette knife, Glaze, Pastel dawn, Breathing sky), the **Oil on Canvas** master chain (the paint's texture over any picture), the **Oil Sky** Generate theme. |
 | **Grid Drift** | A flat grid whose rows and columns breathe out of alignment, occasionally slipping whole lanes, with sparse filled cells. |
 | **Ten Print** | The Commodore one-liner maze : every cell one diagonal, / or \, dealt by a seeded coin-flip. **Reseed ▸** re-deals the lattice on a trigger; audio scatter shivers the maze apart segment by segment. |
@@ -4027,7 +4028,7 @@ compound on every pass, see [the layer stack](#the-layer-stack)), **Master FX**,
   finishing units at its end; the chain's effects run underneath across the whole width,
   wrapping under the finishing too when the chain is long (an empty chain : one line).
 - **Master chain presets** : the `chain presets…` box in the Master FX strip replaces the
-  whole master chain with one of **233** designed chains and sets the Vibe to match (the
+  whole master chain with one of **236** designed chains and sets the Vibe to match (the
   finalizers stay). The newer ones sit in twenty-four groups, among them **Time & memory** (Réponse,
   Sediment, Chronoscan, Eternalism, Afterimage, Decimate, Corrode, Feedback on the master
   bus), **Frame Store** (Field Store : Hard Memory, Sixteen Levels, Strobe Ghost; then
