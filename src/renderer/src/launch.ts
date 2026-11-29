@@ -60,19 +60,30 @@ export function launchOnBeat(q: LaunchQuantize, key: string, tag: string, label:
   const unit = launchUnit(q)
   if (unit <= 0 || inLaunch) {
     pending.delete(key)
-    run()
+    runNow(run)
     return
   }
   const now = soniBeats()
   const at = landing(now, unit)
   if (at <= now) {
     pending.delete(key)
-    run()
+    runNow(run)
     notify()
     return
   }
   pending.set(key, { key, tag, label, from: now, at, unit, run })
   notify()
+}
+
+/** A press landing now (on the boundary, or with nothing to wait for) runs as
+ *  a queued one does, flagged : the store action it calls back (recallScene,
+ *  fireAction) must not queue it again. Without the flag a press inside the
+ *  grace (or at the clock's first beat, 0) queued itself, landed at once, and
+ *  called itself again until the stack ran out. */
+function runNow(run: () => void): void {
+  const was = inLaunch
+  inLaunch = true
+  try { run() } finally { inLaunch = was }
 }
 
 /** True while a queued press runs : its own store action must not queue it
