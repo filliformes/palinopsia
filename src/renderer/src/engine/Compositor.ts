@@ -2440,6 +2440,7 @@ export class Compositor {
    *  (old-scene) frame : snapshot it here rather than blitting every frame. */
   beginCrossfade(ms: number): void {
     if (ms <= 20) return;
+    this.endOutgoing(); // (a live transition cut short : the frame on screen from here)
     this.trans = null;
     // (Already showing the snapshot : a hold or a dissolve in progress. Never copy
     // a texture into its own framebuffer.)
