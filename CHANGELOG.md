@@ -21,7 +21,9 @@ looks, the sound as a ring and as land, Complex Output, and the dome over NDI at
   (quits through the Save prompt, then starts again; not under `npm run dev`). Why : inside
   Chromium's GPU sandbox the NVIDIA driver builds each shader slowly even from its cache (the
   same program relinked 1985 ms sandboxed vs 6 ms unsandboxed), the last source of hitches in
-  the first minutes after a launch. The cost, said in its tooltip : a crafted file hitting a
+  the first minutes after a launch. Measured on fresh launches of the test copy, RTX 4070,
+  `tools/transition-probe.cjs --mix 40` : sandbox on 5 and 7 of 40 over 50 ms (worst 1387 /
+  618 ms), off 0 and 1 of 40 (worst 40 / 82 ms). The cost, said in its tooltip : a crafted file hitting a
   graphics-driver bug would no longer be contained. IPC takes a boolean only and only from the
   control window; never in a session, never over OSC, MCP or dataflou.
 
