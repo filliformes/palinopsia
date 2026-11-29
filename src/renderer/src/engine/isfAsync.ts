@@ -47,6 +47,7 @@
 //     show is a reuse. At most POOLED_PER_ID kept per shader.
 
 import { Renderer as ISFRenderer, Parser as ISFParser } from 'interactive-shader-format'
+import { glGeneration } from './glGeneration'
 
 interface ParsedIsf {
   valid: boolean
@@ -98,7 +99,23 @@ type Tagged = ISFRenderer & {
   program?: { vShader?: WebGLShader; fShader?: WebGLShader; program?: WebGLProgram }
 }
 
+// One loader per context and GPU generation : an engine rebuilt on the same
+// canvas (the dome on or off, a new composition size) keeps every warm program
+// (a rebuild used to start cold : shaped transitions on the dome then stalled
+// 0.4-1.2 s as each shader's first draw paid the driver again).
+const loaders = new WeakMap<WebGL2RenderingContext, { gen: number; loader: IsfLoader }>()
+
 export class IsfLoader {
+  /** The loader for this context (made on first use; a new one after a GPU reset). */
+  static forGL(gl: WebGL2RenderingContext): IsfLoader {
+    const gen = glGeneration()
+    const have = loaders.get(gl)
+    if (have && have.gen === gen) return have.loader
+    const loader = new IsfLoader(gl)
+    loaders.set(gl, { gen, loader })
+    return loader
+  }
+
   private entries = new Map<string, Entry>()
   private ext: { COMPLETION_STATUS_KHR: number } | null
   // ids waiting for a place, in order (a requested one goes first)
@@ -109,7 +126,9 @@ export class IsfLoader {
   private paint: PaintProgram | null = null
   // A renderer taken from here and disposed : its shader is no longer live, and
   // its program comes back for reuse (true : kept, the caller must not free it).
+  private gen = glGeneration()
   private disposed = (r: ISFRenderer): boolean => {
+    if (this.gen !== glGeneration()) return false // (a loader from before a GPU reset)
     const t = r as Tagged
     const id = t.__opsiaIsfId
     if (!id) return false

@@ -563,7 +563,25 @@ function disposeTarget(gl: WebGL2RenderingContext, t: { fbo: WebGLFramebuffer; t
  * are redirected to a target of our choosing. One shared instance serves every
  * ISF renderer : draws are strictly sequential within a frame.
  */
+// One proxy per context : an engine rebuilt on the same canvas (the dome on or
+// off, the composition's size) gets the same context back, and the ISF loader's
+// renderers, kept across the rebuild (isfAsync.ts IsfLoader.forGL), were made on
+// this proxy.
+const redirectables = new WeakMap<WebGL2RenderingContext, { gl: WebGL2RenderingContext; state: { redirect: WebGLFramebuffer | null } }>();
 export function makeRedirectableGL(gl: WebGL2RenderingContext): {
+  gl: WebGL2RenderingContext;
+  state: { redirect: WebGLFramebuffer | null };
+} {
+  const have = redirectables.get(gl);
+  if (have) {
+    have.state.redirect = null;
+    return have;
+  }
+  const made = makeRedirectableGLNew(gl);
+  redirectables.set(gl, made);
+  return made;
+}
+function makeRedirectableGLNew(gl: WebGL2RenderingContext): {
   gl: WebGL2RenderingContext;
   state: { redirect: WebGLFramebuffer | null };
 } {
@@ -2300,11 +2318,12 @@ export class Compositor {
     this.gl = gl;
     const wrapped = makeRedirectableGL(gl);
     this.shared = { gl, rgl: wrapped.gl, redirect: wrapped.state, budget: { n: 0, until: 0, deferred: 0 } };
-    this.shared.isf = new IsfLoader(wrapped.gl);
+    this.shared.isf = IsfLoader.forGL(wrapped.gl); // (kept across an engine rebuild : its warm programs too)
     warmCaptureFormats(gl); // (linked now, never while a scene compiles : frameCapture.ts)
     try { warmCollageGL(gl); } catch (e) { console.warn('[collage] warm', e); }
     try { warmParametric(gl); } catch (e) { console.warn('[parametric] warm', e); }
     try { warmNodeGL(gl); } catch (e) { console.warn('[convNode] warm', e); }
+    try { this.transStage = new TransitionStage(gl); } catch (e) { console.warn('[transition] warm', e); }
     // the Finalizer's film stages : a live transition's fresh scene makes its own
     // (their programs are shared : sharedProgram.ts)
     try { new Cameraless(gl).dispose(); new FilmDamage(gl).dispose(); } catch (e) { console.warn('[film] warm', e); }
@@ -3202,12 +3221,25 @@ export class Compositor {
     }
   }
 
+  private warmPending: { id: string; node: ConvNode | null; engines: EngineGL[] } | null = null;
+
   /** Warm one registry shader (App's launch queue). False : not done yet, ask
    *  again later (an ISF compiling in the background, isfAsync.ts). */
   prewarmShader(id: string, source: string | null): boolean {
     try {
       if (isNativeNode(id)) {
-        const node = makeConvNode(this.gl, id);
+        // (its programs link in the background : made now, drawn once they have,
+        // a later call : asking right away waited for the link, 3.9 s measured)
+        let w = this.warmPending;
+        if (w && w.id !== id) { w.node?.dispose(); w = this.warmPending = null; }
+        if (!w) {
+          const made = collectEngines(() => makeConvNode(this.gl, id));
+          w = this.warmPending = { id, node: made.value, engines: made.engines };
+          this.gl.bindVertexArray(null);
+        }
+        if (!enginesReady(w.engines)) return false;
+        this.warmPending = null;
+        const node = w.node;
         if (node) {
           // Force NodeGL + this node's program(s) to compile now (see warmNodeCtx).
           try { node.render(this.warmNodeCtx()); } catch { /* warm render best-effort */ }
@@ -4817,10 +4849,13 @@ export class Compositor {
   dispose(): void {
     const gl = this.gl;
     this.endOutgoing(true);
+    this.warmPending?.node?.dispose();
+    this.warmPending = null;
     if (this.outLive) { disposeTarget(gl, this.outLive); this.outLive = null; }
     for (const t of this.spareTargets) { t.pp.dispose(gl); disposeTarget(gl, t.scratchA); disposeTarget(gl, t.scratchB); }
     this.spareTargets = [];
-    this.shared.isf?.dispose();
+    // (the ISF loader outlives the engine on this context : IsfLoader.forGL; its
+    // renderers' programs come back to it below, warm for the next engine)
     this.layers.forEach((L, i) => L.dispose(i)); // films parked for the next engine
     this.layers = [];
     this.masterRack.dispose();
