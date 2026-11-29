@@ -426,6 +426,20 @@ looks, the sound as a ring and as land, Complex Output, and the dome over NDI at
 - **Parametric in silence** (`engine/ParametricSource.ts`) : with no sound at all (the bus on
   *both*, no local input, no OSC band) every mode now plays its test signal, as its header says;
   it drew the six OSC bands at zero, an empty frame. OSC chosen alone still draws its bands.
+- **A scene pressed right on the bar** (`launch.ts`) : with Launch on the beat set, a press
+  inside the grace just after a beat or bar (or before the beat clock had moved) called itself
+  again until the stack ran out, and the scene never came. It lands at once now, as meant.
+- **Sonify switched off during a timed dice** (`store.ts setSonify`) : the dice's sound tween
+  kept feeding the engine its target patch, Sonify on, until the Morph time was over (the
+  voices played on while the Audio Layer kept the engine running). Any other change to the
+  sound, the switch included, ends the tween.
+- **OSC indexes advertised as ints** (`oscInput.ts`) : `/opsia/launch/quantize`,
+  `/opsia/cue/scene` and `/opsia/transition/preset` are read raw but were advertised and fed
+  back as floats : a controller echoing the feedback set the quantize to 2 bars.
+- **Add a session as scenes** keeps each scene's own transition and its still; a session's
+  stills are kept only when they are JPEG data URLs of a still's size (`thumbs.ts validThumb`).
+- **Undo keeps the idle return** (`undo.ts`) : undoing New brought the session back without
+  its idle return.
 
 ## v1.3.5 — 2026-11-19
 
