@@ -11,6 +11,7 @@
 // - Every engine draws with its OWN vertex array : never the default one, which
 //   the ISF runtime owns (the shared default-VAO trap froze the whole app once).
 
+import { noteLink, queueLink } from './linkGate'
 import organicLib from '../shaders/isf/lib/organic.glsl?raw'
 import organicRelief from '../shaders/isf/lib/organicRelief.glsl?raw'
 
@@ -75,14 +76,23 @@ export class Prog {
     gl.attachShader(p, v)
     gl.attachShader(p, f)
     gl.bindAttribLocation(p, 0, 'p')
-    gl.linkProgram(p) // (no status here : see above)
     this.v = v
     this.f = f
     this.p = p
+    // (no status here : see above; and one link of ours at a time : linkGate.ts)
+    queueLink(() => {
+      if (this.gone) return
+      gl.linkProgram(p)
+      noteLink(gl, p)
+      this.issued = true
+    })
   }
+  private issued = false
+  private gone = false
   /** The link has finished (never waits). */
   done(): boolean {
     if (this.linked) return true
+    if (!this.issued) return false
     const x = parallelExt(this.gl)
     if (!x || this.gl.getProgramParameter(this.p, x.COMPLETION_STATUS_KHR)) this.linked = true
     return this.linked
@@ -132,6 +142,7 @@ export class Prog {
   i1(n: string, a: number): this { this.gl.uniform1i(this.u(n), a); return this }
   i2(n: string, a: number, b: number): this { this.gl.uniform2i(this.u(n), a, b); return this }
   dispose(): void {
+    this.gone = true
     if (this.v) this.gl.deleteShader(this.v)
     if (this.f) this.gl.deleteShader(this.f)
     this.v = this.f = null

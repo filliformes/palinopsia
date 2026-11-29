@@ -77,6 +77,7 @@ import { OUT_IDENTITY, OUTX_MOD_RANGE } from '@shared/outXform';
 import { makeGlider, glideStep, type Glider } from '@shared/glide';
 import { FrameCapture, captureSize, warmCaptureFormats, type CaptureFormat, type CapturedFrame } from './frameCapture';
 import { IsfLoader } from './isfAsync';
+import { pumpLinks } from './linkGate';
 import { collectEngines, enginesReady, type EngineGL } from './organicGL';
 import { HARMONY_GLSL, MEANS_FS, abSwatches, abSwatchWanted } from './abHarmony';
 import { GridReadback } from './gridReadback';
@@ -3829,6 +3830,7 @@ export class Compositor {
     this.shared.budget.n = this.sceneHold ? LOADS_PER_FRAME_HOLD : LOADS_PER_FRAME; // cap new shader compiles this frame
     this.shared.budget.until = performance.now() + (this.sceneHold ? LOAD_MS_PER_FRAME_HOLD : LOAD_MS_PER_FRAME); // ...and cap the time they take
     this.shared.budget.deferred = 0;
+    pumpLinks(); // our programs waiting for their turn to link (linkGate.ts)
     this.shared.isf?.tick(performance.now()); // finished background compiles become renderers
     sweepPrepared(this.shared.gl, this.w, this.h, performance.now()); // natives made ahead nobody took
     for (let i = 0; i < this.layers.length && i < c.layers.length; i++) {

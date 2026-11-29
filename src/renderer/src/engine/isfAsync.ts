@@ -48,6 +48,7 @@
 
 import { Renderer as ISFRenderer, Parser as ISFParser } from 'interactive-shader-format'
 import { glGeneration } from './glGeneration'
+import { canLink, noteLink } from './linkGate'
 
 interface ParsedIsf {
   valid: boolean
@@ -232,7 +233,7 @@ export class IsfLoader {
     const e = this.entry(id, source)
     if (e.failed) return
     this.busyNow = true
-    if (this.inFlight < MAX_IN_FLIGHT) {
+    if (this.inFlight < MAX_IN_FLIGHT && canLink()) {
       this.issue(id, e, now)
       return
     }
@@ -270,6 +271,7 @@ export class IsfLoader {
     gl.attachShader(p, v)
     gl.attachShader(p, f)
     gl.linkProgram(p)
+    noteLink(gl, p)
     e.compiles.push({ v, f, p, parser, at: now })
     this.inFlight++
   }
@@ -392,7 +394,7 @@ export class IsfLoader {
     let flying = 0
     for (const e of this.entries.values()) for (const c of e.compiles) if (!c.kept && !this.done(c)) flying++
     this.inFlight = flying
-    while (this.inFlight < MAX_IN_FLIGHT && this.order.length) {
+    while (this.inFlight < MAX_IN_FLIGHT && this.order.length && canLink()) {
       const id = this.order.shift()!
       const e = this.entries.get(id)
       if (!e || e.queued <= 0) continue

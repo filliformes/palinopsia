@@ -10,6 +10,7 @@
 // per-pixel flow-steered line blur (« Traînée », poor-man's SepConv). This is the
 // M factor of Filter Flow's T = MK, run forward (synthesis).
 
+import { noteLink, queueLink } from './linkGate'
 import { glGeneration } from './glGeneration'
 import { CodecMoshNode } from './codecMosh'
 import { SilhouetteNode } from './silhouetteNode'
@@ -1810,7 +1811,8 @@ class NodeGL {
       gl.linkProgram(p)
       return p
     }
-    prog = issue()
+    // (one link of ours at a time : linkGate.ts; a pass used before its turn links now)
+    queueLink(() => { if (!prog) { prog = issue(); noteLink(gl, prog) } })
     const link = (): WebGLProgram => {
       if (!prog) prog = issue()
       if (!checked) {
