@@ -316,6 +316,8 @@ async function start(): Promise<void> {
   wss = new WebSocketServer({ server: s, path: '/ws', verifyClient: (info: { origin: string; req: http.IncomingMessage }) => ownOrigin(info.origin) && ownHost(info.req.headers.host) })
   wss.on('connection', (ws) => {
     ws.on('message', (d) => onMessage(ws, String(d)))
+    // (a bad frame : the page goes, its error not thrown in the main process)
+    ws.on('error', () => ws.terminate())
     ws.on('close', () => countChanged())
     void snapshot().then((s) => {
       if (ws.readyState === WebSocket.OPEN) ws.send(s)
