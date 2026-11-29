@@ -9,7 +9,7 @@ process (`src/main/dataflou/`), each node on a thread of its own : see the head 
 wake)` → a handle, `go(handle)`, `drain(handle)` → what the node said, `call(handle, id,
 op, args)` and `close(handle)`. JavaScript's side is `src/main/dataflou/addon.ts`.
 
-`sdk/` is vendored and pinned (two lines of the core are fixed) : see [VENDOR.md](VENDOR.md).
+`sdk/` is vendored and pinned (three fixes of the core) : see [VENDOR.md](VENDOR.md). `df_world_element.cc` reads one element of another node's array for the trigger gates.
 
 ## Build
 

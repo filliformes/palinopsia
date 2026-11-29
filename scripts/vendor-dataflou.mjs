@@ -51,7 +51,7 @@ const START = [
   ['cjson', 'cJSON.c']
 ]
 
-// Two fixes of the core found here, waiting upstream (VENDOR.md says what they are).
+// Fixes of the core found here, waiting upstream (VENDOR.md says what they are).
 // Each must find its place : when the core has it, it is dropped from this list.
 const FIXES = [
   {
@@ -65,6 +65,18 @@ const FIXES = [
     why: 'a destination fed by a connection kept from the last run is bound when its source is met',
     find: "            entry->online = true;\n            entry->last_seen_ms = clock_.millis();\n",
     put: "            entry->online = true;\n            entry->last_seen_ms = clock_.millis();\n            settle_fed_by(msg.from_sku.c_str(), EndOrigin::None);   // PALINOPSIA FIX 2 : met for the first time, it is in the world only now\n"
+  },
+  {
+    file: 'src/core/node_streams.cpp',
+    why: "one element of another node's array is mirrored into that array in the world view",
+    find: "            if (const auto* arr = resolve_element(ne->params, ie.source_path.c_str(), index))\n                source_meta = &(element = element_meta(arr->meta));\n",
+    put: "            if (const auto* arr = resolve_element(ne->params, ie.source_path.c_str(), index)) {\n                source_meta = &(element = element_meta(arr->meta));\n                mirror_element(const_cast<WorldParamNode*>(arr), index, value, delivering_at_);   // PALINOPSIA FIX 3 : the world shows what one element sent\n            }\n"
+  },
+  {
+    file: 'src/core/node_streams.cpp',
+    why: '(FIX 3, its function)',
+    find: "void Node::deliver_into(InboundEntry& ie",
+    put: "// PALINOPSIA FIX 3 : one element of another node's array, mirrored into that\n// array in the world view as mirror_source does a whole param (its other\n// elements as they were, or its init when nothing was known of it yet)\nstatic void mirror_element(WorldParamNode* arr, size_t index, const ParamValue& value, uint64_t stamp) {\n    if (value.unknown) return;\n    if (arr->value.tag != ParamType::Array || arr->value.unknown || arr->value.of != arr->meta.of ||\n        array_count(arr->value) != arr->meta.size)\n        arr->value = initial_value(arr->meta);\n    if (array_set(arr->value, index, value)) {\n        arr->stamp = stamp;\n        ++arr->change_epoch;   // (what arrived, even unchanged : df_world_param's epoch)\n    }\n}\n\nvoid Node::deliver_into(InboundEntry& ie"
   }
 ]
 
@@ -124,6 +136,6 @@ const rows = Object.entries(LIBS).map(([lib, c]) => {
   const t = c.tag ? tagOf(c.tag) : null
   return `| ${lib} | ${t ? `${t[2]} (${head(c.root).slice(0, 12)})` : full} | ${t ? t[1] : 'the dataflou repository (private gitlab)'} | ${counts[lib]} |`
 })
-fs.writeFileSync(path.join(out, 'PINS.md'), `# What is vendored here\n\nWritten by scripts/vendor-dataflou.mjs. Changed : line endings, and ${FIXES.length} lines of the core marked PALINOPSIA FIX (${FIXES.map((f) => f.why).join('; ')}).\n\n| library | version | from | files |\n|---|---|---|---|\n${rows.join('\n')}\n`)
+fs.writeFileSync(path.join(out, 'PINS.md'), `# What is vendored here\n\nWritten by scripts/vendor-dataflou.mjs. Changed : line endings, and ${FIXES.length} places of the core marked PALINOPSIA FIX (${FIXES.map((f) => f.why).join('; ')}).\n\n| library | version | from | files |\n|---|---|---|---|\n${rows.join('\n')}\n`)
 fs.rmSync(src, { recursive: true, force: true })
 console.log(counts)

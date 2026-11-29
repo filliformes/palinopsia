@@ -545,6 +545,14 @@ looks, the sound as a ring and as land, Complex Output, and the dome over NDI at
   beads now run on a speed integrated on the CPU : the old time x speed made them jump every
   frame when AUDIO moved the speed, more the longer it ran. Diffusion's clock, already wrapped,
   now moves its paths' point times with it (a path's tail would have stayed for a day).
+- **dataflou : one element of another node's array plays a trigger** (`native/dataflou/df_addon.cc`,
+  `df_world_element.cc`, the core's `node_streams.cpp` marked `PALINOPSIA FIX 3`) : wired into one
+  of our triggers (a scene, a layer's vary), `bands/3` of another node never fired it as its only
+  source, and beside another source it fired on every change of the whole array. The core now
+  mirrors the element that came into that array in its world view, and the trigger fires on the
+  element's own rising edge, half way up the array's range, as a fader does : the other elements
+  moving, or the same value streaming, fire nothing. `tools/dataflou-test` checks it (63 pass;
+  the module before this fails 5). To send upstream with the C interface reader.
 
 ## v1.3.5 — 2026-11-19
 

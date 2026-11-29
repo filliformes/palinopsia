@@ -42,7 +42,8 @@ const P = (path: string, p: Partial<DfParam>): DfParam => ({
 const G = (path: string): DfParam => P(path, { kind: 'group' })
 const PEER_TREE: DfParam[] = [
   G('k'), P('k/fader', { flow: 'bidir', max: 127 }), P('k/stream', { mode: 'streaming', rate: 60 }), P('k/on', { type: 'bool' }), P('k/hit', { type: 'trigger' }), P('k/dest', { flow: 'destination', max: 100 }),
-  P('k/bands', { type: 'array', size: 6, flow: 'destination' }), P('k/band3', { flow: 'destination' }), P('k/fired', { type: 'trigger', flow: 'destination' }), P('k/text', { type: 'string' })
+  P('k/bands', { type: 'array', size: 6, flow: 'destination' }), P('k/band3', { flow: 'destination' }), P('k/fired', { type: 'trigger', flow: 'destination' }), P('k/text', { type: 'string' }),
+  P('k/arr', { type: 'array', size: 6 })
 ]
 class Peer {
   n: DfNative
@@ -244,6 +245,70 @@ async function main(): Promise<void> {
   }
   await wait(1500)
   ok('a fader up and down 3 times (then held, streaming) fires 3', (opsia.fired['scene/vary'] ?? 0) - v0 === 3, (opsia.fired['scene/vary'] ?? 0) - v0)
+
+  // one element of another node's array into a trigger : its own rising edge
+  const arr = (e3: number, k = 0): number[] => [k % 2 ? 0.9 : 0.1, 0.2, e3, 0.4, 0.5, (k % 10) / 10]
+  const r0 = (): number => opsia.fired['scene/randomize'] ?? 0
+  peer.set('k/arr', arr(0))
+  await wait(200)
+  await opsia.node!.connect(OSKU, 'scene/randomize', PSKU, 'k/arr/3')
+  await until(() => opsia.state('scene/randomize').startsWith('bound'))
+  await wait(800)
+  const e0 = r0()
+  ok('an element wired fires nothing', e0 === 0, e0)
+  for (let k = 1; k <= 20; k++) {
+    peer.set('k/arr', arr(0, k))
+    await wait(30)
+  }
+  await wait(400)
+  ok('the other elements moving fire nothing', r0() === e0, r0() - e0)
+  for (let k = 1; k <= 6; k++) {
+    peer.set('k/arr', arr(k % 2 ? 1 : 0, k))
+    await wait(80)
+  }
+  await wait(400)
+  ok('element 3 up and down 3 times fires 3', r0() - e0 === 3, r0() - e0)
+  const e1 = r0()
+  for (let k = 1; k <= 30; k++) {
+    peer.set('k/arr', arr(1, k))
+    await wait(25)
+  }
+  for (let k = 1; k <= 10; k++) {
+    peer.set('k/arr', arr(1, 3))
+    await wait(25)
+  }
+  await wait(400)
+  ok('element 3 held high while the array streams fires once', r0() - e1 === 1, r0() - e1)
+  // with a trigger wired too : that one still fires it, the element only on its edge
+  await opsia.node!.connect(OSKU, 'scene/randomize', PSKU, 'k/hit')
+  await wait(600)
+  const e2 = r0()
+  for (let k = 1; k <= 20; k++) {
+    peer.set('k/arr', arr(1, k))
+    await wait(30)
+  }
+  await wait(400)
+  ok('... with a trigger too, the other elements still fire nothing', r0() === e2, r0() - e2)
+  for (let i = 0; i < 5; i++) {
+    await peer.fire('k/hit')
+    await wait(120)
+  }
+  peer.set('k/arr', arr(0, 1))
+  await wait(120)
+  peer.set('k/arr', arr(1, 2))
+  await wait(400)
+  ok('... the trigger 5 times and element 3 up once fire 6', r0() - e2 === 6, r0() - e2)
+  // the whole array into a trigger : as before
+  const w0 = opsia.fired['scene/next'] ?? 0
+  await opsia.node!.connect(OSKU, 'scene/next', PSKU, 'k/arr')
+  await wait(600)
+  const w1 = opsia.fired['scene/next'] ?? 0
+  for (let k = 1; k <= 10; k++) {
+    peer.set('k/arr', arr(k % 2, k))
+    await wait(40)
+  }
+  await wait(400)
+  console.log('     (the whole array into a trigger with a switch wired too : wired', w1 - w0, ', 10 arrays', (opsia.fired['scene/next'] ?? 0) - w1, ')')
 
   // ── arrays ──
   await peer.n.call('connect', { s: [PSKU, 'k/bands', OSKU, 'audio/bands'] })
