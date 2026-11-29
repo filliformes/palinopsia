@@ -45,6 +45,9 @@ import { CLOUD_TEX_W, CloudTextures, cloudDataTex } from './cloudGpu'
 /** The most points drawn from the picture (POINTS 1). */
 export const STRATA_PICTURE_MAX = 360000
 const MAX_BREAK = 4
+// a cut never starts less than this after the last one ended : dense percussion re-fires
+// every few frames and would flip the whole picture natural / ink several times a second
+const CUT_GAP = 0.3
 const MAX_LEAN = 1.3963
 const TEX_W = CLOUD_TEX_W
 const TAU = Math.PI * 2
@@ -423,8 +426,12 @@ export class StrataSource implements NativeGenerator {
       if (this.breaks.length >= MAX_BREAK) this.breaks.shift()
       this.breaks.push({ age: 0, strength: s, seed: 100 + Math.floor(Math.random() * 800), axis: Math.round(clamp(num(I, 'breakAxis', 0), 0, 3)) })
     }
-    // a hard cut to the other state, for HOLD seconds
-    if (Math.random() < clamp(num(I, 'cut', 0), 0, 1)) this.cutUntil = this.time + clamp(num(I, 'cutHold', 0.25), 0.03, 3)
+    // a hard cut to the other state, for HOLD seconds. A hit while a cut is on holds it
+    // longer (no flip); a new cut waits CUT_GAP after the last one ended.
+    const cutOn = this.time < this.cutUntil
+    if ((cutOn || this.time >= this.cutUntil + CUT_GAP) && Math.random() < clamp(num(I, 'cut', 0), 0, 1)) {
+      this.cutUntil = Math.max(this.cutUntil, this.time + clamp(num(I, 'cutHold', 0.25), 0.03, 3))
+    }
   }
 
   private blank(): WebGLTexture {

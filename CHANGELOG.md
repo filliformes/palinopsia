@@ -531,6 +531,11 @@ looks, the sound as a ring and as land, Complex Output, and the dome over NDI at
   number that is not one is left out (in Diffusion it could turn the whole field black).
 - **Stamp lets go of shrunk copies** (`engine/StampSource.ts`) : with SHRINK and no LIFE a copy
   shrunk to nothing stayed counted and redrawn until the cap pushed it out.
+- **Strata's cuts no longer strobe on dense percussion** (`engine/StrataSource.ts`) : a break
+  fires on every hit and the hits re-fire about every 3 frames, so with CUT up to 0.3 the whole
+  picture flipped between natural and ink several times a second (and the Flash safety limiter
+  stepped in). A new cut now waits 0.3 s after the last one ended; a hit while a cut is on still
+  holds it, the breaks and every other hit reaction are unchanged, and the cut stays hard.
 
 ## v1.3.5 — 2026-11-19
 
