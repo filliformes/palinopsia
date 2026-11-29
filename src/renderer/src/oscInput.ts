@@ -1695,7 +1695,7 @@ function enumerateLeaves(): Leaf[] {
     const lsi = Math.max(0, LOOP_SYNCS.indexOf(l?.loopSync ?? 0))
     add(`/opsia/layer${n}/loopsync`, 0, 1, lsi / (LOOP_SYNCS.length - 1), 'The loop\'s delay in beats (index: free·1/16·1/8·1/4·1/2·1 bar)')
     add(`/opsia/layer${n}/vary`, 0, 1, 0, 'Vary this layer : a variant at its own amount (trigger)', false)
-    add(`/opsia/layer${n}/randomblend`, 0, 1, 0, 'A random blend mode its picture can carry over the layers below (trigger, like the layer's blend dice)', false)
+    add(`/opsia/layer${n}/randomblend`, 0, 1, 0, 'A random blend mode its picture can carry over the layers below (trigger, like the blend dice on its strip)', false)
     const cm = Math.max(0, COUPLING_MODES.indexOf(l?.coupling?.mode ?? 'off'))
     add(`/opsia/layer${n}/coupling/mode`, 0, 1, cm / (COUPLING_MODES.length - 1), 'A/B coupling mode (index: off·lean·hocket·cut·gate·drift)')
     add(`/opsia/layer${n}/coupling/amount`, 0, 1, l?.coupling?.amount ?? 0.5, 'A/B coupling depth')
