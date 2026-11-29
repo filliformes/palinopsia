@@ -6,6 +6,7 @@
 //
 // third-party: Diffusion curves (Orzan et al. 2008)
 // third-party: Hash without Sine (the grain)
+// third-party: mmeshy (the idea of the drawing tools : pencil, line, arc, circle)
 // The idea is the diffusion curve of Alexandrina Orzan, Adrien Bousseau, Holger
 // Winnemoller, Pascal Barla, Joelle Thollot and David Salesin, "Diffusion Curves: A
 // Vector Representation for Smooth-Shaded Images", ACM Transactions on Graphics 27(3),
@@ -277,7 +278,10 @@ void main() {
   rgb = pow(max(rgb, 0.0), vec3(1.0 + 0.7 * uDark)) * (1.0 - 0.35 * uDark);
   // GRAIN : a fine moving tooth (half as strong on the dome, where the frame is enlarged)
   vec2 gp = floor(gl_FragCoord.xy);
-  float g = hash(gp + floor(uT * 24.0) * vec2(17.0, 41.0)) - 0.5;
+  // (the grain's frame count wrapped : the hash's input stays under ~1.4e4, where it
+  // keeps its precision; unwrapped it passed 1e5 in a minute and the grain turned to
+  // a pattern. 241 frames : the same tooth comes back every ten seconds)
+  float g = hash(gp + mod(floor(uT * 24.0), 241.0) * vec2(17.0, 41.0)) - 0.5;
   float gk = uGrain * (uFill > 0.5 ? 0.5 : 1.0);
   // BANDS : the gradient in steps (the grain breaks them a little)
   if (uBands > 0.0) {
@@ -596,11 +600,16 @@ export class DiffusionSource implements NativeGenerator {
     for (const op of ops) {
       if (op.k !== 'stroke' || op.ev.length < 10 || op.ev[0] !== LOG_V) continue
       const e = op.ev
-      const sh = shapePoints(Math.round(e[1]), e.slice(6), e[4])
       ids.add(op.id)
       maxId = Math.max(maxId, op.id)
+      // (a session file is read as it is : one number that is not a number would carry
+      // NaN into the relaxation, and the whole field with it)
+      const pts = e.slice(6)
+      if (!pts.every(Number.isFinite)) continue
+      const fin = (x: number, d: number): number => (Number.isFinite(x) ? x : d)
+      const sh = shapePoints(Math.round(fin(e[1], 0)), pts, fin(e[4], 0.5))
       if (!sh) continue
-      curves.push({ pts: sh.pts, closed: sh.closed, base: e[2], hw: e[3], seed: e[5], id: op.id })
+      curves.push({ pts: sh.pts, closed: sh.closed, base: fin(e[2], 0), hw: Math.max(0, Math.min(0.05, fin(e[3], 0.0005))), seed: fin(e[5], 0), id: op.id })
     }
     this.logged = curves
     this.pending = this.pending.filter((c) => !ids.has(c.id ?? -1) && (c.id ?? 0) > maxId)
