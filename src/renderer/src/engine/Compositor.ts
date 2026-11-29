@@ -658,6 +658,15 @@ function acquireIsf(shared: SharedGL, id: string, source: string): ISFRenderer |
   return r;
 }
 
+/** A native about to be made (it links its own programs) waits while the ISF
+ *  loader compiles in the background (isfAsync.ts : its link would queue behind
+ *  them in the driver and freeze the frame). Counted as a deferred load. */
+function nativeWaits(shared: SharedGL): boolean {
+  if (!shared.isf?.busy()) return false;
+  shared.budget.deferred++;
+  return true;
+}
+
 interface SharedGL {
   gl: WebGL2RenderingContext;               // the real context
   rgl: WebGL2RenderingContext;              // proxied for ISF renderers
@@ -884,6 +893,9 @@ class FxRack {
           // as heavy as an ISF load, so creating one pays from the same per-frame
           // budget (a Randomize that lands nodes in several racks used to stall a
           // single frame for seconds).
+          // (and it waits while ISF shaders compile in the background : its own
+          // link would wait behind them in the driver, isfAsync.ts)
+          if (nativeWaits(this.shared)) continue;
           if (budgetSpent(this.shared.budget)) continue;
           this.shared.budget.n--;
           unit = {
@@ -1419,6 +1431,11 @@ export class ISFLayer {
 
   /** Activate/swap/refresh/clear a registry engine (engine/nativeGenerators.ts). */
   setNative(slot: 'A' | 'B', id: string | null, inputs: Record<string, number | number[]> | null, ops?: import('@shared/types').HandGestureLog[], src?: { modelPath?: string; modelFiles?: string[] } | null): void {
+    // A new native source links its programs as it is made : not while ISF
+    // shaders compile in the background (it would wait behind them, isfAsync.ts).
+    // The slot plays on what it has meanwhile.
+    const cur = slot === 'A' ? this.natA : this.natB;
+    if (id && cur?.id !== id && nativeGeneratorFactory(id) && nativeWaits(this.shared)) return;
     const next = syncNativeSlot(slot === 'A' ? this.natA : this.natB, this.shared.gl, this.w, this.h, id, inputs, ops, src ? { path: src.modelPath, files: src.modelFiles } : undefined);
     if (slot === 'A') this.natA = next; else this.natB = next;
   }
@@ -2925,6 +2942,9 @@ export class Compositor {
         const L = this.shared.isf;
         let isf: ISFRenderer | null;
         if (L?.background) {
+          // one at a time, and only while nothing else compiles : a scene change
+          // goes first, and a native waiting on busy() never waits long
+          if (L.busy() && !L.has(id, source)) return false;
           const got = L.take(id, source);
           if (got === undefined) return false;
           isf = got;

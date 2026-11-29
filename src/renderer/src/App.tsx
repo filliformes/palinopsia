@@ -2114,12 +2114,12 @@ export default function App(): JSX.Element {
         //    both this warm-up AND every Randomize burst near-instant.
         if (prewarmQueue.length && now - start > 1200) {
           const id = prewarmQueue.pop()!
-          // (an ISF compiling in the background : back in the queue, asked again
-          // once the others have started; never more than PREWARM_TRIES times)
+          // (an ISF compiling in the background, or waiting for a quiet moment :
+          // asked again next frame, never more than PREWARM_TRIES times)
           if (!comp!.prewarmShader(id, shaderSourceById(id))) {
             const n = (prewarmTries.get(id) ?? 0) + 1
             prewarmTries.set(id, n)
-            if (n < PREWARM_TRIES) prewarmQueue.unshift(id)
+            if (n < PREWARM_TRIES) prewarmQueue.push(id)
           }
           if (!prewarmQueue.length) {
             comp!.prewarmTransition()

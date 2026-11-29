@@ -23,10 +23,21 @@
 //     if there is one (built from a finished compile), else undefined (the
 //     compile is started, the caller keeps what it plays and asks again next
 //     frame), or null when the source does not compile (logged once, as before).
-//   · prefetch() : a composition about to play (a scene recalled, a Randomize, a
-//     cue armed) : its shaders start compiling before anyone asks, so by the
-//     time the morph / transition wants them they are there.
-// Without the extension (an old driver), take() compiles on the spot, as before.
+//   · start() through Compositor.prefetch : a composition about to play (a
+//     scene recalled, a Randomize, a cue armed) : its shaders start compiling
+//     before anyone asks, so by the time the morph / transition wants them they
+//     are there.
+// Without the extension (an old driver), the engine compiles on the spot, as before.
+//
+// Two traps the measurements showed (trace : Program::MainLinkLoadEvent::wait) :
+//   · ANY program whose link status is asked while background loads run waits
+//     for the driver behind them : the runtime's own paint-to-screen program,
+//     linked again in every renderer's constructor, waited 240-330 ms behind a
+//     scene's loads. So every renderer shares ONE paint program, linked once
+//     with the engine, and the natives that link their own (native sources and
+//     nodes) wait for the loader to be idle (busy()) before they are made;
+//   · twenty compiles at once queue in the driver all the same : at most
+//     MAX_IN_FLIGHT run, the rest wait their turn here (a requested one first).
 
 import { Renderer as ISFRenderer, Parser as ISFParser } from 'interactive-shader-format'
 
@@ -47,10 +58,17 @@ interface Compile {
 
 interface Entry {
   source: string
+  queued: number // compiles asked for, waiting for a free place (MAX_IN_FLIGHT)
   compiles: Compile[] // linking (or linked, not built yet)
   ready: Array<{ r: ISFRenderer; at: number }> // built, nobody has taken them yet
   failed: boolean // the source does not compile : take() answers null
   live: number // renderers of this shader handed out and not disposed yet
+}
+
+interface PaintProgram {
+  use: () => void
+  getUniformLocation: (n: string) => WebGLUniformLocation | null
+  constructor: { prototype: object }
 }
 
 // Built renderers / finished compiles nobody took this long are let go (a
@@ -60,12 +78,20 @@ const UNCLAIMED_MS = 30_000
 // build makes a few small synchronous GL calls).
 const BUILDS_PER_TICK = 3
 const BUILD_MS_PER_TICK = 4
+// Compiles running at once (the rest queue here).
+const MAX_IN_FLIGHT = 4
 
 type Tagged = ISFRenderer & { __opsiaIsfId?: string }
 
 export class IsfLoader {
   private entries = new Map<string, Entry>()
   private ext: { COMPLETION_STATUS_KHR: number } | null
+  // ids waiting for a place, in order (a requested one goes first)
+  private order: string[] = []
+  private inFlight = 0 // compiles issued and still linking (recounted at tick)
+  private busyNow = false
+  // the paint-to-screen program every renderer shares (see the header)
+  private paint: PaintProgram | null = null
   // A renderer taken from here and disposed : its shader is no longer live.
   private disposed = (r: ISFRenderer): void => {
     const id = (r as Tagged).__opsiaIsfId
@@ -78,6 +104,17 @@ export class IsfLoader {
   constructor(private gl: WebGL2RenderingContext) {
     this.ext = gl.getExtension('KHR_parallel_shader_compile') as { COMPLETION_STATUS_KHR: number } | null
     onIsfDispose(this.disposed)
+    if (this.ext) {
+      try {
+        gl.bindVertexArray(null)
+        // (a renderer made only for its paint program, which is kept : nothing
+        // else of it was built)
+        this.paint = (new ISFRenderer(gl) as unknown as { paintProgram: PaintProgram }).paintProgram
+      } catch (err) {
+        console.warn('[ISF] background compiles off :', err)
+        this.ext = null
+      }
+    }
   }
 
   /** True when compiles run in the background (the extension is there). */
@@ -85,15 +122,23 @@ export class IsfLoader {
     return !!this.ext
   }
 
+  /** Compiles under way or queued : a native about to link its own programs
+   *  waits until this is false (it would wait behind ours, see the header). */
+  busy(): boolean {
+    return this.busyNow
+  }
+
   private entry(id: string, source: string): Entry {
     let e = this.entries.get(id)
+    let live = 0
     if (e && e.source !== source) {
       // the shader changed under the same id (the Source Editor) : drop the old work
       this.drop(e)
+      live = e.live
       e = undefined
     }
     if (!e) {
-      e = { source, compiles: [], ready: [], failed: false, live: 0 }
+      e = { source, queued: 0, compiles: [], ready: [], failed: false, live }
       this.entries.set(id, e)
     }
     return e
@@ -102,6 +147,7 @@ export class IsfLoader {
   private drop(e: Entry): void {
     for (const c of e.compiles) this.free(c)
     e.compiles = []
+    e.queued = 0
     for (const x of e.ready) {
       try { x.r.cleanup() } catch { /* context gone */ }
     }
@@ -117,10 +163,10 @@ export class IsfLoader {
     } catch { /* context gone */ }
   }
 
-  /** Is a compile of `id` running or a renderer of it waiting to be taken? */
+  /** Is a compile of `id` queued or running, or a renderer of it waiting? */
   has(id: string, source: string): boolean {
     const e = this.entries.get(id)
-    return !!e && e.source === source && (e.compiles.length > 0 || e.ready.length > 0 || e.failed)
+    return !!e && e.source === source && (e.queued > 0 || e.compiles.length > 0 || e.ready.length > 0 || e.failed)
   }
 
   /** Renderers of `id` playing in the engine (taken from here, not disposed). */
@@ -128,40 +174,52 @@ export class IsfLoader {
     return this.entries.get(id)?.live ?? 0
   }
 
-  /** Begin compiling `id` in the background (one more renderer of it). False
-   *  when the source does not parse (then take() answers null). */
-  start(id: string, source: string, now = performance.now()): boolean {
+  /** Ask for one more renderer of `id`, compiled in the background : at once
+   *  when there is a place, else queued (`first` : ahead of the prefetches). */
+  start(id: string, source: string, now = performance.now(), first = false): void {
     const e = this.entry(id, source)
-    if (e.failed) return false
+    if (e.failed) return
+    this.busyNow = true
+    if (this.inFlight < MAX_IN_FLIGHT) {
+      this.issue(id, e, now)
+      return
+    }
+    e.queued++
+    if (first) this.order.unshift(id)
+    else this.order.push(id)
+  }
+
+  /** Compile now, without asking how it went (that is what would wait). */
+  private issue(id: string, e: Entry, now: number): void {
     let parser: ParsedIsf
     try {
       const p = new ISFParser() as unknown as ParsedIsf & { parse: (f: string) => void }
-      p.parse(source)
+      p.parse(e.source)
       parser = p
     } catch (err) {
       e.failed = true
       console.error('[ISF] threw while loading', id, err instanceof Error ? err.message : String(err))
-      return false
+      return
     }
     if (!parser.valid) {
       e.failed = true
       console.error('[ISF] load failed for', id, parser.error)
-      return false
+      return
     }
     const gl = this.gl
     const v = gl.createShader(gl.VERTEX_SHADER)
     const f = gl.createShader(gl.FRAGMENT_SHADER)
     const p = gl.createProgram()
-    if (!v || !f || !p) return false
+    if (!v || !f || !p) return
     gl.shaderSource(v, parser.vertexShader)
     gl.compileShader(v)
     gl.shaderSource(f, parser.fragmentShader)
     gl.compileShader(f)
     gl.attachShader(p, v)
     gl.attachShader(p, f)
-    gl.linkProgram(p) // no status asked here : that is what would wait
+    gl.linkProgram(p)
     e.compiles.push({ v, f, p, parser, at: now })
-    return true
+    this.inFlight++
   }
 
   /** Has this compile finished linking? Never waits. */
@@ -169,16 +227,17 @@ export class IsfLoader {
     return !this.ext || !!this.gl.getProgramParameter(c.p, this.ext.COMPLETION_STATUS_KHR)
   }
 
-  /** Every compile of `id` started so far has finished (or there is a renderer). */
+  /** Every compile of `id` asked for so far has finished (or a renderer waits). */
   settled(id: string): boolean {
     const e = this.entries.get(id)
     if (!e) return false
     if (e.failed || e.ready.length) return true
-    return e.compiles.length > 0 && e.compiles.every((c) => this.done(c))
+    return !e.queued && e.compiles.length > 0 && e.compiles.every((c) => this.done(c))
   }
 
-  /** A renderer of `id` ready to play : undefined while it compiles (started
-   *  here if nothing is under way), null when the source does not compile. */
+  /** A renderer of `id` ready to play : undefined while it compiles (asked for
+   *  here, ahead of the prefetches, if nothing is under way; `canStart` : the
+   *  frame's budget), null when the source does not compile. */
   take(id: string, source: string, canStart: () => boolean = () => true): ISFRenderer | null | undefined {
     const e = this.entry(id, source)
     if (e.failed) return null
@@ -196,7 +255,12 @@ export class IsfLoader {
       ;(r as Tagged).__opsiaIsfId = id
       return r
     }
-    if (!e.compiles.length && canStart()) this.start(id, source)
+    if (!e.compiles.length && !e.queued && canStart()) this.start(id, source, performance.now(), true)
+    else if (e.queued) {
+      // wanted now : ahead of the prefetches still queued
+      const at = this.order.indexOf(id)
+      if (at > 0) { this.order.splice(at, 1); this.order.unshift(id) }
+    }
     return e.failed ? null : undefined
   }
 
@@ -215,8 +279,20 @@ export class IsfLoader {
       // The runtime wires each program's quad into the bound VAO : the default
       // one, as for every ISF renderer (see isfTextureBridge's cleanup notes).
       gl.bindVertexArray(null)
-      const r = new ISFRenderer(gl) as ISFRenderer & Record<string, unknown>
-      const paint = r.paintProgram as { constructor: { prototype: object } }
+      // The shared paint program instead of linking one more (see the header) :
+      // a stand-in whose cleanup frees nothing.
+      const paint = this.paint!
+      const proto = (ISFRenderer as unknown as { prototype: { setupPaintToScreen: () => void } }).prototype
+      const own = proto.setupPaintToScreen
+      proto.setupPaintToScreen = function (this: { paintProgram: unknown }): void {
+        this.paintProgram = { use: () => paint.use(), getUniformLocation: (n: string) => paint.getUniformLocation(n), cleanup: () => {}, bindVertices: () => {} }
+      }
+      let r: ISFRenderer & Record<string, unknown>
+      try {
+        r = new ISFRenderer(gl) as ISFRenderer & Record<string, unknown>
+      } finally {
+        proto.setupPaintToScreen = own
+      }
       const prog = Object.assign(Object.create(paint.constructor.prototype), {
         gl, vShader: c.v, fShader: c.f, program: c.p, locations: {}
       }) as { bindVertices: () => void }
@@ -243,21 +319,30 @@ export class IsfLoader {
     }
   }
 
-  /** Once a frame : finished prefetches become renderers (a few per frame), and
-   *  work nobody claimed is let go. */
+  /** Once a frame : the queue into the free places, finished compiles become
+   *  renderers (a few per frame), and work nobody claimed is let go. */
   tick(now: number): void {
     const t0 = performance.now()
+    let flying = 0
+    for (const e of this.entries.values()) for (const c of e.compiles) if (!this.done(c)) flying++
+    this.inFlight = flying
+    while (this.inFlight < MAX_IN_FLIGHT && this.order.length) {
+      const id = this.order.shift()!
+      const e = this.entries.get(id)
+      if (!e || e.queued <= 0) continue
+      e.queued--
+      this.issue(id, e, now)
+    }
+    this.busyNow = this.inFlight > 0 || this.order.length > 0
     let built = 0
     for (const [id, e] of this.entries) {
-      if (built < BUILDS_PER_TICK && performance.now() - t0 < BUILD_MS_PER_TICK) {
-        for (let i = 0; i < e.compiles.length && built < BUILDS_PER_TICK; i++) {
-          const c = e.compiles[i]
-          if (!this.done(c)) continue
-          e.compiles.splice(i--, 1)
-          const r = this.build(id, e, c)
-          if (r) e.ready.push({ r, at: now })
-          built++
-        }
+      for (let i = 0; i < e.compiles.length && built < BUILDS_PER_TICK && performance.now() - t0 < BUILD_MS_PER_TICK; i++) {
+        const c = e.compiles[i]
+        if (!this.done(c)) continue
+        e.compiles.splice(i--, 1)
+        const r = this.build(id, e, c)
+        if (r) e.ready.push({ r, at: now })
+        built++
       }
       for (let i = 0; i < e.ready.length; i++) {
         if (now - e.ready[i].at < UNCLAIMED_MS) continue
@@ -269,7 +354,7 @@ export class IsfLoader {
         this.free(e.compiles[i])
         e.compiles.splice(i--, 1)
       }
-      if (!e.compiles.length && !e.ready.length && !e.live && !e.failed) this.entries.delete(id)
+      if (!e.queued && !e.compiles.length && !e.ready.length && !e.live && !e.failed) this.entries.delete(id)
     }
   }
 
@@ -278,6 +363,14 @@ export class IsfLoader {
     offIsfDispose(this.disposed)
     for (const e of this.entries.values()) this.drop(e)
     this.entries.clear()
+    this.order = []
+  }
+
+  /** Test builds : what the loader is doing. */
+  debug(): { inFlight: number; queued: number; ready: number; entries: number } {
+    let ready = 0
+    for (const e of this.entries.values()) ready += e.ready.length
+    return { inFlight: this.inFlight, queued: this.order.length, ready, entries: this.entries.size }
   }
 }
 
