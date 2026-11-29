@@ -456,7 +456,7 @@ typical layer takes about a third less height than before. Each of the **4 layer
 | **Source FX** | A separate effect rack under **each** source slot (`sourceAFx`, `sourceBFx`). |
 | **Loop source** (`↻`) | In the source menu's **loops** group : a slot that plays a **layer's picture**. Its own layer or one above gives the **last frame**, so the slot's effects, the A·B mix, the layer FX and the layer's feedback all run on it again on every pass : effects in the loop by another road, and **loops across layers** (layer 1 plays layer 2 while layer 2 plays layer 1 : two monitors facing each other, frames inside frames; the Generate theme **Cross Loop**). A layer below gives its picture as it is this frame (a copy, processed again : a kaleidoscope on the view of a loop that runs free, say). It reads the layer as a sidechain does, so a muted layer keeps feeding it. OSC / the Agent : the source `loop 2`. |
 | **Layer FX** (`FX`) | The layer's own effect rack : the only rack that accepts the **sidechain** [native nodes](#native-nodes) (Transfert, Convolution, Mosaïque); the self-contained nodes run in any rack, and so do the TouchDesigner recipes (Remap, Luma Blur, Gooey, Matte, Lookup), whose other-layer inputs are optional. |
-| **Blend** (`BLEND`) | How the layer composites onto the stack below ([20 blend modes](#blend-modes)) : the Out stage's **blend** tab, which shows the mode playing now (a modulated one too). |
+| **Blend** (`BLEND`) | How the layer composites onto the stack below ([20 blend modes](#blend-modes)) : the Out stage's **blend** tab, which shows the mode playing now (a modulated one too). The `⚄` after its **M** picks a **random blend** the layer's picture can carry over the layers below (the dice's measured sets, so it never blacks or bleaches the stack; never the mode it has); one undo step, MIDI-learnable, `/opsia/layer1/randomblend` over OSC, and [timed to Morph](#randomize--vary) like every dice (a crossfade from the old mode to the new one). |
 | **Mask** | A per-layer spatial mask beyond blend modes: **luma** (keyed off the layer's own brightness, lo/hi + soft knee), **gradient** (a directional wipe at any angle/position), or **shape** (a soft rect/ellipse window : its place on an **X/Y pad**, size, aspect, roundness), each invertible. Multiplies into the layer's alpha before the blend. In the Out stage's **mask** tab. |
 | **Opacity** | Header slider (0–1; double-click → 1). |
 | **Speed** (`SPEED`) | The layer's own clock multiplier (0–20×) over global speed (double-click → 1). |
@@ -3841,6 +3841,29 @@ wandering off. Every Vary
 and the Randomize button blink when they fire, whether by a click, a modulator,
 a MIDI pad or a key. The global Vary and each layer's Vary are also OSC triggers
 (`/opsia/vary`, `/opsia/layer1/vary` …) and dataflou destinations.
+
+**Randomize timed to Morph.** Right-click any dice (every `⚄` and `🎲`, the Transport's
+**Randomize**, each layer's and the Background's dice, the Inspector's, the Master FX and
+Finishing stages', the Macro knobs', the blend dice, Sonify's, the Resolume pins') for
+**Randomize timed to Morph**. On, that dice does not jump : what it deals fades in over the
+**MORPH** time, and the dice turns green (the theme's success color, in light and dark
+themes) with a tooltip line that says so. Each dice keeps its own switch (on this computer,
+like the panel sizes : sessions do not carry it, so they open as they always did); its MIDI
+pad and its OSC address fire it the same way. Numbers ease the whole way. A layer whose
+sources or effects changed crosses over to the new ones (live, through a free layer slot
+beside it when there is one, else out and back in), the way a scene recall does. A layer
+that keeps its sources and effects while a **switch** changes (an on/off or menu input, a
+blend, a mask's kind) keeps playing : its numbers ease, its switches land at the **middle**
+of the Morph time; a new blend crossfades from the old one through a free slot when one is
+next to it. The sound eases too : gains, probes and the tail glide, a voice turned on rises
+from silence, one turned off fades out, a new key or scale lands at the middle with the
+notes gliding there (the Synth's sound is one patch : it lands at the middle, its level and
+pan ease). The Macro knobs glide over the Morph time. A dice that deals **steps** (Sonify's
+step pattern, the key sequencer's keys, the Resolume pins) lands at the middle of the Morph
+time. Off by default, except the Transport's **Randomize**, which has always morphed : it
+starts on (green), and turned off it lands at once. A timed dice moves slower than an
+untimed one, and Flash safety still sits last on the picture. With MORPH at 0, every dice
+lands at once.
 
 ## Undo
 
