@@ -44,6 +44,7 @@
 // It never opens a camera and never downloads anything : the model ships in
 // resources/mediapipe.
 
+import { sharedProgram } from './sharedProgram'
 import { createBodyWorker } from './bodyWorker'
 import { GridReadback } from './gridReadback'
 import { glGeneration } from './glGeneration'
@@ -558,19 +559,8 @@ export class SilhouetteNode implements ConvNode {
 
   private program(fs: string, names: string[]): Prog {
     const gl = this.gl
-    const sh = (type: number, src: string): WebGLShader => {
-      const s = gl.createShader(type)!
-      gl.shaderSource(s, src)
-      gl.compileShader(s)
-      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) console.error('[silhouette fx] shader:', gl.getShaderInfoLog(s))
-      return s
-    }
-    const p = gl.createProgram()!
-    gl.attachShader(p, sh(gl.VERTEX_SHADER, VS))
-    gl.attachShader(p, sh(gl.FRAGMENT_SHADER, fs))
-    gl.bindAttribLocation(p, 0, 'p')
-    gl.linkProgram(p)
-    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) console.error('[silhouette fx] link:', gl.getProgramInfoLog(p))
+    // (one program per context, shared and kept : sharedProgram.ts)
+    const p = sharedProgram(gl, VS, fs, 'silhouette fx')
     const u: Record<string, WebGLUniformLocation | null> = {}
     for (const n of names) u[n] = gl.getUniformLocation(p, n)
     return { p, u }
@@ -1045,7 +1035,6 @@ export class SilhouetteNode implements ConvNode {
     this.disposeState()
     this.disposeRing()
     this.read?.dispose()
-    for (const pr of [this.pack, this.ema, this.look, this.out, this.copy, this.lookFill, this.outFill]) if (pr) gl.deleteProgram(pr.p)
     for (const t of [this.zero, this.raw]) if (t) gl.deleteTexture(t)
     if (this.vao) {
       gl.bindVertexArray(this.vao)
