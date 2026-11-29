@@ -149,7 +149,7 @@ export function SignalPictureRows({ sg, set, chip, assignBox, Slider }: {
         }
         right={
           <span className="flex shrink-0 items-center" onClick={own} onDoubleClick={own}>
-            <IconBtn onClick={() => set({ patch: randomSignalPatchbay() })} title="Randomize the picture patchbay : a new source and depth on each of the eight rows (velocity always plays). The sound, the read and PICTURE stay">🎲</IconBtn>
+            <IconBtn dice="dice:signal:patch" onClick={() => set({ patch: randomSignalPatchbay() })} title="Randomize the picture patchbay : a new source and depth on each of the eight rows (velocity always plays). The sound, the read and PICTURE stay">🎲</IconBtn>
           </span>
         }
       />

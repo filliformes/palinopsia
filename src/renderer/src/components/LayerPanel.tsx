@@ -222,9 +222,9 @@ export function LayerPanel({ index }: { index: number }): JSX.Element {
     { label: 'Randomize layer', onClick: () => rollDice(`rand:layer:${index}`, () => randomizeLayer(index)) },
     diceTimedItem(`rand:layer:${index}`),
     // An empty source has nothing to process : its rack is not offered
-    { label: 'Randomize effects for source A', onClick: () => randomizeLayerFx(index, 'A'), disabled: !layer.sourceA || layer.sourceA.kind === 'none' },
-    { label: 'Randomize effects for source B', onClick: () => randomizeLayerFx(index, 'B'), disabled: !layer.sourceB || layer.sourceB.kind === 'none' },
-    { label: 'Randomize layer FX', onClick: () => randomizeLayerFx(index, 'layer') },
+    { label: 'Randomize effects for source A', onClick: () => rollDice(`rand:layer:${index}`, () => randomizeLayerFx(index, 'A')), disabled: !layer.sourceA || layer.sourceA.kind === 'none' },
+    { label: 'Randomize effects for source B', onClick: () => rollDice(`rand:layer:${index}`, () => randomizeLayerFx(index, 'B')), disabled: !layer.sourceB || layer.sourceB.kind === 'none' },
+    { label: 'Randomize layer FX', onClick: () => rollDice(`rand:layer:${index}`, () => randomizeLayerFx(index, 'layer')) },
     { divider: true, label: '' },
     { label: 'Copy layer', onClick: () => copyLayer(index) },
     {
