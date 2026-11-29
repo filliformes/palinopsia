@@ -5,6 +5,18 @@ that CI builds into cross-platform releases.
 
 ## Unreleased
 
+### Docs
+
+- **The documentation caught up with v1.3.6** : README (the Architecture map names the new
+  files and `native/dataflou`, the master chains count 239 in twenty-six groups with Vacuum,
+  a doubled line gone, scene transitions and session loads described as live handovers,
+  Automata and a Point Cloud of a file in Clicking the preview), the site (FAQ : painting
+  sources, point-cloud files, transitions and the cue, the dome viewer and NDI, dataflou
+  9.x, a new Complex Output answer; the Sequencer, Modulation and Output cards), the
+  cheat-sheet (the preview's new click sources and a scene chip's right-click), twelve new
+  gallery frames from the v1.3.6 Generate themes and a wipe caught halfway, and the
+  compositor and Output stills retaken.
+
 ## v1.3.6 — 2026-11-29
 
 **On the bar.** Scenes land on the beat or the bar, wait on a cue fader

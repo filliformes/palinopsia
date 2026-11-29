@@ -25,11 +25,13 @@ the room : DMX lights placed on the picture take their colors from it (the Light
 
 ![The Palinopsia compositor](docs/images/interface-compositor.jpg)
 
-*The instrument: live preview and scene bank at the top left, the Inspector for
-whatever is selected below it (here Oil Cloud, its controls in three columns : shape,
-view, paint), the Master FX strip with its pinned finalizers under that, and the layer
-stack down the right column, each layer in its four steps (IN, MIX, FX, OUT) : here an
-**Oil Cloud** over a floor of points (**Lattice**) on Layer 1.*
+*The instrument: live preview and scene bank at the top left (each scene with its still,
+the cue fader and TAKE under the bank), the Inspector for whatever is selected below it
+(here Living Brushes, its controls in three columns : who draws, loop and brush, strokes
+and paint), the Master FX strip under that, the transport along the bottom (the
+**wipe** transition beside MORPH, LAND on the bar), and the layer stack down the right
+column, each layer in its four steps (IN, MIX, FX, OUT) : here **Living Brushes** on Layer 2
+over a **Cloud Study** on Layer 1 (the Painted Film theme).*
 
 ### What it looks like
 
@@ -50,14 +52,20 @@ racks, palette, World and macro biases : in one click.
 | ![Coral Print](docs/images/shot-coral-print.jpg)<br>**Coral Print** : mazes and spots grown over the picture, printed where its lights and edges ask for them | ![Endless Spiral](docs/images/shot-endless-spiral.jpg)<br>**Endless Spiral** : a pattern wound into itself, the whole frame spiraling inward without end | ![Noise Matte](docs/images/shot-noise-matte.jpg)<br>**Noise Matte** : raw noise shaped into mattes, cut, colored and stacked |
 | ![Chrome Idol](docs/images/shot-chrome-idol.jpg)<br>**Chrome Idol** : a mirror knot turning slowly in the dark, inside a second shape with an oily skin | ![Fragments](docs/images/shot-fragments.jpg)<br>**Fragments** : an object breaking into its triangles on the beat, the shards flung out before they gather back | ![Sounding Mesh](docs/images/shot-sounding-mesh.jpg)<br>**Sounding Mesh** : a grid mesh the sound tears open, its shards and wires thrown around a lit core |
 | ![Endless Land](docs/images/shot-endless-land.jpg)<br>**Endless Land** : flying low along a snowy ridge over a land that never ends | ![Sand on the Beat](docs/images/shot-sand-on-the-beat.jpg)<br>**Sand on the Beat** : dunes lifted into points, a figure of sand floating in the dark | ![Slick](docs/images/shot-slick.jpg)<br>**Slick** : crude oil spreading over Marbled Paper, the petrol rainbow only at its thin edges |
+| ![Alien Script](docs/images/shot-alien-script.jpg)<br>**Alien Script** : a page of an unknown script, each glyph grown by a cellular automaton and wired with circuit traces | ![Quantum Vacuum](docs/images/shot-quantum-vacuum.jpg)<br>**Quantum Vacuum** : the empty space of quantum physics, a seething foam where pairs of particles flicker in and out | ![Casimir](docs/images/shot-casimir.jpg)<br>**Casimir** : two plates in the vacuum, the foam between them calmed to the waves that fit |
+| ![Painted Film](docs/images/shot-painted-film.jpg)<br>**Painted Film** : brush strokes that keep replaying the gesture that drew them, in the colors of the picture under them | ![Hatched Paper](docs/images/shot-hatched-paper.jpg)<br>**Hatched Paper** : crosshatched strokes that keep drawing themselves on paper | ![Gradient Wake](docs/images/shot-gradient-wake.jpg)<br>**Gradient Wake** : colors carried on curves, spread into a soft gradient that keeps moving |
+| ![Frozen Moments](docs/images/shot-frozen-moments.jpg)<br>**Frozen Moments** : an unseen moving picture kept only as copies frozen where they landed | ![Taken Apart](docs/images/shot-taken-apart.jpg)<br>**Taken Apart** : a scanned ruin as a cloud of points, cut apart and put back together on the beat | ![Three Views](docs/images/shot-three-views.jpg)<br>**Three Views** : a scanned place seen in panels, sections sweeping through it |
+| ![Iridescent Bands](docs/images/shot-iridescent-bands.jpg)<br>**Iridescent Bands** : a table of sixteen colors whose channel sums wrap over smooth gradients | ![Color Cycling](docs/images/shot-color-cycling.jpg)<br>**Color Cycling** : the table turning on its own, the bands flowing through the tones | ![A wipe](docs/images/shot-wipe.jpg)<br>**A wipe** : one scene handing over to the next, caught halfway, its torn edge crossing the frame |
 
 *(The first two rows are from v1.0.0, the third from v1.2.6 (Lattice, Perspective and
 Lowercase's slant, each straight from its Space theme), the fourth from v1.3.0 : the
 **Oil Cloud** and **Cloud Study** generators and Lattice's new forms; the fifth from v1.3.1
 (Marbling), the next two from v1.3.2 (the surfaces, Glass and Print), the next two from
 v1.3.3 (Ripple, Time Glitch, Break, Morphogen, Droste and Noise) and the last two from
-v1.3.5 (the Model, the Grid Mesh, the Terrain and the Point Cloud), each straight from its
-Generate theme; the Slick frame is Marbled Paper with a Slick added on the Master FX. The
+v1.3.5 (the Model, the Grid Mesh, the Terrain and the Point Cloud), the last four from
+v1.3.6 (Automata, Fluctuations, Living Brushes, Diffusion, Stamp, Strata, Colorize's Early
+Digital looks, and a wipe from Iridescent Bands into Hatched Paper caught halfway), each
+straight from its Generate theme; the Slick frame is Marbled Paper with a Slick added on the Master FX. The
 older shots stay in `docs/images/`.)*
 
 ---
@@ -359,7 +367,7 @@ mapper.
 ## Clicking the preview
 
 A source can take the mouse : click, hold or drag on the **preview** (the big preview,
-`V`, too) and you play on the picture itself. Those sources are **Relief** (a drag draws in its brush), **Living Brushes** (a drag paints a stroke that keeps replaying itself), **Diffusion** (a drag draws a pencil line, a line, an arc or a circle of color that spreads into a gradient), **Fur** (a click parts it, a drag combs it), **Point Cloud** (the points part round the hand and close again when it lets go), **Terrain** (a drag presses the land down, raises it or spreads it apart, and it heals back), **Stamp** (a click lays a copy, a drag a trail of them), **Sand Plate** (a click rings the plate, a drag is a finger through the sand) and **Marbling** (see
+`V`, too) and you play on the picture itself. Those sources are **Relief** (a drag draws in its brush), **Living Brushes** (a drag paints a stroke that keeps replaying itself), **Diffusion** (a drag draws a pencil line, a line, an arc or a circle of color that spreads into a gradient), **Fur** (a click parts it, a drag combs it), **Point Cloud** (the points part round the hand and close again when it lets go), **Terrain** (a drag presses the land down, raises it or spreads it apart, and it heals back), **Stamp** (a click lays a copy, a drag a trail of them), **Automata** (a click on a glyph writes a new one), **Sand Plate** (a click rings the plate, a drag is a finger through the sand) and **Marbling** (see
 [Sources](#sources-61)), and six effects, **Drape** (a drag grabs the cloth, let go and it
 falls), **Touch** (the hand pushes, swirls, drags or magnifies the picture, or sends a
 shockwave out from it), **Ripple** (a click drops a stone in the water, a drag is a
@@ -390,7 +398,8 @@ ever.
   2,000 gestures; past that the oldest leave it (a toast says so).
 - **A pinching hand is a pointer too** : the Body page's **Pinch = click** (TRACK row).
   Each hand is its own pointer, so two hands and the mouse can play at once.
-- **3D objects in hand : the Model and Grid Mesh.** They answer the mouse like objects in
+- **3D objects in hand : the Model and Grid Mesh** (and a **Point Cloud** whose picture is
+  a file : drag turns it, the wheel sets its distance). They answer the mouse like objects in
   any 3D program. **Drag** on one and it turns in any direction : sideways round the
   screen's upright, up and down round its horizontal, a diagonal round the axis across the
   drag, whatever it already shows (a trackball). Its spin keeps going all the while, from
@@ -952,9 +961,11 @@ keys `1`-`9`, a pad, OSC), the **sequencer**'s steps, **New**, **Generate**, **I
 **session opened**, all over the **Morph time**. The button right of the MORPH slider names
 the transition; click it to choose. **Dissolve** (the default) is the Morph as it always
 was : every number eases when the two scenes share their structure, else the layers hand
-over one by one, live. Every other kind is a **handover** : the frame on screen is kept,
-the new scene starts at once (after its shaders have compiled), and it takes the screen
-through a shape :
+over one by one, live. Every other kind is a **handover** : the picture on screen keeps
+playing while the new scene's shaders compile in the background, then the new scene takes
+the screen through a shape, the outgoing one still rendering, live, until the shape has
+passed (if the two together run over the frame budget, the outgoing side drops to every
+other frame, never to a still) :
 
 - **wipe** : a soft, torn edge travels across the frame;
 - **iris** : a round opening grows from the middle (**inward** : closes in from the rim);
@@ -991,8 +1002,7 @@ each part of the frame once, so it is not a strobe (over twelve 2 s handovers Fl
 held nothing; a crumble over a contrasty picture once held a few small patches, which is
 Flash safety doing its job); it still nets anything that would be. Cost : one full-size
 pass while a handover runs, nothing otherwise : 59-60 fps at 1080p, and on a 4096 dome
-the frame rate of the scene it goes to (RTX 4070). The first handover after a launch
-compiles while the frame is held.
+the frame rate of the scene it goes to (RTX 4070).
 
 ### Depth (2.5D)
 
@@ -2393,7 +2403,8 @@ bottom:
 
 *The keystone editor with its four corner handles over a live mirror of the
 output, and the right column holding resolution, flash safety, display + record
-controls. The HUD runs along the bottom.*
+controls; **LIGHTS** and **COMPLEX OUTPUT** open their own pages from the header. The
+HUD runs along the bottom.*
 
 ### Output transform
 
@@ -3555,7 +3566,8 @@ compositions, right beside the layer, hosts the new layer while the old one fade
 true crossfade, then the engine moves it into its own slot without reloading
 anything; otherwise the old layer fades out and the new one in. A new layer fades in
 only once its shaders have compiled, so nothing pops. At MORPH 0 a change cuts (a
-session holds the picture still until the new one has compiled, then dissolves).
+session keeps the old picture playing, live, until the new one has compiled, then
+dissolves).
 
 **Scenes** are full-instrument snapshots recalled by bare **`1`–`9`** or a
 double-click in the bank; recall crossfades over the **MORPH** time. Scenes
@@ -4042,9 +4054,8 @@ compound on every pass, see [the layer stack](#the-layer-stack)), **Master FX**,
   finishing units at its end; the chain's effects run underneath across the whole width,
   wrapping under the finishing too when the chain is long (an empty chain : one line).
 - **Master chain presets** : the `chain presets…` box in the Master FX strip replaces the
-  whole master chain with one of **236** designed chains and sets the Vibe to match (the
-  finalizers stay). The newer ones sit in twenty-five groups, among them **Time & memory** (Réponse,
-  finalizers stay). The newer ones sit in twenty-four groups, among them **Time & memory** (Réponse,
+  whole master chain with one of **239** designed chains and sets the Vibe to match (the
+  finalizers stay). The newer ones sit in twenty-six groups, among them **Time & memory** (Réponse,
   Sediment, Chronoscan, Eternalism, Afterimage, Decimate, Corrode, Feedback on the master
   bus), **Frame Store** (Field Store : Hard Memory, Sixteen Levels, Strobe Ghost; then
   Shatter, Crawl and Store Zoom, alone or in pairs), **Early Digital** (Colorize with the
@@ -4074,7 +4085,7 @@ compound on every pass, see [the layer stack](#the-layer-stack)), **Master FX**,
   (for Strata : Site Blueprint, Phosphor Survey, Plate Print, Torn Section), **Gradient** (for
   Diffusion's soft fields, kept matte : Soft Dust, Afterimage Field, Dots in the Dark, Gradient
   Riso) and **Stamps** (for Stamp's copies : Ink Pad, a riso print; Echoed Copies, each copy
-  echoed twice; Halftone Stickers) and **Script** (for Automata's glyphs : Afterglow Script, an afterimage of each glyph that leaves; Printed Glyphs, a one-ink riso print; Split Signal); they keep
+  echoed twice; Halftone Stickers), **Script** (for Automata's glyphs : Afterglow Script, an afterimage of each glyph that leaves; Printed Glyphs, a one-ink riso print; Split Signal) and **Vacuum** (for Fluctuations : Cloud Chamber, Afterglow, Dispersion); they keep
   the scene's palette mix. The `chain on/off` pill beside
   it bypasses every master effect except the finalizers.
 - **Your own chains (my chains)** : right-click the Master FX strip (its empty space, or
@@ -5135,8 +5146,11 @@ src/
               (start with the computer, self-healing, the log file), the clips'
               sound analysis (audioAnalysis.ts), session media checks, relink and
               collect (mediaRefs.ts), your shaders folder (userShaders.ts), Ableton
-              Link (link.ts), the dataflou node (dataflou/) and the Agent's MCP
-              server (mcp.ts)
+              Link (link.ts), the dataflou node (dataflou/ : the core 9.3 through
+              native/dataflou), the Agent's MCP server (mcp.ts), Complex Output's
+              screen windows (complexOut.ts), the faster shader loading setting
+              (gpuSandbox.ts) and the NDI sender's watch on sleep and the network
+              (ndi/watch.ts)
   preload/    contextBridge API surface (window.api), plus the Spout / Syphon / NDI
               senders, the NDI receiver and the DXV3 file writer (in the window's
               own process : a 4K frame costs 30–90 ms to move to another one)
@@ -5147,7 +5161,10 @@ src/
               (sessionScenes.ts); the page windows in components/PageWindow.tsx;
               the layer's four racks (layerRack.ts), the Loop rack's recipes
               (loopRecipes.ts), Black (black.ts), launch on the beat (launch.ts),
-              the cue fader and idle return (cue.ts), scene stills (thumbs.ts),
+              the cue fader (cue.ts), idle return (idleReturn.ts), scene stills
+              (thumbs.ts), the dice timed to Morph (diceTimed.ts), pins over OSC
+              (pinAddress.ts), the sources that take a model file (modelSources.ts),
+              Complex Output's mapping and its windows (complex/),
               OSC Learn and the learned
               mappings (oscLearn.ts, mappingModel.ts), the interface glass
               (glass.ts)
@@ -5159,13 +5176,22 @@ src/
               Slime Mold, Mycelium, Veins, Grown, Marbling (MarbleSource.ts, its
               water in marbleModel.ts), Living Brushes (BrushSource.ts),
               Diffusion (DiffusionSource.ts), Stamp (StampSource.ts, the MIDI
-              notes from noteBus.ts), each its own GL engine, handed
+              notes from noteBus.ts), Automata (AutomataSource.ts, its glyphs in
+              automataGlyph.ts), Strata (StrataSource.ts, its places in
+              strataPlaces.ts, the point bands uploaded by cloudGpu.ts, which the
+              Point Cloud shares), each its own GL engine, handed
               the audio texture and its sidechain layer through an optional
               feed(), and a pointer() for the ones the preview's clicks play,
               mapped by pointerMap.ts), the body tracker and the hand shapes
               (handShape.ts), depth AI (depthEstimate.ts), native nodes
               (convNodes; Codec Mosh in codecMosh.ts, Field
               Store in fieldStore.ts), the scene transitions (transition.ts),
+              Transform's slide and glide (fxGlide.ts), the cue's blend of two
+              compositions (cueMod.ts), the shaders compiled in the background
+              (isfAsync.ts) and the launch warm-up's draw of every program
+              (drawWarm.ts), LiDAR scans (lasParse.ts) and a mesh made into points
+              (meshPoints.ts), the dome viewer's camera (domeView.ts), NDI and
+              Spout / Syphon taken on the graphics card (gpuCapture.ts),
               the tempo for ISF shaders (tempoSignal.ts), the
               A/B harmony (abHarmony.ts), modulation shaping (modShape.ts), the
               World amount (worldAmount.ts), the clip player and the clip-sound
@@ -5185,7 +5211,9 @@ src/
     workers/  off the render thread : Marbling's water (marbleWorker.ts), the depth
               model (depthWorker.ts), DXV3 frames (dxvWorker.ts), the projector
               relay (streamRelay.ts), the Room tracker's pose model (poseWorker.ts),
-              the Body camera's motion field (flowWorker.ts)
+              the Body camera's motion field (flowWorker.ts), Strata's places and a
+              file made into points (strataWorker.ts), the WebGPU conversion NDI
+              and Spout / Syphon send from (gpuCaptureWorker.ts)
     shaders/  ISF .fs files + registry (curated ranges) + presets, shared GLSL pasted
               at an include line (lib/ : dome.glsl at `// @dome`, the Finalizer's
               grain finalGrain.glsl at `// @grain`, the organic point outlines of
@@ -5196,13 +5224,16 @@ src/
               the Audio Layer (audioLayer.ts), Space (space.ts : the voices
               placed on speakers or sent as objects; the panning in shared/spatial.ts),
               the Synth (synth.engine.js in the worklet, its play side synthPlay.ts,
-              its factory sounds synthPatches.ts) and Signal's Picture Play
-              (signalPlay.ts)
+              its factory sounds synthPatches.ts), Signal's Picture Play
+              (signalPlay.ts) and the sound's glide under a timed dice
+              (soniTween.ts)
     assemble/ the corpus matcher : descriptor costs, live matching, PCA map
     mcp/      the Agent's tools, run through the same store actions as the UI
   shared/     types shared across processes (incl. the descriptor definitions,
               so corpus and live image are measured with one ruler)
 native/link/  N-API Ableton Link addon (the Link SDK and asio, compiled in)
+native/dataflou/ N-API dataflou addon : the core 9.3 behind its C interface, vendored
+              and pinned (etl, QCBOR, cJSON, asio and mdns with it)
 native/spout/ N-API DX11 Spout sender addon (vendored Spout2 SDK)
 native/syphon/ macOS Syphon (Metal) server addon, built from the Syphon source in CI
 native/avcapture/ macOS USB input addon (AVFoundation) : an iPhone by USB and the other
