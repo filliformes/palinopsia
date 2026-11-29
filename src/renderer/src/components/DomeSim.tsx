@@ -669,6 +669,12 @@ export function DomeSim({ cfg, view = '3d', covered = false, yields = false, onR
       canvas.removeEventListener('webglcontextlost', lost)
       canvas.removeEventListener('webglcontextrestored', back)
       teardown.splice(0).forEach((f) => f())
+      // Unmounted for good (Shift+V, the Output page closed) : the context goes back
+      // now. Chromium keeps 16 live in a page and past that drops the OLDEST one,
+      // the engine's; a dead canvas holds its context until a collector gets to it.
+      // (StrictMode's second mount reuses this same canvas, still in the page.)
+      const ext = gl.getExtension('WEBGL_lose_context')
+      setTimeout(() => { if (!canvas.isConnected) ext?.loseContext() }, 0)
     }
   }, [])
 

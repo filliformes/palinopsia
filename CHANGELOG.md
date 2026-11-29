@@ -452,6 +452,10 @@ looks, the sound as a ring and as land, Complex Output, and the dome over NDI at
 - **`/opsia/pin/key` with a key no version knows** (`pinAddress.ts`) : a typo from a controller was
   added to the pins, pinned nothing, and stayed in the list and the session; it is now refused (one
   already there can still be let go).
+- **The dome viewer lets go of the graphics card when it closes** (`components/DomeSim.tsx`) :
+  each Shift+V or opening of the Output page made a viewer whose WebGL context stayed alive
+  until the browser's collector got to it, and past 16 live contexts Chromium drops the oldest,
+  the engine's own. Its context is now given back as soon as the viewer goes away.
 
 ## v1.3.5 — 2026-11-19
 
