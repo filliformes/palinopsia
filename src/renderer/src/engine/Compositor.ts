@@ -34,11 +34,11 @@ import { Renderer as ISFRenderer } from 'interactive-shader-format';
 import { handle, installTextureBridge } from './isfTextureBridge';
 import { setTempoBpm } from './tempoSignal';
 import { audioBus } from './audioIn';
-import { makeConvNode, isNativeNode, type ConvNode, type NodeContext } from './convNodes';
+import { makeConvNode, isNativeNode, warmNodeGL, type ConvNode, type NodeContext } from './convNodes';
 import { dropKeptStores } from './fieldStore';
 import { touchBus } from './touchInput';
 import { TextSource } from './TextSource';
-import { ParametricSource } from './ParametricSource';
+import { ParametricSource, warmParametric } from './ParametricSource';
 import { NATIVE_GENERATOR_IDS, nativeGeneratorFactory, syncNativeSlot, disposeNativeSlot, nativePending, nativeShowing, prepareNative, preparedShowing, hasPrepared, sweepPrepared, type NativeSlot, type SideObject } from './nativeGenerators';
 import { SilhouetteSource } from './SilhouetteSource';
 import { CollageSource, warmCollageGL } from './CollageSource';
@@ -2269,6 +2269,8 @@ export class Compositor {
     this.shared.isf = new IsfLoader(wrapped.gl);
     warmCaptureFormats(gl); // (linked now, never while a scene compiles : frameCapture.ts)
     try { warmCollageGL(gl); } catch (e) { console.warn('[collage] warm', e); }
+    try { warmParametric(gl); } catch (e) { console.warn('[parametric] warm', e); }
+    try { warmNodeGL(gl); } catch (e) { console.warn('[convNode] warm', e); }
     this.shared.scanMaps = (idx) => {
       if (!this.pbrLib) this.pbrLib = new PbrLib(this.gl);
       return this.pbrLib.get(idx);

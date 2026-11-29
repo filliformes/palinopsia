@@ -12,6 +12,11 @@
 //           readback) to tell a held picture from a moving one. The readback
 //           itself costs frame time : read the frame columns without it.
 //           --paths recall,recall0,wipe,rand,rand0,dice (the default : all)
+//           --sweep : FIRST USE of every source (on layer 2) and every effect (on
+//           layer 1's rack) in the registry, one after the other, each watched for
+//           --post ms (default 900 here) : the frame each one costs when it first
+//           plays in this run. Run it on a fresh launch (after the warm-up).
+//           --only <id,...> : the sweep on these ids only
 //
 // Columns : max = the longest frame (ms) from the trigger on, >20 / >33 = frames
 // over 20 / 33 ms, long = long tasks (> 50 ms, PerformanceObserver), hold = how
@@ -132,6 +137,31 @@ async function connect() {
     rows.push({ label, ...r })
     console.log(label.padEnd(22), `max ${String(r.max).padStart(4)} ms  >20 ${String(r.o20).padStart(2)}  >33 ${String(r.o33).padStart(2)}  long ${r.long}${r.long ? ` (${r.longMax} ms)` : ''}  hold ${r.hold} ms` + (edge ? `  still ${r.still} ms (before ${r.before})` : ''))
     await sleep(500)
+  }
+  if (has('sweep')) {
+    const only = opt('only', null)?.split(',')
+    const reg = await c.ev('({ sources: window.__registry.sources(), fx: window.__registry.fx() })')
+    const post = Number(opt('post', 900))
+    const pick = (l) => (only ? l.filter((x) => only.includes(x)) : l)
+    await S('st.setMorphMs(0); st.setStrobeSafe(0); return 1')
+    const bad = []
+    const sweep = async (label, trig, after) => {
+      const r = await c.ev(`window.__transitionProbe(() => { ${trig} }, { pre: 300, post: ${post}, edge: 0 })`)
+      if (after) await S(after)
+      const line = `${label.padEnd(30)} max ${String(r.max).padStart(4)} ms  long ${r.long}${r.long ? ` (${r.longMax})` : ''}`
+      if (r.max > 50 || r.long) { bad.push(line); console.log(line, ' <-') } else if (has('verbose')) console.log(line)
+      rows.push({ label, ...r })
+    }
+    for (const id of pick(reg.sources)) await sweep(`source ${id}`, `window.__store.getState().setSourceShader(1, 'A', ${JSON.stringify(id)})`)
+    await S("st.setSourceShader(1, 'A', null); return 1")
+    for (const id of pick(reg.fx)) {
+      await sweep(`fx ${id}`, `window.__store.getState().addFx({ kind: 'layer', layer: 0 }, ${JSON.stringify(id)})`,
+        "const f = st.composition.layers[0].fx.at(-1); if (f) st.removeFx({ kind: 'layer', layer: 0 }, f.id); return 1")
+    }
+    console.log(`sweep : ${rows.length} first uses, ${bad.length} over 50 ms or with a long task; worst ${Math.max(...rows.map((r) => r.max))} ms`)
+    await S(`st.setMorphMs(${restore.morph}); return 1`)
+    c.close()
+    process.exit(0)
   }
   const recall = (i) => `window.__store.getState().recallScene(${JSON.stringify(ids[i % ids.length])}, { now: true })`
   const click = (key) => `document.querySelector('[data-dice="${key}"]')?.click()`
