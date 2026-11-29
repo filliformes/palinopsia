@@ -24,7 +24,7 @@
 
 import type { CompositionState, FxInstance, FxScope } from '@shared/types'
 import { modTargetKey } from './modKey'
-import { layerPin, modPin, slotPin, soniPin, SONIFY_PIN, unitPin } from './persist'
+import { isPinKey, layerPin, modPin, slotPin, soniPin, SONIFY_PIN, unitPin } from './persist'
 import { layerRackOf } from './layerRack'
 import { SONIFY_MOD_DESCS } from './engine/modulation'
 import { useStore } from './store'
@@ -111,6 +111,9 @@ export function pinKeyFromPath(segs: string[], c: CompositionState): string | nu
 export function setPinned(key: string, on: boolean | 'toggle'): boolean {
   const st = useStore.getState()
   const has = st.pins.includes(key)
+  // (a key no version knows, a typo on a controller : never added, it would pin
+  // nothing yet sit in the list and the session; one already there can go)
+  if (!has && !isPinKey(key)) return false
   const want = on === 'toggle' ? !has : on
   if (want !== has) st.togglePin(key)
   return want

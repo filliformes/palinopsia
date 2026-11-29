@@ -6076,9 +6076,10 @@ export const useStore = create<StoreState>((set, get) => ({
       next = filled as unknown as SoniConfig
     }
     persistSonify(next)
-    // (a change that is not the timed dice's own write ends its tween first, the
-    // switch on or off included : a tween left running kept pushing the patch it
-    // was heading to, Sonify on, for the rest of the Morph time)
+    // (a dice timed to Morph feeds the engine its way there : audio/soniTween.ts;
+    // any other change ends that tween, a start or a stop too : the tween's patch
+    // would otherwise keep the on / off it was rolled with, a Sonify turned on
+    // during a Morph left silent)
     if (!soniPushHeld()) cancelSonifyTween()
     // The engine starts asynchronously : read the state again once it has, so
     // an off that arrived meanwhile (a double tap, a momentary OSC button) stops
@@ -6092,8 +6093,6 @@ export const useStore = create<StoreState>((set, get) => ({
         else sonifyEngine.stop()
       })
     else if (!next.on && sonifyEngine.isRunning() && !sonifyEngine.layerWanted()) sonifyEngine.stop()
-    // (a dice timed to Morph feeds the engine its way there : audio/soniTween.ts;
-    // any other change ends that tween and lands at once)
     else if (!soniPushHeld()) sonifyEngine.pushConfig(next)
     set({ sonify: next })
   },
