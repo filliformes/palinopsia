@@ -474,6 +474,17 @@ looks, the sound as a ring and as land, Complex Output, and the dome over NDI at
 
 ### Fixed
 
+- **Fewer stalls in the first minutes after a launch** (`engine/drawWarm.ts`, `App.tsx`) : on a
+  fresh launch, 5 to 8 of the first 40 Randomize / dice deals still froze the picture for 0.2 to 2.4 s
+  (every launch, not only the first after an update). The launch warm-up drew every shader of the
+  registry but not the programs the engine makes beside them (the layer A/B mix, the Reagent pass,
+  the loop delay ring, Parametric, the node passes, a native's other looks), so the graphics driver
+  finished them on a deal's frame. The engine now counts what it links and draws, and the end of the
+  warm-up draws each program never drawn once, off screen : 2 of the first 40 over 50 ms on two
+  quiet launches. What is left is the interface's own drawing (Chromium's raster programs) and the
+  programs still made mid-show, which the graphics driver builds slowly inside Chromium's GPU sandbox
+  (measured : with the sandbox off, 0 of 40 on two launches; not changed, a security choice).
+
 - **No more freeze before a scene change** (`engine/isfAsync.ts`, `morph.ts`, `organicGL.ts`,
   `frameCapture.ts`, `launch.ts`) : recalling a scene, Randomize, a dice or a launch on the beat
   froze the picture for 0.4 to 1.7 s just before the new state came in (measured on a real
