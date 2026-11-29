@@ -76,6 +76,7 @@ import type { OutXform, OutXformField } from '@shared/outXform';
 import { OUT_IDENTITY, OUTX_MOD_RANGE } from '@shared/outXform';
 import { makeGlider, glideStep, type Glider } from '@shared/glide';
 import { FrameCapture, captureSize, type CaptureFormat, type CapturedFrame } from './frameCapture';
+import { IsfLoader } from './isfAsync';
 import { HARMONY_GLSL, MEANS_FS, abSwatches, abSwatchWanted } from './abHarmony';
 import { GridReadback } from './gridReadback';
 import { BLEND_MODES, LOOP_BLENDS } from '@shared/types';
@@ -634,6 +635,29 @@ function loadIsf(rgl: WebGL2RenderingContext, id: string, source: string): ISFRe
   }
 }
 
+/** An ISF renderer for `id`, through the background loader (isfAsync.ts) :
+ *  undefined = not ready this frame (it compiles in the background, or the
+ *  budget is spent; counted as deferred, so loadsSettled() stays false and a
+ *  morph waits for it), null = the source does not compile. The caller keeps
+ *  what it plays meanwhile and asks again next frame. Without the
+ *  parallel-compile extension : the compile on the spot, from the budget. */
+function acquireIsf(shared: SharedGL, id: string, source: string): ISFRenderer | null | undefined {
+  const L = shared.isf;
+  if (!L || !L.background) {
+    if (budgetSpent(shared.budget)) return undefined;
+    shared.budget.n--;
+    return loadIsf(shared.rgl, id, source);
+  }
+  // (only STARTING a compile costs from the budget : a few ms of parsing)
+  const r = L.take(id, source, () => {
+    if (budgetSpent(shared.budget)) return false;
+    shared.budget.n--;
+    return true;
+  });
+  if (r === undefined) shared.budget.deferred++;
+  return r;
+}
+
 interface SharedGL {
   gl: WebGL2RenderingContext;               // the real context
   rgl: WebGL2RenderingContext;              // proxied for ISF renderers
@@ -648,6 +672,9 @@ interface SharedGL {
   // `deferred` counts loads pushed to a later frame by a spent budget (this
   // frame's sync) : 0 = everything the composition asks for is loaded.
   budget: { n: number; until: number; deferred: number };
+  // ISF compiles in the background (isfAsync.ts) : a scene change never waits
+  // on a link. Every ISF load goes through acquireIsf.
+  isf?: IsfLoader;
   // Dry/wet blend for per-FX opacity : writes into a dedicated ping-pong so it
   // can't collide with the chain buffers. Set by the Compositor once its blend
   // program is ready. Returns the texture holding mix(dry, wet, opacity).
@@ -865,15 +892,13 @@ class FxRack {
           };
         } else {
           const src = sourceById(inst.shaderId);
-          // A compile costs from the per-frame budget; if spent, defer this
-          // unit to a later frame (it just isn't in the chain this frame).
-          if (src) {
-            if (budgetSpent(this.shared.budget)) continue;
-            this.shared.budget.n--;
-          }
+          // Not compiled yet (in the background, isfAsync.ts) or the budget is
+          // spent : defer this unit to a later frame (it just isn't in the chain
+          // this frame).
           // Create the unit even if the source is missing or the compile fails
           // (isf stays null) so we don't re-attempt the load every frame.
-          const isf = src ? loadIsf(this.shared.rgl, inst.shaderId, src) : null;
+          const isf = src ? acquireIsf(this.shared, inst.shaderId, src) : null;
+          if (isf === undefined) continue;
           unit = { instId: inst.id, shaderId: inst.shaderId, isf, enabled: inst.enabled, opacity: 1 };
         }
       }
@@ -1244,16 +1269,17 @@ export class ISFLayer {
   }
 
   setShader(slot: 'A' | 'B', id: string | null, source: string | null): void {
-    // A real compile costs from the per-frame budget; if it's spent, defer —
-    // leave the id unrecorded so syncFromState retries next frame.
+    // Not compiled yet (in the background, isfAsync.ts) or the budget is spent :
+    // defer, the slot plays on what it has. Leave the id unrecorded so
+    // syncFromState retries next frame.
+    let next: ISFRenderer | null = null;
     if (id && source) {
-      if (budgetSpent(this.shared.budget)) return;
-      this.shared.budget.n--;
+      const got = acquireIsf(this.shared, id, source);
+      if (got === undefined) return;
+      next = got;
     }
     const cur = slot === 'A' ? this.isfA : this.isfB;
     cur?.cleanup();
-    let next: ISFRenderer | null = null;
-    if (id && source) next = loadIsf(this.shared.rgl, id, source);
     if (slot === 'A') {
       this.isfA = next;
       this.shaderIdA = id;
@@ -2179,6 +2205,7 @@ export class Compositor {
     this.gl = gl;
     const wrapped = makeRedirectableGL(gl);
     this.shared = { gl, rgl: wrapped.gl, redirect: wrapped.state, budget: { n: 0, until: 0, deferred: 0 } };
+    this.shared.isf = new IsfLoader(wrapped.gl);
     this.shared.scanMaps = (idx) => {
       if (!this.pbrLib) this.pbrLib = new PbrLib(this.gl);
       return this.pbrLib.get(idx);
@@ -2813,7 +2840,74 @@ export class Compositor {
     }
     return this.warmNode.ctx;
   }
-  prewarmShader(id: string, source: string | null): void {
+  /** The ISF shaders `c` plays, each with how many renderers it needs. */
+  private isfNeeds(c: CompositionState): Map<string, number> {
+    const need = new Map<string, number>();
+    const add = (id: string | null | undefined): void => {
+      if (id) need.set(id, (need.get(id) ?? 0) + 1);
+    };
+    const slot = (sl: SourceSlot | null | undefined): void => {
+      if (sl && sl.kind === 'generator' && sl.shaderId && !NATIVE_SOURCE_IDS.has(sl.shaderId)) add(sl.shaderId);
+    };
+    const rack = (fx: FxInstance[] | undefined): void => {
+      if (fx) for (const f of fx) if (f.shaderId && !isNativeNode(f.shaderId)) add(f.shaderId);
+    };
+    for (const l of c.layers) {
+      slot(l.sourceA); slot(l.sourceB);
+      rack(l.sourceAFx); rack(l.sourceBFx); rack(l.fx); rack(l.loopFx);
+    }
+    if (c.background) { slot(c.background.source); rack(c.background.fx); }
+    rack(c.master);
+    return need;
+  }
+
+  /** Start compiling, in the background (isfAsync.ts), the ISF shaders `c`
+   *  plays that the engine does not play yet : a scene about to be recalled, a
+   *  Randomize just dealt, a cue armed. Nothing waits on it; a no-op when
+   *  nothing is new. */
+  prefetch(c: CompositionState, sourceById: (id: string) => string | null): void {
+    const L = this.shared.isf;
+    if (!L || !L.background) return;
+    const now = performance.now();
+    for (const [id, n] of this.isfNeeds(c)) {
+      const src = sourceById(id);
+      if (!src || L.has(id, src)) continue;
+      for (let k = L.liveCount(id); k < Math.min(n, 2); k++) L.start(id, src, now);
+    }
+  }
+
+  /** Every ISF shader `c` plays is playing already or compiled (or failed). */
+  prefetchReady(c: CompositionState, sourceById: (id: string) => string | null): boolean {
+    const L = this.shared.isf;
+    if (!L || !L.background) return true;
+    for (const [id, n] of this.isfNeeds(c)) {
+      if (L.liveCount(id) >= n) continue;
+      const src = sourceById(id);
+      if (src && !L.settled(id)) return false;
+    }
+    return true;
+  }
+
+  /** Compile and draw the scene-transition stage once, at launch : the first
+   *  shaped transition of a run compiled it on the frame it began (a dropped
+   *  frame or two). */
+  prewarmTransition(): void {
+    if (this.transStage) return;
+    try {
+      const gl = this.gl;
+      this.transStage = new TransitionStage(gl);
+      gl.bindVertexArray(this.vao);
+      this.transStage.render(this.xfadeTarget.fbo, this.snapshot.tex, this.snapshot.tex, this.w, this.h, { kind: 'wipe', angle: -90, soft: 0.5, rough: 0.4, inward: false, pattern: 'grain' }, 0.5, 0, 0);
+      gl.bindVertexArray(null);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    } catch (e) {
+      console.warn('[prewarm] transition', e);
+    }
+  }
+
+  /** Warm one registry shader (App's launch queue). False : not done yet, ask
+   *  again later (an ISF compiling in the background, isfAsync.ts). */
+  prewarmShader(id: string, source: string | null): boolean {
     try {
       if (isNativeNode(id)) {
         const node = makeConvNode(this.gl, id);
@@ -2826,7 +2920,15 @@ export class Compositor {
           node.dispose();
         }
       } else if (source) {
-        const isf = loadIsf(this.shared.rgl, id, source);
+        // In the background where it can : the launch warm-up used to freeze
+        // the first seconds of a run (one shader alone, 1.6 s).
+        const L = this.shared.isf;
+        let isf: ISFRenderer | null;
+        if (L?.background) {
+          const got = L.take(id, source);
+          if (got === undefined) return false;
+          isf = got;
+        } else isf = loadIsf(this.shared.rgl, id, source);
         if (isf) {
           // Force the driver to actually COMPILE now. ANGLE (Win→D3D) defers the
           // real fragment compile until the first DRAW with full pipeline state;
@@ -2849,6 +2951,7 @@ export class Compositor {
     } catch (e) {
       console.warn('[prewarm]', id, e);
     }
+    return true;
   }
 
   // ── Animated sound (spec §4.4): read one horizontal scanline of the PRESENTED
@@ -3388,6 +3491,7 @@ export class Compositor {
     this.shared.budget.n = this.sceneHold ? LOADS_PER_FRAME_HOLD : LOADS_PER_FRAME; // cap new shader compiles this frame
     this.shared.budget.until = performance.now() + (this.sceneHold ? LOAD_MS_PER_FRAME_HOLD : LOAD_MS_PER_FRAME); // ...and cap the time they take
     this.shared.budget.deferred = 0;
+    this.shared.isf?.tick(performance.now()); // finished background compiles become renderers
     for (let i = 0; i < this.layers.length && i < c.layers.length; i++) {
       const l = c.layers[i];
       const L = this.layers[i];
@@ -3512,12 +3616,12 @@ export class Compositor {
     }
     if (wantBg !== this.bgShaderId) {
       const src = wantBg ? sourceById(wantBg) : null;
-      if (!wantBg || !src || !budgetSpent(this.shared.budget)) {
-        if (wantBg && src) this.shared.budget.n--;
+      const got = wantBg && src ? acquireIsf(this.shared, wantBg, src) : null;
+      if (got !== undefined) {
         this.bgIsf?.cleanup();
-        this.bgIsf = wantBg && src ? loadIsf(this.shared.rgl, wantBg, src) : null;
+        this.bgIsf = got;
         this.bgShaderId = wantBg;
-      } // else: budget spent : retry next frame (id left unrecorded)
+      } // else: not compiled yet / budget spent : retry next frame (id left unrecorded)
     }
     if (this.bgIsf && bg) {
       for (const k in bg.source.inputs) this.bgIsf.setValue(k, bg.source.inputs[k]);
@@ -4386,6 +4490,7 @@ export class Compositor {
    *  compositor's worth of programs and RGBA16F targets. */
   dispose(): void {
     const gl = this.gl;
+    this.shared.isf?.dispose();
     this.layers.forEach((L, i) => L.dispose(i)); // films parked for the next engine
     this.layers = [];
     this.masterRack.dispose();

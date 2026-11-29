@@ -104,7 +104,7 @@ import { sanitizeEnvTrigger } from './engine/envTrigger'
 import { sanitizeBodyMod } from './engine/bodyClutch'
 import { samePattern, sanitizeSteps } from './engine/stepSeq'
 import { DEPTH_RES_DEFAULT, DEPTH_RES_STEPS } from './engine/depthEstimate'
-import { beginSceneMorph, beginRelayMorph, cancelMorph, requestSceneChange, sceneMorphWith, transitionTo } from './morph'
+import { beginSceneMorph, beginRelayMorph, cancelMorph, requestPrefetch, requestSceneChange, sceneMorphWith, transitionTo } from './morph'
 import { cancelSonifyTween, soniPushHeld } from './audio/soniTween'
 import { sanitizeTransition, TRANSITION_DEFAULT, type Transition } from '@shared/transition'
 import { DEFAULT_LIGHT_PATH } from './lightPath'
@@ -6720,6 +6720,7 @@ export const useStore = create<StoreState>((set, get) => ({
     // Launch on the beat : the press waits for the next beat / bar (launch.ts),
     // then comes back here (launching() : at once)
     if (!opts?.now && s0.launchQ !== 'off' && !launching()) {
+      requestPrefetch(sc0.composition) // (its shaders compile while the beat comes)
       launchOnBeat(s0.launchQ, 'scene', id, `scene “${sc0.name}”`, () => get().recallScene(id, opts))
       return
     }
@@ -6788,6 +6789,8 @@ export const useStore = create<StoreState>((set, get) => ({
   armCue: (id) => {
     const s = get()
     if (id !== null && !s.scenes.some((x) => x.id === id)) return
+    // (its shaders compile in the background now, ready for the fader or TAKE)
+    if (id !== null) requestPrefetch(s.scenes.find((x) => x.id === id)?.composition)
     set({ cue: { ...s.cue, sceneId: id } })
   },
   setCueMix: (v) => {

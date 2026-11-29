@@ -108,10 +108,11 @@ import { bodyBus } from './engine/bodyIn'
 import { perfMeter } from './engine/perfMeter'
 import { bumpGlGeneration } from './engine/glGeneration'
 import type { BodyGesture } from '@shared/types'
+import type { CompositionState } from '@shared/types'
 import { SceneBank } from './components/SceneBank'
 import { SurfacePad, SurfaceOnToggle } from './components/SurfacePad'
 import { initOscInput, applyOscListen, applyOscOutput, initOscQueryStream, routeOsc } from './oscInput'
-import { morphedComposition, consumeSceneChange, consumeTransition, noteMorphSync, consumeLayerSwaps, relayEnvelopes, relaySoundEnvelopes, morphDebug } from './morph'
+import { morphedComposition, consumeSceneChange, consumeTransition, noteMorphSync, consumeLayerSwaps, relayEnvelopes, relaySoundEnvelopes, morphDebug, sceneChangeWaiting, takePrefetches } from './morph'
 import { blackLevel } from './black'
 
 import { surfaceComposition, nearestSurfaceScene, tracePath, newPlayhead } from './surface'
@@ -1519,6 +1520,8 @@ export default function App(): JSX.Element {
         [...GENERATORS.filter((g) => !g.native), ...FX_SHADERS, ...NATIVE_NODES].map((s) => s.id)
       )
     ]
+    const prewarmTries = new Map<string, number>()
+    let prefetched: CompositionState | null = null // the composition last prefetched
     const loop = (): void => {
       if (halted) return // the context was lost : the rebuilt engine takes over
       // The GPU is still two frames behind : skip this one (see gpuBacklogged).
@@ -1537,15 +1540,32 @@ export default function App(): JSX.Element {
       try {
         const now = performance.now()
         const st = useStore.getState()
-        // A session loaded / New at Morph 0 : hold the old frame still until the
-        // new one has fully compiled, then dissolve. (A morph never freezes the
-        // picture : morph.ts eases or relays it live.)
-        const sceneMs = consumeSceneChange()
-        if (sceneMs !== null) {
-          // a scene transition with a shape (morph.ts transitionTo), else the dissolve
-          const tr = consumeTransition()
-          if (tr) comp!.beginTransition(tr, sceneMs)
-          else comp!.beginSceneChange(sceneMs)
+        // The store's composition is new (a recall, a Randomize, a dice, an
+        // edit) : its new shaders start compiling in the background at once
+        // (isfAsync.ts), so the morph finds them ready; a scene armed or
+        // launching on the beat asks the same (morph.ts takePrefetches).
+        if (st.composition !== prefetched) {
+          prefetched = st.composition
+          comp!.prefetch(prefetched, shaderSourceById)
+        }
+        for (const pc of takePrefetches()) comp!.prefetch(pc, shaderSourceById)
+        // A session loaded / New at Morph 0 / a shaped transition : the OLD
+        // picture plays on, live, until the new one's shaders have compiled in
+        // the background, then the change begins (dissolve or shape). It used to
+        // hold the last frame still all that time : the freeze before a change.
+        // (A morph never freezes the picture : morph.ts eases or relays it live.)
+        let holdFrom: CompositionState | null = null
+        const waiting = sceneChangeWaiting()
+        if (waiting && waiting.from && !st.surface.active && now - waiting.since < SCENE_PREP_MAX_MS && !comp!.prefetchReady(st.composition, shaderSourceById)) {
+          holdFrom = waiting.from
+        } else {
+          const sceneMs = consumeSceneChange()
+          if (sceneMs !== null) {
+            // a scene transition with a shape (morph.ts transitionTo), else the dissolve
+            const tr = consumeTransition()
+            if (tr) comp!.beginTransition(tr, sceneMs)
+            else comp!.beginSceneChange(sceneMs)
+          }
         }
         // Metasurface : when active, the engine renders a live Gaussian blend of the
         // placed scenes at the cursor (structure snaps to the nearest, numeric params
@@ -1614,9 +1634,12 @@ export default function App(): JSX.Element {
         } else {
           surfaceNearest.current = -1
           surfaceMove.current.t = 0
-          c = morphedComposition(now, st.composition)
-          // the cue fader : a blend toward the cued scene, by hand (cue.ts)
-          c = cueComposition(now, c, comp!) ?? c
+          if (holdFrom) c = holdFrom
+          else {
+            c = morphedComposition(now, st.composition)
+            // the cue fader : a blend toward the cued scene, by hand (cue.ts)
+            c = cueComposition(now, c, comp!) ?? c
+          }
         }
         // With other apps on Ableton Link the tempo is the session's, whatever
         // the scene pad blends or a morph eases through
@@ -2091,8 +2114,17 @@ export default function App(): JSX.Element {
         //    both this warm-up AND every Randomize burst near-instant.
         if (prewarmQueue.length && now - start > 1200) {
           const id = prewarmQueue.pop()!
-          comp!.prewarmShader(id, shaderSourceById(id))
-          if (!prewarmQueue.length) console.info('[prewarm] shader registry warm')
+          // (an ISF compiling in the background : back in the queue, asked again
+          // once the others have started; never more than PREWARM_TRIES times)
+          if (!comp!.prewarmShader(id, shaderSourceById(id))) {
+            const n = (prewarmTries.get(id) ?? 0) + 1
+            prewarmTries.set(id, n)
+            if (n < PREWARM_TRIES) prewarmQueue.unshift(id)
+          }
+          if (!prewarmQueue.length) {
+            comp!.prewarmTransition()
+            console.info('[prewarm] shader registry warm')
+          }
         }
         tickFrame(now) // feed the Output HUD's FPS meter
       } catch (e) {
@@ -3084,6 +3116,13 @@ function MasterRackStrip(): JSX.Element {
     </>
   )
 }
+
+// A scene change plays the old picture on while its shaders compile in the
+// background : never longer than this (then it goes, and the engine's own hold
+// covers what is left). Measured : a recall's compiles land in 0.1-0.6 s.
+const SCENE_PREP_MAX_MS = 1500
+// A launch warm-up shader still compiling is asked again this many times.
+const PREWARM_TRIES = 600
 
 /** What a sized preview leaves under it in its column : the bar and a strip of
  *  the panels (px, in the column's own units). */

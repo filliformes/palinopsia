@@ -25,6 +25,7 @@ import { domeFill, domeGrain } from './domeSignal'
 import { Renderer } from 'interactive-shader-format'
 import { tickPhases } from './phases'
 import { glGeneration } from './glGeneration'
+import { isfDisposed } from './isfAsync'
 
 export interface TextureHandle {
   __opsiaTexture: true
@@ -190,6 +191,7 @@ export function installTextureBridge(): void {
       if (!this.__opsiaSetup) {
         this.paintProgram?.cleanup?.()
         this.paintProgram = undefined
+        isfDisposed(this as unknown as Renderer) // (isfAsync : no longer playing)
       }
     } finally {
       if (gl && vao) gl.bindVertexArray(null)
