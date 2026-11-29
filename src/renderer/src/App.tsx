@@ -1526,6 +1526,7 @@ export default function App(): JSX.Element {
       )
     ]
     const prewarmTries = new Map<string, number>()
+    let warmDrawsFrom = 0 // the registry is warm : the engine's other programs get drawn (since)
     let prefetched: CompositionState | null = null // the composition last prefetched
     const loop = (): void => {
       if (halted) return // the context was lost : the rebuilt engine takes over
@@ -2131,6 +2132,15 @@ export default function App(): JSX.Element {
           }
           if (!prewarmQueue.length) {
             comp!.prewarmTransition()
+            warmDrawsFrom = now
+          }
+        } else if (warmDrawsFrom > 0) {
+          // ...then every program the engine linked beside them and never drew
+          // (the A/B mix, the node passes, the loop ring, a native's other looks) :
+          // drawn once now, their driver work paid here and not on a deal's frame
+          // (drawWarm.ts). A few milliseconds a frame, 15 s at most.
+          if (comp!.prewarmDraws(6) === 0 || now - warmDrawsFrom > 15000) {
+            warmDrawsFrom = 0
             console.info('[prewarm] shader registry warm')
           }
         }
