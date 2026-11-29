@@ -7,6 +7,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import { Compositor } from './engine/Compositor'
+import { nativeWarmer } from './engine/nativeGenerators'
 import { hiveEncoder } from './hiveEncoder'
 import { audioBus, LAYER_INPUT } from './engine/audioIn'
 import { CH_DEFAULT, InputPick, outputRoute, probeOutputChannels } from './audio/channelPick'
@@ -1513,10 +1514,11 @@ export default function App(): JSX.Element {
     // driver for seconds. Dedup because BG sources overlap the generators.
     // Native GENERATORS (Text / Parametric) are header-only ISF — no GLSL body
     // to compile — so warming them just spams GL errors. Native NODES compile
-    // via their own constructors and stay in.
+    // via their own constructors and stay in, and so do the native generators
+    // that carry a warmer (nativeGenerators.ts WARMERS : a small engine drawn once).
     const prewarmQueue = [
       ...new Set(
-        [...GENERATORS.filter((g) => !g.native), ...FX_SHADERS, ...NATIVE_NODES].map((s) => s.id)
+        [...GENERATORS.filter((g) => !g.native || nativeWarmer(g.id)), ...FX_SHADERS, ...NATIVE_NODES].map((s) => s.id)
       )
     ]
     const loop = (): void => {

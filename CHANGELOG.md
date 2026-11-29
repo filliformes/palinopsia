@@ -12,6 +12,36 @@ looks, the sound as a ring and as land, Complex Output, and the dome over NDI at
 
 ### Added
 
+- **Automata, a new source** (`gen-automata`; new `engine/AutomataSource.ts`,
+  `engine/automataGlyph.ts`). A page of an unknown script : a grid of glyphs (1 × 1 to 12 × 8),
+  each a cave-style cellular automaton (random cells at a density, then smoothing steps with a
+  birth and a survival count) on a 16-64 cell grid, mirrored by its symmetry (mirror, up-down,
+  four-way, half turn, quarter turns, none, mixed), with circuit traces grown out of the body's
+  edge on a 26-step lattice (45 / 90 degree bends, bundles of 1-4 offset with mitred corners,
+  pads and rings, rectangle or octagon frames; at most 320 segments a glyph). Cells go to one
+  R8 texture array (64 × 64 a layer, 224 slots), smoothed on the GPU (nearest, bilinear or a
+  cubic B-spline from four bilinear taps) and cut at a threshold with an fwidth edge; traces and
+  pads are anti-aliased capsules in one instanced draw for every slot (a slot texture carries
+  each glyph's place, growth and color each frame); the DOTS morph is a ring of up to 32,768
+  instanced dots sampled from the old and new glyphs. Looks solid / outline / dot matrix;
+  morphs cut / melt / dots / scan / regrow, traces drawing back and growing out; layouts page,
+  page + history strip, big + page. New glyphs by a rate or the beat (Link), the sound's hits,
+  a click, `newGlyph` / `newPage` events (the page staggered over the morph time); one cell
+  never flips under max(0.36 s, the morph time) (Flash safety). Vary per glyph or as a gradient
+  by rows / columns, breathe, audio, a sidechain layer's brightness per glyph. `seed` (script)
+  makes the page reproducible. A settings change rewrites glyphs from their seeds within a 3 ms
+  budget a frame. **No black first frame** : the page is written in the frame the source is
+  created on (6 ms budget, the rest grow in), its programs are made once per context and shared, and a new `nativeWarmer` path
+  (`nativeGenerators.ts WARMERS`, `Compositor.prewarmShader`, App's prewarm queue) builds and
+  draws a small page at launch so the programs are compiled before a scene brings it in.
+  Measured on the RTX 4070 : the frame it is switched in on takes 22-30 ms, as a prewarmed ISF
+  source does (23-34 ms), the page whole on that first frame; 60 fps (p95 17-17.6 ms) with every
+  preset at 1080p, 0 console errors.
+  Thirteen presets, the **Script** chain group (3), themes Alien Script, Rune Morph, Written
+  Picture. Credits : cellular automata (von Neumann; Gardner 1970; Wolfram 1983, 2002; Johnson,
+  Yannakakis and Togelius 2010) and fast third-order texture filtering (Sigg and Hadwiger 2005)
+  in THIRD_PARTY_NOTICES Part 6 and the bibliography.
+
 - **Randomize timed to Morph, on every dice** (new `diceTimed.ts`, `components/DiceButton.tsx`,
   `audio/soniTween.ts`). Right-click any dice for the switch (`opsia.diceTimed`, per dice, this
   computer's; off by default except the Transport's Randomize, which always morphed and stays

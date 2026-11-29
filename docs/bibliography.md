@@ -578,9 +578,25 @@ Trolland, S., Ilsar, A., & McCormack, J. (2025). Visually-led design for gestura
 
 ↳ The case for the vision return path: the picture leads, its features stream out over OSC.
 
+Gardner, M. (1970). Mathematical games [the column that published John Conway's Game of Life]. *Scientific American, 223*(4), 120–123. https://doi.org/10.1038/scientificamerican1070-120
+
+↳ The Automata source's glyph bodies (the cellular-automaton lineage).
+
+Johnson, L., Yannakakis, G. N., & Togelius, J. (2010). Cellular automata for real-time generation of infinite cave levels. In *Proceedings of the 2010 Workshop on Procedural Content Generation in Games* (pp. 1–4). ACM. https://doi.org/10.1145/1814256.1814266
+
+↳ The cave smoothing rule behind the Automata glyphs (random cells, then birth and survival steps).
+
+Sigg, C., & Hadwiger, M. (2005). Fast third-order texture filtering. In M. Pharr (Ed.), *GPU Gems 2* (chapter 20). Addison-Wesley.
+
+↳ The Automata glyphs' cubic B-spline smoothing, from four bilinear lookups.
+
+von Neumann, J. (1966). *Theory of self-reproducing automata* (A. W. Burks, Ed.). University of Illinois Press.
+
+↳ The cellular-automaton lineage behind the Automata source.
+
 Wolfram, S. (1983). Statistical mechanics of cellular automata. *Reviews of Modern Physics, 55*(3), 601–644. https://doi.org/10.1103/RevModPhys.55.601
 
-↳ The Cellular modulator (one-dimensional elementary automata under rules 30, 90, 110 and 150).
+↳ The Cellular modulator (one-dimensional elementary automata under rules 30, 90, 110 and 150), and the lineage of the Automata source.
 
 ## 13. Audiovisual composition theory
 

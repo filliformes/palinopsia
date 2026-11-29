@@ -39,7 +39,7 @@ import { dropKeptStores } from './fieldStore';
 import { touchBus } from './touchInput';
 import { TextSource } from './TextSource';
 import { ParametricSource } from './ParametricSource';
-import { NATIVE_GENERATOR_IDS, nativeGeneratorFactory, syncNativeSlot, type NativeSlot, type SideObject } from './nativeGenerators';
+import { NATIVE_GENERATOR_IDS, nativeGeneratorFactory, nativeWarmer, syncNativeSlot, type NativeSlot, type SideObject } from './nativeGenerators';
 import { SilhouetteSource } from './SilhouetteSource';
 import { CollageSource } from './CollageSource';
 import { DepthShadow } from './depthShadow';
@@ -2825,6 +2825,12 @@ export class Compositor {
           this.gl.bindVertexArray(null);
           node.dispose();
         }
+      } else if (nativeWarmer(id)) {
+        // a native generator that warms itself : built, drawn, disposed
+        if (!this.warmFbo) this.warmFbo = makeTarget(this.gl, 8, 8);
+        nativeWarmer(id)!(this.gl, this.warmFbo.fbo);
+        this.gl.bindVertexArray(null);
+        this.gl.bindFramebuffer(this.gl.FRAMEBUFFER, null);
       } else if (source) {
         const isf = loadIsf(this.shared.rgl, id, source);
         if (isf) {

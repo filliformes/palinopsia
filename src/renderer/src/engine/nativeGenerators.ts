@@ -31,6 +31,7 @@ import { TerrainSource } from './TerrainSource'
 import { StrataSource } from './StrataSource'
 import { DiffusionSource } from './DiffusionSource'
 import { StampSource } from './StampSource'
+import { AutomataSource, warmAutomata } from './AutomataSource'
 import type { HandGestureLog } from '@shared/types'
 
 /** A pointer on the picture (the mouse on the preview, a pinching hand), for a
@@ -122,10 +123,23 @@ const REGISTRY: Record<string, Factory> = {
   'gen-gridmesh': (gl, w, h) => new GridMeshSource(gl, w, h),
   'gen-strata': (gl, w, h) => new StrataSource(gl, w, h),
   'gen-diffuse': (gl, w, h) => new DiffusionSource(gl, w, h),
-  'gen-stamp': (gl, w, h) => new StampSource(gl, w, h)
+  'gen-stamp': (gl, w, h) => new StampSource(gl, w, h),
+  'gen-automata': (gl, w, h) => new AutomataSource(gl, w, h)
 }
 
 export const NATIVE_GENERATOR_IDS: readonly string[] = Object.keys(REGISTRY)
+
+/** Engines the launch prewarm builds and draws once (App's queue, Compositor.prewarmShader) :
+ *  a source a scene or a dice can bring in must not compile, nor run its code cold, in
+ *  the frame it appears (ANGLE compiles a program at its first draw). Each warmer
+ *  makes a small engine, draws a frame or two into `fbo` and disposes it. */
+const WARMERS: Record<string, (gl: WebGL2RenderingContext, fbo: WebGLFramebuffer) => void> = {
+  'gen-automata': warmAutomata
+}
+
+export function nativeWarmer(id: string): ((gl: WebGL2RenderingContext, fbo: WebGLFramebuffer) => void) | null {
+  return WARMERS[id] ?? null
+}
 
 export function nativeGeneratorFactory(id: string | null | undefined): Factory | null {
   return (id && REGISTRY[id]) || null

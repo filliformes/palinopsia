@@ -830,6 +830,31 @@ export const MASTER_PRESETS: MasterPreset[] = [
     ],
     vibe: { mixSrc: 1, contrast: 1.02, saturation: 1, gamma: 1, autoLevel: 0, splitTone: 0 }
   },
+  // ── Script : chains for the Automata source's glyphs (they keep its ink : mixSrc 1). ──
+  {
+    name: 'Afterglow Script', group: 'Script',
+    fx: [
+      { shaderId: 'fx-phosphene', inputs: { sensitivity: 0.5, persistence: 0.55, strength: 0.45, complement: 0, threshold: 0.5 } },
+      { shaderId: 'fx-grade', inputs: { brightness: 0, contrast: 1.05, saturation: 1, lift: 0, gamma: 1 } }
+    ],
+    vibe: { mixSrc: 1, contrast: 1.02, saturation: 1, gamma: 1, autoLevel: 0, splitTone: 0 }
+  },
+  {
+    name: 'Printed Glyphs', group: 'Script',
+    fx: [
+      { shaderId: 'fx-riso', inputs: { inks: 1, screen: 0, cell: 2, contrast: 1.15, misreg: 0.25, drift: 0.05, starve: 0.3, tooth: 0.4, amount: 0.55 } },
+      { shaderId: 'fx-grain', inputs: { character: 1, amount: 0.05, size: 1.5, chroma: 0, parasites: 0 } }
+    ],
+    vibe: { mixSrc: 1, contrast: 1.02, saturation: 1, gamma: 1, autoLevel: 0, splitTone: 0 }
+  },
+  {
+    name: 'Split Signal', group: 'Script',
+    fx: [
+      { shaderId: 'fx-chroma-shift', inputs: { amount: 0.004, angle: 0 } },
+      { shaderId: 'fx-grade', inputs: { brightness: 0, contrast: 1.1, saturation: 1.05, lift: 0, gamma: 1 } }
+    ],
+    vibe: { mixSrc: 1, contrast: 1.03, saturation: 1, gamma: 1, autoLevel: 0, splitTone: 0 }
+  },
   // ── Marbled paper : chains for Marbling's flat paint (they keep its palette :
   // mixSrc 1, no palette map). ──
   {

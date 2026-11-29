@@ -482,6 +482,28 @@ methods are free to build on; naming them is a matter of respect.
   behind the Diffusion source (`engine/DiffusionSource.ts`), written for Palinopsia from the
   published method; no code taken. Its multigrid relaxation follows the multi-scale
   relaxation of Palinopsia's own Inflate node (`inflateNode.ts`).
+- **Cellular automata** : the cellular model John von Neumann built at Stanislaw Ulam's
+  suggestion (J. von Neumann, *Theory of Self-Reproducing Automata*, edited and completed
+  by Arthur W. Burks, University of Illinois Press, 1966); John Conway's Game of Life, as
+  published by Martin Gardner, "Mathematical Games", *Scientific American* 223(4),
+  120–123 (October 1970), https://doi.org/10.1038/scientificamerican1070-120; Stephen
+  Wolfram's elementary automata, "Statistical mechanics of cellular automata", *Reviews of
+  Modern Physics* 55(3), 601–644 (1983), https://doi.org/10.1103/RevModPhys.55.601, and
+  *A New Kind of Science* (Wolfram Media, 2002); and the cave-generation rule (cells
+  alive at random, then smoothed : a dead cell is born with enough live neighbours, a live
+  one survives with enough) as studied by Lawrence Johnson, Georgios N. Yannakakis and
+  Julian Togelius, "Cellular automata for real-time generation of infinite cave levels",
+  *Proceedings of the 2010 Workshop on Procedural Content Generation in Games*, ACM, 1–4,
+  https://doi.org/10.1145/1814256.1814266. Behind the Automata source's glyph bodies
+  (`engine/automataGlyph.ts`), written for Palinopsia from these published methods; no
+  code taken. The idea of a page of mirrored automaton glyphs grown with circuit traces
+  came from a generative tool by a living artist, seen in phone photos of its screen : idea
+  only, no code, asset or name taken, and nothing in the app is named after it or its author.
+- **Fast third-order texture filtering** : Christian Sigg and Markus Hadwiger, "Fast
+  Third-Order Texture Filtering", *GPU Gems 2*, chapter 20 (Addison-Wesley, 2005). The
+  cubic B-spline read from four bilinear lookups, which rounds and smooths the Automata
+  glyphs' cells at any size (`engine/AutomataSource.ts`); written from the published
+  method, no code taken.
 - **mmeshy** (https://mmeshy.com; a free browser editor, no license stated, no source):
   still mesh-gradient pictures built from soft colored strokes drawn as lines, arcs,
   circles or with a pencil. Behind the Diffusion source's drawing tools (pencil, line, arc,

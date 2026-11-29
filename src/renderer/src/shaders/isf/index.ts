@@ -2111,6 +2111,79 @@ export const GENERATORS: IsfShader[] = [
     }
   },
   {
+    // Native (engine/AutomataSource.ts + automataGlyph.ts) : a page of an unknown
+    // script. Each glyph a mirrored cellular-automaton body with circuit traces,
+    // written on the processor, smoothed and cut sharp on the GPU at any size.
+    id: 'gen-automata',
+    name: 'Automata',
+    category: 'Generator',
+    native: true,
+    dice: true,
+    source: `/*${JSON.stringify({
+      DESCRIPTION:
+        "Automata : a page of an unknown script. Every glyph is a cellular automaton grown from a random seed and smoothed a few steps (a dead cell is born with BIRTH live neighbours, a live one survives with SURVIVAL), then mirrored by its SYMMETRY, so it reads like an insect, a rune, a letter. Thin circuit TRACES grow out of its edge, bending by 45 or 90 degrees, in parallel bundles, ending in round pads; some glyphs get a FRAME. New glyphs come by the RATE or the beat, on the sound's hits, a click on a glyph, or NEW PAGE, each MORPHING from the last : a melt, travelling dots, a scan, a regrowth. VARY makes every glyph its own (or a gradient down the rows or across the columns). SIDECHAIN : another layer's brightness sets how bold each glyph stands. SCRIPT is the seed : the same script and settings write the same page.",
+      CATEGORIES: ['Generator', 'Geometry'],
+      INPUTS: [
+        { NAME: 'cols', TYPE: 'float', MIN: 1, MAX: 12, DEFAULT: 7, INTEGER: true, LABEL: 'columns' },
+        { NAME: 'rows', TYPE: 'float', MIN: 1, MAX: 8, DEFAULT: 4, INTEGER: true, LABEL: 'rows' },
+        { NAME: 'layout', TYPE: 'long', VALUES: [0, 1, 2], LABELS: ['page', 'page + history', 'big + page'], DEFAULT: 0, LABEL: 'layout' },
+        { NAME: 'spacing', TYPE: 'float', MIN: 0, MAX: 0.7, DEFAULT: 0.18, LABEL: 'spacing' },
+        { NAME: 'stretch', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0, LABEL: 'fill the cell' },
+        { NAME: 'symmetry', TYPE: 'long', VALUES: [0, 1, 2, 3, 4, 5, 6], LABELS: ['none', 'mirror', 'mirror up-down', 'four-way mirror', 'half turn', 'quarter turns', 'mixed'], DEFAULT: 6, LABEL: 'symmetry' },
+        { NAME: 'detail', TYPE: 'float', MIN: 16, MAX: 64, DEFAULT: 52, INTEGER: true, LABEL: 'cells across' },
+        { NAME: 'density', TYPE: 'float', MIN: 0.2, MAX: 0.8, DEFAULT: 0.5, LABEL: 'density' },
+        { NAME: 'birth', TYPE: 'float', MIN: 1, MAX: 8, DEFAULT: 5, INTEGER: true, LABEL: 'birth' },
+        { NAME: 'survive', TYPE: 'float', MIN: 1, MAX: 8, DEFAULT: 4, INTEGER: true, LABEL: 'survival' },
+        { NAME: 'steps', TYPE: 'float', MIN: 0, MAX: 10, DEFAULT: 2, INTEGER: true, LABEL: 'smoothing' },
+        { NAME: 'margin', TYPE: 'float', MIN: 0, MAX: 0.4, DEFAULT: 0.1, LABEL: 'margin' },
+        { NAME: 'split', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.25, LABEL: 'split' },
+        { NAME: 'round', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.8, LABEL: 'edges' },
+        { NAME: 'weight', TYPE: 'float', MIN: -1, MAX: 1, DEFAULT: 0, LABEL: 'boldness' },
+        { NAME: 'traces', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.5, LABEL: 'traces' },
+        { NAME: 'length', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.5, LABEL: 'trace length' },
+        { NAME: 'bundle', TYPE: 'float', MIN: 1, MAX: 4, DEFAULT: 2, INTEGER: true, LABEL: 'parallel' },
+        { NAME: 'turns', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.5, LABEL: 'bends' },
+        { NAME: 'pad', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.5, LABEL: 'pad size' },
+        { NAME: 'line', TYPE: 'float', MIN: 0.2, MAX: 3, DEFAULT: 1, LABEL: 'line weight' },
+        { NAME: 'frame', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.12, LABEL: 'frames' },
+        { NAME: 'signal', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.25, LABEL: 'signals' },
+        { NAME: 'look', TYPE: 'long', VALUES: [0, 1, 2], LABELS: ['solid', 'outline', 'dot matrix'], DEFAULT: 0, LABEL: 'look' },
+        { NAME: 'dots', TYPE: 'float', MIN: 8, MAX: 64, DEFAULT: 28, INTEGER: true, LABEL: 'dots across' },
+        { NAME: 'dotSize', TYPE: 'float', MIN: 0.2, MAX: 1, DEFAULT: 0.75, LABEL: 'dot size' },
+        { NAME: 'rate', TYPE: 'float', MIN: 0, MAX: 6, DEFAULT: 0.6, LABEL: 'new glyphs / s' },
+        { NAME: 'sync', TYPE: 'long', VALUES: [0, 1, 2, 3, 4, 5], LABELS: ['free', '16th', '8th', 'beat', '2 beats', 'bar'], DEFAULT: 0, LABEL: 'sync' },
+        { NAME: 'order', TYPE: 'long', VALUES: [0, 1, 2], LABELS: ['random', 'reading', 'wave'], DEFAULT: 0, LABEL: 'order' },
+        { NAME: 'morph', TYPE: 'long', VALUES: [0, 1, 2, 3, 4], LABELS: ['cut', 'melt', 'dots', 'scan', 'regrow'], DEFAULT: 1, LABEL: 'morph' },
+        { NAME: 'morphTime', TYPE: 'float', MIN: 0.06, MAX: 4, DEFAULT: 0.9, LABEL: 'morph time' },
+        { NAME: 'breathe', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.3, LABEL: 'breathe' },
+        { NAME: 'vary', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.5, LABEL: 'vary' },
+        { NAME: 'varyBy', TYPE: 'long', VALUES: [0, 1, 2], LABELS: ['each glyph', 'down the rows', 'across the columns'], DEFAULT: 0, LABEL: 'vary by' },
+        { NAME: 'hits', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0, LABEL: 'hits' },
+        { NAME: 'audio', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0, LABEL: 'audio' },
+        { NAME: 'side', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0, LABEL: 'sidechain' },
+        { NAME: 'ink', TYPE: 'color', DEFAULT: [1, 1, 1, 1], LABEL: 'ink' },
+        { NAME: 'paper', TYPE: 'color', DEFAULT: [0, 0, 0, 1], LABEL: 'paper' },
+        { NAME: 'ground', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 1, LABEL: 'paper opacity' },
+        { NAME: 'invert', TYPE: 'bool', DEFAULT: false, LABEL: 'invert' },
+        { NAME: 'hue', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0, LABEL: 'hue spread' },
+        { NAME: 'seed', TYPE: 'float', MIN: 0, MAX: 9999, DEFAULT: 1, INTEGER: true, LABEL: 'script' },
+        { NAME: 'newPage', TYPE: 'event', LABEL: 'new page ▸' },
+        { NAME: 'newGlyph', TYPE: 'event', LABEL: 'new glyph ▸' }
+      ]
+    })}*/`,
+    // The grid, its layout, the sync and the listening are staging : never dealt (the
+    // dice changes the page's character, not its place on screen). A cut morph is
+    // never dealt (a quick flip, page after page, reads as flicker).
+    curated: {
+      cols: [7, 7], rows: [4, 4], layout: [0, 0], spacing: [0.1, 0.3], stretch: [0, 0.3], symmetry: [0, 6],
+      detail: [36, 60], density: [0.44, 0.55], birth: [4, 5], survive: [3, 4], steps: [1, 3], margin: [0.06, 0.16], split: [0, 0.6],
+      round: [0.3, 1], weight: [-0.3, 0.3], traces: [0.2, 0.9], length: [0.2, 0.8], bundle: [1, 3], turns: [0.2, 0.8], pad: [0.2, 0.8],
+      line: [0.7, 1.6], frame: [0, 0.4], signal: [0, 0.6], look: [0, 2], dots: [20, 40], dotSize: [0.55, 0.9],
+      rate: [0.2, 1.5], sync: [0, 0], order: [0, 2], morph: [1, 4], morphTime: [0.5, 1.6], breathe: [0, 0.5], vary: [0.2, 0.8], varyBy: [0, 2],
+      hits: [0, 0], audio: [0, 0], side: [0, 0], ground: [1, 1], hue: [0, 0], seed: [0, 9999]
+    }
+  },
+  {
     // Native (engine/StampSource.ts) : one copy per note, hit, beat, click or OSC
     // message, every copy an instance of one quad drawn from its age (thousands in
     // one draw); a frozen copy's picture grabbed into a texture array as it lands.

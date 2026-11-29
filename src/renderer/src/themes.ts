@@ -1794,6 +1794,62 @@ export const THEMES: Theme[] = [
     context: { trails: 0, haze: 0, bloom: 0, depth: 0, lightGlow: 0, pbrTexture: 0 },
     motion: { ...SLOW, rate: [0.005, 0.03], skip: '^(grains|grainSize|sync|surface|shape|rotate|every|audio|side|ground|bloom|lift|haze)$' }
   }),
+  // ── Automata : a page of an unknown script ──
+  mk({
+    id: 'alien-script', name: 'Alien Script', family: 'Minimal / Structural',
+    blurb: 'A page of an unknown alphabet : mirrored glyphs like insects or runes, circuit traces running out of them to round pads, rewritten one after the other.',
+    world: 'parametric',
+    palette: [K, [0.3, 0.3, 0.32, 1], [0.95, 0.95, 0.95, 1]],
+    sources: ['gen-automata'],
+    stack: [['gen-automata']],
+    bgSources: ['solid-color'],
+    bgOpacity: 0,
+    presets: { 'gen-automata': ['Alien page', 'Circuit insects', 'Typewriter', 'Rune history', 'Swarm sheet', 'Gradient script', 'Signal board', 'Pixel runes'] },
+    // glyphs keep coming by themselves
+    pickInputs: { 'gen-automata': { rate: [0.4, 0.8, 1.2] } },
+    layerFx: ['fx-grade'],
+    blends: ['normal'], layers: [1, 1], useB: 0, feedback: 0, density: 0.5, drift: 0.1,
+    vibe: { mixSrc: 1 },
+    context: { trails: 0, haze: 0, bloom: 0.05, depth: 0, lightGlow: 0, pbrTexture: 0 },
+    motion: { ...SLOW, rate: [0.005, 0.03], skip: '^(cols|rows|layout|detail|seed|sync|order|morph|look|symmetry|varyBy|hits|audio|side|ground|invert|stretch|bloom|lift|haze)$' }
+  }),
+  mk({
+    id: 'rune-morph', name: 'Rune Morph', family: 'Minimal / Structural',
+    blurb: 'One glyph at a time, large, breaking into a dot matrix whose points fly to the next shape, or the page beside the newest one.',
+    world: 'parametric',
+    palette: [K, [0.3, 0.3, 0.32, 1], [0.95, 0.95, 0.95, 1]],
+    sources: ['gen-automata'],
+    stack: [['gen-automata']],
+    bgSources: ['solid-color'],
+    bgOpacity: 0,
+    presets: { 'gen-automata': ['Single rune', 'Dot-matrix morph', 'Listening glyphs'] },
+    pickInputs: { 'gen-automata': { morph: [2], rate: [0.3, 0.5, 0.8] } },
+    layerFx: ['fx-grade'],
+    blends: ['normal'], layers: [1, 1], useB: 0, feedback: 0, density: 0.5, drift: 0.1,
+    vibe: { mixSrc: 1 },
+    context: { trails: 0.15, haze: 0, bloom: 0.08, depth: 0, lightGlow: 0, pbrTexture: 0 },
+    motion: { ...SLOW, rate: [0.005, 0.02], skip: '^(cols|rows|layout|detail|seed|sync|order|morph|look|symmetry|varyBy|hits|audio|side|ground|invert|stretch|bloom|lift|haze)$' }
+  }),
+  mk({
+    id: 'written-picture', name: 'Written Picture', family: 'Feedback / Afterimage',
+    blurb: 'A moving picture below, unseen, read back as a page of glyphs : where it is bright the glyphs stand bold, where it is dark the page is empty.',
+    world: 'parametric',
+    palette: [K, [0.3, 0.3, 0.32, 1], [0.95, 0.95, 0.95, 1]],
+    sources: ['gen-automata'],
+    // the picture, muted : seen only through the glyphs (lit pictures, or the page stays empty)
+    stack: [['cloud-study', 'op-art', 'scan'], ['gen-automata']],
+    muted: [0],
+    reads: { 'gen-automata': 0 },
+    bgSources: ['solid-color'],
+    bgOpacity: 0,
+    presets: { 'gen-automata': ['Alien page', 'Swarm sheet', 'Typewriter'] },
+    pickInputs: { 'gen-automata': { side: [1], cols: [10, 12], rows: [6, 8], rate: [0.8, 1.5] } },
+    layerFx: ['fx-grade'],
+    blends: ['normal'], layers: [2, 2], useB: 0, feedback: 0, density: 0.5, drift: 0.1,
+    vibe: { mixSrc: 1 },
+    context: { trails: 0, haze: 0, bloom: 0, depth: 0, lightGlow: 0, pbrTexture: 0 },
+    motion: { ...SLOW, rate: [0.005, 0.02], skip: '^(cols|rows|layout|detail|seed|sync|order|morph|look|symmetry|varyBy|hits|audio|side|ground|invert|stretch|bloom|lift|haze)$' }
+  }),
   // ── Stamp : one copy a note, piling up ──
   mk({
     id: 'stamp-rain', name: 'Stamp Rain', family: 'Minimal / Structural',
