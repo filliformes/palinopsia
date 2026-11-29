@@ -74,7 +74,10 @@ export function requestSceneChange(dissolveMs = 500): void {
 /** A scene change is waiting for its shaders : what to keep playing meanwhile
  *  (null : nothing to play, go at once) and since when. Null when none. */
 export function sceneChangeWaiting(): { from: CompositionState | null; since: number; shaped: boolean } | null {
-  return pendingSceneChange === null ? null : { from: pendingFrom, since: pendingSince, shaped: !!pendingTransition && pendingTransition.kind !== 'dissolve' }
+  // (shaped : the change keeps its outgoing scene live, so the incoming one
+  // needs renderers of its own : a shape, or a dissolve of 60 ms or more,
+  // Compositor LIVE_CHANGE_MS)
+  return pendingSceneChange === null ? null : { from: pendingFrom, since: pendingSince, shaped: (!!pendingTransition && pendingTransition.kind !== 'dissolve') || pendingSceneChange >= 60 }
 }
 
 /** The render loop calls this once per frame : the dissolve ms of a scene change

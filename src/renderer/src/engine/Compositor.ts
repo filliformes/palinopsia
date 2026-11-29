@@ -809,6 +809,10 @@ const SCENE_HOLD_ASYNC_MS = 120;
 // A live transition (render : renderOutgoing) whose frames run longer than this
 // renders its outgoing side every other frame (never a frozen copy).
 const OUT_SLOW_MS = 24;
+// A scene change dissolving over at least this long keeps its outgoing scene
+// live too (a session opened at Morph 0 dissolves over 500 ms). Shorter : the
+// frame on screen, as before (New at Morph 0 : a 40 ms cut).
+export const LIVE_CHANGE_MS = 60;
 /** True when this frame's compile budget (count OR time) is exhausted. Every
  *  caller defers a load when it is, so each `true` is one deferred load. */
 function budgetSpent(b: { n: number; until: number; deferred: number }): boolean {
@@ -2450,6 +2454,18 @@ export class Compositor {
   beginSceneChange(ms: number): void {
     this.trans = null;
     if (!this.lastPresent) return; // nothing on screen yet (the launch restore)
+    if (this.shared.isf?.background && ms >= LIVE_CHANGE_MS) {
+      // LIVE : the scene on screen keeps rendering while it dissolves into the
+      // new one (the outgoing scene, as for a shaped transition : render)
+      this.endOutgoing();
+      this.outgoing = this.detachScene();
+      this.xfadeActive = true;
+      this.xfadeStartMs = -1;
+      this.xfadeMs = ms;
+      this.xfadeK = 0;
+      this.sceneHold = false;
+      return;
+    }
     if (this.lastPresent !== this.snapshot.tex) this.copyInto(this.snapshot.fbo, this.lastPresent);
     this.xfadeActive = true;
     this.xfadeStartMs = -1;
@@ -4296,7 +4312,7 @@ export class Compositor {
         }
       } else {
         k = k * k * (3 - 2 * k); // smoothstep
-        this.blendInto(this.xfadeTarget.fbo, this.snapshot.tex, composite, 'normal', k);
+        this.blendInto(this.xfadeTarget.fbo, outTex ?? this.snapshot.tex, composite, 'normal', k);
         present = this.xfadeTarget.tex;
       }
     }
