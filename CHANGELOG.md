@@ -431,6 +431,10 @@ looks, the sound as a ring and as land, Complex Output, and the dome over NDI at
   ("off") for the rest of the Morph time once Sonify was turned on, and landed there : every voice
   silent under a page that said on. Turning Sonify on or off now ends the tween, like any other
   change to the sound.
+- **A dataflou universe or name with accents** (`main/dataflou/index.ts`) : the universe was cut at
+  32 characters but the core takes 32 bytes, so a long name with accents (each two bytes) was
+  refused and the node never joined the mesh ("its name, universe or folder was refused"). Both
+  are now cut to what the core takes, between characters.
 
 ## v1.3.5 — 2026-11-19
 

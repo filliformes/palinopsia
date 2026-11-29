@@ -253,6 +253,18 @@ function drop(): void {
 
 let announced = '' // the address the node was started on
 
+/** At most `max` bytes of UTF-8, cut between characters. */
+function fitUtf8(s: string, max: number): string {
+  let out = ''
+  let n = 0
+  for (const ch of s) {
+    n += Buffer.byteLength(ch)
+    if (n > max) break
+    out += ch
+  }
+  return out
+}
+
 async function startNode(): Promise<void> {
   if (!config) return
   const { label, universe } = config
@@ -330,9 +342,12 @@ async function startNode(): Promise<void> {
 }
 
 async function configureNow(next: DfConfig): Promise<DfStatus> {
-  const label = (next.label || 'palinopsia').trim().replace(/\s+/g, '-').slice(0, 32) || 'palinopsia'
+  // (32 characters, and the module takes 64 bytes)
+  const label = fitUtf8([...String(next.label || 'palinopsia').trim().replace(/\s+/g, '-')].slice(0, 32).join(''), 64) || 'palinopsia'
   // (what the core takes as a universe : none of these)
-  const universe = (next.universe || 'default').replace(/[/\\:*?"<>|]/g, '').trim().slice(0, 32) || 'default'
+  // (32 BYTES, the core's own limit : a longer name, an accent counting two, was
+  // refused by the module and the node never started)
+  const universe = fitUtf8((next.universe || 'default').replace(/[/\\:*?"<>|]/g, '').trim(), 32).trim() || 'default'
   const want: DfConfig = { enabled: !!next.enabled, label, universe, publish: cleanPublish(next.publish), sceneRecall: next.sceneRecall === true }
   const same = config && config.enabled === want.enabled && config.label === want.label && config.universe === want.universe
   config = want
