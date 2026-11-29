@@ -380,6 +380,9 @@ looks, the sound as a ring and as land, Complex Output, and the dome over NDI at
 
 ### Changed
 
+- Colorizer renamed **Tritone** (id `fx-colorizer` unchanged, so sessions, presets and OSC
+  load as before); "colorizer" stays a search word.
+
 - **A session saved with the scene auto-pilot running opens with it paused** (`loadSession`
   sets `sequence.running` false; the kiosk boot in App.tsx starts it again). Settles the
   10-30 question by the simplest choice.

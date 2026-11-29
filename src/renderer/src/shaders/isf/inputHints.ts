@@ -1798,7 +1798,7 @@ export const INPUT_HINTS: Record<string, Record<string, string>> = {
     steps: '1 = a smooth ramp. Higher = a staircase of that many evenly spaced flat levels.',
     rate: 'Scroll speed of the ramp. Negative runs it the other way (rings move inward instead of outward).',
     angle: 'Turns the ramp direction (linear and diamond shapes; a radial ramp looks the same at any angle).',
-    mirror: 'Folds each ramp into a rise and fall (a triangle) : no hard seam, so a lumakey wipe or the Colorizer sees one smooth front.',
+    mirror: 'Folds each ramp into a rise and fall (a triangle) : no hard seam, so a lumakey wipe or Tritone sees one smooth front.',
     center: 'Where radial and diamond ramps start from. No effect on the linear shapes.',
     shape: 'HORIZONTAL runs left to right, VERTICAL bottom to top, DIAGONAL corner to corner, RADIAL rings out from the center, DIAMOND grows a square turned on its corner.',
     tint: 'Color at the top of the ramp : it rises from near-black to this color.'

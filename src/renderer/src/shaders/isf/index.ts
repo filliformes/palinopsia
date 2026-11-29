@@ -3099,7 +3099,7 @@ export const FX_SHADERS: IsfShader[] = [
     curated: { rate: [1, 12], depth: [0.2, 0.9], hard: [0, 1], swap: [0, 0.6] }
   },
   {
-    id: 'fx-colorizer', name: 'Colorizer', category: 'FX', source: colorizer,
+    id: 'fx-colorizer', name: 'Tritone', category: 'FX', source: colorizer,
     // fold reaches 1 now that it only folds the over/under-range (it used to
     // crossfade to the negative, flat at 0.5). invert is never rolled.
     curated: { gain: [0.5, 2.5], bias: [-0.4, 0.4], fold: [0, 1], mixSrc: [0.15, 0.4], invert: [0, 0] }

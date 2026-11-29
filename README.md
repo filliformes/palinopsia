@@ -3828,7 +3828,7 @@ Built-in guarantees so a roll always *plays*:
 - **Deliberate settings stay put:** anaglyph 3D, the film hold, the output shape, Vibe's
   chord mode, the film damage and Context's blur are never rolled (by Randomize, the
   walk or Vary); a pinned dice range keeps the current value; palettes (Palette,
-  Colorizer, Vibe) roll as one hue from near-black to pale, never five clashing colors.
+  Tritone, Vibe) roll as one hue from near-black to pale, never five clashing colors.
 
 The **intensity** slider (amt) turns a full re-roll into a *walk*: below 100%,
 each unit keeps its structure with probability (1 − intensity) and is merely
@@ -4142,7 +4142,7 @@ FX treat the whole composite before the finalizers.
 | **Difference Bloom** | Frame-difference motion key : only what moved survives, spread softly; still areas fall to near-black. |
 | **Triangle Flicker** | Triangle-wave rhythmic brightness flicker with an optional hard strobe and beat channel-shuffle : clock it to tempo. |
 | **Colorize** | The picture read through a table of **sixteen colors** you set, the way an early digital video instrument did. **type** picks what chooses a level : **brightness** (its tone, floored into equal bands), **hue** (its color, at its own brightness; grays go by tone), **tint** (the table's color at that tone, the picture's brightness kept), **glaze** (the picture seen through the table like colored glass), **channels** (red, green and blue each read the table alone), **wrap sum** (the three channels' levels added and wrapped past the top : thin oil-on-water bands), **contour** (a line where the tone crosses a level, in that level's color, over the picture) and **repeat** (the table run 1 to 8 times across the tones). **depth** runs from the full colorize (1) through the untouched picture (0) into the same colorize of the picture's negative (-1). **levels** cuts the tones into 2 to 16 bands, their colors taken evenly through the table, **steps↔soft** turns the hard bands into blends, **rotate** turns the table and **cycle** turns it on its own (levels a second : classic color cycling), **settle** lands a new table level by level, darks first. The table strip over its controls : sixteen named tables (Ink to paper, Ember, Sea glass, Oil on water, Night signal, Two-ink print…), a swatch per level to recolor (each with its M : hue, saturation and brightness modulate), **ramp** (an even ramp between the first and the last level) and **reverse**. Fifteen presets. |
-| **Colorizer** | Analog CV colorizer : luminance through gain + bias, soft-clipped, then a smooth 3-colour gradient (a scan-processor colouring stage). |
+| **Tritone** | Analog CV colorizer in three colors (called Colorizer before v1.3.6) : luminance through gain + bias, soft-clipped, then a smooth 3-colour gradient (a scan-processor colouring stage). |
 | **Wavefold** | Analog wavefolder on the video signal : drive the value and repeatedly reflect it inside [0,1], carving hard contour bands. |
 | **Rutt** | Rutt/Etra-style scan processor : horizontal scan lines displaced vertically by the image's own luminance (a wireframe topography). |
 | **CRT Screen** | A whole-tube finish : barrel curvature, edge chromatic aberration, scanline grille, corner vignette, rounded bezel. |

@@ -1,5 +1,5 @@
 /*{
-  "DESCRIPTION": "Colorizer : analog-style CV colorizer: luminance is run through gain + bias (the analog 'contrast/brightness' of the mapping), hard-clipped or folded back into range, then mapped across a smooth 3-color gradient (low, mid, high). Invert runs the map backward, a color negative. Leaner and more voltage-like than the Palette map : the classic scan-processor coloring stage.",
+  "DESCRIPTION": "Tritone : an analog-style CV colorizer in three colors: luminance is run through gain + bias (the analog 'contrast/brightness' of the mapping), hard-clipped or folded back into range, then mapped across a smooth 3-color gradient (low, mid, high). Invert runs the map backward, a color negative. Leaner and more voltage-like than the Palette map : the classic scan-processor coloring stage.",
   "CREDIT": "Palinopsia",
   "ISFVSN": "2",
   "CATEGORIES": ["FX", "Color", "Scan"],
