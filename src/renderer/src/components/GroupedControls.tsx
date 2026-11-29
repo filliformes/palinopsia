@@ -53,12 +53,12 @@ export const CONTROL_GROUPS: Record<string, ControlGroup[]> = {
     g('light', 'sun', 'sunHeight', 'glow', 'shadow', 'sky', 'light', 'shade'),
     g('paint', 'brush', 'mixing', 'impasto', 'canvas')
   ],
-  // Automata : the page · the glyph's body · its traces and look · time, sound and color
+  // Automata : the page and its time · the glyph's body and what it hears · its
+  // traces, look and colors (three balanced columns of 15, 14 and 16)
   'gen-automata': [
-    g('page', 'cols', 'rows', 'layout', 'spacing', 'stretch', 'seed', 'newPage', 'newGlyph', 'vary', 'varyBy'),
-    g('body', 'symmetry', 'detail', 'density', 'birth', 'survive', 'steps', 'margin', 'split', 'round', 'weight', 'breathe'),
-    g('traces and look', 'traces', 'length', 'bundle', 'turns', 'pad', 'line', 'frame', 'signal', 'look', 'dots', 'dotSize'),
-    g('time, sound, color', 'rate', 'sync', 'order', 'morph', 'morphTime', 'hits', 'audio', 'side', 'ink', 'paper', 'ground', 'invert', 'hue')
+    g('page and time', 'cols', 'rows', 'layout', 'spacing', 'stretch', 'seed', 'newPage', 'newGlyph', 'rate', 'sync', 'order', 'morph', 'morphTime', 'vary', 'varyBy'),
+    g('body', 'symmetry', 'detail', 'density', 'birth', 'survive', 'steps', 'margin', 'split', 'round', 'weight', 'breathe', 'hits', 'audio', 'side'),
+    g('traces, look, color', 'traces', 'length', 'bundle', 'turns', 'pad', 'line', 'frame', 'signal', 'look', 'dots', 'dotSize', 'ink', 'paper', 'ground', 'invert', 'hue')
   ],
   // Stamp : what lays a copy and where · what a copy looks like · how the pile lives
   // (three columns of 11, 13 and 11)
