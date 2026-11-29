@@ -435,6 +435,9 @@ looks, the sound as a ring and as land, Complex Output, and the dome over NDI at
   32 characters but the core takes 32 bytes, so a long name with accents (each two bytes) was
   refused and the node never joined the mesh ("its name, universe or folder was refused"). Both
   are now cut to what the core takes, between characters.
+- **`/opsia/pin/key` with a key no version knows** (`pinAddress.ts`) : a typo from a controller was
+  added to the pins, pinned nothing, and stayed in the list and the session; it is now refused (one
+  already there can still be let go).
 
 ## v1.3.5 — 2026-11-19
 

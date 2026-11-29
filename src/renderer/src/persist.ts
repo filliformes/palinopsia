@@ -98,6 +98,9 @@ const idx = (v: string | undefined): number => {
   return Number.isInteger(n) && n >= 0 ? n : -1
 }
 
+/** A key this version knows (a pin by its key from outside : OSC). */
+export const isPinKey = (key: string): boolean => key.length <= 512 && parsePin(key) !== null
+
 /** What a pin key points at (null : not a key this version knows). */
 function parsePin(key: string): Pin | null {
   const p = key.split(':')
