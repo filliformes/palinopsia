@@ -74,10 +74,12 @@ export function SceneBank(): JSX.Element {
   }
 
   // One framed panel, as the Master FX strip : the bank on the left, the cue on its
-  // right (it wraps under the bank when the column is narrow).
+  // right (it wraps under the bank when the column is narrow : the bank asks for
+  // 30rem before it folds its chips, else at 1280 px the chips folded and the cue
+  // stayed beside them).
   return (
     <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5 rounded-md border border-border bg-panel2/40 p-2">
-    <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
+    <div className="flex min-w-0 flex-[1_1_30rem] flex-wrap items-center gap-1.5">
       <button
         className="btn px-2 py-0.5 text-[11px]"
         onClick={saveScene}
