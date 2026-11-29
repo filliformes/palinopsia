@@ -3,9 +3,9 @@
 All notable changes to Palinopsia. Dates are ISO. Versions follow the `v*` tags
 that CI builds into cross-platform releases.
 
-## Unreleased
+## v1.3.6 — 2026-11-29
 
-Proposed title : **on the bar**. Scenes land on the beat or the bar, wait on a cue fader
+**On the bar.** Scenes land on the beat or the bar, wait on a cue fader
 between two decks and take the screen through a transition; four sources made to be played
 by hand (Living Brushes, Diffusion, Stamp, Strata), the Colorize effect and its Early Digital
 looks, the sound as a ring and as land, Complex Output, and the dome over NDI at 4096², 60 fps.
