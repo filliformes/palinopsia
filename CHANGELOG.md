@@ -485,7 +485,11 @@ looks, the sound as a ring and as land, Complex Output, and the dome over NDI at
   (wipe, iris, slide, zoom, turn, crumble, scan, pattern) and the session dissolve now hand over
   between two LIVE pictures** : the outgoing scene keeps rendering (its sources, effects and
   feedback) until the shape has passed, instead of a frozen copy of its last frame; if the double
-  render runs over the frame budget, the outgoing side drops to every other frame, never to a still. A press landing just
+  render runs over the frame budget, the outgoing side drops to every other frame, never to a still. Our own
+  programs now link one at a time, so the interface's drawing never waits behind them (a
+  Randomize could freeze the whole window half a second that way), and the delayed feedback,
+  Import Audio and Text programs are linked at start. **Stamp** lays its first copy at once
+  instead of showing its bare ground for half a second when it comes in. A press landing just
   after the beat no longer loops on itself until it crashes (a 1-2 s freeze, the press lost). A
   scene's first still and the autosave's session copy no longer cost a frame mid-change. Check
   it again with `tools/transition-probe.cjs`.
