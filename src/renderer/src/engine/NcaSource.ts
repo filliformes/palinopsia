@@ -168,16 +168,6 @@ export class NcaSource {
 
   constructor(gl: WebGL2RenderingContext, private w: number, private h: number) {
     this.gl = gl
-    const compile = (type: number, src: string): WebGLShader => {
-      const s = gl.createShader(type)!
-      gl.shaderSource(s, src)
-      gl.compileShader(s)
-      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
-        console.error('[nca] compile:', gl.getShaderInfoLog(s))
-        this.ok = false
-      }
-      return s
-    }
     // (one program per context, shared and kept : sharedProgram.ts)
     const link = (fs: string): WebGLProgram => sharedProgram(gl, VS, fs, 'nca')
     this.stepProg = link(STEP_FS)
