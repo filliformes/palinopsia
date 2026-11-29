@@ -214,6 +214,9 @@ const RANDOMIZE_SKIP: Record<string, RegExp> = {
   'gen-relief': /^(color[1-5]|ground|edgeColor)$/,
   // Living Brushes : its paints and ground go together (its presets).
   'gen-brushes': /^(color[1-5]|ground)$/,
+  // Fluctuations : the vacuum's dark stays the house ground; the plates, their
+  // pull and the sound are brought in by hand (a dice never moves them).
+  'gen-fluctuations': /^(ground|plates|pull|audio)$/,
   // Point Cloud : the points carry the picture's colors on the house ground.
   'gen-pointcloud': /^ground$/,
   // Strata : the ink and the ground are a pair chosen together (its presets).

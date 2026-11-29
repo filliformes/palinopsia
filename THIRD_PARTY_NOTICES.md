@@ -919,6 +919,45 @@ methods are free to build on; naming them is a matter of respect.
     Generate family (catch-up, ghost, overlap mirror, doppelganger, soft pixels, wipe
     bands, trails of stamps), each rebuilt from Palinopsia's own effects and named for
     what it looks like.
+- **Quantum vacuum** : the physics behind Fluctuations (`shaders/isf/Fluctuations.fs`),
+  a source written for Palinopsia from the published theory. No code, figure or image of
+  any of these works was taken; the virtual pairs and their loops are a picture of the
+  theory, not a simulation of it.
+  - David Tong, *Quantum Field Theory*, lecture notes for the University of Cambridge
+    Part III Mathematical Tripos (Michaelmas Term 2006 and 2007),
+    https://www.damtp.cam.ac.uk/user/tong/qft.html. Section 2.3, "The Vacuum": the
+    ground state's energy is the sum of every mode's half quantum, infinite at short
+    distances unless the integral is cut off at high momentum (the source's `cutoff`).
+    Section 2.3.2, "The Casimir Effect": two reflecting plates that hold the field to
+    zero, the momentum across them quantized as nπ/d, the energy between them depending
+    on d, so the vacuum's fluctuations push on the plates (behind `plates`, `gap` and
+    `pull`). Also his Royal Institution lecture "Quantum Fields: The Real Building
+    Blocks of the Universe" (2017), the picture of fields, not particles, as what the
+    world is made of.
+  - H. B. G. Casimir, "On the attraction between two perfectly conducting plates",
+    Proceedings of the Koninklijke Nederlandse Akademie van Wetenschappen 51, 793-795
+    (1948): the attraction between two parallel conducting plates in the vacuum, per
+    unit area π²ħc/(240 d⁴). The `pull` closes the plates as a body pulled slowly
+    through a thick medium would close under that force (the gap to the fifth power
+    falling evenly): they hover, then snap together.
+  - S. K. Lamoreaux, "Demonstration of the Casimir Force in the 0.6 to 6 μm Range",
+    Physical Review Letters 78, 5-8 (1997), https://doi.org/10.1103/PhysRevLett.78.5:
+    the force measured.
+  - W. Heisenberg, "Über den anschaulichen Inhalt der quantentheoretischen Kinematik und
+    Mechanik", Zeitschrift für Physik 43, 172-198 (1927),
+    https://doi.org/10.1007/BF01397280, and E. H. Kennard, "Zur Quantenmechanik
+    einfacher Bewegungstypen", Zeitschrift für Physik 44, 326-352 (1927),
+    https://doi.org/10.1007/BF01391200 (the bound σx·σp ≥ ħ/2): the uncertainty
+    relation behind the `place ⇄ momentum` control.
+  - L. Mandelstam and I. Tamm, "The uncertainty relation between energy and time in
+    non-relativistic quantum mechanics", Journal of Physics (USSR) 9, 249-254 (1945):
+    the energy-time relation, read in the popular picture of virtual pairs (the more
+    energy borrowed, the shorter the loan) behind the pairs' lifetimes.
+  - Derek B. Leinweber, "Visualizations of the QCD Vacuum", arXiv:hep-lat/0004025
+    (2000), https://arxiv.org/abs/hep-lat/0004025 (University of Adelaide): the lattice
+    pictures of the vacuum's action density as lumps that come and go. Idea only, the
+    vacuum drawn by where its energy gathers (the foam's brightness is the field's
+    energy density); none of its images, animations or color maps were taken.
 - **The research behind the instrument**: every paper, book, thesis and talk Palinopsia
   draws on is listed, with what it shaped, in [docs/bibliography.md](docs/bibliography.md).
   That includes the theses of Corbeil-Perron, Boucher and Basanta, whose ideas the

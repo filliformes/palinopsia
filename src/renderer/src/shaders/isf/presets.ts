@@ -1839,6 +1839,19 @@ export const PRESETS_BY_ID: Record<string, ShaderPreset[]> = {
     { name: 'Spectrum stack', values: { rate: 0.4, bands: 32, density: 0.08, jitter: 0.2, drift: 0.15, accent: 0.15, chaos: 0, nonlinear: 0.2, audioScatter: 0, audioLight: 0.8 } }
   ],
 
+  'gen-fluctuations': [
+    { name: 'Quiet vacuum', values: { energy: 0.35, scale: 0.45, uncertainty: 0.25, speed: 0.45, pairs: 0.28, lifetime: 1, plates: 0, gap: 0.26, angle: 0, pull: 0, palette: 0, glow: 0.15, depth: 0.5, audio: 0, ground: [0.012, 0.014, 0.03, 1] } },
+    { name: 'Between the plates', values: { energy: 0.55, scale: 0.45, uncertainty: 0.25, speed: 0.6, pairs: 0.35, lifetime: 1, plates: 1, gap: 0.22, angle: 0, pull: 0, palette: 3, glow: 0.2, depth: 0.5, audio: 0, ground: [0.008, 0.016, 0.035, 1] } },
+    { name: 'Casimir pull', values: { energy: 0.5, scale: 0.45, uncertainty: 0.25, speed: 0.6, pairs: 0.4, lifetime: 1, plates: 1, gap: 0.34, angle: 0, pull: 0.35, palette: 5, glow: 0.2, depth: 0.35, audio: 0, ground: [0.01, 0.01, 0.012, 1] } },
+    { name: 'Pair storm', values: { energy: 0.6, scale: 0.45, uncertainty: 0.25, speed: 0.8, pairs: 0.9, lifetime: 0.65, plates: 0, gap: 0.26, angle: 0, pull: 0, palette: 2, glow: 0.35, depth: 0.5, audio: 0, ground: [0.02, 0.008, 0.008, 1] } },
+    { name: 'Uncertain light', values: { energy: 0.55, scale: 0.45, uncertainty: 0.9, speed: 0.6, pairs: 0.35, lifetime: 1, plates: 0, gap: 0.26, angle: 0, pull: 0, palette: 1, glow: 0.2, depth: 0.5, audio: 0, ground: [0.006, 0.02, 0.024, 1] } },
+    { name: 'Sharp places', values: { energy: 0.45, scale: 0.8, uncertainty: 0, speed: 0.6, pairs: 0.55, lifetime: 1, plates: 0, gap: 0.26, angle: 0, pull: 0, palette: 0, glow: 0.2, depth: 0.6, audio: 0, ground: [0.012, 0.014, 0.03, 1] } },
+    { name: 'Lattice heat', values: { energy: 0.6, scale: 0.35, uncertainty: 0.25, speed: 0.6, pairs: 0.3, lifetime: 1, plates: 0, gap: 0.26, angle: 0, pull: 0, palette: 4, glow: 0.2, depth: 0.3, audio: 0, ground: [0.01, 0.01, 0.04, 1] } },
+    { name: 'Signed field', values: { energy: 0.5, scale: 0.45, uncertainty: 0.15, speed: 0.6, pairs: 0.3, lifetime: 1, plates: 0, gap: 0.26, angle: 0, pull: 0, palette: 6, glow: 0, depth: 0, audio: 0, ground: [0.02, 0.02, 0.022, 1] } },
+    { name: 'Deep foam', values: { energy: 0.5, scale: 0.3, uncertainty: 0.25, speed: 0.4, pairs: 0.4, lifetime: 1, plates: 0, gap: 0.26, angle: 0, pull: 0, palette: 3, glow: 0.2, depth: 1, audio: 0, ground: [0.006, 0.012, 0.03, 1] } },
+    { name: 'Listening vacuum', values: { energy: 0.4, scale: 0.45, uncertainty: 0.25, speed: 0.6, pairs: 0.25, lifetime: 1, plates: 0, gap: 0.26, angle: 0, pull: 0, palette: 0, glow: 0.2, depth: 0.5, audio: 0.8, ground: [0.012, 0.014, 0.03, 1] } },
+    { name: 'Over the layers', values: { energy: 0.45, scale: 0.45, uncertainty: 0.25, speed: 0.6, pairs: 0.4, lifetime: 1, plates: 0, gap: 0.26, angle: 0, pull: 0, palette: 0, glow: 0.2, depth: 0.3, audio: 0, ground: [0, 0, 0, 0] } }
+  ],
   'oil-cloud': [
     { name: 'Ember bloom', values: { grow: 0.55, density: 0.65, density2: 0.5, rotation: 0.12, zoom: 0.5, light: 0.25, evolve: 0.15, swirl: 0.3, brush: 0.3, mixing: 0.5, impasto: 0.5, audio: 0, lit: [1, 0.78, 0.3, 1], warm: [0.75, 0.3, 0.07, 1], cool: [0.1, 0.3, 0.95, 1], ground: [0, 0, 0, 1] } },
     { name: 'Cauliflower', values: { grow: 0.8, density: 0.8, density2: 0.85, rotation: 0.08, zoom: 0.5, light: 0.35, evolve: 0.1, swirl: 0.3, brush: 0.25, mixing: 0.6, impasto: 0.55, audio: 0, lit: [1, 0.86, 0.5, 1], warm: [0.8, 0.42, 0.15, 1], cool: [0.2, 0.32, 0.7, 1], ground: [0, 0, 0, 1] } },

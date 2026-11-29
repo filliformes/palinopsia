@@ -1991,6 +1991,24 @@ export const INPUT_HINTS: Record<string, Record<string, string>> = {
     reseed: 'RESEED ▸ : re-deal every band (widths, picks, accents) at once. Press it, send OSC, or bind a modulator.',
     tint: 'Color of the rare accent cells (how many : accent).'
   },
+  'gen-fluctuations': {
+    energy: 'How hard the vacuum trembles : every wave the field can hold keeps half a quantum of energy even when nothing is there, and this sets how much of it shows.',
+    scale: 'The cutoff : the shortest wave the field holds. Low for a soft, coarse foam, high for a fine one (without a cutoff the vacuum energy would be infinite).',
+    uncertainty: 'Heisenberg : a sharp place means a spread of momenta, and back. Toward place : point sparks and a foam of every wavelength. Toward momentum : sparks spread into ripples, long waves of one wavelength travel.',
+    speed: 'How fast the whole vacuum moves : the waves (the finer ones tremble faster) and the pairs.',
+    pairs: 'How many particle and antiparticle pairs borrow energy from nothing at once.',
+    lifetime: 'How long the pairs live. The brighter a pair, the shorter its life and the smaller its loop (energy times time stays about half the Planck constant).',
+    plates: 'Brings in the two Casimir plates : the field must vanish on them, so between them only the waves that fit can live.',
+    gap: 'The distance between the plates. A narrow gap cuts out more of the long waves : the foam inside calms and turns finer.',
+    angle: 'Turns the plates.',
+    pull: 'The Casimir pull : the plates are drawn toward each other (the force grows as one over the gap to the fourth), hover, snap together and are eased apart again. Higher is faster.',
+    palette: 'The colors : thin film (interference on dark ink), aurora, ember, ice, heat, mono (the energy in gray, plain and scientific) or signed (the field itself, blue below zero, red above).',
+    glow: 'A soft halo round the sparks and a fuller foam. 0 : no halo at all.',
+    depth: 'The vacuum in depth : a finer, hazed layer behind and big soft lumps out of focus in front.',
+    audio: 'The live sound plays the vacuum : the bass swells its energy, and each pair hears its own pitch (the energy of a pair is a frequency) and is born more often when that pitch sounds.',
+    ground: 'The empty dark the foam lies on. Its transparency lets the layers below through.',
+    pairBurst: 'PAIR BURST ▸ : a wave of pair births runs out from the middle, the foam swelling at its front. Press it, send OSC, or bind a modulator.'
+  },
   'oil-cloud': {
     grow: 'How far the puffs swell out from the core : a tight ball at 0, a sprawling, bursting cloud at 1.',
     density: 'From wisps of smoke (low) to solid paint with a hard skin (high).',

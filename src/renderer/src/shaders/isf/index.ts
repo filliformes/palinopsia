@@ -16,6 +16,7 @@ import slabs from './Slabs.fs?raw'
 import contour from './Contour.fs?raw'
 import cloudStudy from './CloudStudy.fs?raw'
 import oilCloud from './OilCloud.fs?raw'
+import fluctuations from './Fluctuations.fs?raw'
 import gridDrift from './GridDrift.fs?raw'
 import tenPrint from './TenPrint.fs?raw'
 import particleDrift from './ParticleDrift.fs?raw'
@@ -1345,6 +1346,21 @@ export const GENERATORS: IsfShader[] = [
       grow: [0.35, 0.85], density: [0.45, 0.9], density2: [0.25, 0.8], rotation: [-0.25, 0.25], zoom: [0.3, 0.7],
       light: [-0.8, 0.8], evolve: [0.05, 0.35], swirl: [0.2, 0.8], brush: [0.15, 0.55], mixing: [0.3, 0.8],
       impasto: [0.3, 0.7], audio: [0, 0]
+    }
+  },
+  {
+    // The quantum vacuum : a foam of zero-point waves, virtual pairs living
+    // their short loops, two Casimir plates to bring in (written from the physics).
+    id: 'gen-fluctuations',
+    name: 'Fluctuations',
+    category: 'Generator',
+    source: fluctuations,
+    // the dice keep the plates out and the sound off (both by hand), the gap and
+    // the angle where the plates read, the lifetime and the speed calm
+    curated: {
+      energy: [0.3, 0.75], scale: [0.25, 0.75], uncertainty: [0, 0.8], speed: [0.3, 1.1], pairs: [0.2, 0.65],
+      lifetime: [0.6, 1.6], plates: [0, 0], gap: [0.15, 0.4], angle: [0, 3.1416], pull: [0, 0], glow: [0.05, 0.45],
+      depth: [0.3, 0.8], audio: [0, 0]
     }
   },
   {

@@ -41,6 +41,27 @@ looks, the sound as a ring and as land, Complex Output, and the dome over NDI at
   Picture. Credits : cellular automata (von Neumann; Gardner 1970; Wolfram 1983, 2002; Johnson,
   Yannakakis and Togelius 2010) and fast third-order texture filtering (Sigg and Hadwiger 2005)
   in THIRD_PARTY_NOTICES Part 6 and the bibliography.
+- **Fluctuations : the quantum vacuum as a source** (new `shaders/isf/Fluctuations.fs`, id
+  `gen-fluctuations`; `engine/phases.ts` `PH_fluctLife`). One ISF pass plus a 1x1 latch for
+  **pair burst**, no simulation state : it moves from its first frame. The foam is a sum of 26
+  random-phase modes (plus 14 behind and 8 out of focus in front), the brightness their energy
+  density (the field squared plus its slope); time frequencies are whole turns in 256 units, so
+  `PH_speed` wraps with no seam, and they depend only on a mode's place in the spectrum, so no
+  knob ever jumps a phase. Between the **plates** each mode's wavenumber across the gap snaps to
+  nπ/gap, blended between its two nearest rungs (a moving gap never pops), and a mode with no
+  rung is cut; outside, the field goes to zero on the plates' faces. **pull** closes them on the
+  overdamped law of a 1/d⁴ force (d⁵ falling evenly) on a `PH_pull` cycle. Virtual pairs live on
+  a 3x3 cell search in two staggered slots of the `PH_fluctLife` clock (speed over lifetime);
+  energy e sets lifetime 0.085/E, loop radius and brightness; loops never cross a plate.
+  **place ⇄ momentum** narrows the spectrum and the directions and turns standing waves into
+  travelling ones, and the sparks into wave packets. Composited OVER a matte ground (no
+  additive light). Under `DOME_FILL` the view is square and the plates shrink to 0.8.
+  Randomize leaves ground, plates, pull and audio to the hand (`RANDOMIZE_SKIP`). Eleven presets,
+  master chain group **Vacuum** (Cloud Chamber, Afterglow, Dispersion), Generate themes Quantum
+  Vacuum, Casimir and Cloud Chamber (Space family; their motion never sweeps the palette, the
+  plates, the pull or the sound). Credits : THIRD_PARTY_NOTICES part 6 "Quantum vacuum" and
+  `docs/bibliography.md` section 17 (Tong, Casimir, Lamoreaux, Heisenberg, Kennard, Mandelstam
+  and Tamm, Leinweber).
 
 - **Randomize timed to Morph, on every dice** (new `diceTimed.ts`, `components/DiceButton.tsx`,
   `audio/soniTween.ts`). Right-click any dice for the switch (`opsia.diceTimed`, per dice, this
