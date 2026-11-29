@@ -90,7 +90,7 @@ export function tableInputs(name: string): Record<string, number[]> {
 }
 
 /** Colorize's other inputs at their defaults (fx/Colorize.fs). */
-export const COLORIZE_DEFAULTS = { mapping: 0, depth: 1, levels: 16, soft: 0, rotate: 0, cycle: 0, turns: 3, settle: 0 }
+export const COLORIZE_DEFAULTS = { mapping: 0, depth: 1, levels: 16, soft: 0, rotate: 0, cycle: 0, turns: 3, settle: 0, rampSpace: 0 }
 
 /** Every input of a Colorize : a named table, the defaults, and what is given. */
 export function colorizeInputs(table: string, v: Partial<typeof COLORIZE_DEFAULTS> = {}): Record<string, number | number[]> {

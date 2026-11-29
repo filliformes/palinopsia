@@ -27,7 +27,7 @@ export const SHADER_BLURBS: Record<string, string> = {
   'fx-threshold':
     'Cuts the picture into just two tones at a brightness you pick, with a softness control for how hard the edge is. Everything above the line goes white, everything below goes black. Put a Palette after it to turn those two tones into any two colors, or switch on the alpha key to keep the colors and cut the dark side away to transparency.',
   'fx-glass':
-    'The picture behind patterned glass that really bends the light : fluted columns, fine reeds, rippled cathedral glass, hammered dimples, a pebble, prisms or plain frost, with the color split at every edge and the window\'s light on the ridges.',
+    'The picture behind patterned glass that really bends the light : fluted columns, fine reeds, rippled cathedral glass, hammered dimples, a pebble, prisms, plain frost or a grid of squircle lenses that each enlarge what is under them, with the color split at every edge and the window\'s light on the ridges.',
   'fx-rain-pane':
     'The picture behind a window in the rain : a misted pane, drops beading on it like little lenses, some sliding down in fits and starts and clearing a trail through the fog.',
   'fx-thinfilm':
@@ -129,7 +129,7 @@ export const SHADER_BLURBS: Record<string, string> = {
   'fx-byte-corrupt':
     'Crushes each color to very few values, then scrambles the arithmetic between channels block by block. Colors turn hard, wrong and non-photographic. It is what damaged data looks like when it still almost decodes.',
   'fx-compress':
-    'Reproduces the artifacts of a heavily compressed still: the picture is cut into blocks, each crushed until fine detail vanishes and edges ring. This is the keyframe look rather than the motion smear. Turn it up and the image becomes a memory of itself.',
+    'Reproduces the artifacts of a heavily compressed still: the picture is cut into blocks, each crushed until fine detail vanishes and edges ring. This is the keyframe look rather than the motion smear. Turn it up and the image becomes a memory of itself. Show what is lost and you see what the compression threw away instead, glowing on the edges and textures.',
   'fx-databend':
     'Tears horizontal bands sideways as if the file itself had been edited in the wrong program. It is about damaging the stream rather than the movement, so it sits differently from Datamosh. Sharp, abrupt and rhythmic.',
   'fx-time-glitch':
@@ -213,7 +213,7 @@ export const SHADER_BLURBS: Record<string, string> = {
   'node-lumablur':
     'A blur whose strength changes across the picture, following the brightness of another layer or of the image itself. Set how blurred the dark parts and the bright parts get. In depth focus it reads the depth map instead, so one plane stays sharp and the rest melts like a camera lens.',
   'node-gooey':
-    'The blur-then-threshold trick : the picture is blurred and cut at a brightness level, so shapes near each other flow together into soft blobs, like metaballs or a lava lamp. Blur sets how far they reach, level where the edge sits.',
+    'The blur-then-threshold trick : the picture is blurred and cut at a brightness level, so shapes near each other flow together into soft blobs, like metaballs or a lava lamp. Blur sets how far they reach, level where the edge sits. Set melt to where it is warm and only the places your hand, the people in the room or the sound have warmed melt, then cool back, a colored rim on the melting edge.',
   'node-silhouette':
     'Finds the people in whatever it is dropped on, a film, a camera or a stream, and cuts them out of their surroundings : the picture where they are and nothing elsewhere, a white matte to key another layer, a flat colored figure, or the picture with them taken away. Pick a fill and another layer is drawn where they are instead : people made of a painted field or of another film, their own light kept on it (mute that layer to see it only in them). A trail leaves fading echoes as they move. The body model runs beside the picture, so the mask follows a few frames behind a fast move.',
   'node-matte':

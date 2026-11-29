@@ -840,6 +840,42 @@ export const THEMES: Theme[] = [
     blends: ['screen', 'lighten'], useB: 0.25, feedback: 0, layers: [1, 1], drift: 0.25, coalesce: 0.5, bgOpacity: 0.6
   }),
   mk({
+    id: 'wax-light', name: 'Wax Light', family: 'Living Surfaces',
+    blurb: 'A picture that melts only where it is warmed : a slow hand wanders through it, the sound warms it, the people in the room thaw it, and it sets again behind them. Lay your own hand on the preview.',
+    world: 'sublimated',
+    palette: [K, [0.3, 0.14, 0.08, 1], [0.95, 0.7, 0.4, 1]],
+    sources: ['shapes', 'organic', 'op-art', 'dye-field', 'congeal'],
+    stackFx: [['node-gooey']],
+    presets: { 'node-gooey': ['Wax by itself', 'Cold rim', 'Warm hand'] },
+    pickInputs: { 'node-gooey': { mode: [1], wander: [0.6, 0.8, 0.9], people: [0], hits: [0, 0.4] } },
+    layerFx: ['fx-grade'],
+    blends: ['screen', 'lighten'], useB: 0.25, feedback: 0, layers: [1, 1], drift: 0.25, coalesce: 0.5, bgOpacity: 0.6
+  }),
+  mk({
+    id: 'lens-wall', name: 'Lens Wall', family: 'Living Surfaces',
+    blurb: 'The world seen through a wall of lenses : rows of squircle glass, each enlarging its own piece, the colors splitting at every rim.',
+    world: 'sublimated',
+    palette: [[0.03, 0.035, 0.04, 1], [0.2, 0.28, 0.34, 1], [0.86, 0.84, 0.78, 1]],
+    sources: ['organic', 'dye-field', 'op-art', 'drift-field', 'filaments'],
+    stackFx: [['fx-glass']],
+    presets: { 'fx-glass': ['Lens grid', 'Bubble wrap', 'Loupes', 'Glass bricks', 'Breathing lenses'] },
+    pickInputs: { 'fx-glass': { pattern: [7] } },
+    layerFx: [],
+    blends: ['screen', 'normal'], layers: [1, 2], useB: 0.4, feedback: 0, density: 0.45, drift: 0.2
+  }),
+  mk({
+    id: 'even-light', name: 'Even Light', family: 'Living Surfaces',
+    blurb: 'Soft fields mapped through ramps blended the way the eye sees them : no gray dip in the middle, the hue turning round the wheel at full strength.',
+    world: 'synthetic',
+    palette: [[0.03, 0.04, 0.2, 1], [0.55, 0.12, 0.45, 1], [0.98, 0.55, 0.25, 1]],
+    sources: ['organic', 'dye-field', 'congeal', 'drift-field', 'swell'],
+    stackFx: [['fx-palette', 'fx-colorizer']],
+    presets: { 'fx-palette': ['Even ramp (OKLab)', 'Round the wheel (OKLCH)'], 'fx-colorizer': ['Even tritone (OKLab)', 'Wheel tritone (OKLCH)'] },
+    pickInputs: { 'fx-palette': { rampSpace: [1, 2], blend: [1] }, 'fx-colorizer': { rampSpace: [1, 2] } },
+    layerFx: ['fx-grade'],
+    blends: ['screen', 'lighten'], useB: 0.3, feedback: 0, layers: [1, 1], drift: 0.25, bgOpacity: 0.6
+  }),
+  mk({
     id: 'cross-loop', name: 'Cross Loop', family: 'Feedback / Afterimage',
     blurb: 'Two monitors facing each other : each layer plays the other\'s picture, smaller and turned, frames inside frames.',
     world: 'synthetic',
@@ -1279,6 +1315,18 @@ export const THEMES: Theme[] = [
     nativeNodes: ['node-codecmosh'], nativeChance: 0.85,
     pickInputs: { 'node-codecmosh': { pulse: [0.25, 0.5, 1], refresh: [0, 0.15, 0.3], size: [1, 2, 3] } },
     blends: ['screen', 'lighten', 'difference'], layers: [1, 2], feedback: 0.2, drift: 0.3, density: 0.4
+  }),
+  mk({
+    id: 'what-is-lost', name: 'What Is Lost', family: 'Datamosh & Compression',
+    blurb: 'Only what the compression throws away : the picture goes dark where it is flat, and its edges, textures and starved colors glow.',
+    world: 'presse',
+    palette: [K, [0.4, 0.08, 0.05, 1], [0.95, 0.75, 0.3, 1]],
+    sources: ['op-art', 'organic', 'shapes', 'ten-print', 'dye-field'],
+    stackFx: [['fx-compress']],
+    presets: { 'fx-compress': ['What is lost', 'Loss heat', 'Forensic white'] },
+    pickInputs: { 'fx-compress': { view: [1], under: [0.15, 0.25, 0.35] } },
+    layerFx: ['fx-grade'],
+    blends: ['screen', 'lighten'], layers: [1, 1], useB: 0.3, feedback: 0, drift: 0.3, density: 0.45
   }),
   mk({
     id: 'melt', name: 'Melt', family: 'Datamosh & Compression',

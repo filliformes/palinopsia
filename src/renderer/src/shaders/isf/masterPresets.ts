@@ -499,6 +499,14 @@ export const MASTER_PRESETS: MasterPreset[] = [
     vibe: { mixSrc: 1, contrast: 1.08, saturation: 1, gamma: 1, autoLevel: 0.2, splitTone: 0.15, shadowTint: [0.45, 0.48, 0.55, 1], highTint: [0.55, 0.53, 0.48, 1] }
   },
   {
+    name: 'What the Codec Throws Away',
+    fx: [
+      { shaderId: 'fx-compress', inputs: { block: 8, quality: 0.3, ring: 0.5, chroma: 0.7, grid: 0, vary: 0.3, view: 1, gain: 10, under: 0.2, look: 1 } },
+      { shaderId: 'fx-grade', inputs: { brightness: 0, contrast: 1.08, saturation: 1, lift: 0, gamma: 1 } }
+    ],
+    vibe: { mixSrc: 1, contrast: 1.04, saturation: 1, gamma: 1, autoLevel: 0, splitTone: 0 }
+  },
+  {
     name: 'Macroblock Bloom',
     fx: [
       { shaderId: 'fx-compress', inputs: { block: 24, quality: 0.28, ring: 0.5, chroma: 0.35, grid: 0.2 } },
@@ -975,6 +983,16 @@ export const MASTER_PRESETS: MasterPreset[] = [
     vibe: { mixSrc: 1, contrast: 1.03, saturation: 1, gamma: 1, autoLevel: 0, splitTone: 0 }
   },
   {
+    name: 'Even Ramp', group: 'Gradient',
+    fx: [{ shaderId: 'fx-palette', inputs: { stops: 4, blend: 1, dither: 0.1, mixSrc: 0, colorA: [0.03, 0.04, 0.2, 1], colorB: [0.55, 0.12, 0.45, 1], colorC: [0.98, 0.55, 0.25, 1], colorD: [1, 0.95, 0.75, 1], colorE: [1, 1, 1, 1], cycle: 0, rampSpace: 1 } }],
+    vibe: { mixSrc: 1, contrast: 1.02, saturation: 1, gamma: 1, autoLevel: 0, splitTone: 0 }
+  },
+  {
+    name: 'Round the Wheel', group: 'Gradient',
+    fx: [{ shaderId: 'fx-colorizer', inputs: { gain: 1.1, bias: 0, fold: 0, mixSrc: 0, low: [0.08, 0.05, 0.35, 1], mid: [0.85, 0.2, 0.3, 1], high: [0.98, 0.9, 0.35, 1], invert: 0, rampSpace: 2 } }],
+    vibe: { mixSrc: 1, contrast: 1.02, saturation: 1, gamma: 1, autoLevel: 0, splitTone: 0 }
+  },
+  {
     name: 'Gradient Riso', group: 'Gradient',
     fx: [{ shaderId: 'fx-riso', inputs: {inks: 2, ink1: [0.62, 0.42, 0.22, 1], ink2: [0.16, 0.3, 0.42, 1], ink3: [1, 0.91, 0, 1], screen: 0, cell: 3, contrast: 1.15, misreg: 0.3, drift: 0.1, seed: 11, starve: 0.3, paper: [0.9, 0.88, 0.82, 1], tooth: 0.35, amount: 1} }],
     vibe: { mixSrc: 1, contrast: 1.02, saturation: 1, gamma: 1, autoLevel: 0, splitTone: 0 }
@@ -1181,6 +1199,11 @@ export const MASTER_PRESETS: MasterPreset[] = [
     vibe: { mixSrc: 1, contrast: 1.02, saturation: 0.95, gamma: 1, autoLevel: 0, splitTone: 0.05 }
   },
   {
+    name: 'Lens Wall', group: 'Relief',
+    fx: [{ shaderId: 'fx-glass', inputs: {pattern: 7, scale: 18, angle: 0, depth: 0.45, dispersion: 0.4, frost: 0.05, shine: 0.35, seams: 0.45, lightAngle: 2.36, tint: [0.94, 0.97, 1, 1], drift: 0, evolve: 0.2, columns: 8, rows: 5, squircle: 4, gap: 0.08, magnify: 1.6, lensVary: 0.25} }],
+    vibe: { mixSrc: 1, contrast: 1.02, saturation: 0.97, gamma: 1, autoLevel: 0, splitTone: 0.04 }
+  },
+  {
     name: 'Rainy Window', group: 'Relief',
     fx: [{ shaderId: 'fx-rain-pane', inputs: {drops: 0.6, size: 0.45, slide: 0.35, trails: 0.6, fog: 0.5, bend: 0.6, shine: 0.4, tint: [0.9, 0.94, 1, 1]} }],
     vibe: { mixSrc: 1, contrast: 1.0, saturation: 0.85, gamma: 1.02, autoLevel: 0, splitTone: 0.12 }
@@ -1208,6 +1231,20 @@ export const MASTER_PRESETS: MasterPreset[] = [
     name: 'A Hand of Its Own', group: 'Touch and water',
     fx: [{ shaderId: 'node-touch', inputs: {mode: 3, size: 0.22, strength: 0.55, follow: 0.4, fade: 0.3, spring: 0.55, soft: 0.3, speed: 0.45, width: 0.5, fireAt: 0, audio: 0, people: 0, wander: 0.7, press: 0, point: [0.5, 0.5], shade: 0.3, split: 0, mix: 1} }],
     vibe: { mixSrc: 1, contrast: 1.02, saturation: 0.98, gamma: 1, autoLevel: 0, splitTone: 0.05 }
+  },
+  // the picture melts only where it was warmed (Gooey's heat)
+  {
+    name: 'Warm to the Touch', group: 'Touch and water',
+    fx: [{ shaderId: 'node-gooey', inputs: { blur: 0.45, threshold: 0.38, softness: 0.06, fill: 0, key: 0, outside: 0, invert: 0, mix: 1, mode: 1, hand: 1, people: 0, hits: 0, wander: 0, size: 0.1, rise: 0.25, hold: 0.6, decay: 2.5, dissolve: 0.25, halo: [1, 0.45, 0.12, 1], haloWidth: 0.3 } }],
+    vibe: { mixSrc: 1, contrast: 1.02, saturation: 1, gamma: 1, autoLevel: 0, splitTone: 0 }
+  },
+  {
+    name: 'Wax in the Room', group: 'Touch and water',
+    fx: [
+      { shaderId: 'node-gooey', inputs: { blur: 0.55, threshold: 0.32, softness: 0.08, fill: 1, key: 1, outside: 0.2, invert: 0, mix: 1, mode: 1, hand: 1, people: 1, hits: 0.6, wander: 0.5, size: 0.14, rise: 0.6, hold: 1.5, decay: 5, dissolve: 0.15, halo: [1, 0.78, 0.35, 1], haloWidth: 0.25 } },
+      { shaderId: 'fx-grade', inputs: { brightness: 0, contrast: 1.05, saturation: 1, lift: 0.01, gamma: 1 } }
+    ],
+    vibe: { mixSrc: 1, contrast: 1.02, saturation: 1, gamma: 1, autoLevel: 0, splitTone: 0.06 }
   },
   {
     name: 'Through the Water', group: 'Touch and water',

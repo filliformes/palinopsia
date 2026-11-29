@@ -31,6 +31,7 @@ export const INPUT_HINTS: Record<string, Record<string, string>> = {
     cycle: 'Turns the table on its own, in levels a second (back the other way below 0) : the classic color cycling, the bands seeming to flow through the tones. 0 = still.',
     turns: 'How many times REPEAT runs the whole table from darks to lights (only for REPEAT).',
     settle: 'A new table lands level by level, darks first, over this many seconds (the way a palette memory reloads one entry at a time). 0 = at once.',
+    rampSpace: 'How two neighboring levels are blended when SOFT blends them : SRGB their numbers (as always : a blue to a yellow goes through gray, darks rush by), OKLAB in a space where equal steps look equally different (the middle keeps its brightness and color), OKLCH the same turning round the color wheel the short way (a red to a blue through a strong purple).',
     c1: 'Level 1 : the darks (the lowest band of tone, or the first of each run).',
     c2: 'Level 2 of the table. Click its swatch in the strip above to recolor it.',
     c3: 'Level 3 of the table. Click its swatch in the strip above to recolor it.',
@@ -56,7 +57,8 @@ export const INPUT_HINTS: Record<string, Record<string, string>> = {
     low: 'Color for the darks.',
     mid: 'Color for the mid-tones.',
     high: 'Color for the lights.',
-    invert: 'Runs the map backward : darks take the high color and lights the low one, a color negative.'
+    invert: 'Runs the map backward : darks take the high color and lights the low one, a color negative.',
+    rampSpace: 'How two colors of the ramp are blended : SRGB their numbers (as always : a blue to a yellow goes through gray, darks rush by), OKLAB in a space where equal steps look equally different (the middle keeps its brightness and color), OKLCH the same turning round the color wheel the short way (a red to a blue through a strong purple).'
   },
   'fx-grade': {
     brightness: 'Adds or removes light evenly across the whole range.',
@@ -80,7 +82,8 @@ export const INPUT_HINTS: Record<string, Record<string, string>> = {
     colorC: 'Third stop (the lights when stops = 3).',
     colorD: 'Fourth stop (used when stops ≥ 4).',
     colorE: 'Fifth stop (used when stops = 5).',
-    cycle: 'Color cycling : slides the picture along the ramp and back, in ramp lengths per second. Back to 0, it stops where it is; PANIC returns it to the start.'
+    cycle: 'Color cycling : slides the picture along the ramp and back, in ramp lengths per second. Back to 0, it stops where it is; PANIC returns it to the start.',
+    rampSpace: 'How two colors of the ramp are blended : SRGB their numbers (as always : a blue to a yellow goes through gray, darks rush by), OKLAB in a space where equal steps look equally different (the middle keeps its brightness and color), OKLCH the same turning round the color wheel the short way (a red to a blue through a strong purple).'
   },
   'fx-rgb-shift': {
     offset: 'How far red and blue are pushed apart along the angle, in frame widths (green holds still).',
@@ -90,7 +93,7 @@ export const INPUT_HINTS: Record<string, Record<string, string>> = {
     wobRate: 'Speed of the breathing (Hz). The default is the original slow breath.'
   },
   'fx-glass': {
-    pattern: 'The glass : fluted columns, fine reeds, rippled cathedral glass, hammered dimples, a fine pebble, prisms, or plain frost.',
+    pattern: 'The glass : fluted columns, fine reeds, rippled cathedral glass, hammered dimples, a fine pebble, prisms, plain frost, or a LENS GRID (rows of squircle lenses, see the lenses column).',
     scale: 'How many columns, ripples or dimples across the frame\'s height.',
     angle: 'Turns the pattern (fluted columns lying down at a quarter turn).',
     depth: 'How far the glass bends what is behind it.',
@@ -101,7 +104,13 @@ export const INPUT_HINTS: Record<string, Record<string, string>> = {
     lightAngle: 'Where the light on the ridges comes from.',
     tint: 'The color of the glass itself.',
     drift: 'Lets the pane wander slowly in every direction, a soft current bending the pattern as it goes : livelier as you raise it, still at 0.',
-    evolve: 'Bends the glass out of its classic shape : the pattern meanders into ribbons, its scale breathes, and regions slowly turn into another glass. It keeps changing, faster as you raise it.'
+    evolve: 'Bends the glass out of its classic shape : the pattern meanders into ribbons, its scale breathes, and regions slowly turn into another glass. It keeps changing, faster as you raise it. On the LENS GRID : each lens breathes its own power.',
+    columns: 'LENS GRID : how many lenses across the frame.',
+    rows: 'LENS GRID : how many lenses down the frame.',
+    squircle: 'LENS GRID : the lens outline. 2 = a round ellipse, 4 = a squircle, higher = a rounded rectangle, 1 = a diamond.',
+    gap: 'LENS GRID : the space between the lenses (it darkens with SEAMS).',
+    magnify: 'LENS GRID : how much each lens enlarges what is under its middle. Below 1 it shrinks it, like a ball of glass. DEPTH bends it more toward the rim, DISPERSION splits the colors there.',
+    lensVary: 'LENS GRID : gives every lens its own power, some stronger, some weaker. 0 = all alike.'
   },
   'fx-rain-pane': {
     drops: 'How many drops bead on the pane.',
@@ -520,7 +529,20 @@ export const INPUT_HINTS: Record<string, Record<string, string>> = {
     key: 'What the level reads : LUMA (brightness) or the BRIGHTEST CHANNEL (saturated colors count as bright).',
     outside: 'How much of the source survives around the blobs : 0 = black (or transparent on a transparent layer).',
     invert: 'Blobs from the dark parts instead of the bright ones.',
-    mix: 'Dry/wet against the live image.'
+    mix: 'Dry/wet against the live image.',
+    mode: 'EVERYWHERE : the whole picture melts (as always). WHERE IT IS WARM : only where something has warmed it melts; the rest stays the picture itself. Warm it with your hand on the preview (drag the mouse, or pinch on the Body page), the Room\'s people, its own hand (BY ITSELF) or the sound\'s hits.',
+    hand: 'WHERE IT IS WARM : how much the hand warms (the mouse on the preview, a Body pinch, an OSC finger). 0 = the preview\'s clicks go to what is under it.',
+    people: 'WHERE IT IS WARM : the Room\'s people warm where they stand (the Body page\'s Room tracker).',
+    hits: 'WHERE IT IS WARM : each hit of the sound warms a place somewhere on the picture (louder hits warm more).',
+    wander: 'WHERE IT IS WARM : a hand of its own wanders slowly over the picture and warms it as it goes.',
+    size: 'WHERE IT IS WARM : how wide a touch warms, in frame heights.',
+    rise: 'How long a warmed place takes to heat all the way, in seconds (0 = at once).',
+    hold: 'How long it stays hot after the last touch, in seconds, before it cools.',
+    decay: 'How long it takes to cool back to nothing, in seconds.',
+    dissolve: 'How much hot shapes thin out as they heat : 0 = they melt into blobs, 1 = the hottest places dissolve away (to OUTSIDE).',
+    halo: 'The color painted on the melting rim (its alpha is how strong).',
+    haloWidth: 'How wide the melting rim\'s color is : the edges of the blobs where it is warm, and the front of the spreading heat. 0 = none.',
+    clear: 'COOL : the whole picture cools at once.'
   },
   'node-matte': {
     channel: 'What the matte is read from : its brightness, one color channel, or its alpha.',
@@ -1470,7 +1492,8 @@ export const INPUT_HINTS: Record<string, Record<string, string>> = {
     colB: 'The color at the midpoint of the gradient.',
     colC: 'Where the gradient ends : the color at the opposite edge.',
     gradient: 'Off = one flat color. On = a smooth ramp from colA through colB to colC along the angle.',
-    angle: 'Direction of the gradient (in radians) : 0 = colA on the left to colC on the right, 1.57 = from the bottom up.'
+    angle: 'Direction of the gradient (in radians) : 0 = colA on the left to colC on the right, 1.57 = from the bottom up.',
+    rampSpace: 'How two colors of the ramp are blended : SRGB their numbers (as always : a blue to a yellow goes through gray, darks rush by), OKLAB in a space where equal steps look equally different (the middle keeps its brightness and color), OKLCH the same turning round the color wheel the short way (a red to a blue through a strong purple).'
   },
   'node-transfert': {
     mode: 'DISPLACE pushes this layer around by the other layer’s motion. TRAIL BLUR smears it along that motion instead (a motion blur painted by the other layer’s gesture).',
@@ -1664,7 +1687,11 @@ export const INPUT_HINTS: Record<string, Record<string, string>> = {
     ring: 'A diagonal ripple inside blocks that hold strong edges : the mosquito noise of a starved encoder.',
     chroma: 'How far color is averaged over each block : color bleeds across edges while the brightness stays sharp.',
     grid: 'Darkens a thin line along every block border.',
-    vary: 'Gives every block its own quality, as a real encoder spends its bits unevenly : some blocks stay clean, others crush. 0 = all equal.'
+    vary: 'Gives every block its own quality, as a real encoder spends its bits unevenly : some blocks stay clean, others crush. 0 = all equal.',
+    view: 'THE PICTURE compressed, or WHAT IS LOST : the difference between the picture and its compressed self, amplified (an error-level picture). Flat regions stay dark, edges, texture and starved colors light up.',
+    gain: 'WHAT IS LOST : how much the loss is amplified (a small loss times 8 already reads).',
+    under: 'WHAT IS LOST : how much of the picture shows under the loss, which is screened over it. 0 = the loss alone on black.',
+    look: 'WHAT IS LOST : its colors. CHANNELS = red, green and blue each show their own loss; HEAT = black through red and yellow to white; WHITE = one gray.'
   },
   'fx-time-glitch': {
     time: 'How long the picture remembers : from a two-frame smear to about eight seconds of trails.',
@@ -2230,7 +2257,8 @@ export const INPUT_HINTS: Record<string, Record<string, string>> = {
     colorB: 'Palette stop B : a color the image is mapped toward.',
     colorC: 'Palette stop C : a color the image is mapped toward.',
     colorD: 'Palette stop D : a color the image is mapped toward.',
-    colorE: 'Palette stop E : a color the image is mapped toward (lightest).'
+    colorE: 'Palette stop E : a color the image is mapped toward (lightest).',
+    rampSpace: 'How two colors of the ramp are blended : SRGB their numbers (as always : a blue to a yellow goes through gray, darks rush by), OKLAB in a space where equal steps look equally different (the middle keeps its brightness and color), OKLCH the same turning round the color wheel the short way (a red to a blue through a strong purple).'
   },
   'fx-context': {
     voidEdge: 'VOID : the frame’s edges dissolve into the dark with a ragged, slowly breathing boundary (an erosion eating inward, not a clean vignette). 0 = off.',
