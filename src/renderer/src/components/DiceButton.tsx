@@ -1,0 +1,84 @@
+// DiceButton : every dice in the app (⚄, 🎲, the Transport's Randomize). A click
+// rolls it through rollDice (diceTimed.ts); a right-click opens its menu :
+// "Randomize timed to Morph", then the menu the place around it already had
+// (`menuItems` : a layer's, the Inspector header's, Sonify's bar), so the dice
+// adds its row there instead of hiding that menu. Timed, it wears the success
+// color and its tooltip says it fades over the Morph time.
+
+import { useState, type CSSProperties, type ReactNode } from 'react'
+import { ContextMenu, type MenuItem } from './ContextMenu'
+import { DICE_TIMED_STYLE, diceTimedItem, diceTimedNote, rollDice, useDiceTimed, type RollOpts } from '../diceTimed'
+import { useStore } from '../store'
+
+const stop = (e: { stopPropagation: () => void }): void => e.stopPropagation()
+
+export function DiceButton({
+  diceKey,
+  onRoll,
+  title,
+  className,
+  style,
+  children = '⚄',
+  menuItems,
+  menuHeader,
+  opts,
+  flashing,
+  selfRolled
+}: {
+  /** The dice's id (its MIDI Learn id where it has one) : its own switch. */
+  diceKey: string
+  /** What the dice does. Gets the Morph time when timed (null otherwise). */
+  onRoll: (timedMs: number | null) => void
+  title: string
+  className: string
+  style?: CSSProperties
+  children?: ReactNode
+  /** The menu the dice's surroundings open on a right-click : shown under the
+   *  dice's own row. */
+  menuItems?: MenuItem[]
+  menuHeader?: ReactNode
+  opts?: RollOpts
+  /** The dice's flash (useFlash) : its own colors win while it pulses. */
+  flashing?: boolean
+  /** `onRoll` goes through rollDice itself (the Transport's Randomize, whose
+   *  every path shares fireRandomizeScope) : the button only calls it. */
+  selfRolled?: boolean
+}): JSX.Element {
+  const timed = useDiceTimed(diceKey)
+  const morphMs = useStore((s) => s.morphMs)
+  const [menu, setMenu] = useState<{ x: number; y: number } | null>(null)
+  // (the surroundings' menu may carry the same row already : once is enough)
+  const more = (menuItems ?? []).filter((m) => !m.label.endsWith('Randomize timed to Morph'))
+  return (
+    <>
+      <button
+        onClick={() => (selfRolled ? onRoll(null) : rollDice(diceKey, onRoll, opts))}
+        onContextMenu={(e) => {
+          e.preventDefault()
+          e.stopPropagation()
+          setMenu({ x: e.clientX, y: e.clientY })
+        }}
+        className={className}
+        style={timed && !flashing ? { ...style, ...DICE_TIMED_STYLE } : style}
+        title={`${title}\n${diceTimedNote(diceKey, morphMs)}`}
+        data-dice={diceKey}
+        data-dice-timed={timed ? '1' : '0'}
+      >
+        {children}
+      </button>
+      {menu && (
+        // (React events bubble out of the menu to where it was opened : a click
+        // in it must not reach the panel around the dice)
+        <span className="contents" onClick={stop} onMouseDown={stop} onContextMenu={stop}>
+        <ContextMenu
+          x={menu.x}
+          y={menu.y}
+          header={menuHeader}
+          items={[diceTimedItem(diceKey), ...(more.length ? [{ divider: true, label: '' }, ...more] : [])]}
+          onClose={() => setMenu(null)}
+        />
+        </span>
+      )}
+    </>
+  )
+}

@@ -12,6 +12,29 @@ looks, the sound as a ring and as land, Complex Output, and the dome over NDI at
 
 ### Added
 
+- **Randomize timed to Morph, on every dice** (new `diceTimed.ts`, `components/DiceButton.tsx`,
+  `audio/soniTween.ts`). Right-click any dice for the switch (`opsia.diceTimed`, per dice, this
+  computer's; off by default except the Transport's Randomize, which always morphed and stays
+  on). Every dice now fires through `rollDice(key, roll)` : the button, its MIDI pad
+  (`midi.ts fireTrigger`), OSC (`/opsia/randomize/...`, `/opsia/bg/randomize`). Timed : the store
+  takes the new values at once (one undo step), the picture morphs through `beginSceneMorph`
+  with the new `dice` option (`morph.ts` : every changed layer gets the whole Morph time instead
+  of a staggered share; a new relay kind `switch` keeps a layer playing when only its switches
+  changed, numbers easing, switches at the middle; a blend-only change prefers a borrowed free
+  slot, a true crossfade), the sound through a tween fed to the engine ~30 times a second
+  (`soniTween.ts` : numbers ease, voices fade in and out, whole numbers and menus at the
+  middle with a pitch glide, the Synth's sound at the middle), the Macro knobs through their
+  own glide (`shuffleMetaValues` / `randomizeMetaKnobs` take a glide time), and step dice
+  (`steps`) land at half the Morph time. Timed dice wear `--c-success`
+  (`DICE_TIMED_STYLE`). The Transport's scopes share one path, `commands.fireRandomizeScope`.
+
+- **A blend dice on each layer** : after the blend's M in the Out stage's blend drawer.
+  `randomize.ts randomLayerBlend` picks from the ground model's sets (`BOTTOM_OK` for the
+  lowest visible layer, else `OK_FOR` by `layerGround`; a film or camera counts as a mid
+  ground), never the current mode; store `randomizeBlend(layer)`; MIDI Learn id
+  `rand:blend:<i>` (in the trigger catalog, Body rules too); OSC `/opsia/layer{n}/randomblend`
+  (trigger, advertised over OSCQuery).
+
 - **Show control : launch on the beat, the cue on one fader, scene stills, scenes in order,
   idle return** (new `launch.ts`, `cue.ts`, `engine/cueMod.ts`, `thumbs.ts`,
   `idleReturn.ts`, `components/LaunchQMenu.tsx`, `LaunchRing.tsx`, `CueStrip.tsx`).
@@ -385,6 +408,11 @@ looks, the sound as a ring and as land, Complex Output, and the dome over NDI at
   leaves the panel lowest (`cueAt`, the chips' real widths laid out each way, re-measured on
   resize); the bank's buttons stand in a block one still chip tall and **◆ n persistent** is a
   **◆ n** badge in it (the word in its tooltip). 13 scenes + pins at 1400 px : 210 -> 144 px tall.
+
+- **A morph's switches land at its middle** (`morph.ts lerpInputs` takes the shader id) : a
+  bool or menu input of a master or Background unit eased as a number before, so a mode 0 -> 3
+  swept through modes 1 and 2 during a scene recall. Layers were already handed over by
+  crossfade when their switches changed.
 
 - Colorizer renamed **Tritone** (id `fx-colorizer` unchanged, so sessions, presets and OSC
   load as before); "colorizer" stays a search word.

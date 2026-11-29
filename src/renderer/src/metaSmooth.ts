@@ -296,11 +296,13 @@ export function commitKnob(i: number): void {
 }
 
 /** Glide every knob to a new random POSITION, keeping its bindings : the ⚄
- *  next to the Meta title (shuffle the macro positions). A pinned knob stays. */
-export function shuffleMetaValues(): void {
+ *  next to the Meta title (shuffle the macro positions). A pinned knob stays.
+ *  `glideMs` : the dice timed to Morph (diceTimed.ts) glides them over the Morph
+ *  time instead of each knob's own smoothing. */
+export function shuffleMetaValues(glideMs?: number): void {
   const { composition, pins } = useStore.getState()
   composition.metaKnobs.forEach((k, i) => {
-    if (!isPinnedTarget({ kind: 'meta', knob: i }, pins)) setKnobTarget(i, Math.random(), k.smoothMs, true)
+    if (!isPinnedTarget({ kind: 'meta', knob: i }, pins)) setKnobTarget(i, Math.random(), glideMs ?? k.smoothMs, true)
   })
 }
 
@@ -308,11 +310,11 @@ export function shuffleMetaValues(): void {
  *  AND its position : a fresh macro surface. The store sets bindings+values;
  *  the smoother then glides each knob to its new value, applying the new
  *  destinations along the way. */
-export function randomizeMetaKnobs(): void {
+export function randomizeMetaKnobs(glideMs?: number): void {
   useStore.getState().randomizeMetaBank()
   // (a pinned knob came back whole from the bank's gate : it does not glide)
   const { composition, pins } = useStore.getState()
   composition.metaKnobs.forEach((k, i) => {
-    if (!isPinnedTarget({ kind: 'meta', knob: i }, pins)) setKnobTarget(i, k.value, k.smoothMs, true)
+    if (!isPinnedTarget({ kind: 'meta', knob: i }, pins)) setKnobTarget(i, k.value, glideMs ?? k.smoothMs, true)
   })
 }

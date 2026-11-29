@@ -105,6 +105,7 @@ import { sanitizeBodyMod } from './engine/bodyClutch'
 import { samePattern, sanitizeSteps } from './engine/stepSeq'
 import { DEPTH_RES_DEFAULT, DEPTH_RES_STEPS } from './engine/depthEstimate'
 import { beginSceneMorph, beginRelayMorph, cancelMorph, requestSceneChange, sceneMorphWith, transitionTo } from './morph'
+import { cancelSonifyTween, soniPushHeld } from './audio/soniTween'
 import { sanitizeTransition, TRANSITION_DEFAULT, type Transition } from '@shared/transition'
 import { DEFAULT_LIGHT_PATH } from './lightPath'
 import { autoSurfacePos } from './surface'
@@ -199,6 +200,7 @@ import {
   randomizeRack,
   loopFromRecipe,
   randomizeSingleLayer,
+  randomLayerBlend,
   seedRandomStart,
   themedMotion,
   varyComposition,
@@ -1829,6 +1831,8 @@ interface StoreState {
   // Layer lifecycle (context menu): reset to factory / structural randomize.
   initLayer: (layer: number) => void
   randomizeLayer: (layer: number) => void
+  /** The layer's blend dice : a random mode its ground can carry (randomLayerBlend). */
+  randomizeBlend: (layer: number) => void
   /** Re-roll ONE of a layer's racks (source A, source B, or the layer's own),
    *  leaving its sources and the other racks untouched. */
   randomizeLayerFx: (layer: number, which: 'A' | 'B' | 'layer') => void
@@ -3261,6 +3265,16 @@ export const useStore = create<StoreState>((set, get) => ({
         composition: keep(s, keepPinnedUnits(dropLayerTargets(composition, layer), s.composition, s.pins)),
         variationBaseline: null
       }
+    }),
+
+  randomizeBlend: (layer) =>
+    set((s) => {
+      if (layerHeld(s, layer)) return {}
+      const blend = randomLayerBlend(s.composition.layers, layer)
+      if (!blend || blend === s.composition.layers[layer]?.blend) return {}
+      // (a persistent blend stays : keep)
+      const composition = keep(s, { ...s.composition, layers: updateLayer(s.composition.layers, layer, (l) => ({ ...l, blend })) })
+      return { composition }
     }),
 
   varyLayer: (layer) =>
@@ -6074,7 +6088,9 @@ export const useStore = create<StoreState>((set, get) => ({
         else sonifyEngine.stop()
       })
     else if (!next.on && sonifyEngine.isRunning() && !sonifyEngine.layerWanted()) sonifyEngine.stop()
-    else sonifyEngine.pushConfig(next)
+    // (a dice timed to Morph feeds the engine its way there : audio/soniTween.ts;
+    // any other change ends that tween and lands at once)
+    else if (!soniPushHeld()) { cancelSonifyTween(); sonifyEngine.pushConfig(next) }
     set({ sonify: next })
   },
 

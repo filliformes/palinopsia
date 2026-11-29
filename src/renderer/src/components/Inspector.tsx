@@ -45,6 +45,7 @@ import { registerInspectorRandomize } from '../commands'
 import { TEXT_FONTS, textFontWeightRange } from '../textFonts'
 import { applyVibeColor } from '../vibeColor'
 import { layerRackOf } from '../layerRack'
+import { DiceButton } from './DiceButton'
 import { layerShowsObject } from '../modelSources'
 import type { CompositionState } from '@shared/types'
 
@@ -754,17 +755,19 @@ export function Inspector(): JSX.Element {
         </button>
         <span className="relative inline-flex shrink-0">
           <MidiLearnOverlay id="rand:inspector" />
-          <button
-            onClick={() => inspRandRef.current()}
+          <DiceButton
+            diceKey="rand:inspector"
+            onRoll={() => inspRandRef.current()}
+            menuItems={menuOpenable ? menuItems : undefined}
+            menuHeader={title}
+            flashing={flashing}
             className={`shrink-0 rounded border px-1.5 py-0.5 font-mono text-[10px] transition-colors ${
               flashing
                 ? 'animate-pulse border-accent bg-accent/25 text-accent'
                 : 'border-accent/50 bg-accent/10 text-accent hover:bg-accent/20'
             }`}
             title="Randomize this shader's parameters (curated ranges) · MIDI-learnable"
-          >
-            ⚄
-          </button>
+          />
         </span>
         {/* key resets the picker's applied-name when the selection moves. Keyed
             on the selection's IDENTITY (an FX instId, or the source/bg slot) so

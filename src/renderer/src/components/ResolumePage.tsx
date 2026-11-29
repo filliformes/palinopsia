@@ -34,6 +34,7 @@ import { showToast } from './Toast'
 import { effectiveZoom } from './uiZoom'
 import { TBTN, TBTN_IDLE, TBTN_LIT } from './buttonStyles'
 import { MidiLearnOverlay } from './MidiLearnOverlay'
+import { DiceButton } from './DiceButton'
 import { numberBoxCh, numberBoxChars } from './numberBox'
 
 const CELL = 20
@@ -733,13 +734,15 @@ export function ResolumePage(): JSX.Element {
         <div className="flex items-center gap-1">
           <span className="relative flex shrink-0">
             <MidiLearnOverlay id="rand:resolume" />
-            <button
-              onClick={dice}
+            <DiceButton
+              diceKey="rand:resolume"
+              opts={{ steps: true }}
+              onRoll={dice}
               className={`${TBTN} ${TBTN_IDLE} px-2 text-[13px] leading-none`}
               title="Roll the pins : every row gets none, one or two new connections, at random amounts, among the unfolded groups' float and toggle columns (never a trigger : no clip or column launches; never the composition master). ↶ puts the old pins back."
             >
               🎲
-            </button>
+            </DiceButton>
           </span>
           {beforeDice && (
             <button

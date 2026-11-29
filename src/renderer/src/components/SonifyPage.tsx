@@ -20,6 +20,7 @@ import { defaultSoniConfig, ringFreqs, SCALE_LABEL, SCALE_ORDER, SCALE_SHORT, so
 import { deleteSoniPreset, listSoniPresets, loadSoniPreset, saveSoniPreset } from '../audio/soniPresets'
 import { modTargetKey, useStore } from '../store'
 import { MidiLearnOverlay } from './MidiLearnOverlay'
+import { DiceButton } from './DiceButton'
 import { SonifyKeySequencer } from './SonifyKeySequencer'
 import { AudioOutputSelect } from './AudioOutputSelect'
 import { SpaceOutLine } from './SpaceOutLine'
@@ -508,7 +509,7 @@ function VoiceShell({ title, on, hint, onToggle, onDice, diceTitle, children }: 
           {PROBE_MARK[title].glyph}
         </span>
       )}
-      right={onDice && <IconBtn onClick={onDice} title={diceTitle ?? `Randomize ${title}`}>🎲</IconBtn>}
+      right={onDice && <IconBtn dice={`dice:sonify:${title}`} onClick={onDice} title={diceTitle ?? `Randomize ${title}`}>🎲</IconBtn>}
     >
       {children}
     </Shell>
@@ -590,7 +591,7 @@ function SonifySequencer({ presets, onWidth }: { presets: string[]; onWidth: (dx
       foot={<CardGrip space={space} onSpace={setSpace} onReset={resetSpace} onWidth={onWidth} />}
       right={(
         <>
-          <IconBtn onClick={randomize} title="Randomize the step pattern (1–3 voices per step; keeps presets)">🎲</IconBtn>
+          <IconBtn dice="dice:soniseq" steps onClick={randomize} title="Randomize the step pattern (1–3 voices per step; keeps presets)">🎲</IconBtn>
           <IconBtn onClick={reset} title="Reset the sequencer to defaults (clears steps, mode + rate)">↺</IconBtn>
         </>
       )}
@@ -1188,13 +1189,15 @@ export function SonifyPage({
         >
           ✨ auto
         </button>
-        <button
-          onClick={diceWhole}
+        <DiceButton
+          diceKey="rand:sonify"
+          onRoll={diceWhole}
+          menuItems={sonifyPinItems(soniPinned)}
           className="rounded px-2 py-0.5 font-mono text-[11px] text-muted ring-1 ring-border transition-colors hover:text-accent hover:ring-accent/60"
-          title="Randomize the whole Sonify patch : 2–3 voices, their params, a key/octave, maybe an FX tail (your on/off + output are kept)"
+          title="Randomize the whole Sonify patch : 2–3 voices, their params, a key/octave, maybe an FX tail (your on/off + output are kept) · MIDI-learnable"
         >
           🎲
-        </button>
+        </DiceButton>
         <button
           onClick={resetDefault}
           className="relative rounded px-2 py-0.5 font-mono text-[11px] text-muted ring-1 ring-border transition-colors hover:text-accent hover:ring-accent/60"

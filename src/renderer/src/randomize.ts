@@ -914,6 +914,25 @@ function safeStack(layers: LayerState[]): LayerState[] {
   })
 }
 
+/** The blend dice of a layer (the layer strip's ⚄ beside the blend's M) : a mode
+ *  the layer's ground can carry over the stack below (the same measured sets as
+ *  every dice : DARK_OK / MID_OK / LIT_OK, BOTTOM_OK for the lowest visible
+ *  layer), never the one it has when another is allowed. A film, a camera or any
+ *  other picture that is not a shader counts as a mid ground (they were not
+ *  measured : the modes that hold either way). */
+export function randomLayerBlend(layers: LayerState[], index: number): LayerState['blend'] | null {
+  const l = layers[index]
+  if (!l) return null
+  const shows = (s: SourceSlot | null | undefined): boolean => !!s && s.kind !== 'none'
+  const visible = (x: LayerState): boolean => (shows(x.sourceA) || shows(x.sourceB)) && !x.mute
+  const fi = layers.findIndex(visible)
+  const film = (s: SourceSlot | null | undefined): boolean => shows(s) && !s!.shaderId
+  const g: Ground = film(l.sourceA) || film(l.sourceB) ? (RANK[layerGround(l)] > RANK.mid ? layerGround(l) : 'mid') : layerGround(l)
+  const pool: readonly string[] = fi < 0 || index <= fi ? BOTTOM_OK[g] : OK_FOR[g]
+  const others = pool.filter((b) => b !== l.blend)
+  return pick(others.length ? others : pool) as LayerState['blend']
+}
+
 // Occasionally give a layer a spatial mask (mostly none). Keeps the register
 // matte : gentle softness, generous shape size, so it windows rather than hides.
 function randomMask(): LayerMask {

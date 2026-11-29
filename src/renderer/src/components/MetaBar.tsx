@@ -31,6 +31,7 @@ import { useShallow } from 'zustand/react/shallow'
 import { modTargetKey, useStore } from '../store'
 import { MidiLearnOverlay } from './MidiLearnOverlay'
 import { useFlash } from './useFlash'
+import { DiceButton } from './DiceButton'
 import { warnModMatrixFull } from './AutoControls'
 import { PinZone } from './Pin'
 import { BoundedNumberInput } from './BoundedNumberInput'
@@ -93,20 +94,20 @@ export function MetaBar(): JSX.Element | null {
         </button>
         <span className="relative inline-flex">
           <MidiLearnOverlay id="rand:meta" />
-          <button
-            onClick={() => {
-              shuffleMetaValues()
+          <DiceButton
+            diceKey="rand:meta"
+            onRoll={(ms) => {
+              shuffleMetaValues(ms ?? undefined)
               flash()
             }}
+            flashing={flashing}
             className={`rounded border px-1 font-mono text-[10px] leading-4 transition-colors ${
               flashing
                 ? 'animate-pulse border-danger bg-danger/25 text-danger'
                 : 'border-accent/50 bg-accent/10 text-accent hover:bg-accent/20'
             }`}
             title="Randomize the knob positions (keeps bindings)"
-          >
-            ⚄
-          </button>
+          />
         </span>
         <MacroDests onHot={setHot} />
         <button

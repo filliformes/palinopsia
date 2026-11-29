@@ -40,6 +40,8 @@ import { MarginLabel } from './MarginLabel'
 import { SearchSelect, type SearchOption } from './SearchSelect'
 import { ConfirmModal, PromptModal } from './PromptModal'
 import { useFlash } from './useFlash'
+import { DiceButton } from './DiceButton'
+import { diceTimedItem, rollDice } from '../diceTimed'
 import { Blink } from './Blink'
 import { PinZone, usePinItems } from './Pin'
 import { layerPin, layerSpeedPin, PIN_WORDS, slotPin } from '../persist'
@@ -76,6 +78,7 @@ export function LayerPanel({ index }: { index: number }): JSX.Element {
   const toggleSection = useStore((s) => s.toggleSection)
   const initLayer = useStore((s) => s.initLayer)
   const randomizeLayer = useStore((s) => s.randomizeLayer)
+  const randomizeBlend = useStore((s) => s.randomizeBlend)
   const randomizeLayerFx = useStore((s) => s.randomizeLayerFx)
   const layerPresets = useStore((s) => s.layerPresets)
   const saveLayerPreset = useStore((s) => s.saveLayerPreset)
@@ -216,11 +219,12 @@ export function LayerPanel({ index }: { index: number }): JSX.Element {
     ...wholeItems,
     { divider: true, label: '' },
     { label: 'Init layer', onClick: () => initLayer(index) },
-    { label: 'Randomize layer', onClick: () => randomizeLayer(index) },
+    { label: 'Randomize layer', onClick: () => rollDice(`rand:layer:${index}`, () => randomizeLayer(index)) },
+    diceTimedItem(`rand:layer:${index}`),
     // An empty source has nothing to process : its rack is not offered
-    { label: 'Randomize effects for source A', onClick: () => randomizeLayerFx(index, 'A'), disabled: !layer.sourceA || layer.sourceA.kind === 'none' },
-    { label: 'Randomize effects for source B', onClick: () => randomizeLayerFx(index, 'B'), disabled: !layer.sourceB || layer.sourceB.kind === 'none' },
-    { label: 'Randomize layer FX', onClick: () => randomizeLayerFx(index, 'layer') },
+    { label: 'Randomize effects for source A', onClick: () => rollDice(`rand:layer:${index}`, () => randomizeLayerFx(index, 'A')), disabled: !layer.sourceA || layer.sourceA.kind === 'none' },
+    { label: 'Randomize effects for source B', onClick: () => rollDice(`rand:layer:${index}`, () => randomizeLayerFx(index, 'B')), disabled: !layer.sourceB || layer.sourceB.kind === 'none' },
+    { label: 'Randomize layer FX', onClick: () => rollDice(`rand:layer:${index}`, () => randomizeLayerFx(index, 'layer')) },
     { divider: true, label: '' },
     { label: 'Copy layer', onClick: () => copyLayer(index) },
     {
@@ -296,18 +300,19 @@ export function LayerPanel({ index }: { index: number }): JSX.Element {
           />
           <span className="relative inline-flex">
             <MidiLearnOverlay id={`rand:layer:${index}`} />
-            <button
-              onClick={() => {
+            <DiceButton
+              diceKey={`rand:layer:${index}`}
+              onRoll={() => {
                 randomizeLayer(index)
                 flash()
               }}
+              menuItems={menuItems}
+              flashing={flashing}
               title="Randomize this whole layer (sources, FX, blend, feedback)"
               className={`rounded px-1.5 py-0.5 font-mono text-[11px] leading-none transition-colors ${
                 flashing ? 'animate-pulse text-accent' : 'text-muted hover:bg-accent/15 hover:text-accent'
               }`}
-            >
-              ⚄
-            </button>
+            />
           </span>
         </div>
       </div>
@@ -533,6 +538,15 @@ export function LayerPanel({ index }: { index: number }): JSX.Element {
                         />
                         </PinZone>
                         {modChip('blend', 'blend mode')}
+                        <span className="relative inline-flex shrink-0">
+                          <MidiLearnOverlay id={`rand:blend:${index}`} />
+                          <DiceButton
+                            diceKey={`rand:blend:${index}`}
+                            onRoll={() => randomizeBlend(index)}
+                            title="A random blend mode for this layer : one its picture can carry over the layers below (the dice's measured sets, so it never blacks or bleaches the stack) · MIDI-learnable"
+                            className="rounded px-1 py-0.5 font-mono text-[11px] leading-none text-muted transition-colors hover:bg-accent/15 hover:text-accent"
+                          />
+                        </span>
                       </Row>
                       {modAssign('blend')}
                     </>

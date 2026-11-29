@@ -95,6 +95,8 @@ export function KeySeqDice(): JSX.Element {
   return (
     <>
       <IconBtn
+        dice="dice:keyseq"
+        steps
         onClick={() => (mode === 'list' ? randomizeSteps('steps') : picList ? randomizeSteps('picSteps') : keySeqNext(true))}
         title={mode === 'list' ? 'New keys for the list, drawn from the pool' : picList ? "New keys for the picture's list, drawn from the pool" : 'A fresh key from the pool now, and the walk forgets where it has been'}
       >🎲</IconBtn>

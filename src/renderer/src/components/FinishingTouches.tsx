@@ -21,6 +21,7 @@ import { AssignContext, AssignRow, ColorPartSwitch } from './AutoControls'
 import { SectionedControls } from './FinishingSections'
 import { PresetPicker } from './PresetPicker'
 import { useFlash } from './useFlash'
+import { DiceButton } from './DiceButton'
 import { ContextLightPad } from './ContextLightPad'
 import { VibePaletteStrip } from './VibePaletteStrip'
 import { WORLD_CONTEXT_KEYS, WORLD_FILM_KEYS, worldShiftOf, worldStageOf } from '../worlds'
@@ -344,21 +345,21 @@ function FinalizerSection({ inst }: { inst: FxInstance }): JSX.Element {
           ↺
           <Blink />
         </button>
-        <button
-          onClick={() => {
+        <DiceButton
+          diceKey={`dice:finishing:${shaderId}`}
+          onRoll={() => {
             const next = randomizeInputs(shaderId, values)
             const held = pinnedInputs(modTargetFor, useStore.getState().pins) // (a dice : the pinned ones stay)
             for (const [k, v] of Object.entries(next)) if (!held(k)) onChange(k, v)
             if (isVibe) setVibePresetName(null)
             flash()
           }}
+          flashing={flashing}
           className={`shrink-0 rounded border px-1.5 py-0.5 font-mono text-[10px] transition-colors ${
             flashing ? 'animate-pulse border-danger bg-danger/25 text-danger' : 'border-accent/50 bg-accent/10 text-accent hover:bg-accent/20'
           }`}
           title="Randomize this stage's parameters (curated ranges)"
-        >
-          ⚄
-        </button>
+        />
         <PresetPicker
           key={shaderId}
           shaderId={shaderId}

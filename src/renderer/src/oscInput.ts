@@ -15,6 +15,7 @@
 //   /opsia/layer{n}/blend|sourceblend                 i index | f 0..1
 //   /opsia/layer{n}/mute|solo|feedback                >= 0.5
 //   /opsia/layer{n}/vary                               trigger (that layer's Vary, at its own amount)
+//   /opsia/layer{n}/randomblend                        trigger (that layer's blend dice)
 //   /opsia/layer{n}/source/{A|B}                       s shaderId | name | "none"
 //   /opsia/layer{n}/source/{A|B}/{input}              f 0..1 → range
 //   /opsia/layer{n}/source/{A|B}/fx/{i}/{input}       f 0..1 → range
@@ -144,7 +145,7 @@ import { destsFor } from './oscDests'
 import { aliasesFor, aliasValue } from './oscAliases'
 import type { RandomizeScope } from './randomize'
 import { setKnobTarget, commitKnob } from './metaSmooth'
-import { firePanic, fireVariation } from './commands'
+import { firePanic, fireRandomizeScope, fireVariation } from './commands'
 import { fireTrigger, randIntensity } from './midi'
 import { OUT_EDGES, OUTX_MOD_RANGE, type OutXformField } from '@shared/outXform'
 import { TRANSITION_KINDS, TRANSITION_PATTERNS, TRANSITION_PRESETS } from '@shared/transition'
@@ -408,6 +409,12 @@ function route(address: string, args: Args, host = ''): void {
         if (rising(address, n)) st.varyLayer(li)
         return
       }
+      // Its blend dice : a random mode its picture can carry (rising edge; timed
+      // to Morph as the dice is)
+      if (ctl === 'randomblend') {
+        if (rising(address, n)) fireTrigger(`rand:blend:${li}`)
+        return
+      }
 
       if (ctl === 'source') {
         const slot: 'A' | 'B' = segs[4] === 'B' ? 'B' : 'A'
@@ -629,7 +636,7 @@ function route(address: string, args: Args, host = ''): void {
       if (ctl === 'speed') { st.setBackgroundSpeed(clamp01(n) * BG_SPEED_MAX); return }
       if (ctl === 'depth' || ctl === 'shadow') { st.setBackgroundDepth(clamp01(n)); return }
       if (ctl === 'blend') { st.setBackgroundBlendMode(n >= 0.5 ? 'isolate' : 'blend'); return }
-      if (ctl === 'randomize') { if (rising(address, n)) st.randomizeBg(); return }
+      if (ctl === 'randomize') { if (rising(address, n)) fireTrigger('rand:bg'); return } // (its dice : timed as it is)
       if (ctl === 'source') {
         if (segs[3] === undefined) {
           const str = firstStr(args)
@@ -1223,8 +1230,9 @@ function route(address: string, args: Args, host = ''): void {
       if (!valid.includes(scope)) return // ignore unknown scopes (don't track their edge)
       if (!rising(address, n)) return
       st.bumpRandPulse() // the Randomize button blinks however it was fired
-      // at the Transport's intensity, like the dice and MIDI
-      st.randomize(scope as RandomizeScope, randIntensity())
+      // at the Transport's intensity, like the dice and MIDI (and timed to Morph
+      // as its button is : diceTimed.ts)
+      fireRandomizeScope(scope as RandomizeScope, randIntensity())
       return
     }
 
@@ -1687,6 +1695,7 @@ function enumerateLeaves(): Leaf[] {
     const lsi = Math.max(0, LOOP_SYNCS.indexOf(l?.loopSync ?? 0))
     add(`/opsia/layer${n}/loopsync`, 0, 1, lsi / (LOOP_SYNCS.length - 1), 'The loop\'s delay in beats (index: free·1/16·1/8·1/4·1/2·1 bar)')
     add(`/opsia/layer${n}/vary`, 0, 1, 0, 'Vary this layer : a variant at its own amount (trigger)', false)
+    add(`/opsia/layer${n}/randomblend`, 0, 1, 0, 'A random blend mode its picture can carry over the layers below (trigger, like the blend dice on its strip)', false)
     const cm = Math.max(0, COUPLING_MODES.indexOf(l?.coupling?.mode ?? 'off'))
     add(`/opsia/layer${n}/coupling/mode`, 0, 1, cm / (COUPLING_MODES.length - 1), 'A/B coupling mode (index: off·lean·hocket·cut·gate·drift)')
     add(`/opsia/layer${n}/coupling/amount`, 0, 1, l?.coupling?.amount ?? 0.5, 'A/B coupling depth')

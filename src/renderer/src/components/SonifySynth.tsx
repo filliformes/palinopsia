@@ -323,7 +323,7 @@ export function SynthCard({ cfg, set, chip, assignBox, Slider, tap }: {
         id="picture" color={SEC.picture} folds
         hint="The picture patchbay : PICTURE scales every row (0 = the picture only picks the notes); open it for its ten rows, what in the picture plays what in the sound"
         lead={<Slider label="picture" noLabel value={s.picture} min={0} max={1} neutral={0.8} fmt={fmt2} onChange={(v) => set({ picture: v })} mod={chip('synthPicture')} midiId={midi('synthPicture')} title="How much the picture plays the sound : every patchbay depth scaled (0 = the picture only picks the notes; ▸ shows the rows)" />}
-        right={<IconBtn onClick={() => set({ patch: randomSynthPatchbay() })} title="Randomize the picture patchbay : a new source and depth on each of the ten rows (velocity always plays). The sound, the read and PICTURE stay">🎲</IconBtn>}
+        right={<IconBtn dice="dice:synth:patch" onClick={() => set({ patch: randomSynthPatchbay() })} title="Randomize the picture patchbay : a new source and depth on each of the ten rows (velocity always plays). The sound, the read and PICTURE stay">🎲</IconBtn>}
       >
         {SYNTH_DESTS.map((d, i) => patchRow(d, i))}
         <button

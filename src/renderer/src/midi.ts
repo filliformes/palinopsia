@@ -34,8 +34,9 @@ import { controlBus, controlKeyOf } from './engine/controlBus'
 import { BG_SPEED_MAX } from '@shared/types'
 import {
   fireSelectedRandomize, fireVariation, firePanic, fireFreeze, fireRecordToggle,
-  fireInspectorRandomize, fireNewSession, fireLoadSession, fireOpenSession
+  fireInspectorRandomize, fireNewSession, fireLoadSession, fireOpenSession, fireRandomizeScope
 } from './commands'
+import { rollDice } from './diceTimed'
 import { knobTargetValue, setKnobTarget, shuffleMetaValues } from './metaSmooth'
 import { liveModValues, metaLiveValues, sonifyModValues } from './engine/modulation'
 import { describeMidi, isFaderKind, sameMidiInput } from './mappingModel'
@@ -205,19 +206,22 @@ export function fireTrigger(id: string): void {
     case 'cue:prev': stepCue(-1); return
     case 'cue:clear': st.armCue(null); return
     // Randomize dice (each little ⚄ / ⚄-style button in the UI is learnable) :
-    case 'rand:bg': st.randomizeBg(); return
-    case 'rand:master': st.randomizeMasterParams(); return
-    case 'rand:meta': shuffleMetaValues(); return
+    // (each through rollDice : a dice timed to Morph fades from its pad too)
+    case 'rand:bg': rollDice(id, () => useStore.getState().randomizeBg()); return
+    case 'rand:master': rollDice(id, () => useStore.getState().randomizeMasterParams()); return
+    case 'rand:meta': rollDice(id, (ms) => shuffleMetaValues(ms ?? undefined), { glides: true }); return
     case 'rand:inspector': fireInspectorRandomize(); return // the selected unit
     // Randomize by SCOPE (the Transport's modes, as direct targets) :
-    case 'rand:all': st.randomize('all', randIntensity()); return
-    case 'rand:sources': st.randomize('sources', randIntensity()); return
-    case 'rand:sourcefx': st.randomize('sourcefxonly', randIntensity()); return
-    case 'rand:layerfx': st.randomize('layerfxonly', randIntensity()); return
-    case 'rand:mods': st.randomize('modulators', randIntensity()); return
-    case 'rand:finishing': st.randomize('finishing', randIntensity()); return
-    case 'rand:sonify': st.setSonify(keepSonifyPins(randomSonify(st.sonify), st.sonify, st.pins)); return
-    case 'rand:resolume': st.resoRandomize(); return
+    // (the Transport's one dice : its timed switch)
+    case 'rand:all': fireRandomizeScope('all', randIntensity()); return
+    case 'rand:sources': fireRandomizeScope('sources', randIntensity()); return
+    case 'rand:sourcefx': fireRandomizeScope('sourcefxonly', randIntensity()); return
+    case 'rand:layerfx': fireRandomizeScope('layerfxonly', randIntensity()); return
+    case 'rand:mods': fireRandomizeScope('modulators', randIntensity()); return
+    case 'rand:finishing': fireRandomizeScope('finishing', randIntensity()); return
+    // the Sonify page's whole-patch dice
+    case 'rand:sonify': rollDice(id, () => { const s = useStore.getState(); s.setSonify(keepSonifyPins(randomSonify(s.sonify), s.sonify, s.pins)) }); return
+    case 'rand:resolume': rollDice(id, () => useStore.getState().resoRandomize(), { steps: true }); return
     case 'master:chain': st.toggleMasterChain(); return // the master FX on/off
     case 'session:new': fireNewSession(); return
     case 'session:load': fireLoadSession(); return // load the selected saved session
@@ -230,7 +234,10 @@ export function fireTrigger(id: string): void {
   }
   if (id.startsWith('rand:layer:')) {
     const i = Number(id.slice(11))
-    if (Number.isFinite(i)) st.randomizeLayer(i)
+    if (Number.isFinite(i)) rollDice(id, () => useStore.getState().randomizeLayer(i))
+  } else if (id.startsWith('rand:blend:')) {
+    const i = Number(id.slice(11))
+    if (Number.isFinite(i)) rollDice(id, () => useStore.getState().randomizeBlend(i))
   } else if (id.startsWith('scene:')) {
     const i = Number(id.slice(6))
     if (Number.isFinite(i) && st.scenes[i]) st.recallScene(st.scenes[i].id)
@@ -377,6 +384,8 @@ export function midiTargetLabel(id: string): string {
   }
   const rl = /^rand:layer:(\d+)$/.exec(id)
   if (rl) return `RANDOMIZE layer ${Number(rl[1]) + 1}`
+  const rb = /^rand:blend:(\d+)$/.exec(id)
+  if (rb) return `RANDOMIZE layer ${Number(rb[1]) + 1} blend`
   switch (id) {
     case 'rand:bg':
       return 'RANDOMIZE background'

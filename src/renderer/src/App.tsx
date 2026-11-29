@@ -118,6 +118,7 @@ import { surfaceComposition, nearestSurfaceScene, tracePath, newPlayhead } from 
 import { keepPersistent } from './persist'
 import { liveLight } from './lightPath'
 import { useFlash } from './components/useFlash'
+import { DiceButton } from './components/DiceButton'
 import { Transport } from './components/Transport'
 import { SessionLoader, GenerateMenu } from './components/TopBarMenus'
 import { AskModal, ConfirmModal, SaveChangesModal } from './components/PromptModal'
@@ -3024,20 +3025,20 @@ function MasterRackStrip(): JSX.Element {
       </span>
       <span className="relative inline-flex shrink-0">
         <MidiLearnOverlay id="rand:master" />
-        <button
-          onClick={() => {
+        <DiceButton
+          diceKey="rand:master"
+          onRoll={() => {
             randomizeMasterParams()
             flash()
           }}
+          flashing={flashing}
           className={`shrink-0 rounded border px-1 font-mono text-[10px] leading-4 transition-colors ${
             flashing
               ? 'animate-pulse border-danger bg-danger/25 text-danger'
               : 'border-accent/50 bg-accent/10 text-accent hover:bg-accent/20'
           }`}
           title="Randomize the master FX parameters (keeps the chain + your Vibe)"
-        >
-          ⚄
-        </button>
+        />
       </span>
       <SearchSelect
         className="w-32 shrink-0 text-[10px]"

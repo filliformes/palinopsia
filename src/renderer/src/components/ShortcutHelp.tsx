@@ -50,6 +50,7 @@ const GROUPS: Array<{ title: string; rows: Array<[string, string]> }> = [
       ['1–9', 'Recall scene'],
       ['0', 'Panic flush (empty feedback buffers)'],
       ['R', 'Randomize (Transport’s current mode)'],
+      ['Right-click ⚄', 'Any dice : Randomize timed to Morph (green : it fades in over the Morph time)'],
       ['H', 'Freeze / hold the output'],
       ['.', 'Black : the whole show (picture and sound) to black over the Morph time  ·  again : back'],
       ['L', 'Learn on / off : MIDI and OSC controllers'],

@@ -9,6 +9,7 @@ import { useStore } from '../store'
 import { MidiLearnOverlay } from './MidiLearnOverlay'
 import { registerLiveOverlay } from './liveOverlay'
 import { ownerWindow } from './ownerWindow'
+import { DiceButton } from './DiceButton'
 
 /** A theme color variable ("r g b"), read once per theme : read every frame,
  *  getComputedStyle forced a style recalculation after the meters had written
@@ -282,10 +283,20 @@ export function Shell({
   )
 }
 
-/** The dice / reset look of a card's header. */
-export function IconBtn({ onClick, title, children }: { onClick: () => void; title: string; children: ReactNode }): JSX.Element {
+const ICON_BTN = 'rounded px-1 py-0.5 text-[11px] leading-none text-muted transition-colors hover:text-accent'
+
+/** The dice / reset look of a card's header. `dice` : it is a dice (its key in
+ *  diceTimed.ts) : right-click for Randomize timed to Morph; `steps` : what it
+ *  deals are steps (a pattern), which land at the middle of the Morph time. */
+export function IconBtn({ onClick, title, children, dice, steps }: { onClick: () => void; title: string; children: ReactNode; dice?: string; steps?: boolean }): JSX.Element {
+  if (dice)
+    return (
+      <DiceButton diceKey={dice} onRoll={() => onClick()} opts={steps ? { steps: true } : undefined} className={ICON_BTN} title={title}>
+        {children}
+      </DiceButton>
+    )
   return (
-    <button onClick={onClick} className="rounded px-1 py-0.5 text-[11px] leading-none text-muted transition-colors hover:text-accent" title={title}>
+    <button onClick={onClick} className={ICON_BTN} title={title}>
       {children}
     </button>
   )
