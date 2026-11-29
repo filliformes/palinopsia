@@ -488,11 +488,21 @@ looks, the sound as a ring and as land, Complex Output, and the dome over NDI at
   render runs over the frame budget, the outgoing side drops to every other frame, never to a still. Our own
   programs now link one at a time, so the interface's drawing never waits behind them (a
   Randomize could freeze the whole window half a second that way), and the delayed feedback,
-  Import Audio and Text programs are linked at start. **Stamp** lays its first copy at once
-  instead of showing its bare ground for half a second when it comes in. A press landing just
+  Import Audio and Text programs are linked at start. The native sources and nodes hand their
+  linked programs on to the next one made instead of linking them again on every deal (each deal of
+  a Fur, a Strata or a Melt paid 170 ms to 1.1 s of driver work, the GPU process waiting on it with
+  no long task in the page), and the launch warm-up now makes every native source once, so even
+  its first deal links nothing (40 mixed Randomize / dice triggers on a fresh launch : 86 programs
+  linked before, 3 now). The Scan and Context PBR maps decode off the main thread and upload one at
+  a time. **Stamp** lays its first copy at once instead of showing its bare ground for half a
+  second when it comes in; a fresh **Living Brushes** drawn by hand, by the moving things, the
+  people or the pen starts on a page of guest strokes that lift away one by one as its own strokes
+  begin (a CLEAR stays blank); a fresh **Strata** shows a place already made (the colonnade) while
+  its own lays out, never the bare ground. A press landing just
   after the beat no longer loops on itself until it crashes (a 1-2 s freeze, the press lost). A
   scene's first still and the autosave's session copy no longer cost a frame mid-change. Check
-  it again with `tools/transition-probe.cjs`.
+  it again with `tools/transition-probe.cjs` (`--mix 40` : a show's worth of Randomize and dice,
+  with the programs each one links; `--sweep --deep` : the first use of every source and effect).
 
 - **Parametric in silence** (`engine/ParametricSource.ts`) : with no sound at all (the bus on
   *both*, no local input, no OSC band) every mode now plays its test signal, as its header says;
