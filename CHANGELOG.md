@@ -426,6 +426,10 @@ looks, the sound as a ring and as land, Complex Output, and the dome over NDI at
 - **Parametric in silence** (`engine/ParametricSource.ts`) : with no sound at all (the bus on
   *both*, no local input, no OSC band) every mode now plays its test signal, as its header says;
   it drew the six OSC bands at zero, an empty frame. OSC chosen alone still draws its bands.
+- **The dome viewer lets go of the graphics card when it closes** (`components/DomeSim.tsx`) :
+  each Shift+V or opening of the Output page made a viewer whose WebGL context stayed alive
+  until the browser's collector got to it, and past 16 live contexts Chromium drops the oldest,
+  the engine's own. Its context is now given back as soon as the viewer goes away.
 
 ## v1.3.5 — 2026-11-19
 
