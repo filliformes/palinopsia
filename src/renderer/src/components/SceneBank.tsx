@@ -8,7 +8,7 @@
 // Ctrl+click recalls at once. Shift+click (or right-click) cues a scene : the
 // cue strip (CueStrip) scrubs toward it on one fader and takes it.
 
-import { useRef, useState, type DragEvent, type MouseEvent } from 'react'
+import { useLayoutEffect, useRef, useState, type DragEvent, type MouseEvent } from 'react'
 import { useStore } from '../store'
 import { ContextMenu } from './ContextMenu'
 import { MidiLearnOverlay } from './MidiLearnOverlay'
@@ -56,6 +56,81 @@ export function SceneBank(): JSX.Element {
   const dragId = useRef<string | null>(null)
   // a scene's own transition (TransitionPicker.tsx)
   const [transMenu, setTransMenu] = useState<{ x: number; y: number; sceneId: string } | null>(null)
+  const panelRef = useRef<HTMLDivElement>(null)
+  const bankRef = useRef<HTMLDivElement>(null)
+  const cueRef = useRef<HTMLDivElement>(null)
+  // where the cue goes : beside the bank as a two-row column ('column') or as
+  // one line ('line'), or as one line on a row of its own under it ('below')
+  const [cueAt, setCueAt] = useState<'column' | 'line' | 'below'>('column')
+  // each form's last measured size, the cue's own box (a guess until it has been
+  // drawn once)
+  const cueDims = useRef({ column: { w: 200, h: 59 }, line: { w: 366, h: 28 } })
+
+  // The cue takes whichever place leaves the panel lowest, ties going to the
+  // column, then the line beside : the chips' real widths laid out each way, in
+  // the elements' own pixels (the same units under the UI zoom).
+  useLayoutEffect(() => {
+    const panel = panelRef.current
+    const bank = bankRef.current
+    const cueEl = cueRef.current
+    if (!panel || !bank || !cueEl) return
+    const decide = (): void => {
+      // fractional sizes (offsetWidth rounds, and a row that fits by half a pixel
+      // read as two), brought back to the elements' own pixels
+      const z = panel.getBoundingClientRect().width / (panel.offsetWidth || 1) || 1
+      const size = (el: Element): { w: number; h: number } => {
+        const r = el.getBoundingClientRect()
+        return { w: r.width / z, h: r.height / z }
+      }
+      const form = cueEl.dataset.form === 'column' ? 'column' : 'line'
+      const own = cueEl.firstElementChild
+      if (own instanceof HTMLElement) cueDims.current[form] = size(own)
+      const cs = getComputedStyle(panel)
+      const edges = ['paddingLeft', 'paddingRight', 'borderLeftWidth', 'borderRightWidth'] as const
+      const inner = size(panel).w - edges.reduce((sum, k) => sum + parseFloat(cs[k]), 0)
+      const items: { w: number; h: number }[] = []
+      for (const el of bank.children) {
+        if (!(el instanceof HTMLElement) || el.offsetWidth === 0) continue
+        const pos = getComputedStyle(el).position
+        if (pos !== 'absolute' && pos !== 'fixed') items.push(size(el))
+      }
+      if (!items.length) return
+      const gap = 6 // gap-1.5
+      const rowH = Math.max(...items.map((el) => el.h))
+      const widest = Math.max(...items.map((el) => el.w))
+      const height = (w: number): number => {
+        if (w < widest) return Infinity
+        let rows = 1
+        let x = 0
+        for (const el of items) {
+          const iw = el.w
+          if (x === 0) x = iw
+          else if (x + gap + iw <= w + 0.01) x += gap + iw
+          else {
+            rows++
+            x = iw
+          }
+        }
+        return rows * rowH + (rows - 1) * gap
+      }
+      const { column, line } = cueDims.current
+      // beside : gap-x-3 + its border-l pl-3; below : gap-y-1.5
+      const beside = (d: { w: number; h: number }): number => Math.max(height(inner - d.w - 25), d.h)
+      const options: [typeof cueAt, number][] = [
+        ['column', beside(column)],
+        ['line', beside(line)],
+        ['below', height(inner) + 6 + line.h]
+      ]
+      let best = options[0]
+      for (const o of options) if (o[1] < best[1] - 2) best = o
+      setCueAt(best[0])
+    }
+    decide()
+    const ro = new ResizeObserver(decide)
+    ro.observe(panel)
+    ro.observe(cueEl)
+    return () => ro.disconnect()
+  }, [scenes, stills, renamingId])
 
   function onDrop(e: DragEvent, beforeId: string | null): void {
     e.preventDefault()
@@ -74,12 +149,17 @@ export function SceneBank(): JSX.Element {
   }
 
   // One framed panel, as the Master FX strip : the bank on the left, the cue on its
-  // right (it wraps under the bank when the column is narrow : the bank asks for
-  // 30rem before it folds its chips, else at 1280 px the chips folded and the cue
-  // stayed beside them).
+  // right, sized to its own controls (a narrow two-row column or one slim line,
+  // whichever leaves the panel lowest : cueAt above), never a share of the width, so
+  // the scenes get every other pixel; under the bank only when that is lower still
+  // (a narrow window with many scenes). The bank's buttons stand in a block as tall as one still chip, the persistent count
+  // a badge in it, so the first scenes start on the first row.
+  const stacked = stills && scenes.length > 0
   return (
-    <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5 rounded-md border border-border bg-panel2/40 p-2">
-    <div className="flex min-w-0 flex-[1_1_30rem] flex-wrap items-center gap-1.5">
+    <div ref={panelRef} className="flex min-w-0 flex-wrap items-start gap-x-3 gap-y-1.5 rounded-md border border-border bg-panel2/40 p-2">
+    <div ref={bankRef} className={`flex min-w-0 flex-wrap items-center gap-1.5 ${cueAt === 'below' ? 'basis-full' : 'flex-1 basis-0'}`}>
+      <span className={`flex shrink-0 gap-1 ${stacked ? 'flex-col items-start' : 'items-center'}`}>
+      <span className="flex items-center gap-1">
       <button
         className="btn px-2 py-0.5 text-[11px]"
         onClick={saveScene}
@@ -94,7 +174,8 @@ export function SceneBank(): JSX.Element {
       >
         ⚄ Random
       </button>
-      <PinsChip />
+      </span>
+      <span className="flex items-center gap-1">
       {scenes.length > 0 && (
         <button
           onClick={() => {
@@ -130,6 +211,9 @@ export function SceneBank(): JSX.Element {
         >
           ›
         </button>
+      </span>
+      <PinsChip />
+      </span>
       </span>
 
       {scenes.map((scene, i) => (
@@ -261,8 +345,12 @@ export function SceneBank(): JSX.Element {
       {transMenu && <SceneTransitionMenu {...transMenu} onClose={() => setTransMenu(null)} />}
     </div>
     {scenes.length > 1 && (
-      <div className="ml-auto flex min-w-0 shrink-0 border-l border-border/60 pl-3">
-        <CueStrip />
+      <div
+        ref={cueRef}
+        data-form={cueAt === 'column' ? 'column' : 'line'}
+        className={`ml-auto flex min-w-0 border-l border-border/60 pl-3 ${cueAt === 'below' ? '' : 'shrink-0'}`}
+      >
+        <CueStrip stacked={cueAt === 'column'} />
       </div>
     )}
     </div>
@@ -273,7 +361,9 @@ function chipTitle(name: string, from?: string): string {
   return `Recall "${name}"${from ? ` (from ${from})` : ''} : double-click to rename · Shift+click : cue it as the next scene · Ctrl+click : at once, not on the beat`
 }
 
-// What is persistent (persist.ts) : how many, and the list (each one in words,
+// What is persistent (persist.ts) : how many (a small badge in the bank's button
+// block, the word in its tooltip : a "N persistent" chip cost the scenes a row),
+// and the list (each one in words,
 // dimmed when it is not in the picture now, × unpins it). Only while there is
 // something pinned : a right-click on a control, an effect, a source, a
 // modulator card or a layer pins it.
@@ -290,9 +380,10 @@ function PinsChip(): JSX.Element | null {
         onClick={(e: MouseEvent) => setAt({ x: e.clientX, y: e.clientY })}
         className="rounded border px-1.5 py-0.5 font-mono text-[11px] transition-colors hover:bg-panel3/60"
         style={{ borderColor: 'rgb(var(--c-pin) / 0.6)', color: 'rgb(var(--c-pin))' }}
-        title="Persistent : what no scene, Randomize, Variation, Generate or World changes. Click for the list (right-click a control, an effect, a source, a modulator or a layer to pin or unpin it)"
+        title={`${count} persistent : what no scene, Randomize, Variation, Generate or World changes. Click for the list (right-click a control, an effect, a source, a modulator or a layer to pin or unpin it)`}
+        aria-label={`${count} persistent`}
       >
-        ◆ {count} persistent
+        ◆ {count}
       </button>
       {at && <PinsList x={at.x} y={at.y} onClose={() => setAt(null)} />}
     </>

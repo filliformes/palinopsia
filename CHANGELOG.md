@@ -380,6 +380,12 @@ looks, the sound as a ring and as land, Complex Output, and the dome over NDI at
 
 ### Changed
 
+- **The Scenes tab gives the scenes the room** (`SceneBank.tsx`, `CueStrip.tsx`) : the cue is
+  a narrow two-row column (`CueStrip stacked`), one line, or a row under the bank, whichever
+  leaves the panel lowest (`cueAt`, the chips' real widths laid out each way, re-measured on
+  resize); the bank's buttons stand in a block one still chip tall and **◆ n persistent** is a
+  **◆ n** badge in it (the word in its tooltip). 13 scenes + pins at 1400 px : 210 -> 144 px tall.
+
 - Colorizer renamed **Tritone** (id `fx-colorizer` unchanged, so sessions, presets and OSC
   load as before); "colorizer" stays a search word.
 

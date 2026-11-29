@@ -3570,7 +3570,8 @@ this computer's). MIDI learnable (`LAUNCH on the beat`), and
 `/opsia/launch/quantize` over OSC.
 
 **Cue the next scene on one fader.** **Shift+click** a scene chip (or right-click →
-**Cue as the next scene**) to put it on the **cue** : the cue strip over the chips
+**Cue as the next scene**) to put it on the **cue** : the cue, beside the chips (a narrow
+column, or one line, or under them in a narrow window : wherever the panel stays lowest),
 shows the scene playing at one end of a fader and the cued one, with its still, at the
 other. The fader takes the picture from one toward the other and back, by hand (the
 fader, a learned MIDI or OSC control, a Macro knob or any modulator through its **M**),
@@ -3678,7 +3679,7 @@ Mixer) → **Persistent layer** holds the whole layer : its sources, effects, mi
 feedback and modulation; its dice, Init, presets and Paste then say so and do nothing.
 Your own hand still moves a persistent control (a drag, a typed number, MIDI or OSC
 sent to it). A pinned control wears a thin gold bar at its left, a pinned layer a gold
-border; **◆ n persistent** in the scene bank lists them (× unpins one, a pin on an
+border; the **◆ n** badge in the scene bank's buttons (n persistent) lists them (× unpins one, a pin on an
 effect or a source that is not in the picture now is dimmed : it holds again when that
 comes back). Pins belong to the session, not to a scene : they are saved with it, New
 clears them, Generate keeps them. A control on an effect holds wherever that same
@@ -3733,7 +3734,7 @@ this … in every scene** :
   The Agent's **pins** tool lists, pins and unpins them by its own unit names (`L1`,
   `L1.fx.2` with a control, `master.context`, `sonify`...).
 
-A whole pin wins over the control pins inside it. The **◆ n persistent** list names
+A whole pin wins over the control pins inside it. The **◆ n** list names
 them all ("L1 FX · Shatter, the whole effect", "L1 A · sea.mov, the whole source",
 "M3 (lfo), the modulator").
 
