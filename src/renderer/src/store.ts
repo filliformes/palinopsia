@@ -116,7 +116,7 @@ import { tempoEdited } from './tempoEvents'
 import { playEdited } from './playEvents'
 import { fadeBlack } from './black'
 import { cancelLaunches, isLaunchQ, launchOnBeat, launching } from './launch'
-import { requestThumb } from './thumbs'
+import { requestThumb, validThumb } from './thumbs'
 import { cueShownComposition, setCueMixBase } from './engine/cueMod'
 import { controlBus, controlKeyOf } from './engine/controlBus'
 import { registerUserShader, remapShaderIds, userShaderId, userShaderIdsIn, type UserShaderInfo } from './shaders/userShaders'
@@ -7349,7 +7349,12 @@ export const useStore = create<StoreState>((set, get) => ({
       world,
       // Scenes migrate too : recalling one must never push an un-normalized
       // composition (missing Background slab / finalizer tail) live.
-      scenes: (s.scenes ?? []).map((sc) => ({ ...sc, composition: adoptLegacyWorldMod(normalizeComposition(sc.composition)) })),
+      // (its still checked : a JPEG data URL of a still's size, else taken again)
+      scenes: (s.scenes ?? []).map((sc) => {
+        const { thumb, ...rest } = sc
+        const t = validThumb(thumb)
+        return { ...rest, ...(t ? { thumb: t } : {}), composition: adoptLegacyWorldMod(normalizeComposition(sc.composition)) }
+      }),
       activeSceneId: null,
       // what the session holds persistent (none in an older file)
       // (a pin on the gone gate hair holds nothing : dropped)

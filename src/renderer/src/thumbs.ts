@@ -10,6 +10,12 @@
 
 export const THUMB_EDGE = 160 // px, the long side
 
+/** A still read from a file (a session, its scenes added) : a JPEG data URL of
+ *  a still's size, else none (it is taken again the first time the scene plays). */
+export function validThumb(v: unknown): string | undefined {
+  return typeof v === 'string' && v.startsWith('data:image/jpeg;base64,') && v.length < 60000 ? v : undefined
+}
+
 interface Req {
   due: number // performance.now() it may be taken from (a recall's morph lands first)
   ok: () => boolean // still wanted at capture time (the scene still on screen, unchanged)

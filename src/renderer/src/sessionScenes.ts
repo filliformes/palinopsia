@@ -16,6 +16,8 @@ import { remapShaderIds, userShaderIdsIn } from './shaders/userShaders'
 import { commitNow } from './undo'
 import { sessionMedia } from './sessionMedia'
 import { showToast } from './components/Toast'
+import { validThumb } from './thumbs'
+import { sanitizeTransition } from '@shared/transition'
 
 /** "Add them too?" : App answers it with its own Yes / No prompt. */
 type Asker = (title: string, detail: string) => Promise<boolean>
@@ -91,7 +93,7 @@ export async function addSessionScenes(s: Partial<Session>, name: string): Promi
   }
 
   // What comes in : the picture the file opens on, then its scenes in order.
-  // A scene keeps its own World, tags and sound patch (that is the scene); the
+  // A scene keeps its own World, tags, sound patch, transition and still (that is the scene); the
   // session's picture takes only its World (the label : the picture already
   // carries its effect). Places on the Surface stay behind (another plane).
   const picked: Array<{ composition: CompositionState; base: Omit<SceneEntry, 'id' | 'name' | 'composition'>; name: string }> = [
@@ -106,6 +108,9 @@ export async function addSessionScenes(s: Partial<Session>, name: string): Promi
           world: sc.world ?? null,
           ...(sc.tags ? { tags: sc.tags } : {}),
           ...(sc.sonify ? { sonify: sc.sonify } : {}),
+          // (its own transition and its still come with it)
+          ...(sanitizeTransition(sc.transition) ? { transition: sanitizeTransition(sc.transition) } : {}),
+          ...(validThumb(sc.thumb) ? { thumb: validThumb(sc.thumb) } : {}),
           from: was ? `“${was}” in ${name}` : name
         },
         name: `${name}_Scene${i + 1}`
