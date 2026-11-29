@@ -343,7 +343,7 @@ function pinOf(modTargetFor: ((inputName: string) => ModTarget) | undefined, nam
   return t ? modTargetKey(t) : null
 }
 
-function Control({
+export function Control({
   inp,
   value,
   onChange,

@@ -63,7 +63,9 @@ import type { CompositionState, FxInstance, FxScope } from '@shared/types';
 
 installTextureBridge();
 
-import type { BlendMode, LayerMask } from '@shared/types';
+import type { BlendMode, FxBlendArea, LayerMask } from '@shared/types';
+import { baValue, fxUnitDesc } from '../fxUnit';
+import { sharedProgram } from './sharedProgram';
 import type { DomeConfig, DomeModField } from '@shared/dome';
 import { DOME_MOD_RANGE, defaultSourceFit, isDomeFill } from '@shared/dome';
 import { DomeStage, type DomeGrain } from './dome';
@@ -228,6 +230,62 @@ void main(){
     return;
   }
   o = vec4(mix(B.rgb, c, a), max(B.a, a));
+}`;
+
+// An effect unit's blend and area (fxUnit.ts) : what came in (dry) and the
+// effect's result (wet) combined in one of the layers' blend modes, inside an
+// area, by its dry/wet. Runs only for a unit set off normal / whole frame : the
+// default unit never reaches it (no pass, no read). One program for every unit
+// (linked and drawn once at the engine's start). Where the area is 0 it gives
+// the dry back untouched; inside, normal lays the wet over (its alpha) like the
+// dry/wet does, the other modes combine the two.
+const FXMIX_FS = `#version 300 es
+precision highp float;
+in vec2 uv; out vec4 o;
+uniform sampler2D dry;
+uniform sampler2D wet;
+uniform sampler2D side;   // area 4 : the layer whose brightness says where
+uniform int mode;         // BLEND_GLSL index
+uniform int area;         // 0 whole · 1 circle · 2 gradient · 3 its input's brightness · 4 a layer's
+uniform bool inv;
+uniform float k;          // the dry/wet
+uniform vec4 aP;          // circle : x y r · gradient : dir.xy pos span · brightness : from to
+uniform float soft;
+uniform float aspect;     // width / height
+${BLEND_GLSL}
+// a brightness window [lo, hi] softened by s (an end at 0 or 1 stays open)
+float band(float l, float lo, float hi, float s){
+  float w = 0.5 * s + 1e-4;
+  float a = lo <= 0.0 ? 1.0 : smoothstep(lo - w, lo + w, l);
+  float b = hi >= 1.0 ? 1.0 : 1.0 - smoothstep(hi - w, hi + w, l);
+  return a * b;
+}
+float areaOf(vec3 dryRgb){
+  float m = 1.0;
+  if (area == 1) {
+    float dist = length((uv - aP.xy) * vec2(aspect, 1.0));
+    float aa = fwidth(dist) + 1e-5;
+    m = 1.0 - smoothstep(aP.z * (1.0 - soft) - aa, aP.z + aa, dist);
+  } else if (area == 2) {
+    float t = dot((uv - 0.5) * vec2(aspect, 1.0), aP.xy) / aP.w + 0.5;
+    float w = 0.5 * soft;
+    float aa = fwidth(t) + 1e-5;
+    m = smoothstep(aP.z - w - aa, aP.z + w + aa, t);
+  } else if (area == 3) {
+    m = band(dot(dryRgb, vec3(0.299, 0.587, 0.114)), aP.x, aP.y, soft);
+  } else if (area == 4) {
+    vec4 S = texture(side, uv);
+    m = band(dot(clamp(S.rgb, 0.0, 1.0), vec3(0.299, 0.587, 0.114)) * clamp(S.a, 0.0, 1.0), aP.x, aP.y, soft);
+  }
+  return inv ? 1.0 - m : m;
+}
+void main(){
+  vec4 D = texture(dry, uv);
+  vec4 W = texture(wet, uv);
+  float m = k * areaOf(D.rgb);
+  vec3 c = blendMode(mode, D.rgb, W.rgb);
+  vec4 r = vec4(mix(D.rgb, c, W.a * m), mix(D.a, W.a, m));
+  o = all(equal(r, r)) ? r : D; // (a NaN from the effect : what came in)
 }`;
 
 // Feedback persist: fresh frame smeared with the layer's previous frame.
@@ -712,6 +770,9 @@ interface SharedGL {
   // can't collide with the chain buffers. Set by the Compositor once its blend
   // program is ready. Returns the texture holding mix(dry, wet, opacity).
   blendDryWet?: (dry: WebGLTexture, wet: WebGLTexture, opacity: number) => WebGLTexture;
+  // A unit set off normal / whole frame (fxUnit.ts) : dry and wet through FXMIX_FS.
+  // `side` : the area's layer (area 4), null = nothing there.
+  blendUnit?: (dry: WebGLTexture, wet: WebGLTexture, u: UnitMix, side: WebGLTexture | null) => WebGLTexture;
   // Copy a texture straight into a framebuffer (used to draw a video frame into
   // a layer's scratch target). Set by the Compositor once copyProg exists.
   blit?: (src: WebGLTexture, dstFbo: WebGLFramebuffer) => void;
@@ -864,7 +925,43 @@ interface FxUnit {
   // a native node's engines while their programs still link in the background
   // (organicGL) : the unit passes the picture through until they have
   engines?: EngineGL[];
+  // its blend and area (fxUnit.ts) : the store's base each sync, a modulator's
+  // write on top; `shown*` what is drawn (the switches hold 1/3 s : see unitSwitches)
+  ba: UnitBA;
+  shownBlend: number;
+  shownArea: number;
+  shownInv: number;
+  switchAt: number;
 }
+
+/** A unit's blend and area as the engine reads them (fxUnit.ts keys). */
+export interface UnitBA {
+  blend: number; area: number; x: number; y: number; r: number; angle: number; pos: number;
+  lo: number; hi: number; layer: number; soft: number; inv: number;
+}
+const freshBA = (): UnitBA => ({ blend: 0, area: 0, x: 0.5, y: 0.5, r: 0.35, angle: 0, pos: 0.5, lo: 0.5, hi: 1, layer: 0, soft: 0.25, inv: 0 });
+const BA_KEYS = Object.keys(freshBA()) as Array<keyof UnitBA>;
+/** The store's blendArea into the unit's live copy (every key : missing = its default). */
+const BA_DEFAULT = freshBA();
+function fillBA(dst: UnitBA, src: FxBlendArea | undefined): void {
+  if (!src) { for (const k of BA_KEYS) dst[k] = BA_DEFAULT[k]; return; } // (every old unit : no lookups)
+  for (const k of BA_KEYS) dst[k] = baValue(src, k);
+}
+// A modulated blend / area / invert could flip the picture between two looks as
+// fast as its modulator runs (a difference blend switched 10 times a second is
+// a strobe). Each switch holds at least this long : at most 3 a second, the
+// Flash safety rule's own line.
+const UNIT_SWITCH_MS = 1000 / 3;
+/** The blend / area / invert to draw this frame (a switch lands once it may). */
+function unitSwitches(u: FxUnit, now: number): void {
+  const b = u.ba.blend, a = u.ba.area, i = u.ba.inv;
+  if (b === u.shownBlend && a === u.shownArea && i === u.shownInv) return;
+  if (now - u.switchAt < UNIT_SWITCH_MS) return;
+  u.shownBlend = b; u.shownArea = a; u.shownInv = i; u.switchAt = now;
+}
+/** What the unit pass reads off a unit. */
+type UnitMix = Pick<FxUnit, 'opacity' | 'ba' | 'shownBlend' | 'shownArea' | 'shownInv'>;
+const LAYER_REFS: SidechainRef[] = [0, 1, 2, 3].map((layer) => ({ kind: 'layer' as const, layer }));
 
 // Everything a native node needs beyond its input texture: the sidechain
 // resolver (ref → texture) and the frame delta. Supplied by the compositor.
@@ -942,7 +1039,8 @@ class FxRack {
           const made = collectEngines(() => makeConvNode(this.shared.gl, sid));
           unit = {
             instId: inst.id, shaderId: inst.shaderId, isf: null, enabled: inst.enabled, opacity: 1,
-            node: made.value, engines: made.engines.length ? made.engines : undefined
+            node: made.value, engines: made.engines.length ? made.engines : undefined,
+            ba: freshBA(), shownBlend: -1, shownArea: -1, shownInv: -1, switchAt: -1e9
           };
         } else {
           const src = sourceById(inst.shaderId);
@@ -953,11 +1051,13 @@ class FxRack {
           // (isf stays null) so we don't re-attempt the load every frame.
           const isf = src ? acquireIsf(this.shared, inst.shaderId, src) : null;
           if (isf === undefined) continue;
-          unit = { instId: inst.id, shaderId: inst.shaderId, isf, enabled: inst.enabled, opacity: 1 };
+          unit = { instId: inst.id, shaderId: inst.shaderId, isf, enabled: inst.enabled, opacity: 1, ba: freshBA(), shownBlend: -1, shownArea: -1, shownInv: -1, switchAt: -1e9 };
         }
       }
       unit.enabled = inst.enabled;
       unit.opacity = inst.opacity ?? 1;
+      fillBA(unit.ba, inst.blendArea);
+      if (unit.shownBlend < 0) { unit.shownBlend = unit.ba.blend; unit.shownArea = unit.ba.area; unit.shownInv = unit.ba.inv; }
       unit.locked = !!inst.locked;
       if (unit.engines && !enginesReady(unit.engines)) this.shared.budget.deferred++; // (still linking : a morph waits)
       if (native) {
@@ -995,6 +1095,13 @@ class FxRack {
   setUnitInput(instId: string, name: string, value: number | number[]): void {
     const u = this.index.get(instId);
     if (!u) return;
+    // its blend / area (a reserved name : fxUnit.ts), never the shader's
+    const bd = fxUnitDesc(name);
+    if (bd) {
+      const v = Array.isArray(value) ? Number(value[0]) : value;
+      u.ba[bd.key] = baValue({ [bd.key]: v }, bd.key);
+      return;
+    }
     if (u.node) { if (u.inputs) u.inputs[name] = value; }
     else u.isf?.setValue(name, value);
   }
@@ -1086,6 +1193,13 @@ class FxRack {
       } else {
         continue;
       }
+      // Its blend and area (fxUnit.ts) : normal over the whole frame is the
+      // dry/wet as it always was (and nothing at all when fully wet).
+      unitSwitches(u, performance.now());
+      if ((u.shownBlend !== 0 || u.shownArea !== 0) && this.shared.blendUnit) {
+        const side = u.shownArea === 4 && nodeCtx ? nodeCtx.sidechainTex(LAYER_REFS[u.ba.layer] ?? null) : null;
+        cur = this.shared.blendUnit(dry, wet, u, side);
+      } else
       // Per-FX opacity: blend the wet result back over the dry input.
       cur =
         u.opacity < 0.999 && this.shared.blendDryWet
@@ -2261,6 +2375,9 @@ export class Compositor {
   private uBState!: WebGLUniformLocation;
   private uMode: WebGLUniformLocation; private uOpac: WebGLUniformLocation;
   private uMask: Record<string, WebGLUniformLocation | null> = {};
+  // an effect unit's blend and area (FXMIX_FS) : its program and uniforms
+  private fxMixProg: WebGLProgram | null = null;
+  private uFxMix: Record<string, WebGLUniformLocation | null> = {};
   private uPSrc: WebGLUniformLocation; private uPPrev: WebGLUniformLocation;
   private uPAmt: WebGLUniformLocation;
   private uPMode: WebGLUniformLocation;
@@ -2449,6 +2566,23 @@ export class Compositor {
       this.blendInto(t.fbo, dry, wet, 'normal', opacity);
       return t.tex;
     };
+    // An effect unit's blend and area : linked once per context (sharedProgram :
+    // an engine rebuild takes it as it is) and drawn once now, so a unit's first
+    // blend or area during play reuses a warm program (a first draw costs the
+    // driver hundreds of ms : the transition rule).
+    try {
+      this.fxMixProg = sharedProgram(gl, QUAD_VS, FXMIX_FS, 'fxmix');
+      for (const n of ['dry', 'wet', 'side', 'mode', 'area', 'inv', 'k', 'aP', 'soft', 'aspect'])
+        this.uFxMix[n] = gl.getUniformLocation(this.fxMixProg, n);
+      this.shared.blendUnit = (dry, wet, u, side) => {
+        this.fxOpacI = 1 - this.fxOpacI;
+        const t = this.fxOpac![this.fxOpacI];
+        this.fxMixInto(t.fbo, dry, wet, u, side);
+        return t.tex;
+      };
+      const warm: UnitMix = { opacity: 0.5, ba: { ...BA_DEFAULT, area: 1 }, shownBlend: 4, shownArea: 1, shownInv: 0 };
+      this.fxMixInto(this.fxOpac[0].fbo, this.fxOpac[1].tex, this.fxOpac[1].tex, warm, null);
+    } catch (e) { console.warn('[fxmix] warm', e); }
     this.shared.blit = (src, dstFbo) => this.copyInto(dstFbo, src);
     this.shared.blitXform = (src, dstFbo, f) => {
       gl.bindVertexArray(this.vao);
@@ -4207,6 +4341,38 @@ export class Compositor {
     } else {
       gl.uniform1i(m.mMode, 0);
     }
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.bindVertexArray(null);
+  }
+
+  /** An effect unit's dry and wet, combined in its blend inside its area (FXMIX_FS). */
+  private fxMixInto(target: WebGLFramebuffer, dry: WebGLTexture, wet: WebGLTexture, u: UnitMix, side: WebGLTexture | null): void {
+    const gl = this.gl;
+    const U = this.uFxMix;
+    const ba = u.ba;
+    gl.bindVertexArray(this.vao);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, target);
+    gl.viewport(0, 0, this.w, this.h);
+    gl.useProgram(this.fxMixProg);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, dry); gl.uniform1i(U.dry, 0);
+    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, wet); gl.uniform1i(U.wet, 1);
+    // (no layer there : black, so the area is empty; inverted, everywhere)
+    gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, side ?? this.blackTex()); gl.uniform1i(U.side, 2);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.uniform1i(U.mode, u.shownBlend);
+    gl.uniform1i(U.area, u.shownArea);
+    gl.uniform1i(U.inv, u.shownInv >= 0.5 ? 1 : 0);
+    gl.uniform1f(U.k, u.opacity);
+    gl.uniform1f(U.soft, ba.soft);
+    const aspect = this.w / Math.max(1, this.h);
+    gl.uniform1f(U.aspect, aspect);
+    if (u.shownArea === 1) gl.uniform4f(U.aP, ba.x, ba.y, ba.r, 0);
+    else if (u.shownArea === 2) {
+      const a = (ba.angle * Math.PI) / 180;
+      const c = Math.cos(a), s = Math.sin(a);
+      // the frame's whole width along that way (so 0..1 spans it at any angle)
+      gl.uniform4f(U.aP, c, s, ba.pos, Math.max(1e-3, aspect * Math.abs(c) + Math.abs(s)));
+    } else gl.uniform4f(U.aP, ba.lo, ba.hi, 0, 0);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     gl.bindVertexArray(null);
   }

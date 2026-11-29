@@ -10,6 +10,7 @@
 // interpolated-composition path the global Morph already uses (zero React churn).
 
 import type { CompositionState, FxInstance, LayerState, SceneEntry, SourceSlot, SurfaceSequencer } from '@shared/types'
+import { blendBlendArea } from './fxUnit'
 
 interface Contrib {
   c: CompositionState
@@ -229,7 +230,9 @@ function blendFx(baseFx: FxInstance[], contribs: Contrib[], get: (c: Composition
     return {
       ...bf,
       inputs: blendInputs(bf.inputs, rows),
-      opacity: wavg(matching, (c) => get(c)[i]?.opacity, bf.opacity ?? 1)
+      opacity: wavg(matching, (c) => get(c)[i]?.opacity, bf.opacity ?? 1),
+      // its blend and area : the numbers blend, the switches are the base's
+      blendArea: blendBlendArea(bf.blendArea, matching.map((ct) => ({ ba: get(ct.c)[i]?.blendArea, w: ct.w })))
     }
   })
 }

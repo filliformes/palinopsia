@@ -23,6 +23,10 @@
 //   /opsia/layer{n}/source/{A|B}/drop                  f x f y [f size] : Marbling, a drop at (x, y) (0..1, y up; size × the drop size, default 1)
 //   /opsia/layer{n}/source/{A|B}/stamp                 f x f y [f size] [f hue] : Stamp, a copy at (x, y); /note f pitch [f velocity] : a note
 //   /opsia/layer{n}/fx/{i}/{input}                    f 0..1 → range
+//   …/fx/{i}/unit/{mix|blend|area|layer|x|y|radius|angle|position|from|to|softness|invert}
+//                                                     any rack (source, layer, loop, master, bg, and
+//                                                     /opsia/master/{vibe|context|finalizer}/unit/…) :
+//                                                     the unit's dry/wet, blend and area (unitOsc)
 //   /opsia/layer{n}/video[/{A|B}]/play|loop|grain     >= 0.5 (slotless form: first video slot)
 //   /opsia/layer{n}/video[/{A|B}]/direction            i index | f 0..1 | s forward|reverse|pendulum
 //   /opsia/layer{n}/video[/{A|B}]/speed                f 0..1 (log across 1/64x..128x)
@@ -162,6 +166,7 @@ import { layerRackOf } from './layerRack'
 import { stepCue } from './cue'
 import { LAUNCH_QS } from './launch'
 import { pinKeyFromPath, setPinned } from './pinAddress'
+import { FX_UNIT_OSC, fxAreaFrom, fxBlendFrom, fxUnitDesc, fxUnitName } from './fxUnit'
 
 type Args = OscInEvent['args']
 // Sonify : the voices that read the picture (they have a tap), each voice's
@@ -279,6 +284,37 @@ function sourceShaderId(li: number, slot: 'A' | 'B'): string | null {
   if (!l) return null
   const s = slot === 'A' ? l.sourceA : l.sourceB
   return s?.shaderId ?? null
+}
+
+/** An effect unit's own controls : /…/fx/{i}/unit/<word>. mix (its dry/wet,
+ *  0..1), blend and area (a name, an integer index, or 0..1 over the menu),
+ *  layer (1..4 as an integer, or 0..1), x · y · radius · angle · position · from ·
+ *  to · softness (0..1 over their ranges), invert (>= 0.5). fxUnit.ts. */
+function unitOsc(scope: FxScope, instId: string, word: string | undefined, args: Args): void {
+  if (!word) return
+  const st = useStore.getState()
+  const w = word.toLowerCase()
+  if (w === 'mix' || w === 'opacity') { st.setFxOpacity(scope, instId, clamp01(firstNum(args))); return }
+  const key = FX_UNIT_OSC[w]
+  if (!key) return
+  const name = fxUnitName(key)
+  const d = fxUnitDesc(name)
+  if (!d) return
+  const str = firstStr(args)
+  let v: number | null = null
+  if (str !== null) v = key === 'blend' ? fxBlendFrom(str) : key === 'area' ? fxAreaFrom(str) : null
+  else if (d.type === 'float') v = d.min + clamp01(firstNum(args)) * (d.max - d.min)
+  else if (d.type === 'bool') v = firstNum(args) >= 0.5 ? 1 : 0
+  else {
+    const vals = d.values ?? []
+    const a = args[0]
+    const n = Number(a?.value)
+    if (!vals.length || !Number.isFinite(n)) return
+    // an integer : its place in the menu (layer : 1..4); a float : 0..1 over it
+    const idx = a?.type === 'i' ? (key === 'layer' ? Math.round(n) - 1 : Math.round(n)) : Math.round(clamp01(n) * (vals.length - 1))
+    v = vals[Math.max(0, Math.min(vals.length - 1, idx))]
+  }
+  if (v !== null) st.setFxInput(scope, instId, name, v)
 }
 
 /** The FX unit at `i` (0-based) in a scope's rack : master excludes the locked
@@ -439,6 +475,7 @@ function route(address: string, args: Args, host = ''): void {
           const scope: FxScope = { kind: slot === 'A' ? 'sourceA' : 'sourceB', layer: li }
           const u = fxAt(scope, fi)
           if (!u) return
+          if (input === 'unit') { unitOsc(scope, u.id, segs[8], args); return }
           const v = resolveOrPart(u.shaderId, input, segs[8], u.inputs[input], args)
           if (v !== null) st.setFxInput(scope, u.id, input, v)
           return
@@ -483,6 +520,7 @@ function route(address: string, args: Args, host = ''): void {
         const scope: FxScope = { kind: 'loop', layer: li }
         const u = fxAt(scope, fi)
         if (!u) return
+        if (input === 'unit') { unitOsc(scope, u.id, segs[7], args); return }
         const v = resolveOrPart(u.shaderId, input, segs[7], u.inputs[input], args)
         if (v !== null) st.setFxInput(scope, u.id, input, v)
         return
@@ -495,6 +533,7 @@ function route(address: string, args: Args, host = ''): void {
         const scope: FxScope = { kind: 'layer', layer: li }
         const u = fxAt(scope, fi)
         if (!u) return
+        if (input === 'unit') { unitOsc(scope, u.id, segs[6], args); return }
         const v = resolveOrPart(u.shaderId, input, segs[6], u.inputs[input], args)
         if (v !== null) st.setFxInput(scope, u.id, input, v)
         return
@@ -612,6 +651,7 @@ function route(address: string, args: Args, host = ''): void {
         const scope: FxScope = { kind: 'master' }
         const u = fxAt(scope, fi)
         if (!u) return
+        if (input === 'unit') { unitOsc(scope, u.id, segs[5], args); return }
         const v = resolveOrPart(u.shaderId, input, segs[5], u.inputs[input], args)
         if (v !== null) st.setFxInput(scope, u.id, input, v)
         return
@@ -623,6 +663,7 @@ function route(address: string, args: Args, host = ''): void {
         if (!input) return
         const u = st.composition.master.find((f) => f.shaderId === shaderId)
         if (!u) return
+        if (input === 'unit') { unitOsc({ kind: 'master' }, u.id, segs[4], args); return }
         const v = resolveOrPart(shaderId, input, segs[4], u.inputs[input], args)
         if (v !== null) st.setFxInput({ kind: 'master' }, u.id, input, v)
         return
@@ -672,6 +713,7 @@ function route(address: string, args: Args, host = ''): void {
         const scope: FxScope = { kind: 'background' }
         const u = fxAt(scope, fi)
         if (!u) return
+        if (input === 'unit') { unitOsc(scope, u.id, segs[5], args); return }
         const v = resolveOrPart(u.shaderId, input, segs[5], u.inputs[input], args)
         if (v !== null) st.setFxInput(scope, u.id, input, v)
         return

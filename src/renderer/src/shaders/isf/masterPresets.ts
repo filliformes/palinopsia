@@ -3,7 +3,7 @@
 // the chain and the vibe are designed together; the vibe's settings merge
 // onto the locked unit without replacing it.
 
-import type { LayerState } from '@shared/types'
+import type { FxBlendArea, LayerState } from '@shared/types'
 import { colorizeInputs } from './colorTables'
 
 /** Which layer a node in a chain preset reads, resolved when the preset is
@@ -46,6 +46,8 @@ export interface MasterPresetFx {
   enabled?: boolean
   /** Dry/wet (absent : fully wet). Your own chains keep it. */
   opacity?: number
+  /** Its blend and area (fxUnit.ts; absent : normal over the whole frame). */
+  blendArea?: FxBlendArea
 }
 
 export interface MasterPreset {

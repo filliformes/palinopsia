@@ -9,6 +9,7 @@ import type {
   BackgroundState,
   BlendMode,
   CompositionState,
+  FxBlendArea,
   FxInstance,
   FxScope,
   LayerCoupling,
@@ -129,6 +130,7 @@ import {
 } from './worlds'
 import { setWorldAmountBase } from './engine/worldAmount'
 import { showToast } from './components/Toast'
+import { fxUnitDesc, fxUnitValue, isFxUnitInput, withFxUnitValue } from './fxUnit'
 
 // User worlds (builtin === false) persist to localStorage; built-ins ship in code.
 export function saveUserWorlds(worlds: World[]): void {
@@ -926,7 +928,10 @@ function shaderInputOf(
   if (t.kind === 'fx') {
     if (t.input === FX_OPACITY_INPUT) return null
     const inst = fxChainOf(st, t.scope)?.find((f) => f.id === t.instId)
-    return inst?.shaderId ? { shaderId: inst.shaderId, inputs: inst.inputs, input: t.input } : null
+    if (!inst?.shaderId) return null
+    // (its blend and area : the unit's own, read like an input)
+    if (isFxUnitInput(t.input)) return { shaderId: inst.shaderId, inputs: { [t.input]: fxUnitValue(inst, t.input) }, input: t.input }
+    return { shaderId: inst.shaderId, inputs: inst.inputs, input: t.input }
   }
   return null
 }
@@ -939,7 +944,7 @@ export function isToggleTarget(st: { composition: CompositionState }, t: ModTarg
   try {
     const r = shaderInputOf(st, t)
     if (!r) return false
-    const ty = inputsForShader(r.shaderId).find((x) => x.name === r.input)?.type
+    const ty = (fxUnitDesc(r.input) ?? inputsForShader(r.shaderId).find((x) => x.name === r.input))?.type
     return ty === 'bool' || ty === 'event'
   } catch {
     return false
@@ -1008,7 +1013,7 @@ function baseNormForTarget(st: { composition: CompositionState; dome?: DomeConfi
     // video slots, Sonify etc : neutral, keep multiply (their defaults are non-zero)
     const r = shaderInputOf(st, t)
     if (!r) return 0.5
-    const d = inputsForShader(r.shaderId).find((x) => x.name === r.input)
+    const d = fxUnitDesc(r.input) ?? inputsForShader(r.shaderId).find((x) => x.name === r.input)
     if (!d) return 0.5
     const raw = r.inputs?.[r.input]
     // A color's part, where the picker shows it. The hue gets Replace : it swings
@@ -1906,7 +1911,7 @@ interface StoreState {
   // FX clipboard : copy a unit, then either overwrite another unit of the SAME
   // shader with its settings, or drop a fresh copy into any rack that can host
   // it. Transient — like `rightView`, it is not part of a Session.
-  fxClipboard: { shaderId: string; name: string; inputs: Record<string, number | number[]>; opacity: number; sidechain: SidechainRef | null; sidechain2: SidechainRef | null } | null
+  fxClipboard: { shaderId: string; name: string; inputs: Record<string, number | number[]>; opacity: number; sidechain: SidechainRef | null; sidechain2: SidechainRef | null; blendArea?: FxBlendArea } | null
   /** How many times each Vary has fired : index 0..3 the layers, 4 the global
    *  one. A button keys a one-shot blink on its count, so every fire is seen,
    *  however it was fired (a click, a modulator, MIDI, OSC). Transient : not in
@@ -4174,6 +4179,7 @@ export const useStore = create<StoreState>((set, get) => ({
         shaderId: f.shaderId,
         enabled: f.enabled ?? true,
         ...(f.opacity !== undefined ? { opacity: f.opacity } : {}),
+        ...(f.blendArea ? { blendArea: { ...f.blendArea } } : {}),
         inputs: { ...f.inputs },
         ...(f.reads && resolve(f.reads) ? { sidechain: resolve(f.reads) } : {}),
         ...(f.reads2 && resolve(f.reads2) ? { sidechain2: resolve(f.reads2) } : {})
@@ -4320,7 +4326,9 @@ export const useStore = create<StoreState>((set, get) => ({
         ),
         opacity: inst.opacity ?? 1,
         sidechain: inst.sidechain ?? null,
-        sidechain2: inst.sidechain2 ?? null
+        sidechain2: inst.sidechain2 ?? null,
+        // its blend and area travel with its settings
+        ...(inst.blendArea ? { blendArea: { ...inst.blendArea } } : {})
       }
     })
   },
@@ -4344,7 +4352,8 @@ export const useStore = create<StoreState>((set, get) => ({
                   // Every rack resolves a layer sidechain (they all get the node
                   // context), and canHostFx already kept layer-only nodes out.
                   sidechain: clip.sidechain,
-                  sidechain2: clip.sidechain2
+                  sidechain2: clip.sidechain2,
+                  blendArea: clip.blendArea ? { ...clip.blendArea } : undefined
                 }
               : f
           )
@@ -4367,7 +4376,8 @@ export const useStore = create<StoreState>((set, get) => ({
             ),
             opacity: clip.opacity,
             sidechain: clip.sidechain,
-            sidechain2: clip.sidechain2
+            sidechain2: clip.sidechain2,
+            ...(clip.blendArea ? { blendArea: { ...clip.blendArea } } : {})
           }
           const next = [...fx]
           // Drop it right after the unit that was right-clicked, so a paste
@@ -4514,7 +4524,12 @@ export const useStore = create<StoreState>((set, get) => ({
     set((s) => ({
       composition: updateFxArray(s.composition, scope, (fx) =>
         fx.map((f) =>
-          f.id === instId ? { ...f, inputs: { ...f.inputs, [name]: value } } : f
+          f.id !== instId
+            ? f
+            // (its blend and area : on the unit, never in the shader's inputs)
+            : isFxUnitInput(name)
+              ? withFxUnitValue(f, name, value)
+              : { ...f, inputs: { ...f.inputs, [name]: value } }
         )
       )
     })),

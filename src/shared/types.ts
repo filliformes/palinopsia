@@ -210,7 +210,18 @@ export interface FxInstance extends ShaderInstance {
   // Context only : the light's drawn path (the Metasurface's draw sequencer
   // over the light pad). Points in the light's own space (0..1, y up).
   lightPath?: LightPath
+  // How the unit's result meets what came in (a blend mode) and where it applies
+  // (an area) : renderer/src/fxUnit.ts. Absent, or every key at its default,
+  // = normal over the whole frame : the unit as it always was.
+  blendArea?: FxBlendArea
 }
+
+// The unit's blend and area, by key (renderer/src/fxUnit.ts holds the meaning,
+// ranges and defaults; a key left out is at its default). blend = the
+// compositor's blend shader index; area 0 whole · 1 circle · 2 gradient · 3 its
+// input's brightness · 4 another layer's brightness.
+export type FxBlendKey = 'blend' | 'area' | 'x' | 'y' | 'r' | 'angle' | 'pos' | 'lo' | 'hi' | 'layer' | 'soft' | 'inv'
+export type FxBlendArea = Partial<Record<FxBlendKey, number>>
 
 // One of the four layers.
 // A/B coupling (Slab 1 : the coupling-engine spine). A layer's two "voices"

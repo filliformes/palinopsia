@@ -18,6 +18,7 @@
 import type { CompositionState, FxInstance, LayerState, ModAssignment, ModulatorConfig, SourceSlot } from '@shared/types'
 import { modEngine } from './engine/modulation'
 import { inputsForShader } from './shaders/isf/inputs'
+import { baSwitchKey, lerpBlendArea } from './fxUnit'
 import type { Transition } from '@shared/transition'
 
 let state: { from: CompositionState; startMs: number; ms: number } | null = null
@@ -335,7 +336,9 @@ function lerpFx(a: FxInstance[], b: FxInstance[], k: number): FxInstance[] {
     return {
       ...bf,
       inputs: lerpInputs(af.inputs, bf.inputs, k, bf.shaderId),
-      opacity: lerpN(af.opacity ?? 1, bf.opacity ?? 1, k)
+      opacity: lerpN(af.opacity ?? 1, bf.opacity ?? 1, k),
+      // its blend and area : the numbers ease, the switches land halfway
+      blendArea: lerpBlendArea(af.blendArea, bf.blendArea, k)
     }
   })
 }
@@ -511,7 +514,8 @@ function switches(id: string | null | undefined, inputs: Record<string, number |
   return k
 }
 const slotSwitchKey = (s: SourceSlot | null | undefined): string => `${slotKey(s)}{${s && s.kind !== 'none' ? switches(s.shaderId, s.inputs) : ''}}`
-const fxSwitchKey = (fx: FxInstance[] | undefined): string => (fx ?? []).map((f) => `${f.shaderId}{${switches(f.shaderId, f.inputs)}}`).join(',')
+// (a unit's blend and area switches too : its blend, area, layer, invert)
+const fxSwitchKey = (fx: FxInstance[] | undefined): string => (fx ?? []).map((f) => `${f.shaderId}{${switches(f.shaderId, f.inputs)}}${f.blendArea ? baSwitchKey(f.blendArea) : ''}`).join(',')
 const layerEmpty = (l: LayerState | undefined): boolean => !l || (slotKey(l.sourceA) === 'none' && slotKey(l.sourceB) === 'none')
 // A slot with a sound of its own : an Audio slot, or a film with its volume up.
 const sounding = (s: SourceSlot | null | undefined): boolean =>

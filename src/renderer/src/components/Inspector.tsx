@@ -41,6 +41,7 @@ import { VideoTransport } from './VideoTransport'
 import { AudioLayerInspector } from './AudioLayerPanel'
 import { AssembleTransport } from './AssembleTransport'
 import { MidiLearnOverlay } from './MidiLearnOverlay'
+import { FxBlendStrip } from './FxBlendStrip'
 import { registerInspectorRandomize } from '../commands'
 import { TEXT_FONTS, textFontWeightRange } from '../textFonts'
 import { applyVibeColor } from '../vibeColor'
@@ -212,6 +213,8 @@ export function Inspector(): JSX.Element {
   let modTargetFor: ((inputName: string) => ModTarget) | undefined
   // For FX selections: the dry/wet control shown above the shader's own params.
   let fxOpacity: { value: number; set: (v: number) => void } | null = null
+  // an effect unit's blend and area (fxUnit.ts) : the strip under its header
+  let fxBA: { ba: FxInstance['blendArea'] } | null = null
   // For a video source (no ISF controls) : the clip name shown in a small panel.
   let videoName: string | null = null
   // For a native node that reads other layers : one picker per input (Matte has two).
@@ -393,6 +396,7 @@ export function Inspector(): JSX.Element {
       shaderId = inst.shaderId
       values = inst.inputs
       fxOpacity = { value: inst.opacity ?? 1, set: (v) => setFxOpacity(scope, instId, v) }
+      fxBA = { ba: inst.blendArea }
       title = SHADER_BY_ID[inst.shaderId]?.name ?? inst.shaderId
       context =
         scope.kind === 'master' || scope.kind === 'background'
@@ -956,6 +960,7 @@ export function Inspector(): JSX.Element {
               </div>
             ) : (
               <>
+              {fxBA && <FxBlendStrip ba={fxBA.ba} onChange={onChange} modTargetFor={modTargetFor} />}
               <div style={{ height: fxH }} className="flex overflow-x-hidden overflow-y-auto">
                 {/* The band auto-fits this content (see the auto-fit RULE); m-auto
                     still centers the controls in the rare case the band is capped

@@ -19,6 +19,7 @@ import { forkShapeGhosts, pruneShapes, shapeValue } from './modShape'
 import { condPlays, defaultSteps, parseStepCond, stepLength, stepsOf, swingLate } from './stepSeq'
 import type { ColorChannel, CompositionState, ControlInputConfig, LfoShape, ModCurve, ModulatorConfig, TakeoverConfig } from '@shared/types'
 import { BLEND_MODES, FX_OPACITY_INPUT } from '@shared/types'
+import { fxUnitDesc, fxUnitValue } from '../fxUnit'
 import { colorOf, fitPart, hsvaOf, PART_INDEX, rgbaOf } from './colorParts'
 import { controlKey } from '../modKey'
 import { AUDIO_HZ_MAX, audioBus, hzFiltered, hzRangeState, type HzRangeState } from './audioIn'
@@ -2068,7 +2069,8 @@ export function writeModTarget(
     shaderId = arr?.find((f) => f.id === t.instId)?.shaderId ?? null
   }
   if (!shaderId) return
-  const d = descFor(shaderId).find((x) => x.name === t.input)
+  // (an effect's blend and area : fxUnit.ts, read like inputs)
+  const d = (t.kind === 'fx' ? fxUnitDesc(t.input) : undefined) ?? descFor(shaderId).find((x) => x.name === t.input)
   if (!d) return
   // A color's part : absolute over the part (the hue : once round the wheel).
   if (t.ch) {
@@ -2386,6 +2388,15 @@ export function applyModulation(
         if (final === null || typeof final !== 'number') continue
         liveModValues.set(liveKey(a.target), final)
         comp.setFxOpacity(scope, instId, final)
+        continue
+      }
+      // its blend and area (fxUnit.ts) : a base of the unit's own
+      const ud = fxUnitDesc(input)
+      if (ud) {
+        const final = inputValueForMode(ud, fxUnitValue(inst, input), v, a.depth, a.mode)
+        if (final === null) continue
+        liveModValues.set(liveKey(a.target), final)
+        comp.setFxInput(scope, instId, input, final)
         continue
       }
       const d = descFor(inst.shaderId).find((x) => x.name === input)
