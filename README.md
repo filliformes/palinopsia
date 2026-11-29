@@ -360,7 +360,7 @@ mapper.
 
 A source can take the mouse : click, hold or drag on the **preview** (the big preview,
 `V`, too) and you play on the picture itself. Those sources are **Relief** (a drag draws in its brush), **Living Brushes** (a drag paints a stroke that keeps replaying itself), **Diffusion** (a drag draws a pencil line, a line, an arc or a circle of color that spreads into a gradient), **Fur** (a click parts it, a drag combs it), **Point Cloud** (the points part round the hand and close again when it lets go), **Terrain** (a drag presses the land down, raises it or spreads it apart, and it heals back), **Stamp** (a click lays a copy, a drag a trail of them), **Sand Plate** (a click rings the plate, a drag is a finger through the sand) and **Marbling** (see
-[Sources](#sources-60)), and six effects, **Drape** (a drag grabs the cloth, let go and it
+[Sources](#sources-61)), and six effects, **Drape** (a drag grabs the cloth, let go and it
 falls), **Touch** (the hand pushes, swirls, drags or magnifies the picture, or sends a
 shockwave out from it), **Ripple** (a click drops a stone in the water, a drag is a
 finger trailing through it), **Slick** (a click spills crude oil, a hold pours it, a drag leaves a trail), **Break** (a click breaks the picture right there) and **Droste** (a click or a drag
@@ -524,7 +524,7 @@ Select a slot (its **A** / **B** button) for its controls in the Inspector :
   (its **open** button; picking a source opens it, an installation opens it at boot).
   Off the network the slot says **lost**, and it plays again as soon as the source is
   back. A session remembers the source by its name.
-- a **3D model** or a scan (glb, gltf, obj, stl, ply, las, laz, xyz, pts) dropped on a slot makes it a [Model](#sources-60) of it, once read (a Strata keeps it as its cloud);
+- a **3D model** or a scan (glb, gltf, obj, stl, ply, las, laz, xyz, pts) dropped on a slot makes it a [Model](#sources-61) of it, once read (a Strata keeps it as its cloud);
 - a **film** dropped on a slot plays its soundtrack; a file that cannot play says
   **failed** (click it to try again).
 
@@ -1008,7 +1008,7 @@ map) and Luma Blur (on depth focus) says what the piece does without a map (Para
 lets the picture through, the other two read brightness instead), with a **turn on
 AI** button beside it.
 
-**A Model's true depth** : while a seen layer plays a [Model](#sources-60) with **true
+**A Model's true depth** : while a seen layer plays a [Model](#sources-61) with **true
 depth** on (its default), the depth readers take that object's real depth instead,
 whatever this menu says : drawn with it on the same frame, nearest white, the back of
 its bounding sphere black, nothing around it. The topmost Model seen wins; the AI rests
@@ -3890,7 +3890,7 @@ Randomize sub-ranges and its own preset bank. Your own generators from the
 [Source Editor](#source-editor--your-own-shaders-alte) list first, under **my shaders**.
 
 <details>
-<summary><b>The full source catalogue (60)</b> (click to expand)</summary>
+<summary><b>The full source catalogue (61)</b> (click to expand)</summary>
 
 | Source | Description |
 |---|---|

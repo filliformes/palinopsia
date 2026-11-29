@@ -84,13 +84,24 @@ const GROUPS: Array<{ title: string; rows: Array<[string, string]> }> = [
     ]
   },
   {
-    title: 'In the dome viewer (Output, once clicked)',
+    title: 'In the dome viewer (the Output page’s or the preview as the dome, once clicked)',
     rows: [
       ['W A S D / ↑ ↓ ← →', 'Walk or fly  ·  ⇧ runs'],
       ['E / Q', 'Up / down while flying'],
       ['F', 'Walk / fly'],
       ['R', 'The best seat (the center of the sphere)'],
       ['Esc', 'Leave the expanded view, or let the keyboard go']
+    ]
+  },
+  {
+    title: 'In Complex Output’s Map (⇧O)',
+    rows: [
+      ['↑ ↓ ← →', 'Move the slice or the picked points by 1 pixel  ·  ⇧ 10  ·  Alt 0.1'],
+      ['Space drag / middle drag', 'Pan the view (the wheel zooms)'],
+      ['Ctrl D · Ctrl A', 'Duplicate the slice · pick all its points'],
+      ['Delete', 'Remove what is in hand'],
+      ['Enter · Backspace · Esc', 'While drawing a polygon or a mask : close it · take back the last point · drop it'],
+      ['Esc', 'Let go of the points, then the mask, then the slice']
     ]
   },
   {
@@ -121,7 +132,7 @@ const GROUPS: Array<{ title: string; rows: Array<[string, string]> }> = [
       ['Right-click Body, Seq or Sonify', 'The page in a window of its own'],
       ['Right-click the Master FX', 'Save the chain as one of yours (my chains) · rename or delete them'],
       ['Right-click Load', 'Add the picked session as scenes · its earlier versions · link a folder of sessions'],
-      ['A scene chip', 'Click : recall (on the beat when LAND is set) · Ctrl+click : at once · ⇧-click : put it on the cue (its fader and TAKE above the chips)'],
+      ['A scene chip', 'Click : recall (on the beat when LAND is set) · Ctrl+click : at once · ⇧-click : put it on the cue (its fader and TAKE beside the scenes)'],
       ['A steps card', 'Drag : draw the bars · click : rest / play · right-click a step : its condition · hold FILL (⇧-click : keep it on)'],
       ['The rule timeline (Seq)', 'Drag a rule onto its row or draw : a block · drag it to move, its ends to resize (⇧ : finer) · Alt-drag : a copy · double-click or Enter : exact · Delete : remove · Ctrl wheel : zoom']
     ]
