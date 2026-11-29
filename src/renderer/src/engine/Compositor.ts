@@ -39,7 +39,7 @@ import { dropKeptStores } from './fieldStore';
 import { touchBus } from './touchInput';
 import { TextSource } from './TextSource';
 import { ParametricSource } from './ParametricSource';
-import { NATIVE_GENERATOR_IDS, nativeGeneratorFactory, syncNativeSlot, disposeNativeSlot, nativePending, nativeShowing, type NativeSlot, type SideObject } from './nativeGenerators';
+import { NATIVE_GENERATOR_IDS, nativeGeneratorFactory, syncNativeSlot, disposeNativeSlot, nativePending, nativeShowing, prepareNative, preparedShowing, hasPrepared, sweepPrepared, type NativeSlot, type SideObject } from './nativeGenerators';
 import { SilhouetteSource } from './SilhouetteSource';
 import { CollageSource, warmCollageGL } from './CollageSource';
 import { DepthShadow } from './depthShadow';
@@ -1450,7 +1450,7 @@ export class ISFLayer {
     // shaders compile in the background (it would wait behind them, isfAsync.ts).
     // The slot plays on what it has meanwhile.
     const cur = slot === 'A' ? this.natA : this.natB;
-    if (id && cur?.id !== id && nativeGeneratorFactory(id) && nativeWaits(this.shared)) return;
+    if (id && cur?.id !== id && nativeGeneratorFactory(id) && !hasPrepared(this.shared.gl, id) && nativeWaits(this.shared)) return;
     const next = syncNativeSlot(slot === 'A' ? this.natA : this.natB, this.shared.gl, this.w, this.h, id, inputs, ops, src ? { path: src.modelPath, files: src.modelFiles } : undefined);
     if (slot === 'A') this.natA = next; else this.natB = next;
     if (nativePending(next)) this.shared.budget.deferred++; // (its programs still link : a morph waits for it)
@@ -1476,6 +1476,16 @@ export class ISFLayer {
     const src = (useB ? this.natB : this.natA)?.src;
     if (!src?.askDepth) return null;
     return { depth: src.askDepth() };
+  }
+
+  /** The registry engines this layer plays, and those it is making (ids). */
+  nativeIds(): string[] {
+    const out: string[] = [];
+    for (const n of [this.natA, this.natB]) {
+      if (n) out.push(n.id);
+      if (n?.next) out.push(n.next.id);
+    }
+    return out;
   }
 
   /** The slot's registry engine (pointerInput.ts : a source that takes the pointer). */
@@ -2905,6 +2915,22 @@ export class Compositor {
     return need;
   }
 
+  /** The native sources `c` plays that no slot of the engine plays now (an
+   *  engine of each is made ahead : nativeGenerators.ts prepareNative). */
+  private nativesToPrepare(c: CompositionState): string[] {
+    const live = new Set<string>();
+    for (const L of this.layers) for (const n of L.nativeIds()) live.add(n);
+    if (this.bgNat) live.add(this.bgNat.id);
+    const out: string[] = [];
+    const want = (sl: SourceSlot | null | undefined): void => {
+      const id = sl && sl.kind === 'generator' ? sl.shaderId : null;
+      if (id && nativeGeneratorFactory(id) && !live.has(id) && !out.includes(id)) out.push(id);
+    };
+    for (const l of c.layers) { want(l.sourceA); want(l.sourceB); }
+    if (c.background) want(c.background.source);
+    return out;
+  }
+
   /** Start compiling, in the background (isfAsync.ts), the ISF shaders `c`
    *  plays that the engine does not play yet : a scene about to be recalled, a
    *  Randomize just dealt, a cue armed. Nothing waits on it; a no-op when
@@ -2913,6 +2939,8 @@ export class Compositor {
     const L = this.shared.isf;
     if (!L || !L.background) return;
     const now = performance.now();
+    // the native sources too : made now, their programs linking in the background
+    for (const id of this.nativesToPrepare(c)) prepareNative(this.shared.gl, this.w, this.h, id);
     for (const [id, n] of this.isfNeeds(c)) {
       const src = sourceById(id);
       if (!src || L.has(id, src)) continue;
@@ -2924,6 +2952,7 @@ export class Compositor {
   prefetchReady(c: CompositionState, sourceById: (id: string) => string | null): boolean {
     const L = this.shared.isf;
     if (!L || !L.background) return true;
+    for (const id of this.nativesToPrepare(c)) if (hasPrepared(this.shared.gl, id) && !preparedShowing(this.shared.gl, id)) return false;
     for (const [id, n] of this.isfNeeds(c)) {
       if (L.liveCount(id) >= n) continue;
       const src = sourceById(id);
@@ -3539,6 +3568,7 @@ export class Compositor {
     this.shared.budget.until = performance.now() + (this.sceneHold ? LOAD_MS_PER_FRAME_HOLD : LOAD_MS_PER_FRAME); // ...and cap the time they take
     this.shared.budget.deferred = 0;
     this.shared.isf?.tick(performance.now()); // finished background compiles become renderers
+    sweepPrepared(this.shared.gl, this.w, this.h, performance.now()); // natives made ahead nobody took
     for (let i = 0; i < this.layers.length && i < c.layers.length; i++) {
       const l = c.layers[i];
       const L = this.layers[i];

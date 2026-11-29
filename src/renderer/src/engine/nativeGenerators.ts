@@ -143,6 +143,59 @@ export interface NativeSlot {
   next?: NativeSlot
 }
 
+// Engines made AHEAD for a composition about to play (Compositor.prefetch : a
+// scene recalled, a Randomize, a cue armed) : their programs link in the
+// background while the old picture plays, and the slot that wants one takes it
+// ready (syncNativeSlot). Without it a shaped transition or a session change
+// held its still frame while a native linked (crumble : 513 ms, measured).
+interface Prepared { gl: WebGL2RenderingContext; w: number; h: number; slot: NativeSlot; at: number }
+let prepared: Prepared[] = []
+const PREPARED_MS = 30_000 // one nobody took this long is let go
+
+/** Make an engine of `id` ahead (one at most per id and size). */
+export function prepareNative(gl: WebGL2RenderingContext, w: number, h: number, id: string): void {
+  if (prepared.some((p) => p.gl === gl && p.slot.id === id && p.w === w && p.h === h)) return
+  const make = nativeGeneratorFactory(id)
+  if (!make) return
+  try {
+    const made = collectEngines(() => make(gl, w, h))
+    prepared.push({ gl, w, h, at: performance.now(), slot: { id, src: made.value, engines: made.engines.length ? made.engines : undefined } })
+  } catch (e) {
+    console.warn('[native] prepare', id, e)
+  }
+}
+
+/** An engine of `id` made ahead : true once it can draw; false while it links,
+ *  or when none was made. */
+export function preparedShowing(gl: WebGL2RenderingContext, id: string): boolean {
+  const p = prepared.find((x) => x.gl === gl && x.slot.id === id)
+  return !!p && nativeShowing(p.slot)
+}
+
+/** Was an engine of `id` made ahead? */
+export function hasPrepared(gl: WebGL2RenderingContext, id: string): boolean {
+  return prepared.some((x) => x.gl === gl && x.slot.id === id)
+}
+
+function takePrepared(gl: WebGL2RenderingContext, w: number, h: number, id: string): NativeSlot | null {
+  const i = prepared.findIndex((x) => x.gl === gl && x.slot.id === id && x.w === w && x.h === h)
+  if (i < 0) return null
+  return prepared.splice(i, 1)[0].slot
+}
+
+/** Once a frame : engines made ahead that nobody took (or for another size, or
+ *  a context that is gone) are let go. `gl` : the engine's context now. */
+export function sweepPrepared(gl: WebGL2RenderingContext, w: number, h: number, now: number): void {
+  if (!prepared.length) return
+  prepared = prepared.filter((p) => {
+    const keep = p.gl === gl && p.w === w && p.h === h && now - p.at < PREPARED_MS
+    if (!keep) {
+      try { p.slot.src.dispose() } catch { /* its context is gone */ }
+    }
+    return keep
+  })
+}
+
 /** Free a slot's engine, and the one being made for it. */
 export function disposeNativeSlot(slot: NativeSlot | null | undefined): void {
   if (!slot) return
@@ -198,8 +251,12 @@ export function syncNativeSlot(
     }
     let next = cur?.next
     if (!next) {
-      const made = collectEngines(() => make(gl, w, h))
-      next = { id, src: made.value, engines: made.engines.length ? made.engines : undefined }
+      // (one made ahead for this composition, else a new one)
+      next = takePrepared(gl, w, h, id) ?? undefined
+      if (!next) {
+        const made = collectEngines(() => make(gl, w, h))
+        next = { id, src: made.value, engines: made.engines.length ? made.engines : undefined }
+      }
     }
     if (!cur || nativeShowing(next)) {
       cur?.src.dispose()
