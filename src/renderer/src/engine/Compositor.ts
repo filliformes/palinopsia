@@ -41,7 +41,7 @@ import { TextSource } from './TextSource';
 import { ParametricSource } from './ParametricSource';
 import { NATIVE_GENERATOR_IDS, nativeGeneratorFactory, syncNativeSlot, disposeNativeSlot, nativePending, nativeShowing, type NativeSlot, type SideObject } from './nativeGenerators';
 import { SilhouetteSource } from './SilhouetteSource';
-import { CollageSource } from './CollageSource';
+import { CollageSource, warmCollageGL } from './CollageSource';
 import { DepthShadow } from './depthShadow';
 import { OutputShape, warpHomography, type ShapeExtra } from './outputShape';
 import { Cameraless } from './cameraless';
@@ -2249,6 +2249,7 @@ export class Compositor {
     this.shared = { gl, rgl: wrapped.gl, redirect: wrapped.state, budget: { n: 0, until: 0, deferred: 0 } };
     this.shared.isf = new IsfLoader(wrapped.gl);
     warmCaptureFormats(gl); // (linked now, never while a scene compiles : frameCapture.ts)
+    try { warmCollageGL(gl); } catch (e) { console.warn('[collage] warm', e); }
     this.shared.scanMaps = (idx) => {
       if (!this.pbrLib) this.pbrLib = new PbrLib(this.gl);
       return this.pbrLib.get(idx);
