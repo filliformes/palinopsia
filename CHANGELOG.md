@@ -3,6 +3,8 @@
 All notable changes to Palinopsia. Dates are ISO. Versions follow the `v*` tags
 that CI builds into cross-platform releases.
 
+## Unreleased
+
 ## v1.3.6 — 2026-11-29
 
 **On the bar.** Scenes land on the beat or the bar, wait on a cue fader
