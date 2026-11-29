@@ -816,7 +816,10 @@ export class StampSource implements NativeGenerator {
       const d = this.data
       const left = d[s + 20] < 1e8 && this.t - d[s + 20] > LEAVE_SEC
       const lived = d[s + 5] > 0 && this.t - d[s + 4] > d[s + 5]
-      if (left || lived || d[s + 15] <= 0) this.unheap(this.tail++)
+      // (shrunk to nothing : SHRINK takes a copy to zero over its life, or 8 s with none,
+      // as COPY_VS draws it; it stayed in the ring, counted and redrawn, until the cap)
+      const shrunk = d[s + 10] > 0 && (this.t - d[s + 4]) * d[s + 10] >= (d[s + 5] > 0 ? d[s + 5] : 8)
+      if (left || lived || shrunk || d[s + 15] <= 0) this.unheap(this.tail++)
       else break
     }
     if (this.tail > this.lastMover) this.lastMover = -1

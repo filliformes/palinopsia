@@ -6,6 +6,7 @@
 //
 // third-party: Diffusion curves (Orzan et al. 2008)
 // third-party: Hash without Sine (the grain)
+// third-party: mmeshy (the idea of the drawing tools : pencil, line, arc, circle)
 // The idea is the diffusion curve of Alexandrina Orzan, Adrien Bousseau, Holger
 // Winnemoller, Pascal Barla, Joelle Thollot and David Salesin, "Diffusion Curves: A
 // Vector Representation for Smooth-Shaded Images", ACM Transactions on Graphics 27(3),
@@ -47,7 +48,8 @@ import { SynthPlayer, defaultSynth } from '../audio/synthPlay'
 import { silhouetteFinder, type FinderClient } from './silhouetteNode'
 
 const STRIDE = 12 // a segment : a.xy b.xy | left rgb, half width | right rgb, (unused)
-const MAX_SEGS = 24000
+const MAX_SEGS = 65536 // (3 MB of instances : about a hundred pencil strokes across the frame)
+const PENCIL_GAP = 0.0012 // frame heights : under one pixel of the finest solve (720 rows)
 const GRID = 96 // the sidechain on a small grid, for the moving things
 const ROWS = [360, 540, 720] // the solve's height, per DETAIL
 const MIN_LEVEL = 8 // the pyramid stops when a level is this small
@@ -277,7 +279,10 @@ void main() {
   rgb = pow(max(rgb, 0.0), vec3(1.0 + 0.7 * uDark)) * (1.0 - 0.35 * uDark);
   // GRAIN : a fine moving tooth (half as strong on the dome, where the frame is enlarged)
   vec2 gp = floor(gl_FragCoord.xy);
-  float g = hash(gp + floor(uT * 24.0) * vec2(17.0, 41.0)) - 0.5;
+  // (the grain's frame count wrapped : the hash's input stays under ~1.4e4, where it
+  // keeps its precision; unwrapped it passed 1e5 in a minute and the grain turned to
+  // a pattern. 241 frames : the same tooth comes back every ten seconds)
+  float g = hash(gp + mod(floor(uT * 24.0), 241.0) * vec2(17.0, 41.0)) - 0.5;
   float gk = uGrain * (uFill > 0.5 ? 0.5 : 1.0);
   // BANDS : the gradient in steps (the grain breaks them a little)
   if (uBands > 0.0) {
@@ -348,7 +353,16 @@ function shapePoints(tool: number, raw: number[], bend: number): { pts: Float32A
       p = q
       if (p.length > 4000) break
     }
-    return { pts: Float32Array.from(p), closed: false }
+    // (the cutting leaves points 0.6 of a solve pixel apart : the curve is kept with points
+    // at least PENCIL_GAP apart, so a stroke across the frame's height takes about 570
+    // segments, not 1,140 : about twenty of those filled the old 24,000 and every
+    // stroke after them, the one being drawn first, was left out of the picture)
+    const out: number[] = [p[0], p[1]]
+    for (let i = 2; i + 1 < p.length - 2; i += 2) {
+      if (Math.hypot(p[i] - out[out.length - 2], p[i + 1] - out[out.length - 1]) >= PENCIL_GAP) out.push(p[i], p[i + 1])
+    }
+    out.push(p[p.length - 2], p[p.length - 1])
+    return { pts: Float32Array.from(out), closed: false }
   }
   const L = Math.hypot(x1 - x0, y1 - y0)
   if (tool === 3) {
@@ -596,11 +610,16 @@ export class DiffusionSource implements NativeGenerator {
     for (const op of ops) {
       if (op.k !== 'stroke' || op.ev.length < 10 || op.ev[0] !== LOG_V) continue
       const e = op.ev
-      const sh = shapePoints(Math.round(e[1]), e.slice(6), e[4])
       ids.add(op.id)
       maxId = Math.max(maxId, op.id)
+      // (a session file is read as it is : one number that is not a number would carry
+      // NaN into the relaxation, and the whole field with it)
+      const pts = e.slice(6)
+      if (!pts.every(Number.isFinite)) continue
+      const fin = (x: number, d: number): number => (Number.isFinite(x) ? x : d)
+      const sh = shapePoints(Math.round(fin(e[1], 0)), pts, fin(e[4], 0.5))
       if (!sh) continue
-      curves.push({ pts: sh.pts, closed: sh.closed, base: e[2], hw: e[3], seed: e[5], id: op.id })
+      curves.push({ pts: sh.pts, closed: sh.closed, base: fin(e[2], 0), hw: Math.max(0, Math.min(0.05, fin(e[3], 0.0005))), seed: fin(e[5], 0), id: op.id })
     }
     this.logged = curves
     this.pending = this.pending.filter((c) => !ids.has(c.id ?? -1) && (c.id ?? 0) > maxId)

@@ -21,6 +21,8 @@
 // - A mouse stroke is one undo step, kept in the slot's hand-made log (handOps),
 //   so a session and its scenes reopen the same living strokes; the others are
 //   live, like Marbling's automatic drops.
+//
+// third-party: Lustr.es (the idea only : strokes that keep living and looping)
 
 import { EngineGL, FS_HEAD, VS, SlotClock, Edge, num, col, type Prog, type Target } from './organicGL'
 import type { NativeGenerator, SourcePointer } from './nativeGenerators'
@@ -584,7 +586,9 @@ export class BrushSource implements NativeGenerator {
   private replayOne(op: HandGestureLog): void {
     const e = op.ev
     if (e.length < 8 || e[0] !== 1) return
-    const st = this.begin(e[5 + 1], e[5 + 2], { brush: clampInt(e[1], 0, 2), color: clampInt(e[2], 0, 4), size: e[3], seed: e[4] })
+    // (a session file is read as it is : a stroke with a number that is not one is left out)
+    if (!e.every(Number.isFinite)) return
+    const st = this.begin(e[5 + 1], e[5 + 2], { brush: clampInt(e[1], 0, 2), color: clampInt(e[2], 0, 4), size: Math.max(0.002, Math.min(0.2, e[3])), seed: e[4] })
     st.logId = op.id
     st.n = 0
     for (let i = 5; i + 2 < e.length && st.n < PTS; i += 3) {

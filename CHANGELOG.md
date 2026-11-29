@@ -456,6 +456,14 @@ looks, the sound as a ring and as land, Complex Output, and the dome over NDI at
   each Shift+V or opening of the Output page made a viewer whose WebGL context stayed alive
   until the browser's collector got to it, and past 16 live contexts Chromium drops the oldest,
   the engine's own. Its context is now given back as soon as the viewer goes away.
+- **Diffusion's newest strokes no longer vanish** (`engine/DiffusionSource.ts`) : past about
+  twenty long pencil strokes the list of curve segments was full and every later stroke, the
+  one being drawn first, drew nothing. The pencil keeps its smoothed line with half the points
+  and the list holds 65,536 segments. Its grain no longer turns to a pattern after a minute.
+- **Living Brushes and Diffusion read a damaged session safely** : a logged stroke with a
+  number that is not one is left out (in Diffusion it could turn the whole field black).
+- **Stamp lets go of shrunk copies** (`engine/StampSource.ts`) : with SHRINK and no LIFE a copy
+  shrunk to nothing stayed counted and redrawn until the cap pushed it out.
 
 ## v1.3.5 — 2026-11-19
 
