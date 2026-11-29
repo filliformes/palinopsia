@@ -25,7 +25,8 @@
     { "NAME": "colorB", "TYPE": "color", "DEFAULT": [1.0, 1.0, 1.0, 1.0] },
     { "NAME": "colorC", "TYPE": "color", "DEFAULT": [0.5, 0.5, 0.5, 1.0] },
     { "NAME": "colorD", "TYPE": "color", "DEFAULT": [0.75, 0.75, 0.75, 1.0] },
-    { "NAME": "colorE", "TYPE": "color", "DEFAULT": [1.0, 1.0, 1.0, 1.0] }
+    { "NAME": "colorE", "TYPE": "color", "DEFAULT": [1.0, 1.0, 1.0, 1.0] },
+    { "NAME": "rampSpace", "TYPE": "long", "VALUES": [0, 1, 2], "LABELS": ["sRGB", "OKLab", "OKLCH"], "DEFAULT": 0, "LABEL": "blend in", "COMPACT": true }
   ],
   "PASSES": [
     { "TARGET": "lumBuf", "PERSISTENT": true, "WIDTH": "$WIDTH/64", "HEIGHT": "$HEIGHT/64" },
@@ -83,6 +84,8 @@ float lumaAt(vec2 c) {
   vec4 s = IMG_NORM_PIXEL(inputImage, c);
   return dot(s.rgb, vec3(0.299, 0.587, 0.114));
 }
+
+// @oklab
 
 void main() {
   vec2 uv = isf_FragNormCoord;
@@ -175,7 +178,7 @@ void main() {
   float i = min(floor(t), n - 2.0);
   float f = t - i;
   float k = mix(step(0.5, f), f, blend);
-  vec3 col = mix(stopColor(i), stopColor(i + 1.0), k);
+  vec3 col = okMix(stopColor(i), stopColor(i + 1.0), k, float(rampSpace));
 
   // Source color mix-back, then the finishing chain.
   col = mix(col, src.rgb, mixSrc);

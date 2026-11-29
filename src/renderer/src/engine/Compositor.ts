@@ -3251,6 +3251,8 @@ export class Compositor {
         if (node) {
           // Force NodeGL + this node's program(s) to compile now (see warmNodeCtx).
           try { node.render(this.warmNodeCtx()); } catch { /* warm render best-effort */ }
+          // a node with a second look of its own (Gooey's heat) draws that one too
+          try { (node as { warm?: (ctx: NodeContext) => void }).warm?.(this.warmNodeCtx()); } catch { /* best-effort */ }
           // Nodes draw with their own VAO : unbind it before any ISF program is
           // created or drawn, or the runtime wires its quad into the node's VAO.
           this.gl.bindVertexArray(null);

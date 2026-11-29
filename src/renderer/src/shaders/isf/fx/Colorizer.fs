@@ -12,9 +12,12 @@
     { "NAME": "low",  "TYPE": "color", "DEFAULT": [0.05, 0.06, 0.12, 1.0] },
     { "NAME": "mid",  "TYPE": "color", "DEFAULT": [0.7, 0.3, 0.35, 1.0] },
     { "NAME": "high", "TYPE": "color", "DEFAULT": [0.95, 0.9, 0.7, 1.0] },
-    { "NAME": "invert", "TYPE": "bool", "DEFAULT": false, "LABEL": "invert map" }
+    { "NAME": "invert", "TYPE": "bool", "DEFAULT": false, "LABEL": "invert map" },
+    { "NAME": "rampSpace", "TYPE": "long", "VALUES": [0, 1, 2], "LABELS": ["sRGB", "OKLab", "OKLCH"], "DEFAULT": 0, "LABEL": "blend in", "COMPACT": true }
   ]
 }*/
+
+// @oklab
 
 void main() {
   vec2 uv = isf_FragNormCoord;
@@ -33,7 +36,8 @@ void main() {
   if (invert) l = 1.0 - l;
 
   // Smooth 3-stop gradient.
-  vec3 col = l < 0.5 ? mix(low.rgb, mid.rgb, l * 2.0)
-                     : mix(mid.rgb, high.rgb, (l - 0.5) * 2.0);
+  float sp = float(rampSpace);
+  vec3 col = l < 0.5 ? okMix(low.rgb, mid.rgb, l * 2.0, sp)
+                     : okMix(mid.rgb, high.rgb, (l - 0.5) * 2.0, sp);
   gl_FragColor = vec4(mix(col, src.rgb, mixSrc), src.a);
 }

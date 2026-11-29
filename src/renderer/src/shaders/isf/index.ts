@@ -48,6 +48,7 @@ import analogParasites from './lib/analogParasites.glsl?raw'
 import domeLib from './lib/dome.glsl?raw'
 import finalGrain from './lib/finalGrain.glsl?raw'
 import blobLib from './lib/blob.glsl?raw'
+import oklabLib from './lib/oklab.glsl?raw'
 import metamorph from './Metamorph.fs?raw'
 import syncOsc from './SyncOsc.fs?raw'
 import differential from './Differential.fs?raw'
@@ -832,7 +833,7 @@ export const NATIVE_NODES: IsfShader[] = [
     category: 'FX',
     native: true,
     source: `/*{
-      "DESCRIPTION": "Gooey : the blur-then-threshold recipe. The picture is blurred, then cut at a brightness level, so shapes that sit close together melt into soft single blobs (metaballs). BLUR sets how far shapes reach for each other, LEVEL where the edge falls, SOFTNESS how hard it is. FILL shows the crisp source, the blurred color pushed to full strength, or a white matte; OUTSIDE keeps some of the source around the blobs. On a transparent layer the blobs bridge the gaps too, filled with the blurred color. Any rack.",
+      "DESCRIPTION": "Gooey : the blur-then-threshold recipe. The picture is blurred, then cut at a brightness level, so shapes that sit close together melt into soft single blobs (metaballs). BLUR sets how far shapes reach for each other, LEVEL where the edge falls, SOFTNESS how hard it is. FILL shows the crisp source, the blurred color pushed to full strength, or a white matte; OUTSIDE keeps some of the source around the blobs. On a transparent layer the blobs bridge the gaps too, filled with the blurred color. MELT WHERE IT IS WARM (heat) : only the places your hand on the preview (the mouse, a pinch), the Room's people, its own wandering hand or the sound's hits have warmed melt; the heat climbs over RISE, holds HOLD seconds and cools over DECAY, DISSOLVE thins hot shapes away, and the HALO paints the melting rim. Any rack.",
       "CATEGORIES": ["FX", "Stylize"],
       "INPUTS": [
         { "NAME": "blur", "TYPE": "float", "MIN": 0.0, "MAX": 1.0, "DEFAULT": 0.35, "LABEL": "blur" },
@@ -842,10 +843,23 @@ export const NATIVE_NODES: IsfShader[] = [
         { "NAME": "key", "TYPE": "long", "VALUES": [0, 1], "LABELS": ["luma", "brightest channel"], "DEFAULT": 0, "LABEL": "key", "COMPACT": true },
         { "NAME": "outside", "TYPE": "float", "MIN": 0.0, "MAX": 1.0, "DEFAULT": 0.0, "LABEL": "outside" },
         { "NAME": "invert", "TYPE": "bool", "DEFAULT": false, "LABEL": "invert", "COMPACT": true },
-        { "NAME": "mix", "TYPE": "float", "MIN": 0.0, "MAX": 1.0, "DEFAULT": 1.0, "LABEL": "mix" }
+        { "NAME": "mix", "TYPE": "float", "MIN": 0.0, "MAX": 1.0, "DEFAULT": 1.0, "LABEL": "mix" },
+        { "NAME": "mode", "TYPE": "long", "VALUES": [0, 1], "LABELS": ["everywhere", "where it is warm"], "DEFAULT": 0, "LABEL": "melt" },
+        { "NAME": "hand", "TYPE": "float", "MIN": 0.0, "MAX": 1.0, "DEFAULT": 1.0, "LABEL": "hand" },
+        { "NAME": "people", "TYPE": "float", "MIN": 0.0, "MAX": 1.0, "DEFAULT": 0.0, "LABEL": "people" },
+        { "NAME": "hits", "TYPE": "float", "MIN": 0.0, "MAX": 1.0, "DEFAULT": 0.0, "LABEL": "sound hits" },
+        { "NAME": "wander", "TYPE": "float", "MIN": 0.0, "MAX": 1.0, "DEFAULT": 0.0, "LABEL": "by itself" },
+        { "NAME": "size", "TYPE": "float", "MIN": 0.01, "MAX": 0.5, "DEFAULT": 0.1, "LABEL": "heat size" },
+        { "NAME": "rise", "TYPE": "float", "MIN": 0.0, "MAX": 5.0, "DEFAULT": 0.3, "LABEL": "rise (s)" },
+        { "NAME": "hold", "TYPE": "float", "MIN": 0.0, "MAX": 20.0, "DEFAULT": 0.5, "LABEL": "hold (s)" },
+        { "NAME": "decay", "TYPE": "float", "MIN": 0.05, "MAX": 30.0, "DEFAULT": 2.5, "LABEL": "decay (s)" },
+        { "NAME": "dissolve", "TYPE": "float", "MIN": 0.0, "MAX": 1.0, "DEFAULT": 0.3, "LABEL": "dissolve" },
+        { "NAME": "halo", "TYPE": "color", "DEFAULT": [1.0, 0.45, 0.12, 1.0], "LABEL": "halo" },
+        { "NAME": "haloWidth", "TYPE": "float", "MIN": 0.0, "MAX": 1.0, "DEFAULT": 0.3, "LABEL": "halo width" },
+        { "NAME": "clear", "TYPE": "event", "DEFAULT": false, "LABEL": "cool ▸" }
       ]
     }*/`,
-    curated: { blur: [0.2, 0.6], threshold: [0.25, 0.6], softness: [0.02, 0.15], outside: [0, 0.3], mix: [0.7, 1] }
+    curated: { blur: [0.2, 0.6], threshold: [0.25, 0.6], softness: [0.02, 0.15], outside: [0, 0.3], mix: [0.7, 1], mode: [0, 0], size: [0.05, 0.2], rise: [0.15, 1.2], hold: [0.2, 3], decay: [1, 6], dissolve: [0, 0.6], haloWidth: [0.1, 0.5] }
   },
   {
     id: 'node-matte',
@@ -3062,7 +3076,7 @@ export const FX_SHADERS: IsfShader[] = [
   },
   {
     id: 'fx-glass', name: 'Glass', category: 'FX', source: glass,
-    curated: { pattern: [0, 6], scale: [8, 40], angle: [0, 0], depth: [0.25, 0.7], dispersion: [0, 0.6], frost: [0, 0.4], shine: [0.15, 0.55], seams: [0.1, 0.5], lightAngle: [0, 6.2832], drift: [0, 0], evolve: [0, 0.6] }
+    curated: { pattern: [0, 7], scale: [8, 40], angle: [0, 0], depth: [0.25, 0.7], dispersion: [0, 0.6], frost: [0, 0.4], shine: [0.15, 0.55], seams: [0.1, 0.5], lightAngle: [0, 6.2832], drift: [0, 0], evolve: [0, 0.6], columns: [4, 16], rows: [3, 10], squircle: [2.5, 6], gap: [0.03, 0.2], magnify: [1.2, 2.4], lensVary: [0, 0.5] }
   },
   {
     id: 'fx-rain-pane', name: 'Rain on Glass', category: 'FX', source: rainPane,
@@ -3282,7 +3296,7 @@ export const FX_SHADERS: IsfShader[] = [
   },
   {
     id: 'fx-compress', name: 'Compress', category: 'FX', source: compress,
-    curated: { block: [6, 16], quality: [0.1, 0.5], ring: [0.2, 0.7], chroma: [0.3, 0.9], grid: [0, 0.3], vary: [0, 0.6] }
+    curated: { block: [6, 16], quality: [0.1, 0.5], ring: [0.2, 0.7], chroma: [0.3, 0.9], grid: [0, 0.3], vary: [0, 0.6], view: [0, 0], gain: [4, 16], under: [0.1, 0.5] }
   },
   {
     id: 'fx-databend', name: 'Databend', category: 'FX', source: databend,
@@ -3441,8 +3455,10 @@ export const ALL_SHADERS: IsfShader[] = [
 // (lib/dome.glsl : turns and falls on the dome's disc under full-dome fill) and
 // "// @grain" (lib/finalGrain.glsl : the Finalizer's grain, which the dome stage
 // also draws after the mapping) and "// @blob" (lib/blob.glsl : the organic
-// outlines of the point sources' IRREGULAR). The header is untouched.
+// outlines of the point sources' IRREGULAR) and "// @oklab" (lib/oklab.glsl :
+// color ramps blended in OKLab / OKLCH). The header is untouched.
 for (const s of ALL_SHADERS) {
+  if (s.source.includes('// @oklab')) s.source = s.source.replace('// @oklab', oklabLib)
   if (s.source.includes('// @dome')) s.source = s.source.replace('// @dome', domeLib)
   if (s.source.includes('// @blob')) s.source = s.source.replace('// @blob', blobLib)
   if (s.source.includes('// @grain')) s.source = s.source.replace('// @grain', finalGrain)

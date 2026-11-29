@@ -224,6 +224,10 @@ const RANDOMIZE_SKIP: Record<string, RegExp> = {
   // Terrain : the sun, the sky, the haze, the water and the lines are a weather chosen
   // together (its presets); a rolled sky over a rolled sun reads as a broken monitor.
   'gen-terrain': /^(sunColor|shadowColor|haze|sky|lineColor|waterColor)$/,
+  // Gooey : melting where it is warm takes the preview's pointer and listens to the
+  // hand, the people and the sound (staging, set by hand); the halo's color goes
+  // with its preset.
+  'node-gooey': /^(mode|hand|people|hits|wander|halo)$/,
   // Depth Scan : the plane's glow stays its preset's (a dark glow reads as a hole).
   'node-depthscan': /^glow$/,
   // Noise : matte, never plasma. Focus is a blur (by hand only), the map, the

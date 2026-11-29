@@ -14,7 +14,8 @@
     { "NAME": "colorC", "TYPE": "color", "DEFAULT": [0.16, 0.82, 0.74, 1.0], "LABEL": "stop 3" },
     { "NAME": "colorD", "TYPE": "color", "DEFAULT": [0.92, 0.85, 0.72, 1.0], "LABEL": "stop 4" },
     { "NAME": "colorE", "TYPE": "color", "DEFAULT": [1.0, 1.0, 1.0, 1.0], "LABEL": "stop 5" },
-    { "NAME": "cycle",  "TYPE": "float", "MIN": 0.0, "MAX": 0.5, "DEFAULT": 0.0, "LABEL": "cycle rate" }
+    { "NAME": "cycle",  "TYPE": "float", "MIN": 0.0, "MAX": 0.5, "DEFAULT": 0.0, "LABEL": "cycle rate" },
+    { "NAME": "rampSpace", "TYPE": "long", "VALUES": [0, 1, 2], "LABELS": ["sRGB", "OKLab", "OKLCH"], "DEFAULT": 0, "LABEL": "blend in", "COMPACT": true }
   ],
   "PASSES": [
     { "TARGET": "cycleLatch", "PERSISTENT": true, "WIDTH": "1", "HEIGHT": "1" },
@@ -36,6 +37,8 @@ float bayer4(vec2 p) {
   else if (i < 12.5) v = 15.0; else if (i < 13.5) v = 7.0; else if (i < 14.5) v = 13.0; else v = 5.0;
   return (v + 0.5) / 16.0;
 }
+
+// @oklab
 
 vec3 stopColor(float idx) {
   if (idx < 0.5) return colorA.rgb;
@@ -87,7 +90,8 @@ void main() {
   float f = t - i;
   // blend 0 → hard bands (posterized palette) · 1 → smooth gradient map.
   float k = mix(step(0.5, f), f, blend);
-  vec3 mapped = mix(stopColor(i), stopColor(i + 1.0), k);
+  // (BLEND IN : the sRGB numbers as always, or OKLab / OKLCH : lib/oklab.glsl)
+  vec3 mapped = okMix(stopColor(i), stopColor(i + 1.0), k, float(rampSpace));
 
   gl_FragColor = vec4(mix(mapped, src.rgb, mixSrc), src.a);
 }

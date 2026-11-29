@@ -231,6 +231,13 @@ export const CONTROL_GROUPS: Record<string, ControlGroup[]> = {
     g('forces', 'gravity', 'wind', 'gust', 'audio', 'people', 'poke', 'reset'),
     g('look', 'material', 'color', 'sheen', 'folds', 'rainbow', 'flakes', 'glint', 'lightAngle', 'lightHeight', 'tilt', 'behind')
   ],
+  // Gooey : the goo · what warms it · how the heat lives · the rim
+  'node-gooey': [
+    g('goo', 'blur', 'threshold', 'softness', 'fill', 'key', 'outside', 'invert', 'mix'),
+    g('heat from', 'mode', 'hand', 'people', 'hits', 'wander', 'size'),
+    g('heat', 'rise', 'hold', 'decay', 'dissolve', 'clear'),
+    g('rim', 'halo', 'haloWidth')
+  ],
   // Touch : the touch · how it moves and looks · what fires it
   'node-touch': [
     g('touch', 'mode', 'size', 'strength', 'follow', 'soft', 'mix'),
@@ -275,6 +282,7 @@ export const CONTROL_GROUPS: Record<string, ControlGroup[]> = {
   // Glass : the pane · the light
   'fx-glass': [
     g('pane', 'pattern', 'scale', 'angle', 'depth', 'dispersion', 'frost'),
+    g('lenses', 'columns', 'rows', 'squircle', 'gap', 'magnify', 'lensVary'),
     g('light', 'shine', 'seams', 'lightAngle', 'tint'),
     g('motion', 'drift', 'evolve')
   ],
@@ -379,7 +387,7 @@ export const CONTROL_GROUPS: Record<string, ControlGroup[]> = {
   // Colorize : how a level is picked · how the table turns (its sixteen colors
   // are the strip above the columns, ColorTableStrip)
   'fx-colorize': [
-    g('map', 'mapping', 'depth', 'levels', 'soft'),
+    g('map', 'mapping', 'depth', 'levels', 'soft', 'rampSpace'),
     g('turn', 'rotate', 'cycle', 'turns', 'settle')
   ],
   'fx-store-zoom': [
@@ -427,7 +435,7 @@ const DIMS: Record<string, (q: Dim) => Why> = {
   // one flat color, or the gradient's three stops : never both
   'solid-color': ({ zero, is }) => {
     const d: Why = {}
-    if (zero('gradient')) put(d, ['colA', 'colB', 'colC', 'angle', 'midpoint', 'dither'], 'Gradient is off : the one flat color (color) fills the frame.')
+    if (zero('gradient')) put(d, ['colA', 'colB', 'colC', 'angle', 'midpoint', 'dither', 'rampSpace'], 'Gradient is off : the one flat color (color) fills the frame.')
     else if (is('gradient', 1)) put(d, ['color'], 'Gradient is on : colA, colB and colC paint it.')
     return d
   },
@@ -583,6 +591,15 @@ const DIMS: Record<string, (q: Dim) => Why> = {
     if (is('mode', 2)) put(d, ['gravity'], 'Float has no gravity : the sheet drifts and comes back.')
     if (isnt('material', 0) && isnt('material', 1)) put(d, ['sheen'], 'Sheen is the cloth\'s : plastic, chrome and foil shine their own way.')
     if (isnt('material', 4)) put(d, ['rainbow', 'flakes', 'glint'], 'Only the foil has a rainbow, flakes and glints.')
+    return d
+  },
+  'node-gooey': ({ is, zero }) => {
+    const d: Why = {}
+    if (is('mode', 0)) {
+      put(d, ['hand', 'people', 'hits', 'wander', 'size', 'rise', 'hold', 'decay', 'dissolve', 'clear', 'halo', 'haloWidth'], 'Melt is EVERYWHERE : the whole picture melts, nothing is warmed.')
+      return d
+    }
+    if (zero('haloWidth')) put(d, ['halo'], 'Halo width is at 0 : no rim is painted.')
     return d
   },
   'node-touch': ({ zero, is, isnt }) => {
@@ -953,10 +970,11 @@ const DIMS: Record<string, (q: Dim) => Why> = {
   'fx-colorize': ({ isnt, zero }) => {
     const d: Why = {}
     if (zero('depth')) {
-      put(d, ['mapping', 'levels', 'soft', 'rotate', 'cycle', 'turns', 'settle'], 'Depth is at 0 : the picture is untouched.')
+      put(d, ['mapping', 'levels', 'soft', 'rotate', 'cycle', 'turns', 'settle', 'rampSpace'], 'Depth is at 0 : the picture is untouched.')
       return d
     }
     if (isnt('mapping', 7)) put(d, ['turns'], 'Repeats is for the REPEAT type.')
+    if (zero('soft')) put(d, ['rampSpace'], 'Soft is at 0 : the steps are hard, no two colors are blended.')
     return d
   },
   'fx-store-zoom': ({ at, zero }) =>
@@ -970,8 +988,20 @@ const DIMS: Record<string, (q: Dim) => Why> = {
     if (zero('slide')) put(d, ['glide'], 'With no slide, moves arrive at once.')
     return d
   },
-  'fx-palette': ({ is }) => {
+  'fx-glass': ({ is, isnt }) => {
     const d: Why = {}
+    if (isnt('pattern', 7)) put(d, ['columns', 'rows', 'squircle', 'gap', 'magnify', 'lensVary'], 'Only the LENS GRID pattern has lenses.')
+    if (is('pattern', 7)) put(d, ['scale'], 'The lens grid is counted by its columns and rows.')
+    return d
+  },
+  'fx-compress': ({ is, isnt }) => {
+    const d: Why = {}
+    if (isnt('view', 1)) put(d, ['gain', 'under', 'look'], 'Show is THE PICTURE : what is lost is not drawn.')
+    return d
+  },
+  'fx-palette': ({ is, zero }) => {
+    const d: Why = {}
+    if (zero('blend')) put(d, ['rampSpace'], 'Blend is at bands : no two colors are blended.')
     if (is('stops', 2)) put(d, ['colorC'], 'Only the first stops are used.')
     if (is('stops', 2, 3)) put(d, ['colorD'], 'Only the first stops are used.')
     if (is('stops', 2, 3, 4)) put(d, ['colorE'], 'Only the first stops are used.')

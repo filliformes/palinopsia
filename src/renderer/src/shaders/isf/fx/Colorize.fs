@@ -13,6 +13,7 @@
     { "NAME": "cycle",   "TYPE": "float", "MIN": -4.0, "MAX": 4.0,  "DEFAULT": 0.0,  "LABEL": "cycle (/s)" },
     { "NAME": "turns",   "TYPE": "float", "MIN": 1.0,  "MAX": 8.0,  "DEFAULT": 3.0,  "LABEL": "repeats", "INTEGER": true },
     { "NAME": "settle",  "TYPE": "float", "MIN": 0.0,  "MAX": 2.0,  "DEFAULT": 0.0,  "LABEL": "settle (s)" },
+    { "NAME": "rampSpace", "TYPE": "long", "VALUES": [0, 1, 2], "LABELS": ["sRGB", "OKLab", "OKLCH"], "DEFAULT": 0, "LABEL": "blend in", "COMPACT": true },
     { "NAME": "c1",  "TYPE": "color", "DEFAULT": [0.027, 0.031, 0.047, 1.0], "LABEL": "1" },
     { "NAME": "c2",  "TYPE": "color", "DEFAULT": [0.047, 0.064, 0.107, 1.0], "LABEL": "2" },
     { "NAME": "c3",  "TYPE": "color", "DEFAULT": [0.067, 0.097, 0.167, 1.0], "LABEL": "3" },
@@ -76,6 +77,8 @@ vec3 entry(float i) {
   return e.a > 0.5 ? e.rgb : tableSet(i);
 }
 
+// @oklab
+
 // Hard steps (soft 0 : the change at the middle) to a smooth blend (soft 1).
 float softStep(float f) {
   float w = 0.5 * clamp(soft, 0.0, 1.0);
@@ -96,7 +99,7 @@ vec3 turned(float k, float n, float rot) {
   vec3 ca = band(a, n);
   float rf = rot - r0;
   if (rf < 0.0005) return ca;
-  return mix(ca, band(mod(a + 1.0, n), n), softStep(rf));
+  return okMix(ca, band(mod(a + 1.0, n), n), softStep(rf), float(rampSpace));
 }
 
 // The table at position p, in levels with level i's middle at p = i. A clamped
@@ -109,7 +112,7 @@ vec3 tableAt(float p, float n, float rot, bool wrapT) {
   vec3 a = turned(i0, n, rot);
   float k = softStep(f);
   if (k < 0.0005) return a;
-  return mix(a, turned(i0 + 1.0, n, rot), k);
+  return okMix(a, turned(i0 + 1.0, n, rot), k, float(rampSpace));
 }
 
 // A tone x (0 .. 1) over n equal bands : band i covers [i/n, (i+1)/n), as a

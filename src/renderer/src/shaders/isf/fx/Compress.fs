@@ -1,5 +1,5 @@
 /*{
-  "DESCRIPTION": "Compress : intra-frame compression artifacts (the JPEG / MPEG keyframe look, not motion). The image is cut into macroblocks, each crushed toward its DC average plus a coarse low-frequency reconstruction (blockiness and tone banding as quality drops); chroma is subsampled to the block so color bleeds across luma edges; and blocks with strong edges pick up a diagonal basis-pattern ripple (the mosquito noise of a starved encoder). `vary` gives every block its own quality, as a real encoder's per-macroblock quantizer does. Block size follows the frame height, so the look holds at 4K and on the dome.",
+  "DESCRIPTION": "Compress : intra-frame compression artifacts (the JPEG / MPEG keyframe look, not motion). The image is cut into macroblocks, each crushed toward its DC average plus a coarse low-frequency reconstruction (blockiness and tone banding as quality drops); chroma is subsampled to the block so color bleeds across luma edges; and blocks with strong edges pick up a diagonal basis-pattern ripple (the mosquito noise of a starved encoder). `vary` gives every block its own quality, as a real encoder's per-macroblock quantizer does. Block size follows the frame height, so the look holds at 4K and on the dome. SHOW WHAT IS LOST turns it into an error-level picture : the difference between the picture and its compressed self, amplified by LOSS GAIN, in its own colors (CHANNELS : red, green and blue each lose their own; HEAT : black through red and yellow to white; WHITE), laid over the picture by PICTURE UNDER. Flat, quiet regions stay dark; edges, texture and the colors the encoder starves light up.",
   "CREDIT": "Palinopsia",
   "ISFVSN": "2",
   "CATEGORIES": ["FX", "Codec", "Glitch"],
@@ -10,7 +10,11 @@
     { "NAME": "ring",    "TYPE": "float", "MIN": 0.0, "MAX": 1.0,  "DEFAULT": 0.4,  "LABEL": "ringing" },
     { "NAME": "chroma",  "TYPE": "float", "MIN": 0.0, "MAX": 1.0,  "DEFAULT": 0.6,  "LABEL": "chroma bleed" },
     { "NAME": "grid",    "TYPE": "float", "MIN": 0.0, "MAX": 1.0,  "DEFAULT": 0.0,  "LABEL": "block grid" },
-    { "NAME": "vary",    "TYPE": "float", "MIN": 0.0, "MAX": 1.0,  "DEFAULT": 0.0,  "LABEL": "vary" }
+    { "NAME": "vary",    "TYPE": "float", "MIN": 0.0, "MAX": 1.0,  "DEFAULT": 0.0,  "LABEL": "vary" },
+    { "NAME": "view",    "TYPE": "long", "VALUES": [0, 1], "LABELS": ["the picture", "what is lost"], "DEFAULT": 0, "LABEL": "show" },
+    { "NAME": "gain",    "TYPE": "float", "MIN": 1.0, "MAX": 32.0, "DEFAULT": 8.0,  "LABEL": "loss gain" },
+    { "NAME": "under",   "TYPE": "float", "MIN": 0.0, "MAX": 1.0,  "DEFAULT": 0.25, "LABEL": "picture under" },
+    { "NAME": "look",    "TYPE": "long", "VALUES": [0, 1, 2], "LABELS": ["channels", "heat", "white"], "DEFAULT": 0, "LABEL": "loss color", "COMPACT": true }
   ]
 }*/
 
@@ -90,6 +94,16 @@ void main() {
   y += ring * edge * ripple * 0.25 * (1.0 - q);
 
   vec3 col = ycc2rgb(vec3(y, cc));
+
+  // SHOW WHAT IS LOST (an error-level picture) : what the compression threw away,
+  // amplified, in its own colors, screened over the picture (PICTURE UNDER).
+  if (view == 1) {
+    vec3 er = abs(clamp(col, 0.0, 1.0) - src.rgb) * gain;
+    float em = max(er.r, max(er.g, er.b));
+    vec3 e = look == 0 ? er : look == 1 ? clamp(vec3(em * 3.0, em * 3.0 - 1.0, em * 3.0 - 2.0), 0.0, 1.0) : vec3(em);
+    vec3 base = src.rgb * under;
+    col = 1.0 - (1.0 - clamp(e, 0.0, 1.0)) * (1.0 - base);
+  }
 
   // Block-edge grid (off by default) : a line one pixel either side of every
   // block border, pixel-scaled with the output (it used to vanish below 17 px

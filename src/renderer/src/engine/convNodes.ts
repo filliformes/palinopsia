@@ -17,7 +17,9 @@ import { SilhouetteNode } from './silhouetteNode'
 import { FieldStoreNode } from './fieldStore'
 import { InflateNode } from './inflateNode'
 import { DrapeNode } from './drapeNode'
-import { TouchNode } from './touchNode'
+import { TouchNode, fieldSize } from './touchNode'
+import { TouchPoints, Onset, touchBus, toField, randomField, wanderAt } from './touchInput'
+import type { SourcePointer } from './nativeGenerators'
 import { RippleNode } from './rippleNode'
 import { SlickNode } from './slickNode'
 import { DatamoshNode } from './datamoshNode'
@@ -1580,6 +1582,97 @@ void main(){
   o = vec4(mix(h.rgb, c, uMix), mix(h.a, max(h.a, m), uMix));
 }`
 
+// HEAT mode (v1.3.7) : the goo happens only where the picture is warm. A hand on
+// the preview (the mouse, a pinch), the Room's people, its own wandering hand and
+// the sound's hits leave HEAT in a small field (at most 240 rows, on the dome's disc
+// under full-dome fill, as Touch's field : a stroke stays round on the dome). Per
+// cell : R the heat shown, G the heat it climbs toward, B the seconds it still holds.
+// A touch raises the aim and starts the hold; the heat climbs over RISE seconds,
+// holds HOLD seconds, then cools over DECAY seconds. A stroke is stamped as the
+// segment the hand crossed this frame, so a fast drag leaves a trail, not dots.
+const F_GOO_HEAT = `#version 300 es
+precision highp float; in vec2 vUV; out vec4 o;
+uniform sampler2D uS;
+uniform float uDt, uRise, uHold, uDecay, uDome, uAsp;
+uniform int uN, uNB;
+uniform vec4 uP[8];  // x y now, x y last frame (field units)
+uniform vec4 uK[8];  // radius, weight
+uniform vec4 uB[8];  // x y, radius, amount
+vec2 fOfTex(vec2 q) { return uDome > 0.5 ? q - 0.5 : vec2((q.x - 0.5) * uAsp, q.y - 0.5); }
+float prof(float t) { t = clamp(t, 0.0, 1.0); float s = 1.0 - t * t; return s * s; }
+float segDist(vec2 p, vec2 a, vec2 b) {
+  vec2 ab = b - a;
+  float l2 = dot(ab, ab);
+  float h = l2 > 1e-10 ? clamp(dot(p - a, ab) / l2, 0.0, 1.0) : 0.0;
+  return length(p - a - ab * h);
+}
+void main() {
+  vec2 f = fOfTex(vUV);
+  if (uDome > 0.5 && length(f) > 0.5) { o = vec4(0.0); return; }
+  vec4 s = texture(uS, vUV);
+  float h = s.r, tg = s.g, hold = s.b;
+  float dep = 0.0;
+  for (int i = 0; i < 8; i++) {
+    if (i >= uN) break;
+    vec4 P = uP[i];
+    dep = max(dep, prof(segDist(f, P.xy, P.zw) / uK[i].x) * uK[i].y);
+  }
+  for (int i = 0; i < 8; i++) {
+    if (i >= uNB) break;
+    vec4 B = uB[i];
+    dep = max(dep, prof(length(f - B.xy) / B.z) * B.w);
+  }
+  tg = max(tg, dep);
+  if (dep > 0.02) hold = max(hold, uHold);
+  else if (hold > 0.0) hold = max(0.0, hold - uDt);
+  else tg = max(0.0, tg - uDt / uDecay);
+  h = h < tg ? min(tg, h + (uRise > 0.001 ? uDt / uRise : 1.0)) : tg;
+  o = vec4(h, tg, hold, 1.0);
+}`
+
+// The goo where it is warm : the blur reaches in with the heat (a just-warmed
+// place barely softens, a hot one melts all the way), DISSOLVE lifts the level as
+// it heats (hot shapes thin out and vanish), cold places are the picture itself,
+// untouched. The HALO paints the melting rim in its color : the blobs' edges
+// where it is warm, and the heat's front where it is spreading.
+const F_GOOEY_HEAT = `#version 300 es
+precision highp float; in vec2 vUV; out vec4 o;
+${DOME_GLSL}
+uniform sampler2D uHost, uBlur, uHeat;
+uniform float uThresh, uSoft, uBg, uMix, uDissolve, uHaloW, uDome;
+uniform vec4 uHalo;
+uniform int uFill, uKey, uInvert;
+void main(){
+  vec4 h = texture(uHost, vUV);
+  // the heat under this pixel (on the dome, the field lives on the disc)
+  vec2 hq = uDome > 0.5 ? domeDisc(vUV) * 0.5 + 0.5 : vUV;
+  float ht = texture(uHeat, hq).r;
+  if (ht < 0.004) { o = h; return; }
+  vec4 bl = texture(uBlur, vUV);
+  vec4 b = mix(vec4(h.rgb * h.a, h.a), bl, smoothstep(0.0, 1.0, ht));
+  float mx = max(b.r, max(b.g, b.b));
+  float k = uKey == 0 ? dot(b.rgb, vec3(0.299, 0.587, 0.114)) : mx;
+  if (uInvert == 1) k = 1.0 - k;
+  float th = uThresh + uDissolve * ht * (1.05 - uThresh);
+  float m = smoothstep(th - uSoft, th + uSoft, k);
+  vec3 bu = b.a > 1e-4 ? b.rgb / b.a : vec3(0.0);
+  vec3 fill = mix(bu, h.rgb, h.a);
+  if (uFill == 1) fill = clamp(b.rgb / max(mx, 1e-3) * mix(mx, 1.0, 0.6), 0.0, 1.0);
+  else if (uFill == 2) fill = vec3(1.0);
+  vec3 c = mix(h.rgb * uBg, fill, m);
+  float on = smoothstep(0.004, 0.15, ht) * uMix;
+  vec3 rgb = mix(h.rgb, c, on);
+  float a = mix(h.a, max(h.a, m), on);
+  if (uHaloW > 0.0 && uHalo.a > 0.0) {
+    float rim = (1.0 - smoothstep(0.0, uHaloW, abs(k - th))) * smoothstep(0.05, 0.35, ht);
+    float front = smoothstep(0.01, 0.1, ht) * (1.0 - smoothstep(0.1, 0.1 + uHaloW * 3.0, ht));
+    float hl = max(rim, front * 0.7) * uHalo.a * uMix;
+    rgb = mix(rgb, uHalo.rgb, hl);
+    a = max(a, hl);
+  }
+  o = vec4(rgb, a);
+}`
+
 // Matte (three inputs) : input 1 where the matte is bright, input 2 where it is
 // dark, each with its own alpha. LOW/HIGH are levels on the matte (a contrast /
 // choke control; LOW above HIGH inverts the ramp). With no input 2 the dark side
@@ -1714,6 +1807,8 @@ class NodeGL {
   vblur: Prog
   gblur: Prog
   gooey: Prog
+  gooHeat: Prog
+  gooeyHeat: Prog
   matte: Prog
   lookup: Prog
 
@@ -1772,6 +1867,8 @@ class NodeGL {
     this.vblur = this.build(F_VBLUR)
     this.gblur = this.build(F_GBLUR)
     this.gooey = this.build(F_GOOEY)
+    this.gooHeat = this.build(F_GOO_HEAT)
+    this.gooeyHeat = this.build(F_GOOEY_HEAT)
     this.matte = this.build(F_MATTE)
     this.lookup = this.build(F_LOOKUP)
   }
@@ -4632,7 +4729,12 @@ export class LumaBlurNode implements ConvNode {
 // Gooey : blur at half resolution, then threshold, so neighboring shapes merge
 // into soft-edged blobs (the metaball move). Above 1080p the blur reads the
 // host's mip level nearest 1080p, so blobs and their edges look the same at 4K and
-// on the dome as at 1080p.
+// on the dome as at 1080p. In HEAT mode (v1.3.7) only the warm places melt : the
+// hand, the Room's people, its own wandering hand and the sound's hits leave a
+// fading heat trail (F_GOO_HEAT), and the goo follows it (F_GOOEY_HEAT).
+const GOO_MAX_PTS = 8
+const GOO_MAX_BURSTS = 8
+const GOO_HEAT_ROWS = 240
 export class GooeyNode implements ConvNode {
   private b0: RGBA | null = null
   private b1: RGBA | null = null
@@ -4640,15 +4742,140 @@ export class GooeyNode implements ConvNode {
   private w = 0
   private h = 0
   private disposed = false
+  // heat mode
+  private heat: [RGBA, RGBA] | null = null
+  private heatKey = ''
+  private heatGen = -1
+  private heatCur = 0
+  private heatOn = false
+  private handAmt = 1
+  private pts = new TouchPoints()
+  private onset = new Onset()
+  private busSeq = -1
+  private bursts: number[][] = []
+  private prevClear = 0
+  private wanderT = Math.random() * 600
+  private aP = new Float32Array(GOO_MAX_PTS * 4)
+  private aK = new Float32Array(GOO_MAX_PTS * 4)
+  private aB = new Float32Array(GOO_MAX_BURSTS * 4)
   constructor(private gl: WebGL2RenderingContext) { this.src = new MipTarget(gl) }
   private free(): void {
     const gl = this.gl
     for (const t of [this.b0, this.b1]) if (t) { gl.deleteTexture(t.tex); gl.deleteFramebuffer(t.fbo) }
     this.b0 = this.b1 = null
   }
+  private freeHeat(): void {
+    const gl = this.gl
+    if (this.heat && this.heatGen === glGeneration()) for (const t of this.heat) { gl.deleteTexture(t.tex); gl.deleteFramebuffer(t.fbo) }
+    this.heat = null
+    this.heatKey = ''
+  }
+  private readonly onPointer = (ev: SourcePointer): void => this.pts.pointer(ev)
+  /** The preview's pointer (the mouse, a pinch) : only while HEAT mode listens to
+   *  the hand, so a Gooey in its classic mode never takes a click from a source
+   *  played by hand (pointerInput.ts asks for a function here). */
+  get pointer(): ((ev: SourcePointer) => void) | undefined {
+    return this.heatOn && this.handAmt > 0 ? this.onPointer : undefined
+  }
+  pointerHint(): string {
+    return 'drag : heat the picture, it melts where it is warm'
+  }
+  /** Launch warm-up (Compositor.prewarmShader) : draw the heat passes once too, so
+   *  the first switch to HEAT mode pays no first draw. */
+  warm(ctx: NodeContext): void {
+    this.render({ ...ctx, inputs: { mode: 1, hand: 1, hits: 0 } })
+  }
+  /** One frame of heat : the touches stamped into the field, which climbs, holds
+   *  and cools. Returns the field to read. */
+  private stepHeat(ctx: NodeContext, W: number, H: number): WebGLTexture {
+    const gl = ctx.gl, g = nodeGL(gl), I = ctx.inputs
+    const fill = domeFill()
+    const dome = fill > 0
+    const asp = W / Math.max(1, H)
+    const dt = clampf(ctx.dt, 0, 0.1)
+    const [fw, fh] = fieldSize(W, H, Math.min(GOO_HEAT_ROWS, H / 4), dome)
+    const key = `${fw}x${fh}|${dome ? 1 : 0}`
+    if (this.heatGen !== glGeneration()) { this.heat = null; this.heatKey = '' }
+    if (!this.heat || key !== this.heatKey) {
+      this.freeHeat()
+      this.heat = [makeRGBA(gl, fw, fh, true), makeRGBA(gl, fw, fh, true)]
+      for (const t of this.heat) { gl.bindFramebuffer(gl.FRAMEBUFFER, t.fbo); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT) }
+      this.heatKey = key
+      this.heatGen = glGeneration()
+      this.heatCur = 0
+    }
+    // clear ▸ : the picture cools at once
+    const clr = num(I.clear, 0)
+    if (clr >= 0.5 && this.prevClear < 0.5) {
+      for (const t of this.heat) { gl.bindFramebuffer(gl.FRAMEBUFFER, t.fbo); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT) }
+      this.bursts = []
+    }
+    this.prevClear = clr
+    const size = clampf(num(I.size, 0.1), 0.01, 0.5)
+    const hand = clampf(num(I.hand, 1), 0, 1)
+    const people = clampf(num(I.people, 0), 0, 1)
+    const wander = clampf(num(I.wander, 0), 0, 1)
+    this.wanderT = (this.wanderT + dt) % 30000
+    const wp = wanderAt(this.wanderT)
+    const pts = this.pts.step(dt, 0.8, dome, asp, {
+      people,
+      point: undefined,
+      press: false,
+      ghost: wander > 0 ? [wp[0], wp[1], wander] : null
+    })
+    let n = 0
+    for (const p of pts) {
+      if (n >= GOO_MAX_PTS) break
+      // the hand (the mouse, the pinches, an OSC finger) by HAND; its own hand and
+      // the people already carry their amounts
+      const w = p.key >= 1002 ? p.w : p.w * hand
+      if (w <= 0) continue
+      this.aP.set([p.x, p.y, p.fresh ? p.x : p.px, p.fresh ? p.y : p.py], n * 4)
+      this.aK.set([size, w, 0, 0], n * 4)
+      n++
+    }
+    // the OSC taps (the hand's), the sound's hits (somewhere on the picture)
+    const bus = touchBus.since(this.busSeq)
+    this.busSeq = bus.seq
+    if (hand > 0) for (const t of bus.taps) {
+      const [x, y] = toField(t.u, t.v, dome, asp)
+      this.bursts.push([x, y, size * 1.3, clampf(hand * t.s, 0, 1)])
+    }
+    const hits = clampf(num(I.hits, 0), 0, 1)
+    if (hits > 0) {
+      const h = this.onset.hit()
+      if (h > 0) {
+        const [x, y] = randomField(dome, asp, fill)
+        this.bursts.push([x, y, size * 1.6, clampf(hits * h, 0, 1)])
+      }
+    }
+    if (this.bursts.length > GOO_MAX_BURSTS) this.bursts.splice(0, this.bursts.length - GOO_MAX_BURSTS)
+    const nb = this.bursts.length
+    for (let i = 0; i < nb; i++) this.aB.set(this.bursts[i], i * 4)
+    this.bursts = []
+    const s = this.heat[this.heatCur], d = this.heat[1 - this.heatCur]
+    const p = g.use(g.gooHeat)
+    bindTex(gl, 0, s.tex); gl.uniform1i(p.u('uS'), 0)
+    gl.uniform1f(p.u('uDt'), dt)
+    gl.uniform1f(p.u('uRise'), clampf(num(I.rise, 0.3), 0, 5))
+    gl.uniform1f(p.u('uHold'), clampf(num(I.hold, 0.5), 0, 20))
+    gl.uniform1f(p.u('uDecay'), clampf(num(I.decay, 2.5), 0.05, 30))
+    gl.uniform1f(p.u('uDome'), dome ? 1 : 0)
+    gl.uniform1f(p.u('uAsp'), asp)
+    gl.uniform1i(p.u('uN'), n)
+    gl.uniform1i(p.u('uNB'), nb)
+    gl.uniform4fv(p.u('uP'), this.aP)
+    gl.uniform4fv(p.u('uK'), this.aK)
+    gl.uniform4fv(p.u('uB'), this.aB)
+    drawTo(gl, d.fbo, fw, fh)
+    this.heatCur = 1 - this.heatCur
+    return d.tex
+  }
   render(ctx: NodeContext): WebGLTexture {
     if (this.disposed) return ctx.host
     const gl = ctx.gl, g = nodeGL(gl), inp = ctx.inputs
+    this.heatOn = Math.round(num(inp.mode, 0)) === 1
+    this.handAmt = clampf(num(inp.hand, 1), 0, 1)
     const W = ctx.chain.w, H = ctx.chain.h
     const hw = Math.max(2, W >> 1), hh = Math.max(2, H >> 1)
     if (!this.b0 || this.w !== hw || this.h !== hh) {
@@ -4674,6 +4901,28 @@ export class GooeyNode implements ConvNode {
     gl.uniform1i(p.u('uPass'), 1); gl.uniform1f(p.u('uLod'), 0)
     bindTex(gl, 0, b0.tex); gl.uniform2f(p.u('uStep'), 0, 1 / H); drawTo(gl, b1.fbo, hw, hh)
     const out = ctx.chain.next()
+    if (this.heatOn) {
+      const heat = this.stepHeat(ctx, W, H)
+      p = g.use(g.gooeyHeat)
+      bindTex(gl, 0, ctx.host); gl.uniform1i(p.u('uHost'), 0)
+      bindTex(gl, 1, b1.tex); gl.uniform1i(p.u('uBlur'), 1)
+      bindTex(gl, 2, heat); gl.uniform1i(p.u('uHeat'), 2)
+      gl.uniform1f(p.u('uThresh'), clampf(num(inp.threshold, 0.4), 0, 1))
+      gl.uniform1f(p.u('uSoft'), clampf(num(inp.softness, 0.06), 0.002, 0.5))
+      gl.uniform1f(p.u('uBg'), clampf(num(inp.outside, 0), 0, 1))
+      gl.uniform1f(p.u('uMix'), clampf(num(inp.mix, 1), 0, 1))
+      gl.uniform1f(p.u('uDissolve'), clampf(num(inp.dissolve, 0.3), 0, 1))
+      gl.uniform1f(p.u('uHaloW'), 0.25 * Math.pow(clampf(num(inp.haloWidth, 0.3), 0, 1), 1.5))
+      const hc = Array.isArray(inp.halo) ? inp.halo : [1, 0.45, 0.12, 1]
+      gl.uniform4f(p.u('uHalo'), hc[0] ?? 1, hc[1] ?? 0.45, hc[2] ?? 0.12, hc[3] ?? 1)
+      gl.uniform1f(p.u('uDome'), domeFill() > 0 ? 1 : 0)
+      gl.uniform1i(p.u('uFill'), Math.round(num(inp.fill, 0)))
+      gl.uniform1i(p.u('uKey'), Math.round(num(inp.key, 0)))
+      gl.uniform1i(p.u('uInvert'), num(inp.invert, 0) >= 0.5 ? 1 : 0)
+      drawTo(gl, out.fbo, W, H)
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null)
+      return out.tex
+    }
     p = g.use(g.gooey)
     bindTex(gl, 0, ctx.host); gl.uniform1i(p.u('uHost'), 0)
     bindTex(gl, 1, b1.tex); gl.uniform1i(p.u('uBlur'), 1)
@@ -4688,7 +4937,7 @@ export class GooeyNode implements ConvNode {
     gl.bindFramebuffer(gl.FRAMEBUFFER, null)
     return out.tex
   }
-  dispose(): void { this.disposed = true; this.free(); this.src.free() }
+  dispose(): void { this.disposed = true; this.free(); this.freeHeat(); this.src.free() }
 }
 
 // Matte (three inputs) : this layer where the matte is bright, input 2 (the

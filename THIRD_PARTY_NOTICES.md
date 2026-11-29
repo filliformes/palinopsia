@@ -960,6 +960,34 @@ methods are free to build on; naming them is a matter of respect.
     pictures of the vacuum's action density as lumps that come and go. Idea only, the
     vacuum drawn by where its energy gathers (the foam's brightness is the field's
     energy density); none of its images, animations or color maps were taken.
+- **Oklab** : Björn Ottosson, "A perceptual color space for image processing", blog
+  post, 23 December 2020 (its matrices updated 25 January 2021),
+  https://bottosson.github.io/posts/oklab/. The post's code is in the public domain (also
+  offered under the MIT license). Palinopsia's `shaders/isf/lib/oklab.glsl` (the
+  `// @oklab` include) and its page twin `colorRamp.ts` are written from the published
+  equations (the two matrices and the cube root between them; the sRGB transfer curve
+  of IEC 61966-2-1:1999 around them); OKLCH is the same space read as lightness, chroma
+  and hue. Behind the "blend in" choice (sRGB / OKLab / OKLCH) of Palette, Tritone,
+  Colorize, the Vibe Palette and Solid Color.
+- **Melting where it is warm, a lens grid, the codec-error view** : ideas only, from three
+  tools studied on 2026-11-29 (no code, asset or name taken; nothing in the app is named
+  after them) :
+  - NUFTEXT by Mark Do (markdo27; free for non-commercial use, its code unlicensed) : the
+    cursor leaves local heat that melts letters, with a rise and hold, a dissolve and
+    colored halo bands. Behind Gooey's "melt where it is warm" mode
+    (`engine/convNodes.ts`, F_GOO_HEAT / F_GOOEY_HEAT), whose heat field follows the hand
+    the way Palinopsia's own Touch node does (`engine/touchInput.ts`).
+  - FILTR by Antlii (a paid filter app) : gradient maps blended in Oklab, and a grid of
+    lenses. Behind the "blend in" choice above and Glass's LENS GRID pattern
+    (`fx/Glass.fs`). Its lens outline is the superellipse, Gabriel Lamé, *Examen des
+    différentes méthodes employées pour résoudre les problèmes de géométrie* (Paris, 1818).
+  - ASCII Magic (all rights reserved) : a "forensics" view of what recompression throws
+    away. Behind Compress's SHOW WHAT IS LOST view (`fx/Compress.fs`). The method is error
+    level analysis : Neal Krawetz, "A Picture's Worth... Digital Image Analysis and
+    Forensics", Black Hat Briefings USA 2007 (Hacker Factor Solutions),
+    https://www.hackerfactor.com/papers/bh-usa-07-krawetz-wp.pdf : a picture saved again
+    loses most where it was not yet at that quality, so the difference shows edges,
+    texture and edited regions.
 - **The research behind the instrument**: every paper, book, thesis and talk Palinopsia
   draws on is listed, with what it shaped, in [docs/bibliography.md](docs/bibliography.md).
   That includes the theses of Corbeil-Perron, Boucher and Basanta, whose ideas the

@@ -289,9 +289,13 @@ export const FINISHING_SECTIONS: Record<string, FinishingSection[]> = {
       color: C.accent,
       // the stops and their count are the palette strip (VibePaletteStrip)
       own: ['colorA', 'colorB', 'colorC', 'colorD', 'colorE', 'stops'],
-      inputs: ['blend', 'dither', 'mixSrc'],
+      inputs: ['blend', 'rampSpace', 'dither', 'mixSrc'],
       dim: (v, ctx): Record<string, string> =>
-        allSource(v, ctx) ? { stops: ALL_SOURCE, blend: ALL_SOURCE, dither: ALL_SOURCE } : {},
+        allSource(v, ctx)
+          ? { stops: ALL_SOURCE, blend: ALL_SOURCE, rampSpace: ALL_SOURCE, dither: ALL_SOURCE }
+          : num(v, 'blend', 1) <= 0.001 && !ctx.driven.has('blend')
+            ? { rampSpace: 'Bands↔smooth is at bands : no two colors are blended.' }
+            : {},
       summary: (v) => {
         const h = Math.round(num(v, 'harmony', 0))
         const b = num(v, 'blend', 1)
@@ -299,6 +303,7 @@ export const FINISHING_SECTIONS: Record<string, FinishingSection[]> = {
         return [
           h >= 1 ? `${HARMONIES[h]} chord` : `${Math.round(num(v, 'stops', 2))} stops`,
           b >= 0.999 ? 'smooth' : b <= 0.001 ? 'bands' : 'soft bands',
+          b > 0.001 && ['', 'OKLab', 'OKLCH'][Math.round(num(v, 'rampSpace', 0))],
           num(v, 'dither', 0) > 0.001 && 'dither',
           mix > 0.001 && `${Math.round(mix * 100)}% source`
         ].filter(Boolean).join(' · ')

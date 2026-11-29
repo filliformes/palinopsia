@@ -16,6 +16,7 @@ import { controlKey } from '../modKey'
 import { liveColorValues } from '../engine/modulation'
 import { registerLiveOverlay } from './liveOverlay'
 import { PinZone } from './Pin'
+import { okMix } from '../colorRamp'
 
 type Values = Record<string, number | number[]>
 type RGB = [number, number, number]
@@ -86,7 +87,8 @@ export function VibePaletteStrip({
   const chord = harmony >= 1
   const blend = clamp01(num(values, 'blend', 1))
   const colors = Array.from({ length: n }, (_, i) => vibeStopColor(values, i))
-  const key = colors.map(hex).join() + blend
+  const space = Math.round(num(values, 'rampSpace', 0))
+  const key = colors.map(hex).join() + blend + '|' + space
   const uiZoom = useStore((s) => s.uiZoom) // a zoom change redraws it at the new size
 
   // The palette map, one column per pixel : Vibe.fs's (t, i, f, k), luma = x.
@@ -106,8 +108,8 @@ export function VibePaletteStrip({
         const i = Math.min(Math.floor(t), n - 2)
         const f = t - i
         const k = (f >= 0.5 ? 1 : 0) + (f - (f >= 0.5 ? 1 : 0)) * blend
-        const a = colors[i], b = colors[i + 1]
-        for (let c = 0; c < 3; c++) img.data[x * 4 + c] = Math.round(clamp01(a[c] + (b[c] - a[c]) * k) * 255)
+        const m = okMix(colors[i], colors[i + 1], k, space)
+        for (let c = 0; c < 3; c++) img.data[x * 4 + c] = Math.round(clamp01(m[c]) * 255)
         img.data[x * 4 + 3] = 255
       }
       g.putImageData(img, 0, 0)
