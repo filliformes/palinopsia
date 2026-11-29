@@ -1030,7 +1030,7 @@ export const INPUT_HINTS: Record<string, Record<string, string>> = {
     pad: "The size of the round pads at the traces' ends.",
     line: "The traces' line weight (and the outline look's).",
     frame: "The chance a glyph gets a frame of traces around it : a rectangle or an octagon, sometimes doubled, with corner pads.",
-    signal: "Signals running along the traces, from the body out to the pads. AUDIO speeds them with the level.",
+    signal: "How many traces carry a signal, a bead running from the body out to its pad (1 : every trace). AUDIO speeds them with the level.",
     look: "SOLID bodies, their OUTLINE only, or a DOT MATRIX (one square dot where the body covers it).",
     dots: "Dots across a glyph, for the dot matrix look and the dots morph.",
     dotSize: "A dot's size in its place on the matrix (1 : the dots touch).",

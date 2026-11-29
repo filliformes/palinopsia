@@ -237,7 +237,8 @@ void main() {
   if (kind < -0.5 || alpha <= 0.0 || rect.z <= 0.0) return;
   if (uSideAmt > 0.0) alpha *= mix(1.0, smoothstep(0.03, 0.22, sideAt(rect.xy, rect.zw)), uSideAmt);
   float gs = 2.0 * min(rect.z, rect.w);
-  float hw = max(uLine * gs * 0.0055 * t1.z, uPx * 0.6);
+  // (thinner than the glyph's size on a big glyph : a trace stays a fine line)
+  float hw = max(uLine * (gs * 0.0024 + 0.0011) * t1.z, uPx * 0.6);
   vec2 A = rect.xy + t0.xy * 2.0 * rect.zw;
   vec2 B = rect.xy + t0.zw * 2.0 * rect.zw;
   vec4 S = t2;
@@ -291,14 +292,14 @@ void main() {
     float t = clamp(dot(vP - A, ab) / l2, 0.0, 1.0);
     float d = length(vP - A - ab * t);
     a = clamp((vK.y - d) / uPx + 0.5, 0.0, 1.0);
-    if (uSignal > 0.0 && vS.z > 0.0) {
+    if (vS.w < uSignal && vS.z > 0.0) {
       // a signal running out along the trace, from the body to its pad
       float s = mix(vS.x, vS.y, t);
       float bead = fract(uT * uSpeed / max(vS.z, 1.0) + vS.w) * vS.z;
       float ds = (s - bead) * vX.x;
       float r = vK.y * 2.2;
       float bd = length(vec2(ds, d));
-      a = max(a, clamp((r - bd) / uPx + 0.5, 0.0, 1.0) * uSignal);
+      a = max(a, clamp((r - bd) / uPx + 0.5, 0.0, 1.0));
     }
   } else {
     float d = length(vP - A);
@@ -603,11 +604,11 @@ export class AutomataSource implements NativeGenerator {
       sym = m < 0.38 ? SYM_LR : m < 0.8 ? SYM_QUAD : m < 0.9 ? SYM_TURN2 : SYM_TURN4
     }
     return {
-      C: Math.round(I('detail', 40)),
-      density: Math.max(0.15, Math.min(0.85, I('density', 0.47) + v1 * 0.08)),
+      C: Math.round(I('detail', 52)),
+      density: Math.max(0.15, Math.min(0.85, I('density', 0.5) + v1 * 0.08)),
       birth: Math.max(1, Math.min(8, I('birth', 5) + (v2 > 0.6 ? 1 : v2 < -0.6 ? -1 : 0))),
       survive: Math.max(1, Math.min(8, I('survive', 4))),
-      steps: Math.max(0, Math.min(10, I('steps', 3))),
+      steps: Math.max(0, Math.min(10, I('steps', 2))),
       margin: Math.max(0, Math.min(0.4, I('margin', 0.1))),
       split: clamp01(I('split', 0.25) + v4 * 0.3),
       sym,
@@ -615,7 +616,7 @@ export class AutomataSource implements NativeGenerator {
       length: clamp01(I('length', 0.5) + v2 * 0.2),
       bundle: Math.max(1, Math.min(4, I('bundle', 2))),
       turns: clamp01(I('turns', 0.5)),
-      frame: clamp01(I('frame', 0.15) * (1 + v4 * 0.6))
+      frame: clamp01(I('frame', 0.12) * (1 + v4 * 0.6))
     }
   }
 
@@ -881,11 +882,10 @@ export class AutomataSource implements NativeGenerator {
     }
     const a = sample(A, this.slots[from].C), b = sample(B, this.slots[to].C)
     if (!a.length || !b.length) return
-    // paired round the center (a turn between the two : a swirl)
-    const turn = Math.random() * 6.2832
-    const ang = (p: [number, number], o: number): number => (Math.atan2(p[1], p[0]) + o + 6.2832 * 2) % 6.2832
-    a.sort((p, q) => ang(p, 0) - ang(q, 0))
-    b.sort((p, q) => ang(p, turn) - ang(q, turn))
+    // paired in reading order, both lists : the matrix reflows into the new shape
+    // (paired round the center, the dots crossed in a shapeless swarm)
+    a.sort((p, q) => q[1] - p[1] || p[0] - q[0])
+    b.sort((p, q) => q[1] - p[1] || p[0] - q[0])
     const M = Math.min(1600, Math.max(a.length, b.length))
     if (M > MAX_DOTS - (this.dotHead - this.dotTail)) return
     const dur = this.morphTime()
@@ -895,7 +895,7 @@ export class AutomataSource implements NativeGenerator {
       const o = ((this.dotHead++) % MAX_DOTS) * DOT_FLOATS
       const d = this.dots
       d[o] = p[0]; d[o + 1] = p[1]; d[o + 2] = q[0]; d[o + 3] = q[1]
-      d[o + 4] = Math.random() * 0.35; d[o + 5] = (Math.random() - 0.5) * 0.5; d[o + 6] = to; d[o + 7] = this.t
+      d[o + 4] = Math.random() * 0.3; d[o + 5] = (Math.random() - 0.5) * 0.25; d[o + 6] = to; d[o + 7] = this.t
       d[o + 8] = dur; d[o + 9] = 1 / N; d[o + 10] = 0; d[o + 11] = 0
     }
     this.dotRanges.push({ start, end: this.dotHead, until: this.t + dur })
