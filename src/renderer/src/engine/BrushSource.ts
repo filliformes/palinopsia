@@ -298,6 +298,7 @@ interface Stroke {
   b0: number // the beat its synced loop counts from (NaN : not yet)
   born: number // creation order
   fade: number // 1 while it lives, toward 0 as it lifts away
+  guest?: boolean // painted for a fresh page that nothing draws yet : gives way to the first strokes
   logId: number
   log: number[] | null
   commit?: (e: HandGestureLog) => void
@@ -355,6 +356,8 @@ export class BrushSource implements NativeGenerator {
   private undoNow = false
   private strokeNow = false
   private seedNow = true // (a fresh engine : its first frame)
+  private fresh = true // (its very first frame : a page for every DRAWS, not only wander)
+  private seeding = false
 
   constructor(gl: WebGL2RenderingContext, private w: number, private h: number) {
     const g = (this.g = new EngineGL(gl, 'brushes'))
@@ -472,6 +475,11 @@ export class BrushSource implements NativeGenerator {
     if (st.log) st.log.push(1, st.brush, st.color, round(st.size, 5), round(st.seed, 4))
     this.strokes.push(st)
     this.keep(st, u, v, 0)
+    // a stroke really drawn : one of the fresh page's guests lifts away
+    if (!this.seeding) {
+      const gst = this.strokes.find((s) => s.guest && s.fade >= 1)
+      if (gst) gst.fade = 0.999
+    }
     // the cap : the oldest living stroke lifts away
     const max = Math.round(this.I('count', 24, 1, 48))
     while (this.aliveCount() > max) {
@@ -684,7 +692,8 @@ export class BrushSource implements NativeGenerator {
   /** A blank page under the wanderer starts with a third of its strokes already
    *  painted, each somewhere in its loop (a Generate or a fresh pick shows a living
    *  page at once instead of filling for a minute). */
-  private seedPage(): void {
+  private seedPage(guest = false): void {
+    this.seeding = true
     const pace = 0.06 + 0.9 * Math.pow(this.I('pace', 0.4), 1.4)
     const curve = this.I('curve', 0.45)
     const len = this.I('length', 3, 0.3, 20)
@@ -700,7 +709,9 @@ export class BrushSource implements NativeGenerator {
       }
       this.end(st)
       st.ph = this.rand() * this.cycle(st)
+      if (guest) st.guest = true
     }
+    this.seeding = false
   }
 
   /** A stroke that follows a pen (`key` : who holds it) : begins, grows, ends at
@@ -884,7 +895,15 @@ export class BrushSource implements NativeGenerator {
     if (this.pendingOps) { const o = this.pendingOps; this.pendingOps = null; this.syncLog(o) }
     if (this.seedNow) {
       this.seedNow = false
-      if (Math.round(num(this.inputs, 'draw', 1)) === 1 && !this.strokes.length) this.seedPage()
+      // (a fresh pick that the hand, the things, the people or the pen have not reached
+      // yet showed only its ground : it starts on a page of guests, each lifting away as
+      // a stroke of theirs begins; a CLEAR or Generate's blank page stays blank)
+      const fresh = this.fresh
+      this.fresh = false
+      if (!this.strokes.length) {
+        if (Math.round(num(this.inputs, 'draw', 1)) === 1) this.seedPage()
+        else if (fresh) this.seedPage(true)
+      }
     }
     if (this.undoNow) {
       this.undoNow = false

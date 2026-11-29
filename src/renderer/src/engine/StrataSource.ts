@@ -40,6 +40,12 @@ import { PictureDepthReader, pictureDepth } from './pictureDepth'
 import { modelLoader } from './modelLoad'
 import { strataClouds, type CloudState } from './strataClouds'
 import type { DrawCloud } from './strataPlaces'
+
+/** The launch makes the colonnade in the worker, a few seconds in : the first Strata
+ *  dealt then shows it while its own place lays out (strataClouds.madePlace). */
+export function warmStrataPlace(): void {
+  strataClouds.place(0)
+}
 import { CLOUD_TEX_W, CloudTextures, cloudDataTex } from './cloudGpu'
 
 /** The most points drawn from the picture (POINTS 1). */
@@ -556,6 +562,8 @@ export class StrataSource implements NativeGenerator {
     if (!picture && !cloud) {
       // not made or not read yet : the cloud that was there goes on; else the ground alone
       if (this.gpu && (state === 'making' || this.note === 'reading the scan…')) cloud = this.gpu.src
+      // (a fresh Strata : a place already made stands in, never the bare ground for a quarter second)
+      else if (state === 'making' && (cloud = strataClouds.madePlace(which))) { /* drawn below */ }
       else {
         this.clearTo(targetFbo)
         return

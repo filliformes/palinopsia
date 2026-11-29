@@ -7,7 +7,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import { Compositor } from './engine/Compositor'
-import { nativeWarmer } from './engine/nativeGenerators'
+import { nativeWarmer, nativeGeneratorFactory } from './engine/nativeGenerators'
 import { hiveEncoder } from './hiveEncoder'
 import { audioBus, LAYER_INPUT } from './engine/audioIn'
 import { CH_DEFAULT, InputPick, outputRoute, probeOutputChannels } from './audio/channelPick'
@@ -1516,10 +1516,13 @@ export default function App(): JSX.Element {
     // Native GENERATORS (Text / Parametric) are header-only ISF — no GLSL body
     // to compile — so warming them just spams GL errors. Native NODES compile
     // via their own constructors and stay in, and so do the native generators
-    // that carry a warmer (nativeGenerators.ts WARMERS : a small engine drawn once).
+    // that carry a warmer (nativeGenerators.ts WARMERS : a small engine drawn once), and
+    // every native engine : made small, drawn once its programs have linked, disposed,
+    // its linked programs kept for the first deal (organicGL.ts : a deal of a Brushes or
+    // a Strata linked them all again, 1.2-1.6 s before it showed, measured 2026-11-29).
     const prewarmQueue = [
       ...new Set(
-        [...GENERATORS.filter((g) => !g.native || nativeWarmer(g.id)), ...FX_SHADERS, ...NATIVE_NODES].map((s) => s.id)
+        [...GENERATORS.filter((g) => !g.native || nativeWarmer(g.id) || nativeGeneratorFactory(g.id)), ...FX_SHADERS, ...NATIVE_NODES].map((s) => s.id)
       )
     ]
     const prewarmTries = new Map<string, number>()

@@ -39,7 +39,7 @@ import { dropKeptStores } from './fieldStore';
 import { touchBus } from './touchInput';
 import { TextSource } from './TextSource';
 import { ParametricSource, warmParametric } from './ParametricSource';
-import { NATIVE_GENERATOR_IDS, nativeGeneratorFactory, nativeWarmer, syncNativeSlot, disposeNativeSlot, nativePending, nativeShowing, prepareNative, preparedShowing, hasPrepared, sweepPrepared, type NativeSlot, type SideObject } from './nativeGenerators';
+import { NATIVE_GENERATOR_IDS, nativeGeneratorFactory, nativeWarmer, syncNativeSlot, disposeNativeSlot, nativePending, nativeShowing, prepareNative, preparedShowing, hasPrepared, sweepPrepared, type NativeSlot, type NativeGenerator, type SideObject } from './nativeGenerators';
 import { SilhouetteSource } from './SilhouetteSource';
 import { CollageSource, warmCollageGL } from './CollageSource';
 import { DepthShadow } from './depthShadow';
@@ -79,6 +79,7 @@ import { FrameCapture, captureSize, warmCaptureFormats, type CaptureFormat, type
 import { warmLoopDelay } from './loopDelay';
 import { warmAudioSource } from './AudioSource';
 import { warmTextSource } from './TextSource';
+import { warmStrataPlace } from './StrataSource';
 import { IsfLoader } from './isfAsync';
 import { pumpLinks } from './linkGate';
 import { collectEngines, enginesReady, type EngineGL } from './organicGL';
@@ -2328,6 +2329,7 @@ export class Compositor {
     try { warmParametric(gl); } catch (e) { console.warn('[parametric] warm', e); }
     try { warmNodeGL(gl); } catch (e) { console.warn('[convNode] warm', e); }
     try { warmLoopDelay(gl); warmAudioSource(gl); warmTextSource(gl); } catch (e) { console.warn('[warm]', e); }
+    setTimeout(() => { try { warmStrataPlace(); } catch { /* best-effort */ } }, 4000);
     try { this.transStage = new TransitionStage(gl); } catch (e) { console.warn('[transition] warm', e); }
     // the Finalizer's film stages : a live transition's fresh scene makes its own
     // (their programs are shared : sharedProgram.ts)
@@ -3227,6 +3229,7 @@ export class Compositor {
   }
 
   private warmPending: { id: string; node: ConvNode | null; engines: EngineGL[] } | null = null;
+  private warmGen: { id: string; src: NativeGenerator; engines: EngineGL[] } | null = null;
 
   /** Warm one registry shader (App's launch queue). False : not done yet, ask
    *  again later (an ISF compiling in the background, isfAsync.ts). */
@@ -3253,6 +3256,25 @@ export class Compositor {
           this.gl.bindVertexArray(null);
           node.dispose();
         }
+      } else if (!nativeWarmer(id) && nativeGeneratorFactory(id)) {
+        // a native engine : made small, drawn once its programs have linked in the
+        // background (asked again until then), disposed : its linked programs stay
+        // for the first deal (organicGL.ts, the kept programs)
+        let w = this.warmGen;
+        if (w && w.id !== id) { try { w.src.dispose(); } catch { /* best-effort */ } w = this.warmGen = null; }
+        if (!w) {
+          const made = collectEngines(() => nativeGeneratorFactory(id)!(this.gl, 64, 64));
+          w = this.warmGen = { id, src: made.value, engines: made.engines };
+          this.gl.bindVertexArray(null);
+          this.gl.bindFramebuffer(this.gl.FRAMEBUFFER, null);
+        }
+        if (!enginesReady(w.engines)) return false;
+        this.warmGen = null;
+        if (!this.warmFbo) this.warmFbo = makeTarget(this.gl, 8, 8);
+        try { w.src.render(this.warmFbo.fbo, 0.05); } catch { /* warm render best-effort */ }
+        this.gl.bindVertexArray(null);
+        this.gl.bindFramebuffer(this.gl.FRAMEBUFFER, null);
+        w.src.dispose();
       } else if (nativeWarmer(id)) {
         // a native generator that warms itself : built, drawn, disposed
         if (!this.warmFbo) this.warmFbo = makeTarget(this.gl, 8, 8);
@@ -4864,6 +4886,8 @@ export class Compositor {
     this.endOutgoing(true);
     this.warmPending?.node?.dispose();
     this.warmPending = null;
+    try { this.warmGen?.src.dispose(); } catch { /* best-effort */ }
+    this.warmGen = null;
     if (this.outLive) { disposeTarget(gl, this.outLive); this.outLive = null; }
     for (const t of this.spareTargets) { t.pp.dispose(gl); disposeTarget(gl, t.scratchA); disposeTarget(gl, t.scratchB); }
     this.spareTargets = [];

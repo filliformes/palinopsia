@@ -69,6 +69,16 @@ class StrataClouds {
     return 'making'
   }
 
+  /** A place already made, the wanted one first (a fresh Strata's placeholder while
+   *  its own place lays out), or null. */
+  madePlace(want: number): DrawCloud | null {
+    const ok = (c: CloudState | undefined): DrawCloud | null => (c && c !== 'making' && !('error' in c) ? c : null)
+    const w = ok(this.places.get(want))
+    if (w) return w
+    for (const c of this.places.values()) { const m = ok(c); if (m) return m }
+    return null
+  }
+
   /** A model's vertices or a scan's points. */
   mesh(m: MeshData): CloudState {
     const cur = this.meshes.get(m)
