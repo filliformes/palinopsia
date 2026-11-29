@@ -261,6 +261,8 @@ async function main() {
     await c.ev(`window.__fxb.clean(${JSON.stringify(SRC)})`)
     // a second layer, unseen (opacity 0), for the "a layer" area : round shapes on black
     await c.ev(`(async () => { const { S, frames } = window.__fxb; S().setSourceShader(1, 'A', 'shapes'); S().setOpacity(1, 0); S().setLayerSpeed(1, 0); await frames(20); return true })()`)
+    // the source drawn and still (it compiles in the background) : two reads alike
+    await c.ev(`(async () => { const { read, diff, frames } = window.__fxb; for (let k = 0; k < 60; k++) { const a = read(); await frames(10); if (diff(a, read()).max === 0 && a.some((v, i) => (i & 3) !== 3 && v > 8)) return k } return -1 })()`)
     let n = 0
     for (const { id, rack } of racks) {
       n++

@@ -4030,9 +4030,8 @@ compound on every pass, see [the layer stack](#the-layer-stack)), **Master FX**,
   finishing units at its end; the chain's effects run underneath across the whole width,
   wrapping under the finishing too when the chain is long (an empty chain : one line).
 - **Master chain presets** : the `chain presets…` box in the Master FX strip replaces the
-  whole master chain with one of **236** designed chains and sets the Vibe to match (the
-  finalizers stay). The newer ones sit in twenty-five groups, among them **Time & memory** (Réponse,
-  finalizers stay). The newer ones sit in twenty-four groups, among them **Time & memory** (Réponse,
+  whole master chain with one of **245** designed chains and sets the Vibe to match (the
+  finalizers stay). The newer ones sit in twenty-seven groups, among them **Time & memory** (Réponse,
   Sediment, Chronoscan, Eternalism, Afterimage, Decimate, Corrode, Feedback on the master
   bus), **Frame Store** (Field Store : Hard Memory, Sixteen Levels, Strobe Ghost; then
   Shatter, Crawl and Store Zoom, alone or in pairs), **Early Digital** (Colorize with the
@@ -4062,7 +4061,7 @@ compound on every pass, see [the layer stack](#the-layer-stack)), **Master FX**,
   (for Strata : Site Blueprint, Phosphor Survey, Plate Print, Torn Section), **Gradient** (for
   Diffusion's soft fields, kept matte : Soft Dust, Afterimage Field, Dots in the Dark, Gradient
   Riso) and **Stamps** (for Stamp's copies : Ink Pad, a riso print; Echoed Copies, each copy
-  echoed twice; Halftone Stickers) and **Script** (for Automata's glyphs : Afterglow Script, an afterimage of each glyph that leaves; Printed Glyphs, a one-ink riso print; Split Signal); they keep
+  echoed twice; Halftone Stickers) and **Script** (for Automata's glyphs : Afterglow Script, an afterimage of each glyph that leaves; Printed Glyphs, a one-ink riso print; Split Signal) and **Blend and area** (effects that land in a [blend or an area](#blend-and-area--how-and-where-an-effect-lands) : Lines Over, an Edge on screen; Printed Into, a Halftone on multiply; Hot Center, a hue turn in a soft circle; Sorted Highlights, a Pixel Sort on the bright parts only; Split Shadows, a chroma shift lightening the shadows; Half Poster, a Posterize along a gradient); they keep
   the scene's palette mix. The `chain on/off` pill beside
   it bypasses every master effect except the finalizers.
 - **Your own chains (my chains)** : right-click the Master FX strip (its empty space, or

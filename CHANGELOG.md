@@ -27,7 +27,9 @@ that CI builds into cross-platform releases.
   input uses; morph eases the numbers and lands the switches halfway (on a layer they count as
   its switches : the layer hands over by crossfade), the Metasurface blends the numbers, copy /
   paste, master chain presets and my chains carry them, Randomize and Generate leave them at the
-  default. OSC `…/fx/{i}/unit/{mix|blend|area|layer|x|y|radius|angle|position|from|to|softness|invert}`
+  default. Six master chains in a new **Blend and area** group (`masterPresets.ts`, chain units
+  take an optional `blendArea`) : Lines Over, Printed Into, Hot Center, Sorted Highlights,
+  Split Shadows, Half Poster. OSC `…/fx/{i}/unit/{mix|blend|area|layer|x|y|radius|angle|position|from|to|softness|invert}`
   in every rack (and `/opsia/master/{vibe|context|finalizer}/unit/…`). A repeatable test,
   `tools/fxblend-sweep.cjs`, runs every effect on a layer rack and the Master FX through every
   blend and area (see the commit for its numbers).
