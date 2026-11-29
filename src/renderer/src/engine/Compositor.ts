@@ -806,6 +806,9 @@ const SCENE_HOLD_MAX_MS = 6000;
 // is a native or a node still linking, which joins in when it can. Holding the
 // frame still for it was the freeze (a crumble held 1.3-1.7 s, measured).
 const SCENE_HOLD_ASYNC_MS = 120;
+// A live transition (render : renderOutgoing) whose frames run longer than this
+// renders its outgoing side every other frame (never a frozen copy).
+const OUT_SLOW_MS = 24;
 /** True when this frame's compile budget (count OR time) is exhausted. Every
  *  caller defers a load when it is, so each `true` is one deferred load. */
 function budgetSpent(b: { n: number; until: number; deferred: number }): boolean {
@@ -2464,7 +2467,19 @@ export class Compositor {
   beginTransition(t: Transition, ms: number): void {
     if (t.kind === 'dissolve') { this.beginSceneChange(ms); return; }
     if (!this.lastPresent) return;
-    this.beginSceneChange(ms);
+    if (this.shared.isf?.background) {
+      // LIVE : the scene on screen keeps rendering as the outgoing side, the new
+      // one starts in fresh layers, both composited through the shape (render).
+      // (a transition begun before the last one ended : that one's outgoing goes,
+      // its incoming becomes this one's outgoing)
+      this.endOutgoing();
+      this.outgoing = this.detachScene();
+      this.xfadeActive = true;
+      this.xfadeStartMs = -1;
+      this.xfadeMs = Math.max(40, ms);
+      this.xfadeK = 0;
+      this.sceneHold = false;
+    } else this.beginSceneChange(ms);
     this.trans = t;
     this.transSeed = Math.floor(Math.random() * 64);
     // Compile and draw it once now, while the frame on screen is held : the
@@ -2483,6 +2498,122 @@ export class Compositor {
         this.trans = null;
       }
     }
+  }
+
+  // ── The live outgoing scene (shaped transitions) ──────────────────────────
+  // Everything one composition plays : swapped as a whole between the engine
+  // and `outgoing` while a shaped transition runs, so the outgoing scene goes
+  // on rendering (its sources, effects, feedback, film stages) and the incoming
+  // one plays in fresh layers beside it.
+  private static readonly SCENE_KEYS = [
+    'layers', 'masterRack', 'bgRack', 'bgIsf', 'bgCollage', 'bgParam', 'bgNat', 'bgShaderId',
+    'bgClockSec', 'bgOpacity', 'bgSpeed', 'bgDepth', 'bgIsolate', 'bgNativeSource', 'masterClockSec',
+    'fzShape', 'fzSize', 'fzAngle', 'fzPosX', 'fzPosY', 'fzBgSrc', 'fzBgColor', 'fzDepth', 'fzShadowAngle',
+    'fzPersp', 'fzFeather', 'fzPost', 'fzTilt', 'fzTurn', 'fzInstId',
+    'cameraless', 'cfRan', 'cfHold', 'cfRate', 'cfJitter', 'cfBoil', 'cfFlutter', 'cfBlank', 'cfBlankMode',
+    'cfGranule', 'cfSplice', 'cfGrab', 'cfGrabPrev',
+    'filmDamage', 'fdDust', 'fdScratch', 'fdGauge', 'fdDirt', 'fdBurst', 'fdBurstPrev', 'domeGrain', 'domeGrainOpac'
+  ] as const;
+  private outgoing: Record<string, unknown> | null = null;
+  private outLive: { fbo: WebGLFramebuffer; tex: WebGLTexture } | null = null;
+  // The double render over budget (frames past OUT_SLOW_MS) : the outgoing side
+  // renders every other frame then, still moving (its clocks keep the full time).
+  private outSlow = 0;
+  private outSkip = false;
+  private outDt = { raw: 0, sec: 0 };
+
+  private swapScene(o: Record<string, unknown>): void {
+    const self = this as unknown as Record<string, unknown>;
+    for (const k of Compositor.SCENE_KEYS) {
+      const t = self[k];
+      self[k] = o[k];
+      o[k] = t;
+    }
+  }
+
+  /** The scene playing now becomes the outgoing one (returned, kept rendering);
+   *  the engine gets fresh layers, racks and Background for the incoming scene,
+   *  which syncs into them this frame. The layer clocks carry on. */
+  private detachScene(): Record<string, unknown> {
+    const self = this as unknown as Record<string, unknown>;
+    const o: Record<string, unknown> = {};
+    for (const k of Compositor.SCENE_KEYS) o[k] = self[k];
+    const old = this.layers;
+    this.layers = old.map((L) => {
+      const n = new ISFLayer(this.shared, this.w, this.h);
+      n.clockSec = L.clockSec;
+      return n;
+    });
+    this.masterRack = new FxRack(this.shared);
+    this.masterRack.flatten = (tex) => this.flattenMaster(tex);
+    this.bgRack = new FxRack(this.shared);
+    this.bgIsf = null;
+    this.bgCollage = null;
+    this.bgParam = null;
+    this.bgNat = null;
+    this.bgShaderId = null;
+    this.bgNativeSource = null;
+    this.cameraless = null;
+    this.filmDamage = null;
+    this.cfRan = false;
+    this.domeGrain = { ...this.domeGrain };
+    return o;
+  }
+
+  /** The outgoing scene's frame, rendered live (see render). */
+  private renderOutgoing(timeMs: number, rawDt: number, dtSec: number): WebGLTexture | null {
+    const o = this.outgoing!;
+    const gl = this.gl;
+    if (!this.outLive) this.outLive = makeTarget(gl, this.w, this.h);
+    this.outDt.raw += rawDt;
+    this.outDt.sec += dtSec;
+    // over budget : every other frame (the time it skipped is added to the next)
+    this.outSkip = this.outSlow >= 3 ? !this.outSkip : false;
+    if (this.outSkip) return this.outLive.tex;
+    this.swapScene(o);
+    try {
+      const c = this.renderPicture(timeMs, this.outDt.raw, this.outDt.sec);
+      this.copyInto(this.outLive.fbo, c);
+    } catch (e) {
+      this.shared.redirect.redirect = null;
+      console.error('[transition] outgoing scene skipped this frame:', e);
+    } finally {
+      this.swapScene(o);
+      this.outDt.raw = 0;
+      this.outDt.sec = 0;
+    }
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    return this.outLive.tex;
+  }
+
+  /** The transition is over (or replaced) : the outgoing scene's resources go. */
+  private endOutgoing(): void {
+    const o = this.outgoing;
+    if (!o) return;
+    this.outgoing = null;
+    this.outSlow = 0;
+    this.outSkip = false;
+    this.swapScene(o);
+    try {
+      this.layers.forEach((L) => L.dispose());
+      this.masterRack.dispose();
+      this.bgRack.dispose();
+      this.bgIsf?.cleanup();
+      this.bgCollage?.dispose();
+      this.bgParam?.dispose();
+      disposeNativeSlot(this.bgNat);
+      this.cameraless?.dispose();
+      this.filmDamage?.dispose();
+    } catch (e) {
+      console.warn('[transition] outgoing scene dispose', e);
+    } finally {
+      this.swapScene(o);
+    }
+  }
+
+  /** Test builds : is the outgoing scene rendering live, and at what pace. */
+  outgoingDebug(): { live: boolean; halfRate: boolean } {
+    return { live: !!this.outgoing, halfRate: this.outSlow >= 3 };
   }
 
   /** The shaped transition under way, or null (tests, the readout). */
@@ -2923,10 +3054,12 @@ export class Compositor {
 
   /** The native sources `c` plays that no slot of the engine plays now (an
    *  engine of each is made ahead : nativeGenerators.ts prepareNative). */
-  private nativesToPrepare(c: CompositionState): string[] {
+  private nativesToPrepare(c: CompositionState, fresh = false): string[] {
     const live = new Set<string>();
-    for (const L of this.layers) for (const n of L.nativeIds()) live.add(n);
-    if (this.bgNat) live.add(this.bgNat.id);
+    if (!fresh) {
+      for (const L of this.layers) for (const n of L.nativeIds()) live.add(n);
+      if (this.bgNat) live.add(this.bgNat.id);
+    }
     const out: string[] = [];
     const want = (sl: SourceSlot | null | undefined): void => {
       const id = sl && sl.kind === 'generator' ? sl.shaderId : null;
@@ -2941,25 +3074,36 @@ export class Compositor {
    *  plays that the engine does not play yet : a scene about to be recalled, a
    *  Randomize just dealt, a cue armed. Nothing waits on it; a no-op when
    *  nothing is new. */
-  prefetch(c: CompositionState, sourceById: (id: string) => string | null): void {
+  prefetch(c: CompositionState, sourceById: (id: string) => string | null, fresh = false): void {
     const L = this.shared.isf;
     if (!L || !L.background) return;
     const now = performance.now();
     // the native sources too : made now, their programs linking in the background
-    for (const id of this.nativesToPrepare(c)) prepareNative(this.shared.gl, this.w, this.h, id);
+    for (const id of this.nativesToPrepare(c, fresh)) prepareNative(this.shared.gl, this.w, this.h, id);
     for (const [id, n] of this.isfNeeds(c)) {
       const src = sourceById(id);
-      if (!src || L.has(id, src)) continue;
+      if (!src) continue;
+      // `fresh` : a shaped transition's incoming scene plays in new layers beside
+      // the live outgoing one, so it needs renderers of its own, every one
+      if (fresh) {
+        for (let k = L.spare(id); k < Math.min(n, 4); k++) L.start(id, src, now);
+        continue;
+      }
+      if (L.has(id, src)) continue;
       for (let k = L.liveCount(id); k < Math.min(n, 2); k++) L.start(id, src, now);
     }
   }
 
   /** Every ISF shader `c` plays is playing already or compiled (or failed). */
-  prefetchReady(c: CompositionState, sourceById: (id: string) => string | null): boolean {
+  prefetchReady(c: CompositionState, sourceById: (id: string) => string | null, fresh = false): boolean {
     const L = this.shared.isf;
     if (!L || !L.background) return true;
-    for (const id of this.nativesToPrepare(c)) if (hasPrepared(this.shared.gl, id) && !preparedShowing(this.shared.gl, id)) return false;
+    for (const id of this.nativesToPrepare(c, fresh)) if (hasPrepared(this.shared.gl, id) && !preparedShowing(this.shared.gl, id)) return false;
     for (const [id, n] of this.isfNeeds(c)) {
+      if (fresh) {
+        if (sourceById(id) && L.spare(id, true) < Math.min(n, 4) && !L.settled(id)) return false;
+        continue;
+      }
       if (L.liveCount(id) >= n) continue;
       const src = sourceById(id);
       if (src && !L.settled(id)) return false;
@@ -4088,15 +4232,9 @@ export class Compositor {
     const rawDt = this.lastNowMs > 0 ? Math.min(0.2, (timeMs - this.lastNowMs) / 1000) : 1 / 60;
     this.lastNowMs = timeMs;
     const dtSec = rawDt * this.globalSpeed;
-    this.masterClockSec += dtSec;
-    this.masterRack.setTime(this.masterClockSec);
-    // Background's own slow clock (default 0.25×) on top of the global speed.
-    this.bgClockSec += dtSec * this.bgSpeed;
-    if (this.bgIsf) (this.bgIsf as unknown as { __opsiaTimeSec?: number }).__opsiaTimeSec = this.bgClockSec;
-    this.bgRack.setTime(this.bgClockSec);
-    // Feed the shared depth map to any Parallax units before they draw (uses last
-    // frame's depth : the estimator runs post-render, so it's always 1 frame behind).
-    this.bindDepth();
+    // (the double render's frame time : over OUT_SLOW_MS three frames running,
+    // the outgoing side drops to every other frame)
+    if (this.outgoing) this.outSlow = rawDt * 1000 > OUT_SLOW_MS ? this.outSlow + 1 : Math.max(0, this.outSlow - (this.outSlow >= 3 ? 0 : 1));
     // Refresh the shared audio texture (waveform + spectrum rows) : generators
     // with an `audioTex` input ride it element-by-element this frame.
     this.updateAudioTex();
@@ -4111,6 +4249,181 @@ export class Compositor {
     this.sideReadLast = this.sideReading;
     this.sideReading = readNow;
     readNow.clear();
+
+    // A shaped transition under way : the outgoing scene renders LIVE first (its
+    // own layers, sources, effects and feedback, kept from the moment it began),
+    // then the incoming one, and the transition stage composites the two through
+    // its shape below (no frozen copy of the outgoing frame).
+    const outTex = this.outgoing ? this.renderOutgoing(timeMs, rawDt, dtSec) : null;
+    const composite = this.renderPicture(timeMs, rawDt, dtSec);
+
+    // Scene crossfade: dissolve the frozen old frame into the new composite.
+    // The only way a STRUCTURAL morph (Randomize All swaps shaders) can read as
+    // a transition : parameter easing can't cross a shader change.
+    let present = composite;
+    if (this.xfadeActive && this.sceneHold) {
+      // Session change : hold until this frame's sync deferred nothing, twice
+      // running (the second lets fresh feedback buffers draw once), or the cap.
+      if (this.sceneHoldSince < 0) this.sceneHoldSince = timeMs;
+      this.sceneSettled = this.shared.budget.deferred === 0 ? this.sceneSettled + 1 : 0;
+      const holdMax = this.shared.isf?.background ? SCENE_HOLD_ASYNC_MS : SCENE_HOLD_MAX_MS;
+      if (this.sceneSettled >= 2 || timeMs - this.sceneHoldSince > holdMax) this.sceneHold = false;
+      else present = this.snapshot.tex;
+    }
+    if (this.xfadeActive && !this.sceneHold) {
+      if (this.xfadeStartMs < 0) this.xfadeStartMs = timeMs;
+      let k = (timeMs - this.xfadeStartMs) / this.xfadeMs;
+      this.xfadeK = Math.max(0, Math.min(1, k));
+      if (k >= 1) {
+        this.xfadeActive = false;
+        this.trans = null;
+        this.endOutgoing(); // the outgoing scene has left : its layers go
+      } else if (this.trans) {
+        // A shaped handover (engine/transition.ts) : round about the zenith
+        // under the dome's fill
+        try {
+          if (!this.transStage) this.transStage = new TransitionStage(gl);
+          gl.bindVertexArray(this.vao);
+          this.transStage.render(this.xfadeTarget.fbo, outTex ?? this.snapshot.tex, composite, this.w, this.h,
+            this.trans, k, this.transSeed, this.domeCfg ? domeFill() : 0);
+          gl.bindVertexArray(null);
+          present = this.xfadeTarget.tex;
+        } catch (e) {
+          console.error((e as Error).message);
+          this.trans = null; // a dissolve from here on
+        }
+      } else {
+        k = k * k * (3 - 2 * k); // smoothstep
+        this.blendInto(this.xfadeTarget.fbo, this.snapshot.tex, composite, 'normal', k);
+        present = this.xfadeTarget.tex;
+      }
+    }
+    // Monomedia freeze-drop: hold the frame shown when it began (captured at the end
+    // of that frame, below).
+    if (this.freezeActive && this.freezeCaptured) present = this.snapshot.tex;
+    // Black (black.ts) : the finished frame toward black, before Flash safety (it
+    // nets a fast cut too), so the preview and every output go black together,
+    // the master FX's grain and dust included. A freeze holds the frame from
+    // before it, so the two stay apart (a frame frozen under Black comes back lit).
+    const preBlack = present;
+    if (this.blackLevel < 0.999) {
+      if (!this.blackTarget) this.blackTarget = makeTarget(gl, this.w, this.h);
+      // black OVER the frame at 1 - level : its colors times the level exactly
+      this.blendInto(this.blackTarget.fbo, present, this.blackTex(), 'normal', 1 - this.blackLevel);
+      present = this.blackTarget.tex;
+      this.blackIdleSince = -1;
+    } else if (this.blackTarget) {
+      if (this.blackIdleSince < 0) this.blackIdleSince = timeMs;
+      else if (timeMs - this.blackIdleSince > 10000) {
+        disposeTarget(gl, this.blackTarget);
+        this.blackTarget = null;
+      }
+    }
+    // Strobe-safety limiter : the very last stage on the presented frame, so it nets
+    // ALL upstream flash sources (Shutter, Superimposition, Frame-Weave, Cameraless
+    // blank, datamosh bloom, hard cuts…). It counts flashes per second (real time)
+    // and only holds regions that are actually strobing (engine/strobeLimit.ts).
+    if (this.strobeSafe > 0.02) {
+      if (!this.strobeLimiter) this.strobeLimiter = new StrobeLimiter(gl);
+      present = this.strobeLimiter.apply(present, this.strobeSafe, rawDt, this.w, this.h);
+    } else {
+      this.strobeLimiter?.reset(); // off : its history re-seeds when it comes back
+    }
+    // Output transform : the finished flat frame moved as one picture (slid,
+    // scaled, turned, spun, flipped, its edges softened). After everything, before
+    // the keystone; skipped at identity, and while the dome maps the frame itself.
+    this.outTex = null;
+    let shown = present;
+    if (!this.domeCfg) {
+      const ox = (this.outXGlided = this.glideOutXform(rawDt));
+      this.outXSpin = (this.outXSpin + ox.spin * rawDt) % 360;
+      if (outXformActive(ox, this.outXSpin)) {
+        try {
+          if (!this.outX) this.outX = new OutXformStage(gl);
+          gl.bindVertexArray(this.vao);
+          shown = this.outX.render(present, this.w, this.h, ox, this.outXSpin);
+          this.outTex = shown;
+        } catch (e) {
+          console.error((e as Error).message);
+          this.outXCfg = OUT_IDENTITY;
+        }
+      }
+    }
+    // Fulldome : render the domemaster from the flat composite; it replaces the
+    // flat frame on the canvas (no keystone : a dome is mapped by its server).
+    this.domeTex = null;
+    if (this.domeCfg) {
+      try {
+        if (!this.dome) this.dome = new DomeStage(gl);
+        gl.bindVertexArray(this.vao);
+        this.domeTex = this.dome.render(present, this.w, this.h, this.domeCfg, timeMs / 1000, this.domeGrain);
+      } catch (e) {
+        console.error((e as Error).message);
+        this.domeCfg = null;
+        setDomeGrain(false); // the Finalizer draws its grain again
+      }
+    }
+    if (this.cxTap) this.runCxTap(present, shown, rawDt); // Complex Output's windows
+    // Present to canvas : warped (keystone quad) or straight full-screen.
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.viewport(0, 0, this.canvas.width, this.canvas.height);
+    if (this.domeTex) {
+      gl.bindVertexArray(this.vao);
+      gl.useProgram(this.copyProg);
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.domeTex); gl.uniform1i(this.uCTex, 0);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    } else if (this.warpActive) {
+      gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.bindVertexArray(this.warpVao);
+      // The quad reaches a couple of pixels past the frame for its anti-aliased
+      // edge : rebuilt when the corners or the canvas size change.
+      if (this.warpVertsW !== this.canvas.width || this.warpVertsH !== this.canvas.height) {
+        this.warpVertsW = this.canvas.width;
+        this.warpVertsH = this.canvas.height;
+        gl.bindBuffer(gl.ARRAY_BUFFER, this.warpBuf);
+        gl.bufferSubData(gl.ARRAY_BUFFER, 0, computeWarpVerts(this.warpCorners, this.warpVertsW, this.warpVertsH));
+      }
+      gl.useProgram(this.warpProg);
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, shown); gl.uniform1i(this.uWTex, 0);
+      gl.uniform1f(this.uWGrid, this.warpGridOn ? 1 : 0);
+      gl.uniform1f(this.uWFeather, this.warpFeather);
+      gl.drawArrays(gl.TRIANGLES, 0, 6);
+    } else {
+      gl.bindVertexArray(this.vao);
+      gl.useProgram(this.copyProg);
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, shown); gl.uniform1i(this.uCTex, 0);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    }
+    gl.bindVertexArray(null);
+
+    // Remember what we just showed : beginCrossfade() snapshots this next time a
+    // morph starts, so the dissolve begins from the exact frame on screen.
+    this.lastPresent = present;
+
+    // Freeze-drop capture : copy the frame just shown NOW. Copying `lastPresent` at
+    // the start of the next frame read a buffer that frame's layer pass may already
+    // have reused (mixTarget), so the freeze could hold a raw layer mix.
+    if (this.freezeActive && !this.freezeCaptured) {
+      this.copyInto(this.snapshot.fbo, preBlack);
+      this.freezeCaptured = true;
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    }
+  }
+
+  /** One scene's picture : its layers, Background, Master FX and finishing stages,
+   *  up to the presentation (transition, freeze, Black, Flash safety, dome).
+   *  Runs once a frame, twice while a transition keeps the outgoing scene live. */
+  private renderPicture(timeMs: number, rawDt: number, dtSec: number): WebGLTexture {
+    const gl = this.gl;
+    this.masterClockSec += dtSec;
+    this.masterRack.setTime(this.masterClockSec);
+    // Background's own slow clock (default 0.25×) on top of the global speed.
+    this.bgClockSec += dtSec * this.bgSpeed;
+    if (this.bgIsf) (this.bgIsf as unknown as { __opsiaTimeSec?: number }).__opsiaTimeSec = this.bgClockSec;
+    this.bgRack.setTime(this.bgClockSec);
+    // Feed the shared depth map to any Parallax units before they draw (uses last
+    // frame's depth : the estimator runs post-render, so it's always 1 frame behind).
+    this.bindDepth();
     // One node context per rack clock : native nodes step by THEIR rack's time
     // (layer Speed and freeze, global speed, the background's slow clock), not
     // the wall clock. Reverse runs time forward for decays (|dt|).
@@ -4419,156 +4732,7 @@ export class Compositor {
       composite = this.mixTarget.tex;
     }
 
-    // Scene crossfade: dissolve the frozen old frame into the new composite.
-    // The only way a STRUCTURAL morph (Randomize All swaps shaders) can read as
-    // a transition : parameter easing can't cross a shader change.
-    let present = composite;
-    if (this.xfadeActive && this.sceneHold) {
-      // Session change : hold until this frame's sync deferred nothing, twice
-      // running (the second lets fresh feedback buffers draw once), or the cap.
-      if (this.sceneHoldSince < 0) this.sceneHoldSince = timeMs;
-      this.sceneSettled = this.shared.budget.deferred === 0 ? this.sceneSettled + 1 : 0;
-      const holdMax = this.shared.isf?.background ? SCENE_HOLD_ASYNC_MS : SCENE_HOLD_MAX_MS;
-      if (this.sceneSettled >= 2 || timeMs - this.sceneHoldSince > holdMax) this.sceneHold = false;
-      else present = this.snapshot.tex;
-    }
-    if (this.xfadeActive && !this.sceneHold) {
-      if (this.xfadeStartMs < 0) this.xfadeStartMs = timeMs;
-      let k = (timeMs - this.xfadeStartMs) / this.xfadeMs;
-      this.xfadeK = Math.max(0, Math.min(1, k));
-      if (k >= 1) {
-        this.xfadeActive = false;
-        this.trans = null;
-      } else if (this.trans) {
-        // A shaped handover (engine/transition.ts) : round about the zenith
-        // under the dome's fill
-        try {
-          if (!this.transStage) this.transStage = new TransitionStage(gl);
-          gl.bindVertexArray(this.vao);
-          this.transStage.render(this.xfadeTarget.fbo, this.snapshot.tex, composite, this.w, this.h,
-            this.trans, k, this.transSeed, this.domeCfg ? domeFill() : 0);
-          gl.bindVertexArray(null);
-          present = this.xfadeTarget.tex;
-        } catch (e) {
-          console.error((e as Error).message);
-          this.trans = null; // a dissolve from here on
-        }
-      } else {
-        k = k * k * (3 - 2 * k); // smoothstep
-        this.blendInto(this.xfadeTarget.fbo, this.snapshot.tex, composite, 'normal', k);
-        present = this.xfadeTarget.tex;
-      }
-    }
-    // Monomedia freeze-drop: hold the frame shown when it began (captured at the end
-    // of that frame, below).
-    if (this.freezeActive && this.freezeCaptured) present = this.snapshot.tex;
-    // Black (black.ts) : the finished frame toward black, before Flash safety (it
-    // nets a fast cut too), so the preview and every output go black together,
-    // the master FX's grain and dust included. A freeze holds the frame from
-    // before it, so the two stay apart (a frame frozen under Black comes back lit).
-    const preBlack = present;
-    if (this.blackLevel < 0.999) {
-      if (!this.blackTarget) this.blackTarget = makeTarget(gl, this.w, this.h);
-      // black OVER the frame at 1 - level : its colors times the level exactly
-      this.blendInto(this.blackTarget.fbo, present, this.blackTex(), 'normal', 1 - this.blackLevel);
-      present = this.blackTarget.tex;
-      this.blackIdleSince = -1;
-    } else if (this.blackTarget) {
-      if (this.blackIdleSince < 0) this.blackIdleSince = timeMs;
-      else if (timeMs - this.blackIdleSince > 10000) {
-        disposeTarget(gl, this.blackTarget);
-        this.blackTarget = null;
-      }
-    }
-    // Strobe-safety limiter : the very last stage on the presented frame, so it nets
-    // ALL upstream flash sources (Shutter, Superimposition, Frame-Weave, Cameraless
-    // blank, datamosh bloom, hard cuts…). It counts flashes per second (real time)
-    // and only holds regions that are actually strobing (engine/strobeLimit.ts).
-    if (this.strobeSafe > 0.02) {
-      if (!this.strobeLimiter) this.strobeLimiter = new StrobeLimiter(gl);
-      present = this.strobeLimiter.apply(present, this.strobeSafe, rawDt, this.w, this.h);
-    } else {
-      this.strobeLimiter?.reset(); // off : its history re-seeds when it comes back
-    }
-    // Output transform : the finished flat frame moved as one picture (slid,
-    // scaled, turned, spun, flipped, its edges softened). After everything, before
-    // the keystone; skipped at identity, and while the dome maps the frame itself.
-    this.outTex = null;
-    let shown = present;
-    if (!this.domeCfg) {
-      const ox = (this.outXGlided = this.glideOutXform(rawDt));
-      this.outXSpin = (this.outXSpin + ox.spin * rawDt) % 360;
-      if (outXformActive(ox, this.outXSpin)) {
-        try {
-          if (!this.outX) this.outX = new OutXformStage(gl);
-          gl.bindVertexArray(this.vao);
-          shown = this.outX.render(present, this.w, this.h, ox, this.outXSpin);
-          this.outTex = shown;
-        } catch (e) {
-          console.error((e as Error).message);
-          this.outXCfg = OUT_IDENTITY;
-        }
-      }
-    }
-    // Fulldome : render the domemaster from the flat composite; it replaces the
-    // flat frame on the canvas (no keystone : a dome is mapped by its server).
-    this.domeTex = null;
-    if (this.domeCfg) {
-      try {
-        if (!this.dome) this.dome = new DomeStage(gl);
-        gl.bindVertexArray(this.vao);
-        this.domeTex = this.dome.render(present, this.w, this.h, this.domeCfg, timeMs / 1000, this.domeGrain);
-      } catch (e) {
-        console.error((e as Error).message);
-        this.domeCfg = null;
-        setDomeGrain(false); // the Finalizer draws its grain again
-      }
-    }
-    if (this.cxTap) this.runCxTap(present, shown, rawDt); // Complex Output's windows
-    // Present to canvas : warped (keystone quad) or straight full-screen.
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-    gl.viewport(0, 0, this.canvas.width, this.canvas.height);
-    if (this.domeTex) {
-      gl.bindVertexArray(this.vao);
-      gl.useProgram(this.copyProg);
-      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.domeTex); gl.uniform1i(this.uCTex, 0);
-      gl.drawArrays(gl.TRIANGLES, 0, 3);
-    } else if (this.warpActive) {
-      gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT);
-      gl.bindVertexArray(this.warpVao);
-      // The quad reaches a couple of pixels past the frame for its anti-aliased
-      // edge : rebuilt when the corners or the canvas size change.
-      if (this.warpVertsW !== this.canvas.width || this.warpVertsH !== this.canvas.height) {
-        this.warpVertsW = this.canvas.width;
-        this.warpVertsH = this.canvas.height;
-        gl.bindBuffer(gl.ARRAY_BUFFER, this.warpBuf);
-        gl.bufferSubData(gl.ARRAY_BUFFER, 0, computeWarpVerts(this.warpCorners, this.warpVertsW, this.warpVertsH));
-      }
-      gl.useProgram(this.warpProg);
-      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, shown); gl.uniform1i(this.uWTex, 0);
-      gl.uniform1f(this.uWGrid, this.warpGridOn ? 1 : 0);
-      gl.uniform1f(this.uWFeather, this.warpFeather);
-      gl.drawArrays(gl.TRIANGLES, 0, 6);
-    } else {
-      gl.bindVertexArray(this.vao);
-      gl.useProgram(this.copyProg);
-      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, shown); gl.uniform1i(this.uCTex, 0);
-      gl.drawArrays(gl.TRIANGLES, 0, 3);
-    }
-    gl.bindVertexArray(null);
-
-    // Remember what we just showed : beginCrossfade() snapshots this next time a
-    // morph starts, so the dissolve begins from the exact frame on screen.
-    this.lastPresent = present;
-
-    // Freeze-drop capture : copy the frame just shown NOW. Copying `lastPresent` at
-    // the start of the next frame read a buffer that frame's layer pass may already
-    // have reused (mixTarget), so the freeze could hold a raw layer mix.
-    if (this.freezeActive && !this.freezeCaptured) {
-      this.copyInto(this.snapshot.fbo, preBlack);
-      this.freezeCaptured = true;
-      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-    }
+    return composite;
   }
 
   /** Release EVERY GL resource this compositor owns. Call on unmount so a
@@ -4576,6 +4740,8 @@ export class Compositor {
    *  compositor's worth of programs and RGBA16F targets. */
   dispose(): void {
     const gl = this.gl;
+    this.endOutgoing();
+    if (this.outLive) { disposeTarget(gl, this.outLive); this.outLive = null; }
     this.shared.isf?.dispose();
     this.layers.forEach((L, i) => L.dispose(i)); // films parked for the next engine
     this.layers = [];

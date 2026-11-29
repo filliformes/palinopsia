@@ -192,6 +192,16 @@ export class IsfLoader {
     return !!e && e.source === source && (e.queued > 0 || e.compiles.length > 0 || e.ready.length > 0 || e.failed)
   }
 
+  /** Renderers of `id` on their way or waiting : queued, compiling, kept or
+   *  built (a shaped transition's incoming scene needs its own, Compositor
+   *  prefetch `fresh`); `done` : only those ready to be taken now. */
+  spare(id: string, done = false): number {
+    const e = this.entries.get(id)
+    if (!e) return 0
+    if (done) return e.ready.length + e.compiles.filter((c) => this.done(c)).length
+    return e.queued + e.compiles.length + e.ready.length
+  }
+
   /** Renderers of `id` playing in the engine (taken from here, not disposed). */
   liveCount(id: string): number {
     return this.entries.get(id)?.live ?? 0

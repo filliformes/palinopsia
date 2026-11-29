@@ -1556,7 +1556,10 @@ export default function App(): JSX.Element {
         // (A morph never freezes the picture : morph.ts eases or relays it live.)
         let holdFrom: CompositionState | null = null
         const waiting = sceneChangeWaiting()
-        if (waiting && waiting.from && !st.surface.active && now - waiting.since < SCENE_PREP_MAX_MS && !comp!.prefetchReady(st.composition, shaderSourceById)) {
+        // (a shaped transition : the incoming scene gets renderers of its own, the
+        // outgoing one keeps playing through the shape : Compositor.beginTransition)
+        if (waiting?.shaped) comp!.prefetch(st.composition, shaderSourceById, true)
+        if (waiting && waiting.from && !st.surface.active && now - waiting.since < SCENE_PREP_MAX_MS && !comp!.prefetchReady(st.composition, shaderSourceById, waiting.shaped)) {
           holdFrom = waiting.from
         } else {
           const sceneMs = consumeSceneChange()
