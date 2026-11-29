@@ -20,7 +20,8 @@ This is the reading list behind Palinopsia: the scientific papers, books, theses
 14. [Video feedback](#14-video-feedback)
 15. [Projection and fulldome](#15-projection-and-fulldome)
 16. [Standards, protocols and open-source software](#16-standards-protocols-and-open-source-software)
-17. [To verify](#17-to-verify)
+17. [Quantum physics](#17-quantum-physics)
+18. [To verify](#18-to-verify)
 
 ---
 
@@ -762,7 +763,41 @@ Wright, M., & Freed, A. (1997). Open SoundControl: A new protocol for communicat
 
 ↳ OSC in and out (`/opsia/...`), the link between Palinopsia and Pandore.
 
-## 17. To verify
+## 17. Quantum physics
+
+Casimir, H. B. G. (1948). On the attraction between two perfectly conducting plates. *Proceedings of the Koninklijke Nederlandse Akademie van Wetenschappen, 51*, 793–795.
+
+↳ The plates of Fluctuations and their pull (the attraction per unit area π²ħc/(240 d⁴)).
+
+Heisenberg, W. (1927). Über den anschaulichen Inhalt der quantentheoretischen Kinematik und Mechanik [On the perceptual content of quantum-theoretical kinematics and mechanics]. *Zeitschrift für Physik, 43*(3–4), 172–198. https://doi.org/10.1007/BF01397280
+
+↳ The uncertainty relation behind Fluctuations' place ⇄ momentum control.
+
+Kennard, E. H. (1927). Zur Quantenmechanik einfacher Bewegungstypen [On the quantum mechanics of simple types of motion]. *Zeitschrift für Physik, 44*(4–5), 326–352. https://doi.org/10.1007/BF01391200
+
+↳ The bound σx·σp ≥ ħ/2 (Fluctuations : a sharp place, a spread of momenta).
+
+Lamoreaux, S. K. (1997). Demonstration of the Casimir force in the 0.6 to 6 μm range. *Physical Review Letters, 78*(1), 5–8. https://doi.org/10.1103/PhysRevLett.78.5
+
+↳ The Casimir force measured (Fluctuations' plates).
+
+Leinweber, D. B. (2000). *Visualizations of the QCD vacuum* (arXiv:hep-lat/0004025). arXiv. https://arxiv.org/abs/hep-lat/0004025
+
+↳ The idea of drawing the vacuum by where its energy gathers (Fluctuations' foam). Idea only.
+
+Mandelstam, L., & Tamm, I. (1945). The uncertainty relation between energy and time in non-relativistic quantum mechanics. *Journal of Physics (USSR), 9*, 249–254.
+
+↳ The energy-time relation behind the lifetimes of Fluctuations' virtual pairs.
+
+Tong, D. (2006–2007). *Quantum field theory* [Lecture notes, University of Cambridge Part III Mathematical Tripos]. https://www.damtp.cam.ac.uk/user/tong/qft.html
+
+↳ Fluctuations : the vacuum as every mode's half quantum with a high-momentum cutoff (section 2.3) and the Casimir plates holding the field to zero, the momentum between them quantized as nπ/d (section 2.3.2).
+
+Tong, D. (2017). *Quantum fields: The real building blocks of the universe* [Public lecture, video]. The Royal Institution.
+
+↳ The fields-first picture behind Fluctuations.
+
+## 18. To verify
 
 Entries above whose details could not all be confirmed against a primary source:
 
@@ -787,6 +822,10 @@ Entries above whose details could not all be confirmed against a primary source:
 - Stautner & Puckette (1982) and Välimäki et al. (2012): DOIs written from memory, to check against the publishers' pages.
 - Kucinkas et al. (2026): published online on 3 December 2025; the publisher cites it as volume 11 (2026), PubMed dates the issue 2025. Authors' initials checked against secondary listings only.
 - Fayet, Schwarz and Tiffon (2024): title and authors match the HAL record (hal-04576894); the page range (257–264) in the JIM 2024 proceedings is not confirmed.
+- Kennard (1927): volume, pages and DOI written from memory (a search on 2026-11-29 did not reach the Springer record); to check against https://doi.org/10.1007/BF01391200.
+- Mandelstam and Tamm (1945): title and authors confirmed by its reprint in a Springer volume of Tamm's selected papers (https://doi.org/10.1007/978-3-642-74626-0_8); the volume and pages in the Journal of Physics (USSR) were not checked.
+- Tong (2017): the Royal Institution lecture's date is that of its broadcast in episode listings (15 February 2017); the video's own publication date and URL were not checked. The lecture's content was not watched for this entry : only its published description (fields, not particles, as the building blocks) is drawn on.
+- "thequantumbrief" (suggested as a source for Fluctuations) could not be identified exactly (a search on 2026-11-29 found only a daily newsletter titled "The Quantum Brief" on The Quantum Insider's site, not confirmed), so nothing from it is cited.
 - Corbeil-Perron (2021): title and Papyrus handle (1866/26965) confirmed; the record's date may be 2022 rather than 2021, not checked against the record itself.
 - Basanta (2013): title, degree and year confirmed in Spectrum's 2013 thesis listings; the eprint number (976949) in the URL is not confirmed.
 - Collopy (2020): the manuscript is online at the URL given; the day (May 15) is not confirmed. Its performance hypotheses run H1–H14; the hypothesis numbers cited in `docs/research-ideas.md` have not been rechecked against it one by one.

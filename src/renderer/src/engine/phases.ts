@@ -78,6 +78,9 @@ const INTEGRANDS: Record<string, (v: Get) => number> = {
   // a second (flash safety).
   PH_noiseDX: (v) => v('drift') * Math.cos(v('angle')),
   PH_noiseDY: (v) => v('drift') * Math.sin(v('angle')),
+  // Fluctuations : the pairs' clock runs at speed over lifetime (a slot of it is
+  // the longest a pair lives), so a longer lifetime slows every pair together.
+  PH_fluctLife: (v) => v('speed') / Math.max(v('lifetime'), 0.1),
   // (seamless : the same drift across, in frame WIDTHS, wrapped at 1 : the shader
   // multiplies it by its nx whole cells across, so the wrap lands on the lattice's
   // own period; a 4096-cell wrap jumped the field by 4096 mod nx cells)

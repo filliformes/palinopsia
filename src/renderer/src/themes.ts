@@ -1016,6 +1016,73 @@ export const THEMES: Theme[] = [
     layerFx: ['fx-grade'],
     blends: ['normal', 'lighten'], layers: [1, 1], useB: 0, feedback: 0, density: 0.4
   }),
+  // ── The quantum vacuum (Fluctuations) : a matte dark foam, the pairs as sharp
+  // points, never bloom or haze over it (they would grey the dark). Its motion
+  // never sweeps the palette (a color jump), the sound or the pull.
+  mk({
+    id: 'quantum-vacuum', name: 'Quantum Vacuum', family: 'Space',
+    blurb: 'Empty space, never quite empty : a dark foam of trembling waves, pairs of particles flickering out of it and annihilating.',
+    world: 'synthetic',
+    context: { haze: 0, bloom: 0, trails: 0, depth: 0 },
+    palette: [K, [0.16, 0.2, 0.36, 1], [1.0, 0.8, 0.5, 1]],
+    sources: ['gen-fluctuations'],
+    stack: [['gen-fluctuations']],
+    bgSources: ['solid-color'], bgOpacity: 0,
+    pickInputs: {
+      'gen-fluctuations': {
+        energy: [0.4, 0.5, 0.6], scale: [0.35, 0.45, 0.6], uncertainty: [0.1, 0.25, 0.4], speed: [0.4, 0.6, 0.8],
+        pairs: [0.3, 0.4, 0.55], lifetime: [0.8, 1, 1.3], plates: [0], pull: [0], palette: [0, 0, 1, 3, 4],
+        glow: [0.1, 0.2, 0.3], depth: [0.4, 0.55, 0.7], audio: [0]
+      }
+    },
+    layerFx: ['fx-grade'],
+    blends: ['normal'], layers: [1, 1], useB: 0, feedback: 0, density: 0.4,
+    vibe: { mixSrc: 1 },
+    motion: { skip: '^(palette|audio|pull|plates|ground)$' }
+  }),
+  mk({
+    id: 'casimir', name: 'Casimir', family: 'Space',
+    blurb: 'Two plates in the quantum vacuum : between them only the waves that fit can live, the foam calms, and the plates are drawn together.',
+    world: 'synthetic',
+    context: { haze: 0, bloom: 0, trails: 0, depth: 0 },
+    palette: [K, [0.4, 0.42, 0.48, 1], [0.86, 0.87, 0.9, 1]],
+    sources: ['gen-fluctuations'],
+    stack: [['gen-fluctuations']],
+    bgSources: ['solid-color'], bgOpacity: 0,
+    pickInputs: {
+      'gen-fluctuations': {
+        energy: [0.45, 0.55, 0.65], scale: [0.4, 0.5, 0.6], uncertainty: [0.1, 0.2, 0.35], speed: [0.5, 0.7],
+        pairs: [0.3, 0.45], lifetime: [0.8, 1], plates: [1], gap: [0.16, 0.22, 0.3], angle: [0, 0, 1.5708, 0.5],
+        pull: [0, 0.25, 0.4], palette: [0, 3, 4, 5, 6], glow: [0.1, 0.2], depth: [0.3, 0.45], audio: [0]
+      }
+    },
+    layerFx: ['fx-grade'],
+    blends: ['normal'], layers: [1, 1], useB: 0, feedback: 0, density: 0.4,
+    vibe: { mixSrc: 1 },
+    motion: { skip: '^(palette|audio|pull|plates|ground|angle)$' }
+  }),
+  mk({
+    id: 'cloud-chamber', name: 'Cloud Chamber', family: 'Space',
+    blurb: 'The vacuum seen through its tracks : every pair that flickers out of it leaves a trail that lingers and fades.',
+    world: 'synthetic',
+    context: { haze: 0, bloom: 0, trails: 0, depth: 0 },
+    palette: [K, [0.2, 0.3, 0.4, 1], [0.92, 0.96, 1.0, 1]],
+    sources: ['gen-fluctuations'],
+    stack: [['gen-fluctuations']],
+    stackFx: [['fx-wide-time']],
+    bgSources: ['solid-color'], bgOpacity: 0,
+    pickInputs: {
+      'gen-fluctuations': {
+        energy: [0.3, 0.4], scale: [0.5, 0.65], uncertainty: [0, 0.15], speed: [0.5, 0.7], pairs: [0.55, 0.7],
+        lifetime: [1.2, 1.6], plates: [0], pull: [0], palette: [3, 5, 0], glow: [0.15, 0.3], depth: [0.2, 0.35], audio: [0]
+      },
+      'fx-wide-time': { width: [10, 14, 20], amount: [0.6, 0.75], mode: [1], soften: [0.1, 0.2], drift: [0], hue: [0], preserve: [0.6] }
+    },
+    layerFx: ['fx-grade'],
+    blends: ['normal'], layers: [1, 1], useB: 0, feedback: 0, density: 0.4,
+    vibe: { mixSrc: 1 },
+    motion: { skip: '^(palette|audio|pull|plates|ground|width|mode)$' }
+  }),
   mk({
     id: 'oil-sky', name: 'Oil Sky', family: 'Cinematic / Atmospheric',
     blurb: 'A cloudscape painted in thick oil, the sun low behind it, the paint catching the light.',

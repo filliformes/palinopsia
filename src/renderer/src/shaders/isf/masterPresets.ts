@@ -1951,5 +1951,36 @@ export const MASTER_PRESETS: MasterPreset[] = [
       { shaderId: 'fx-grade', inputs: { brightness: 0, contrast: 1.2, saturation: 1, lift: 0, gamma: 1 } }
     ],
     vibe: { contrast: 1.05, saturation: 1, gamma: 1, autoLevel: 0 }
+  },
+  // ── Vacuum : chains for Fluctuations, the quantum vacuum (they keep its colors :
+  // mixSrc 1; no bloom : the sparks stay sharp points, the dark stays matte). ──
+  {
+    // the pairs leave their tracks behind, like a cloud chamber's
+    name: 'Cloud Chamber', group: 'Vacuum',
+    fx: [
+      { shaderId: 'fx-wide-time', inputs: { width: 14, amount: 0.7, mode: 1, soften: 0.15, drift: 0, hue: 0, motionBlur: 1, frameBlend: 1, preserve: 0.6 } },
+      { shaderId: 'fx-grade', inputs: { brightness: 0, contrast: 1.1, saturation: 0.9, lift: 0, gamma: 1 } },
+      { shaderId: 'fx-grain', inputs: { character: 1, amount: 0.04, size: 1.2, chroma: 0, parasites: 0 } }
+    ],
+    vibe: { mixSrc: 1, contrast: 1.03, saturation: 1, gamma: 1, autoLevel: 0, splitTone: 0 }
+  },
+  {
+    // each bright pair burns its complement into the eye a moment after it dies
+    name: 'Afterglow', group: 'Vacuum',
+    fx: [
+      { shaderId: 'fx-phosphene', inputs: { sensitivity: 0.6, persistence: 0.7, strength: 0.45, complement: 1, threshold: 0.5 } },
+      { shaderId: 'fx-grade', inputs: { brightness: 0, contrast: 1.05, saturation: 1.05, lift: 0, gamma: 1 } }
+    ],
+    vibe: { mixSrc: 1, contrast: 1.02, saturation: 1, gamma: 1, autoLevel: 0, splitTone: 0 }
+  },
+  {
+    // the colors split a little apart, like light through glass, on a cool dark
+    name: 'Dispersion', group: 'Vacuum',
+    fx: [
+      { shaderId: 'fx-chroma-shift', inputs: { amount: 0.0035, angle: 0.8 } },
+      { shaderId: 'fx-grade', inputs: { brightness: 0, contrast: 1.12, saturation: 1.1, lift: 0, gamma: 1 } },
+      { shaderId: 'fx-grain', inputs: { character: 1, amount: 0.035, size: 1.3, chroma: 0, parasites: 0 } }
+    ],
+    vibe: { mixSrc: 1, contrast: 1.02, saturation: 1, gamma: 1, autoLevel: 0, splitTone: 0.25, shadowTint: [0.16, 0.22, 0.42, 1], highTint: [0.62, 0.56, 0.48, 1] }
   }
 ]
