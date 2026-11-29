@@ -291,6 +291,7 @@ export class StampSource implements NativeGenerator {
   private prevT = 0
   private noteSeen = noteBus.last()
   private autoAcc = 0
+  private firstCopy = false
   private beats = 0
   private spiralN = 0
   private gridN = 0
@@ -777,6 +778,9 @@ export class StampSource implements NativeGenerator {
     const auto = Math.max(0, num(I, 'auto', 2))
     const sync = Math.max(0, Math.min(SYNC_BEATS.length - 1, Math.round(num(I, 'sync', 0))))
     if (auto > 0) {
+      // the first copy at once : a Stamp that comes in on a scene change showed
+      // its bare ground for half a second (a dip in the handover)
+      if (!this.firstCopy) { this.firstCopy = true; this.asks.push({}) }
       if (sync > 0) {
         const div = SYNC_BEATS[sync]
         const b0 = Math.floor(this.beats / div)
