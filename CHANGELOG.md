@@ -430,7 +430,11 @@ looks, the sound as a ring and as land, Complex Output, and the dome over NDI at
   picture keeps playing (they start the moment the store changes, when a cue is armed or a scene
   waits for its beat), the native sources and nodes link theirs the same way and play the old
   engine until the new one can draw, and a session load / New / a shaped transition plays the old
-  picture on, live, instead of holding a still frame while it compiles. A press landing just
+  picture on, live, instead of holding a still frame while it compiles. **Shaped transitions
+  (wipe, iris, slide, zoom, turn, crumble, scan, pattern) and the session dissolve now hand over
+  between two LIVE pictures** : the outgoing scene keeps rendering (its sources, effects and
+  feedback) until the shape has passed, instead of a frozen copy of its last frame; if the double
+  render runs over the frame budget, the outgoing side drops to every other frame, never to a still. A press landing just
   after the beat no longer loops on itself until it crashes (a 1-2 s freeze, the press lost). A
   scene's first still and the autosave's session copy no longer cost a frame mid-change. Check
   it again with `tools/transition-probe.cjs`.
