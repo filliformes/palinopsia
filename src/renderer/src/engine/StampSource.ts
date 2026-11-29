@@ -39,6 +39,9 @@ const FLOATS = 24 // per copy : six vec4
 const STRIDE = FLOATS * 4
 /** How long a copy takes to leave (cleared, past the cap, its picture reused). */
 const LEAVE_SEC = 0.35
+// the clock goes to the GPU as float32 : past this it is moved back by this much, with
+// every copy's birth and leave times, so after hours the motion never steps
+const T_REBASE = 1024
 /** Frozen copies landing this close together share one grab of the picture. */
 const GRAB_GAP_MS = 83
 /** At most this many copies land in one frame (a burst of notes, a fast drag) :
@@ -470,6 +473,18 @@ export class StampSource implements NativeGenerator {
     this.forceDraw = true
   }
 
+  /** The clock moved back by BY seconds, and the times of the copies kept with it. */
+  private rebase(by: number): void {
+    this.t -= by
+    const d = this.data
+    for (let i = this.tail; i < this.head; i++) {
+      const s = (i % STAMP_MAX) * FLOATS
+      d[s + 4] -= by
+      if (d[s + 20] < 1e8) d[s + 20] -= by
+    }
+    if (this.head > this.tail) { this.dirtyLo = 0; this.dirtyHi = STAMP_MAX - 1 }
+  }
+
   private leaveAt(i: number, when: number): void {
     const s = (i % STAMP_MAX) * FLOATS
     if (this.data[s + 20] < 1e8 && when > -1e8) return // already leaving
@@ -753,6 +768,7 @@ export class StampSource implements NativeGenerator {
     const I = this.inputs
     const dt = this.clock.tick(clockSec)
     this.t += dt
+    if (this.t > T_REBASE) this.rebase(T_REBASE)
     const hw = domeFill() > 0 ? 0.5 : this.w / Math.max(1, this.h) / 2
     if (hw !== this.hw) { this.hw = hw; this.forceDraw = true }
 
