@@ -43,6 +43,12 @@ export const CONTROL_GROUPS: Record<string, ControlGroup[]> = {
     g('edges', 'gap', 'torn', 'contour', 'curve', 'contourMode', 'fxFirst'),
     g('deal', 'deal', 'rate', 'xfade', 'churn', 'freeze')
   ],
+  'gen-fluctuations': [
+    g('vacuum', 'energy', 'scale', 'uncertainty', 'speed', 'depth', 'glow'),
+    g('pairs', 'pairs', 'lifetime', 'pairBurst', 'audio'),
+    g('plates', 'plates', 'gap', 'angle', 'pull'),
+    g('color', 'palette', 'ground')
+  ],
   'oil-cloud': [
     g('shape', 'grow', 'density', 'density2', 'swirl', 'evolve', 'audio'),
     g('view', 'rotation', 'zoom', 'light', 'lit', 'warm', 'cool', 'ground'),
@@ -416,6 +422,12 @@ const DIMS: Record<string, (q: Dim) => Why> = {
     const d: Why = {}
     if (zero('gradient')) put(d, ['colA', 'colB', 'colC', 'angle', 'midpoint', 'dither'], 'Gradient is off : the one flat color (color) fills the frame.')
     else if (is('gradient', 1)) put(d, ['color'], 'Gradient is on : colA, colB and colC paint it.')
+    return d
+  },
+  // Fluctuations : the gap, its angle and its pull belong to the plates
+  'gen-fluctuations': ({ zero }) => {
+    const d: Why = {}
+    if (zero('plates')) put(d, ['gap', 'angle', 'pull'], 'The plates are out : bring them in with plates.')
     return d
   },
   // Parametric (engine/ParametricSource.ts) : the ring's three controls draw only the ring
