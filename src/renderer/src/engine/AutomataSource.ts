@@ -459,6 +459,46 @@ interface Job {
   fresh: boolean // a new glyph (else : the same seed again, other settings)
 }
 
+type Dot = [number, number]
+
+/** Greedy nearest pairing on the dot matrix (N across) : every old dot goes to the
+ *  nearest new place still free (searched ring by ring, a few rings, then any free
+ *  one); the new places left over each take the nearest old dot. */
+function pairDots(a: Dot[], b: Dot[], N: number): Array<[Dot, Dot]> {
+  const cell = (p: Dot): [number, number] => [Math.min(N - 1, Math.max(0, Math.floor((p[0] + 0.5) * N))), Math.min(N - 1, Math.max(0, Math.floor((p[1] + 0.5) * N)))]
+  const grid = new Int32Array(N * N).fill(-1)
+  b.forEach((q, i) => { const [x, y] = cell(q); grid[y * N + x] = i })
+  const used = new Uint8Array(b.length)
+  const out: Array<[Dot, Dot]> = []
+  const order = a.map((_, i) => i)
+  for (let k = order.length - 1; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); [order[k], order[j]] = [order[j], order[k]] }
+  let freeScan = 0
+  for (const i of order) {
+    const [cx, cy] = cell(a[i])
+    let hit = -1
+    for (let r = 0; r <= 10 && hit < 0; r++) {
+      for (let dy = -r; dy <= r && hit < 0; dy++) for (let dx = -r; dx <= r; dx++) {
+        if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue
+        const x = cx + dx, y = cy + dy
+        if (x < 0 || y < 0 || x >= N || y >= N) continue
+        const j = grid[y * N + x]
+        if (j >= 0 && !used[j]) { hit = j; break }
+      }
+    }
+    if (hit < 0) { while (freeScan < b.length && used[freeScan]) freeScan++; hit = freeScan < b.length ? freeScan : Math.floor(Math.random() * b.length) }
+    used[hit] = 1
+    out.push([a[i], b[hit]])
+  }
+  // places no old dot reached : split off the nearest old dot
+  for (let j = 0; j < b.length; j++) {
+    if (used[j]) continue
+    let best = 0, bd = 1e9
+    for (let i = 0; i < a.length; i++) { const d = (a[i][0] - b[j][0]) ** 2 + (a[i][1] - b[j][1]) ** 2; if (d < bd) { bd = d; best = i } }
+    out.push([a[best], b[j]])
+  }
+  return out
+}
+
 function hueShift(rgb: [number, number, number], h: number): [number, number, number] {
   if (Math.abs(h) < 1e-4) return rgb
   // rotation about the gray axis
@@ -924,16 +964,16 @@ export class AutomataSource implements NativeGenerator {
     }
     const a = sample(A, this.slots[from].C), b = sample(B, this.slots[to].C)
     if (!a.length || !b.length) return
-    // paired in reading order, both lists : the matrix reflows into the new shape
-    // (paired round the center, the dots crossed in a shapeless swarm)
-    a.sort((p, q) => q[1] - p[1] || p[0] - q[0])
-    b.sort((p, q) => q[1] - p[1] || p[0] - q[0])
-    const M = Math.min(1600, Math.max(a.length, b.length))
+    // each old dot flies to the nearest new place still free (the matrix reflows
+    // into the new shape; paired round the center, the dots crossed in a shapeless
+    // swarm); the new places left over are reached by the nearest old dots (splits)
+    const pairs = pairDots(a, b, N)
+    const M = Math.min(1600, pairs.length)
     if (M > MAX_DOTS - (this.dotHead - this.dotTail)) return
     const dur = this.morphTime()
     const start = this.dotHead
     for (let k = 0; k < M; k++) {
-      const p = a[Math.floor((k * a.length) / M)], q = b[Math.floor((k * b.length) / M)]
+      const [p, q] = pairs[Math.floor((k * pairs.length) / M)]
       const o = ((this.dotHead++) % MAX_DOTS) * DOT_FLOATS
       const d = this.dots
       d[o] = p[0]; d[o + 1] = p[1]; d[o + 2] = q[0]; d[o + 3] = q[1]
