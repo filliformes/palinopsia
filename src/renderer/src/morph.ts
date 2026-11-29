@@ -80,22 +80,33 @@ export function sceneMorphWith(
   target: CompositionState,
   ms: number,
   now: number,
-  opts?: { couplingFromTarget?: boolean }
+  opts?: MorphOpts
 ): void {
   transitionTo(t, ms, () => beginSceneMorph(from, target, ms, now, opts))
 }
 
+/** How a morph begins. `couplingFromTarget` (a World applied) : every layer
+ *  takes the target's coupling at once, so a new coupling mode is no reason to
+ *  hand the layers over (only the mood eases). `dice` (a dice timed to Morph,
+ *  diceTimed.ts) : one part of the picture changed, so every changed layer takes
+ *  the WHOLE Morph time (not a staggered share of it), and a layer whose sources
+ *  and effects stay the same while a switch changes (its blend, a menu input)
+ *  keeps playing : a blend crossfades through a free slot when one is next to
+ *  it, anything else lands at the middle (no dip through black). */
+export interface MorphOpts {
+  couplingFromTarget?: boolean
+  dice?: boolean
+}
+
 /** Move from `from` (what the store held) to `target` over `ms` : an all-live
  *  ease when the structure matches, else a relay (see the header). Starts from
- *  what is actually showing when another morph is under way. `couplingFromTarget`
- *  (a World applied) : every layer takes the target's coupling at once, so a
- *  new coupling mode is no reason to hand the layers over (only the mood eases). */
+ *  what is actually showing when another morph is under way. */
 export function beginSceneMorph(
   from: CompositionState,
   target: CompositionState,
   ms: number,
   now: number,
-  opts?: { couplingFromTarget?: boolean }
+  opts?: MorphOpts
 ): void {
   if (ms <= 20) {
     cancelMorph() // effectively instant : the target, at once
@@ -105,7 +116,7 @@ export function beginSceneMorph(
   if (opts?.couplingFromTarget)
     src = { ...src, layers: src.layers.map((l, i) => (target.layers[i] ? { ...l, coupling: target.layers[i].coupling } : l)) }
   if (relay || !sameStructure(src, target)) {
-    beginRelayMorph(from, target, ms, now)
+    beginRelayMorph(from, target, ms, now, opts?.dice)
     return
   }
   relay = null
@@ -156,13 +167,29 @@ function lerpQuat(av: unknown, bv: unknown, k: number): number | number[] {
   return k >= 1 ? bv : q.map((x) => x / l)
 }
 
+// A shader's switches (its on/off and menu inputs), by name : they land at the
+// middle of a morph instead of sweeping through every menu entry on the way (a
+// master or background unit eased a mode 0 -> 3 through modes 1 and 2).
+// (read each time : inputsForShader keeps its own cache, which the Source Editor
+// clears when a shader of yours changes)
+function switchesOf(id: string | null | undefined): Set<string> | null {
+  if (!id) return null
+  return new Set(inputsForShader(id).filter((d) => d.type === 'bool' || d.type === 'long').map((d) => d.name))
+}
+
 function lerpInputs(
   a: Record<string, number | number[]>,
   b: Record<string, number | number[]>,
-  k: number
+  k: number,
+  shaderId?: string | null
 ): Record<string, number | number[]> {
   const out: Record<string, number | number[]> = {}
-  for (const key of Object.keys(b)) out[key] = key === 'orient' ? lerpQuat(a[key], b[key], k) : lerpVal(a[key], b[key], k) as number | number[]
+  const sw = switchesOf(shaderId)
+  for (const key of Object.keys(b))
+    out[key] =
+      sw?.has(key) && key in a
+        ? k < 0.5 ? a[key] : b[key]
+        : key === 'orient' ? lerpQuat(a[key], b[key], k) : lerpVal(a[key], b[key], k) as number | number[]
   return out
 }
 
@@ -173,7 +200,7 @@ const SNAP_INPUTS: Record<string, string[]> = { 'gen-collage': ['films', 'shape'
 
 function lerpSlot(a: SourceSlot | null, b: SourceSlot | null, k: number): SourceSlot | null {
   if (!a || !b || a.shaderId !== b.shaderId) return b
-  const inputs = lerpInputs(a.inputs, b.inputs, k)
+  const inputs = lerpInputs(a.inputs, b.inputs, k, b.shaderId)
   const snap = b.shaderId ? SNAP_INPUTS[b.shaderId] : undefined
   if (snap) for (const key of snap) if (key in b.inputs) inputs[key] = b.inputs[key]
   return { ...b, inputs }
@@ -247,7 +274,7 @@ function lerpFx(a: FxInstance[], b: FxInstance[], k: number): FxInstance[] {
     if (!af || af.shaderId !== bf.shaderId) return bf
     return {
       ...bf,
-      inputs: lerpInputs(af.inputs, bf.inputs, k),
+      inputs: lerpInputs(af.inputs, bf.inputs, k, bf.shaderId),
       opacity: lerpN(af.opacity ?? 1, bf.opacity ?? 1, k)
     }
   })
@@ -359,7 +386,9 @@ export function morphedComposition(now: number, target: CompositionState): Compo
 // Context, Finalizer) eases over the whole morph; other master units fade out
 // over the first half and the new ones in over the second.
 
-type RelayKind = 'same' | 'borrow' | 'through' | 'in' | 'out'
+// ('switch' : a dice's layer that keeps its sources and effects, its numbers
+// easing all along, its switches landing at the middle)
+type RelayKind = 'same' | 'borrow' | 'through' | 'in' | 'out' | 'switch'
 
 interface RelaySlot {
   kind: RelayKind
@@ -452,6 +481,20 @@ const sameLayer = (a: LayerState, b: LayerState): boolean =>
   !!a.mask?.invert === !!b.mask?.invert &&
   (a.coupling?.mode ?? 'off') === (b.coupling?.mode ?? 'off'))
 
+// The same sources and effects (whatever their switches) : what a dice that
+// only flips switches leaves a layer.
+const sameShaders = (a: LayerState, b: LayerState): boolean =>
+  slotKey(a.sourceA) === slotKey(b.sourceA) &&
+  slotKey(a.sourceB) === slotKey(b.sourceB) &&
+  fxKey(a.sourceAFx) === fxKey(b.sourceAFx) &&
+  fxKey(a.sourceBFx) === fxKey(b.sourceBFx) &&
+  fxKey(a.fx) === fxKey(b.fx) &&
+  fxKey(a.loopFx ?? []) === fxKey(b.loopFx ?? [])
+// Only the way it lands changed (the layer's blend or its A/B blend) : a
+// crossfade through a free slot shows the two modes at once.
+const onlyBlends = (a: LayerState, b: LayerState): boolean =>
+  sameLayer({ ...a, blend: b.blend, sourceBlend: b.sourceBlend }, b)
+
 /** The whole composition alike in structure : every layer, the background and
  *  the master racks. Then a morph is one live ease. */
 function sameStructure(a: CompositionState, b: CompositionState): boolean {
@@ -465,7 +508,7 @@ function sameStructure(a: CompositionState, b: CompositionState): boolean {
 
 /** New / Generate : relay from what is on screen now to `target` (the store's
  *  new composition) over `ms`, the Morph time. */
-export function beginRelayMorph(from: CompositionState, target: CompositionState, ms: number, now: number): void {
+export function beginRelayMorph(from: CompositionState, target: CompositionState, ms: number, now: number, dice = false): void {
   // Mid-morph, start from what is actually showing (and as bright), so nothing
   // jumps. Its slot layout is the engine's own.
   const src = structuredClone(state || relay ? (lastRendered ?? from) : from)
@@ -481,12 +524,14 @@ export function beginRelayMorph(from: CompositionState, target: CompositionState
     const a = src.layers[i]
     const b = target.layers[i]
     const order = n - 1 - i // top layer first
-    const start = n > 1 ? (order * (1 - RELAY_WINDOW)) / (n - 1) : 0
-    const end = start + RELAY_WINDOW
+    // (a dice : the one or two layers it changed take the whole Morph time)
+    const start = dice ? 0 : n > 1 ? (order * (1 - RELAY_WINDOW)) / (n - 1) : 0
+    const end = dice ? 1 : start + RELAY_WINDOW
     let kind: RelayKind
     let host = i
     let keepSound = false
     if (sameLayer(a, b)) kind = 'same'
+    else if (dice && !layerDark(a) && sameShaders(a, b) && (!onlyBlends(a, b) || sharesSound(a, b))) kind = 'switch'
     else if (layerDark(a)) {
       kind = 'in'
       // unseen (opacity 0) but heard : the same sound plays on, not faded in again
@@ -520,9 +565,9 @@ export function beginRelayMorph(from: CompositionState, target: CompositionState
         free.delete(best)
         kind = 'borrow'
         host = best
-      } else kind = 'through'
+      } else kind = dice && sameShaders(a, b) ? 'switch' : 'through'
     }
-    slots[i] = { kind, start, mid: start + RELAY_WINDOW / 2, end, host, switchSync: null, readyAt: null, swapped: false, leftAt: null, keepSound }
+    slots[i] = { kind, start, mid: (start + end) / 2, end, host, switchSync: null, readyAt: null, swapped: false, leftAt: null, keepSound }
   }
   const sb = src.background
   const tb = target.background
@@ -542,9 +587,9 @@ export function beginRelayMorph(from: CompositionState, target: CompositionState
             : bgToEmpty
               ? 'out'
               : 'through',
-      start: 0.2,
+      start: dice ? 0 : 0.2,
       mid: 0.5,
-      end: 0.8
+      end: dice ? 1 : 0.8
     }
   }
 }
@@ -613,6 +658,24 @@ function relayedComposition(now: number, target: CompositionState): CompositionS
         if (hosting.has(i)) break // lent to a borrowing layer (see above)
         const ks = easeInOut(clamp01((u - s.start) / (s.end - s.start)))
         layers[i] = lerpComposition({ ...a, layers: [al] }, { ...target, layers: [bl] }, ks).layers[0]
+        if (u < s.end) allDone = false
+        break
+      }
+      case 'switch': {
+        // numbers ease all along; the switches (sources' and effects' menus and
+        // toggles, the blend, mute, feedback, the mask's kind...) at the middle
+        const ks = easeInOut(clamp01((u - s.start) / (s.end - s.start)))
+        const L = lerpComposition({ ...a, layers: [al] }, { ...target, layers: [bl] }, ks).layers[0]
+        layers[i] =
+          ks < 0.5
+            ? {
+                ...L,
+                blend: al.blend, sourceBlend: al.sourceBlend, mute: al.mute, solo: al.solo, feedback: al.feedback,
+                loopBlend: al.loopBlend, loopSync: al.loopSync,
+                mask: al.mask.mode !== bl.mask.mode || al.mask.invert !== bl.mask.invert ? al.mask : L.mask,
+                coupling: (al.coupling?.mode ?? 'off') !== (bl.coupling?.mode ?? 'off') ? al.coupling : L.coupling
+              }
+            : L
         if (u < s.end) allDone = false
         break
       }

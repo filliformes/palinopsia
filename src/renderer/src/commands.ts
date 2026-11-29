@@ -7,6 +7,7 @@ import { keepSonifyPins } from './persist'
 import { randomizeMetaKnobs } from './metaSmooth'
 import type { RandomizeScope } from './randomize'
 import { useStore } from './store'
+import { rollDice, TRANSPORT_DICE } from './diceTimed'
 
 /** Fire the Randomize mode the Transport's chevron currently points at
  *  (persisted in localStorage) at the persisted intensity. */
@@ -15,18 +16,26 @@ export function fireSelectedRandomize(): void {
   // the Randomize button blinks however it was fired.
   useStore.getState().bumpRandPulse()
   const raw = localStorage.getItem('opsia.randScope') as RandomizeScope | null
-  const scope: RandomizeScope = raw ?? 'all'
-  if (scope === 'meta') {
-    randomizeMetaKnobs()
-    return
-  }
-  if (scope === 'sonify') {
-    const st = useStore.getState()
-    st.setSonify(keepSonifyPins(randomSonify(st.sonify), st.sonify, st.pins))
-    return
-  }
-  const st = useStore.getState()
-  st.randomize(scope, st.randIntensity)
+  fireRandomizeScope(raw ?? 'all', useStore.getState().randIntensity)
+}
+
+/** The Transport's Randomize in one scope (its button, the R key, its MIDI pads,
+ *  OSC) : one dice, timed to Morph unless turned off (diceTimed.ts). The scopes
+ *  of the picture morph by themselves (the store's randomize); untimed, they
+ *  land at once. The Macro knobs glide, the sound eases (audio/soniTween.ts). */
+export function fireRandomizeScope(scope: RandomizeScope, intensity: number): void {
+  const picture = scope !== 'meta' && scope !== 'sonify'
+  rollDice(
+    TRANSPORT_DICE,
+    (ms) => {
+      if (scope === 'meta') randomizeMetaKnobs(ms ?? undefined)
+      else if (scope === 'sonify') {
+        const st = useStore.getState()
+        st.setSonify(keepSonifyPins(randomSonify(st.sonify), st.sonify, st.pins))
+      } else useStore.getState().randomize(scope, intensity)
+    },
+    picture ? { morphs: true } : { glides: scope === 'meta' }
+  )
 }
 
 /** Fire a Variation at the Transport's persisted spread (the Vary button). */
@@ -84,7 +93,8 @@ export function registerInspectorRandomize(fn: (() => void) | null): void {
   inspectorRandFn = fn
 }
 export function fireInspectorRandomize(): void {
-  inspectorRandFn?.()
+  const fn = inspectorRandFn
+  if (fn) rollDice('rand:inspector', () => fn())
 }
 
 // New / Load session are App-side (a save-before-leave step, a file dialog, a

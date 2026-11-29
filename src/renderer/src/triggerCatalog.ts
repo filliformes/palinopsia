@@ -36,7 +36,8 @@ export function triggerOptions(st: St = useStore.getState(), opts: { self?: bool
   core('Randomize', [
     'fire:randomize', 'rand:all', 'rand:sources', 'rand:sourcefx', 'rand:layerfx', 'rand:mods', 'rand:finishing',
     'rand:bg', 'rand:master', 'rand:meta', 'rand:inspector', 'rand:sonify', 'rand:resolume', 'fire:vary',
-    'rand:layer:0', 'rand:layer:1', 'rand:layer:2', 'rand:layer:3'
+    'rand:layer:0', 'rand:layer:1', 'rand:layer:2', 'rand:layer:3',
+    'rand:blend:0', 'rand:blend:1', 'rand:blend:2', 'rand:blend:3'
   ])
   core('Effects', ['master:chain'])
   core('Scenes', ['scene:next', 'scene:prev', 'fire:cuetake', 'cue:next', 'cue:prev', 'cue:clear'])

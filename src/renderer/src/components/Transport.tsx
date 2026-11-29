@@ -9,12 +9,10 @@
 // semibold) : no more mono-caps zoo. Proximity is a Feel dial (G) since v1.3.4.
 
 import { useEffect, useRef, useState } from 'react'
-import { keepSonifyPins, SONIFY_PIN } from '../persist'
+import { SONIFY_PIN } from '../persist'
 import { sonifyPinItems } from './sonifyPin'
-import { randomSonify } from '../audio/autoSonify'
-import { fireFreeze, isFrozen, subscribeFrozen } from '../commands'
+import { fireFreeze, fireRandomizeScope, isFrozen, subscribeFrozen } from '../commands'
 import { useSyncExternalStore } from 'react'
-import { randomizeMetaKnobs } from '../metaSmooth'
 import type { RandomizeScope } from '../randomize'
 import { useStore } from '../store'
 import { tempoEdited } from '../tempoEvents'
@@ -26,6 +24,8 @@ import { ToastDock } from './Toast'
 import { TBTN, TBTN_IDLE_ON, TBTN_LIT } from './buttonStyles'
 import { TransitionButton } from './TransitionPicker'
 import { Blink } from './Blink'
+import { DiceButton } from './DiceButton'
+import { DICE_TIMED_STYLE, TRANSPORT_DICE, useDiceTimed } from '../diceTimed'
 import { ContextMenu, type MenuItem } from './ContextMenu'
 import { showToast } from './Toast'
 import { SOURCE_EDITOR_KEY } from '../shaders/userShaders'
@@ -55,11 +55,7 @@ function fireRandomize(scope: RandomizeScope, intensity: number): void {
   // Pulsed here, not in the store's randomize : the Meta and Sonify scopes
   // never reach it, and every scope should blink the button.
   useStore.getState().bumpRandPulse()
-  if (scope === 'meta') randomizeMetaKnobs()
-  else if (scope === 'sonify') {
-    const st = useStore.getState()
-    st.setSonify(keepSonifyPins(randomSonify(st.sonify), st.sonify, st.pins))
-  } else useStore.getState().randomize(scope, intensity)
+  fireRandomizeScope(scope, intensity)
 }
 
 function loadScope(): RandomizeScope {
@@ -165,6 +161,7 @@ export function Transport(): JSX.Element {
     }
   ]
   const soniPinned = useStore((s) => s.pins.includes(SONIFY_PIN))
+  const randTimed = useDiceTimed(TRANSPORT_DICE)
   const sonifyItems: MenuItem[] = [
     { label: 'Sonify…', onClick: () => useStore.getState().setSonifyPageOpen(true) },
     {
@@ -497,18 +494,22 @@ export function Transport(): JSX.Element {
         <div ref={menuRef} className="relative flex shrink-0">
           <span className="relative flex shrink-0">
             <MidiLearnOverlay id="fire:randomize" />
-            <button
-              onClick={() => fireRandomize(scope, intensity)}
+            <DiceButton
+              diceKey={TRANSPORT_DICE}
+              selfRolled
+              onRoll={() => fireRandomize(scope, intensity)}
               className={`relative ${TBTN} rounded-r-none border-accent/60 bg-accent/10 text-accent hover:bg-accent/20`}
               title={`Fire ${current.label} : every draw from curated aesthetic ranges`}
             >
               {current.label}
               <Blink n={randPulse} color="accent" />
-            </button>
+            </DiceButton>
           </span>
           <button
             onClick={() => setMenuOpen((o) => !o)}
             className="rounded-r border border-l-0 border-accent/60 bg-accent/10 px-1.5 text-[10px] text-accent transition-colors hover:bg-accent/20"
+            // (timed to Morph : the same color as the button it belongs to)
+            style={randTimed ? DICE_TIMED_STYLE : undefined}
             title="Choose which randomize the button fires"
           >
             ▾

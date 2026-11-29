@@ -26,6 +26,8 @@ import { MeshBadge } from './MeshBadge'
 import { SearchSelect, type SearchOption } from './SearchSelect'
 import { ConfirmModal, PromptModal } from './PromptModal'
 import { useFlash } from './useFlash'
+import { DiceButton } from './DiceButton'
+import { diceTimedItem, rollDice } from '../diceTimed'
 import { PinZone } from './Pin'
 
 const BG_SOURCES_ALPHA = [...BG_SOURCES].sort((a, b) => a.name.localeCompare(b.name))
@@ -139,7 +141,8 @@ export function BackgroundPanel(): JSX.Element {
 
   const menuItems: MenuItem[] = [
     { label: 'Init background', onClick: () => initBackground() },
-    { label: 'Randomize background', onClick: () => { randomizeBg(); flash() } },
+    { label: 'Randomize background', onClick: () => rollDice('rand:bg', () => { randomizeBg(); flash() }) },
+    diceTimedItem('rand:bg'),
     { divider: true, label: '' },
     { label: 'Save background as preset…', onClick: () => setSavePrompt(true) },
     ...bgPresets.map((p) => ({
@@ -187,18 +190,19 @@ export function BackgroundPanel(): JSX.Element {
         {modChip('opacity')}
         <span className="relative inline-flex shrink-0">
           <MidiLearnOverlay id="rand:bg" />
-          <button
-            onClick={() => {
+          <DiceButton
+            diceKey="rand:bg"
+            onRoll={() => {
               randomizeBg()
               flash()
             }}
+            menuItems={menuItems}
+            flashing={flashing}
             title="Randomize the Background : a new ground and rack (keeps its opacity, speed, shadow and mode)"
             className={`rounded px-1.5 py-0.5 font-mono text-[11px] leading-none transition-colors ${
               flashing ? 'animate-pulse text-accent' : 'text-muted hover:bg-accent/15 hover:text-accent'
             }`}
-          >
-            ⚄
-          </button>
+          />
         </span>
       </div>
       {modAssign('opacity')}
