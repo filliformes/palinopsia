@@ -78,7 +78,7 @@ float spec(float x) {
 // h.y is the wave's place in the spectrum (0 = the longest, 1 = at the cutoff) :
 // it alone sets the time frequency (finer waves tremble faster), so moving a
 // knob never jumps a wave's phase.
-void waveOf(float j, float seed, float lkLo, float lkHi, float unc, out vec2 kv, out float alpha, out float om, out float beta) {
+void waveOf(float j, float seed, float lkLo, float lkHi, float unc, out vec2 kv, out float alpha, out float om, out float beta, out float amp) {
   vec4 h = hash43(vec3(j * 1.37 + 0.5, seed * 7.13 + 1.0, 3.7));
   vec4 g = hash43(vec3(j * 2.11 + 9.5, seed * 3.31 + 4.0, 11.3));
   // place : a broad spectrum, every wavelength between the room and the cutoff;
@@ -96,6 +96,10 @@ void waveOf(float j, float seed, float lkLo, float lkHi, float unc, out vec2 kv,
   alpha = h.z * TAU;
   beta = h.w * TAU;
   om = TAU * floor(mix(14.0, 120.0, y) * (0.8 + 0.4 * g.x)) / 256.0;
+  // the long waves weigh a little more (so cutting them out between the plates
+  // shows), kept to the same total energy whatever the spread
+  float c = 0.35 * (lkHi - lkLo) * (1.0 - u) + 1e-4;
+  amp = exp(-c * (y - 0.5)) / sqrt((exp(c) - exp(-c)) / (2.0 * c));
 }
 
 // A free layer : the field, its energy's slope term (each wave's slope over its
@@ -110,8 +114,9 @@ void freeLayer(vec2 p, float seed, int n, float lkLo, float lkHi, float unc, flo
   float tw = smoothstep(0.35, 1.0, unc);
   for (int i = 0; i < 32; i++) {
     if (i >= n) break;
-    vec2 kv; float al, om, be;
-    waveOf(float(i), seed, lkLo, lkHi, unc, kv, al, om, be);
+    vec2 kv; float al, om, be, am;
+    waveOf(float(i), seed, lkLo, lkHi, unc, kv, al, om, be, am);
+    float aa = a * am;
     float x = dot(kv, p) + al;
     float tp = om * T + be;
     float ct = cos(tp);
@@ -122,9 +127,9 @@ void freeLayer(vec2 p, float seed, int n, float lkLo, float lkHi, float unc, flo
       st = mix(st, cos(y) * 0.7071, tw);
       sg = mix(sg, sin(y) * 0.7071, tw);
     }
-    phi += a * st;
-    gr += a * sg * normalize(kv);
-    gt -= a * sg * kv;
+    phi += aa * st;
+    gr += aa * sg * normalize(kv);
+    gt -= aa * sg * kv;
   }
   g2 = dot(gr, gr);
 }
@@ -372,8 +377,9 @@ void main() {
     vec2 grIn = vec2(0.0), gtIn = vec2(0.0);
     float sIn = clamp(pu / g + 0.5, 0.0, 1.0);    // 0..1 across the gap
     for (int i = 0; i < NMID; i++) {
-      vec2 kv; float al, om, be;
-      waveOf(float(i), 1.0, lkLo, lkHi, unc, kv, al, om, be);
+      vec2 kv; float al, om, be, am;
+      waveOf(float(i), 1.0, lkLo, lkHi, unc, kv, al, om, be, am);
+      float aa = a * am;
       float x = dot(kv, p) + al;
       float tp = om * T + be;
       float ct = cos(tp);
@@ -384,9 +390,9 @@ void main() {
         st = mix(st, cos(y) * 0.7071, tw);
         sg = mix(sg, sin(y) * 0.7071, tw);
       }
-      phi += a * st;
-      gr += a * sg * normalize(kv);
-      gt -= a * sg * kv;
+      phi += aa * st;
+      gr += aa * sg * normalize(kv);
+      gt -= aa * sg * kv;
       if (wIn > 0.0) {
         // between the plates the field must vanish on both : the wave across
         // the gap snaps to the ladder nπ/g (blended between its two nearest
@@ -405,11 +411,11 @@ void main() {
         float s0 = sin(k0 * g * sIn), s1 = sin(k1 * g * sIn);
         float c0 = cos(k0 * g * sIn), c1 = cos(k1 * g * sIn);
         float sAcross = mix(m0 * s0, s1, f);
-        phiIn += a * ca * sAcross;
-        grIn += a * vec2(mix(m0 * c0, c1, f) * ca, sAcross * sa);
+        phiIn += aa * ca * sAcross;
+        grIn += aa * vec2(mix(m0 * c0, c1, f) * ca, sAcross * sa);
         // the true slope : across the gap, and along it
         float dAcross = mix(m0 * k0 * c0, k1 * c1, f);
-        gtIn += a * (nrm * dAcross * ca - tng * kq * sAcross * sa);
+        gtIn += aa * (nrm * dAcross * ca - tng * kq * sAcross * sa);
       }
     }
     // outside, the field also goes to zero on the plates' faces
