@@ -11,7 +11,10 @@
 
 const LINK_LIMIT = 1
 
-interface Linking { gl: WebGL2RenderingContext; p: WebGLProgram }
+interface Linking { gl: WebGL2RenderingContext; p: WebGLProgram; at: number }
+// A place is given back after this long whatever happens (a program deleted
+// while it linked answers no status at all : it must never hold its place).
+const LINK_MAX_MS = 4000
 const linking: Linking[] = []
 const waiting: Array<() => void> = []
 const exts = new WeakMap<WebGL2RenderingContext, { COMPLETION_STATUS_KHR: number } | null>()
@@ -30,7 +33,10 @@ function prune(): void {
     const { gl, p } = linking[i]
     const x = ext(gl)
     let done = true
-    try { done = !x || gl.isContextLost() || !!gl.getProgramParameter(p, x.COMPLETION_STATUS_KHR) } catch { done = true }
+    try {
+      // (null : the program was deleted meanwhile, which counts as done)
+      done = !x || gl.isContextLost() || gl.getProgramParameter(p, x.COMPLETION_STATUS_KHR) !== false || performance.now() - linking[i].at > LINK_MAX_MS
+    } catch { done = true }
     if (done) linking.splice(i--, 1)
   }
 }
@@ -44,7 +50,7 @@ export function canLink(): boolean {
 
 /** A program was just given to linkProgram : it holds a place until linked. */
 export function noteLink(gl: WebGL2RenderingContext, p: WebGLProgram): void {
-  if (ext(gl)) linking.push({ gl, p })
+  if (ext(gl)) linking.push({ gl, p, at: performance.now() })
 }
 
 /** Link now if there is a place, else when one frees up (`issue` runs then). */
