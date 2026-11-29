@@ -12,6 +12,19 @@ looks, the sound as a ring and as land, Complex Output, and the dome over NDI at
 
 ### Added
 
+- **Faster shader loading, an opt-in setting** (new `main/gpuSandbox.ts`,
+  `components/GpuSandboxToggle.tsx`) : **faster shader loading (turns off the GPU sandbox)**
+  at the foot of the performance tab and in Installation mode (the same setting, "recommended
+  on your own show machines"). Off by default; read from `gpu.json` in userData before the app
+  is ready (bad JSON or anything but `true` = off) and applied as `--disable-gpu-sandbox` at the
+  next launch; the log says which mode a launch runs in. **restart to apply** + **Restart**
+  (quits through the Save prompt, then starts again; not under `npm run dev`). Why : inside
+  Chromium's GPU sandbox the NVIDIA driver builds each shader slowly even from its cache (the
+  same program relinked 1985 ms sandboxed vs 6 ms unsandboxed), the last source of hitches in
+  the first minutes after a launch. The cost, said in its tooltip : a crafted file hitting a
+  graphics-driver bug would no longer be contained. IPC takes a boolean only and only from the
+  control window; never in a session, never over OSC, MCP or dataflou.
+
 - **Automata, a new source** (`gen-automata`; new `engine/AutomataSource.ts`,
   `engine/automataGlyph.ts`). A page of an unknown script : a grid of glyphs (1 × 1 to 12 × 8),
   each a cave-style cellular automaton (random cells at a density, then smoothing steps with a
@@ -483,7 +496,8 @@ looks, the sound as a ring and as land, Complex Output, and the dome over NDI at
   warm-up draws each program never drawn once, off screen : 2 of the first 40 over 50 ms on two
   quiet launches. What is left is the interface's own drawing (Chromium's raster programs) and the
   programs still made mid-show, which the graphics driver builds slowly inside Chromium's GPU sandbox
-  (measured : with the sandbox off, 0 of 40 on two launches; not changed, a security choice).
+  (measured : with the sandbox off, 0 of 40 on two launches : now the opt-in **faster shader loading**
+  setting, see Added).
 
 - **No more freeze before a scene change** (`engine/isfAsync.ts`, `morph.ts`, `organicGL.ts`,
   `frameCapture.ts`, `launch.ts`) : recalling a scene, Randomize, a dice or a launch on the beat
