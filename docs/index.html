@@ -145,7 +145,7 @@
   <div class="wrap">
     <span class="brand">Palinopsia<span class="dot">.</span></span>
     <a class="link" href="#download">Download</a>
-    <a class="link" href="#new-135">What's new</a>
+    <a class="link" href="#new-136">What's new</a>
     <a class="link" href="#quickstart">Quickstart</a>
     <a class="link" href="#highlights">Highlights</a>
     <a class="link" href="#faq">FAQ</a>
@@ -166,10 +166,10 @@
 
     <div class="specs">
       <div class="s"><span class="n"><em>4</em></span><span class="l">layers</span></div>
-      <div class="s"><span class="n"><em>59</em></span><span class="l">sources</span></div>
+      <div class="s"><span class="n"><em>61</em></span><span class="l">sources</span></div>
       <div class="s"><span class="n"><em>66</em></span><span class="l">effects</span></div>
       <div class="s"><span class="n"><em>12</em></span><span class="l">sonify voices</span></div>
-      <div class="s"><span class="n"><em>210</em></span><span class="l">one-click recipes</span></div>
+      <div class="s"><span class="n"><em>216</em></span><span class="l">one-click recipes</span></div>
       <div class="s"><span class="n mono">OSC·MIDI·Link·body·mesh</span><span class="l">played by</span></div>
     </div>
 
@@ -260,7 +260,7 @@
       <li>Open the <b>Feel</b> tab with <kbd>G</kbd> and drag <b>Density</b>, <b>Flow</b> and <b>Drift</b>. These are whole-image macros: one slider reshapes the entire picture at once. Double-click any slider to reset it to neutral.</li>
       <li>In a layer's <b>IN</b> step, click its <b>A</b> button (or pick another source from the menu beside it) and play with its parameters in the Inspector under the preview. Every slider carries a dice for a curated random value, a preset menu, and an <b>M</b> button to attach a modulator.</li>
       <li>Keep something you like: click <kbd>+</kbd> in the scene bank to save it, then press <kbd>1</kbd>–<kbd>9</kbd> to recall your scenes live. Recalls morph over the <b>Morph</b> time, live: set it long and one scene slowly becomes the next.</li>
-      <li>Go big: press <kbd>O</kbd> for the Output page (it opens inside the app), pick a display, and go fullscreen. Or reach for <b>Generate</b> in the toolbar: 210 recipes and a blank Init, each building a whole coherent session (visuals, palette, world and feel) in one click.</li>
+      <li>Go big: press <kbd>O</kbd> for the Output page (it opens inside the app), pick a display, and go fullscreen. Or reach for <b>Generate</b> in the toolbar: 216 recipes and a blank Init, each building a whole coherent session (visuals, palette, world and feel) in one click.</li>
     </ol>
     <div class="note">Lost at any point? Press <kbd>?</kbd> for the full keyboard cheat-sheet, in the app. <kbd>Esc</kbd> closes it. Looking for something? <kbd>Ctrl</kbd>+<kbd>K</kbd> finds any effect, source, preset or control as you type.</div>
   </section>
@@ -474,12 +474,33 @@
 
   <section>
     <h2>Where to go next</h2>
-    <p>When you want the full vocabulary (61 sources, 66 effects, 36 native nodes, 216 Generate recipes, the modulation matrix, the sequencers, the 12 Sonify voices, the Audio Layer, Ableton Link, the Agent and the dataflou mesh), read the <a href="https://github.com/filliformes/palinopsia#readme">complete README</a>, and the <a href="https://github.com/filliformes/palinopsia/blob/master/docs/release-notes/v1.3.5.md">1.3.5 release notes</a> for what changed. To see how it all connects (every input, the control plane, the picture path, the sound's paths, every output and every feedback loop), open the interactive <a href="signal-flow.html">signal flow map</a>, drawn from the code in the app's own themes. To drive Palinopsia from any OSC brain, see the <a href="opsia-osc-reference.html">OSC reference</a>. The whole instrument is reachable over OSC, MIDI or the interface, through one write path.</p>
+    <p>When you want the full vocabulary (61 sources, 66 effects, 36 native nodes, 216 Generate recipes, the modulation matrix, the sequencers, the 12 Sonify voices, the Audio Layer, Ableton Link, the Agent and the dataflou mesh), read the <a href="https://github.com/filliformes/palinopsia#readme">complete README</a>, and the <a href="https://github.com/filliformes/palinopsia/blob/master/docs/release-notes/v1.3.6.md">1.3.6 release notes</a> for what changed. To see how it all connects (every input, the control plane, the picture path, the sound's paths, every output and every feedback loop), open the interactive <a href="signal-flow.html">signal flow map</a>, drawn from the code in the app's own themes. To drive Palinopsia from any OSC brain, see the <a href="opsia-osc-reference.html">OSC reference</a>. The whole instrument is reachable over OSC, MIDI or the interface, through one write path.</p>
   </section>
 
   <hr class="soft">
 
-  <details class="news" id="new-135" open>
+  <details class="news" id="new-136" open>
+    <summary><h2>New in 1.3.6</h2></summary>
+    <p class="section-lede">On the bar. Scenes land on the beat or the bar, wait on a cue fader between two decks and take the screen through a wipe, an iris, a crumble or a scan. Six new sources, most of them played by hand, the looks of the first digital video instruments, the sound as a ring and as a land, several projectors mapped at once, and the dome over NDI at a full 4096², 60 fps. A scene change no longer freezes the picture before it lands.</p>
+    <ul class="new">
+      <li><b>Scenes on the bar</b> : a <b>LAND</b> menu beside MORPH (now, beat, bar, 2 bars) makes a scene, a chain step, Generate or a layer's next source wait for the beat of your tempo or Ableton Link. <b>Ctrl+click</b> a scene to have it at once.</li>
+      <li><b>The cue</b> : <b>Shift+click</b> a scene to put it on a fader beside the bank, move the fader by hand or from a controller, and the picture goes toward it; <b>TAKE</b> sends it on the next bar. Two decks on one fader.</li>
+      <li><b>Scene transitions</b> : dissolve as before, or a wipe, an iris, a slide, a zoom, a turn, a crumble, a scan or a pattern, with seventeen ready-made ones, each scene its own if you like, round about the zenith on the dome.</li>
+      <li><b>Scene stills</b> on every chip, an auto-pilot that plays <b>in order</b>, counts in <b>bars</b> or deals a <b>Generate rotation</b>, and an <b>idle return</b> that brings an installation back fresh when nobody has been seen for a while.</li>
+      <li><b>Six new sources</b> : <b>Living Brushes</b> (strokes that keep replaying your gesture), <b>Diffusion</b> (colors carried on curves into a soft gradient), <b>Stamp</b> (every note drops one copy), <b>Strata</b> (a place as a scanner sees it, taken apart by the sound), <b>Automata</b> (a page of an unknown script) and <b>Fluctuations</b> (the quantum vacuum).</li>
+      <li><b>Colorize</b> reads the picture through a table of sixteen colors, eight ways, and the <b>Early Digital</b> chains and themes bring back the looks of the first digital video instruments. The old Colorizer is now <b>Tritone</b>.</li>
+      <li><b>Sound in the picture</b> : a spectrum <b>ring</b> in Parametric, <b>Ripple</b> that hears the lows, mids and highs, the Terrain <b>raised by the sound</b>, and <b>stems</b> : each layer can hear its own channels of an interface.</li>
+      <li><b>Points and scans</b> : the Point Cloud on a Model's own depth, or from a 3D file, and LiDAR scans (<span class="mono">.las</span>, <span class="mono">.laz</span>), text clouds and Gaussian splats read as points.</li>
+      <li><b>Complex Output</b> (<span class="mono">Shift+O</span>) : several projectors at once, slices of the picture or of one layer, corners, grids and Bezier warps, masks and soft edges.</li>
+      <li><b>The dome</b> : walk in it at its real size, see the preview <b>as the 3D dome</b> (<span class="mono">Shift+V</span>), and send it over <b>NDI at 4096², 60 fps</b> (16 to 20 fps before).</li>
+      <li><b>Randomize timed to Morph</b> on every dice (right-click it), a <b>blend dice</b> on every layer, single Sonify controls made Persistent, and pins over OSC.</li>
+      <li><b>dataflou 9.3</b> : the mesh node is dataflou's own core (every node must be 9.x), with wire states, locate and identify.</li>
+      <li><b>No more freeze before a scene change</b> : a recall, a Randomize or a dice used to hold the picture 0.4 to 1.7 s; it now keeps moving. For the first minutes after a launch, the opt-in <b>Faster shader loading</b> setting removes the last stalls.</li>
+    </ul>
+    <p>The full list is in the <a href="https://github.com/filliformes/palinopsia/blob/master/docs/release-notes/v1.3.6.md">release notes</a>.</p>
+  </details>
+
+  <details class="news" id="new-135">
     <summary><h2>New in 1.3.5</h2></summary>
     <p class="section-lede">Objects in hand. Palinopsia now draws real 3D : a shape of its own or your own model file, a mesh that scribbles and shatters, a picture raised into a landscape or lifted into points, all turned with a drag and brought nearer with the wheel. Crude oil spreads over the picture, MIDI follows a clock and catches your faders, envelopes fire on the sound, and the audio tab shows plainly what comes in, what is heard and what goes out.</p>
     <ul class="new">
