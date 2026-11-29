@@ -340,6 +340,9 @@ const api: ExposedApi = {
   kioskTargetDisplay: () => ipcRenderer.invoke('kiosk:targetDisplay'),
   kioskAutostart: () => ipcRenderer.invoke('kiosk:autostart'),
   kioskSetAutostart: (on: boolean) => ipcRenderer.invoke('kiosk:setAutostart', on),
+  gpuPrefs: () => ipcRenderer.invoke('gpu:prefs'),
+  gpuSetFastShaders: (on: boolean) => ipcRenderer.invoke('gpu:setFastShaders', on),
+  appRelaunch: () => ipcRenderer.invoke('app:relaunch'),
   kioskGlFailed: (where: string) => ipcRenderer.send('kiosk:glFailed', where),
   appAlive: (frames: number) => ipcRenderer.send('app:alive', frames),
   onKioskReopenOutput: (cb: () => void) => {

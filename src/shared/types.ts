@@ -1711,6 +1711,18 @@ export interface AutostartStatus {
   why?: string // why it can't be turned on here
 }
 
+/** Faster shader loading (main/gpuSandbox.ts, gpu.json in userData) : the GPU
+ *  sandbox off from the next launch. Per computer, never in a session. */
+export interface GpuPrefs {
+  fastShaders: boolean
+}
+/** The setting as saved, what this launch runs with, and whether the app can
+ *  restart itself (not under `npm run dev`, whose dev server goes with it). */
+export interface GpuPrefsStatus extends GpuPrefs {
+  active: boolean
+  canRelaunch: boolean
+}
+
 /** The persisted "Installation mode" launch file (kiosk.json). */
 export interface KioskLaunchConfig {
   enabled?: boolean
@@ -2030,6 +2042,11 @@ export interface ExposedApi {
   // Start with the computer (and again after a crash) : status and switch.
   kioskAutostart: () => Promise<AutostartStatus>
   kioskSetAutostart: (on: boolean) => Promise<AutostartStatus>
+  // Faster shader loading (the GPU sandbox off, from the next launch) : status,
+  // switch (main takes a boolean only, from the control window only), restart.
+  gpuPrefs: () => Promise<GpuPrefsStatus>
+  gpuSetFastShaders: (on: boolean) => Promise<GpuPrefsStatus>
+  appRelaunch: () => Promise<boolean>
   // No WebGL at all in this window : an installation relaunches.
   kioskGlFailed: (where: string) => void
   // The control window's frame count, every few seconds (the installation

@@ -17,6 +17,7 @@ import { currentFps, currentSkips, formatHz } from '../perf'
 import { useStore } from '../store'
 import { SIGNAL_FLOW_URL } from '@shared/links'
 import { setGlassEnabled, setMotionEnabled, useGlassEnabled, useMotionEnabled } from '../glass'
+import { GpuSandboxToggle } from './GpuSandboxToggle'
 
 const MB = 1024 * 1024
 
@@ -268,6 +269,7 @@ export function PerformancePanel(): JSX.Element {
             interface motion : {motionOn ? 'on' : 'off'}
           </button>
           </div>
+          <GpuSandboxToggle />
           <p className="font-mono text-[8px] leading-tight text-muted">
             Hover any label, number or chip for what it measures. CPU is measured per section (ms/frame) ; VRAM is estimated from the app’s allocations (render size dominates) ; the whole-GPU and VRAM percentages are read from the graphics driver, and show “-” where it reports no figure. The chips are status indicators, not buttons.
           </p>

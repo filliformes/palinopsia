@@ -1771,6 +1771,18 @@ The **Connect** right-column tab (key `A`) holds the control panels
   with what 0 and 1 mean and its `/opsia/vision/…` address. These are the numbers
   `vision` modulators follow and OSC, the Resolume mapper and the dataflou mesh read;
   the readout keeps them computed while it is open.
+  At the foot of the tab, **faster shader loading (turns off the GPU sandbox)** : off
+  by default, it takes effect at the next launch (**restart to apply**, with a
+  **Restart** button that asks to save first). Inside Chromium's GPU sandbox the
+  graphics driver builds each shader slowly, even one it has cached (measured on an
+  NVIDIA laptop : the same shader in about 2 s inside the sandbox, 6 ms without it), so
+  a few of the first scene changes and Randomize presses after a launch can still hitch;
+  with the sandbox off they do not. The cost : the graphics process, the part of the app
+  that talks to the graphics driver, runs without its sandbox, so a crafted file (a
+  shader, a film, an image) that hit a bug in the graphics driver would no longer be
+  contained. Remembered on this computer (`gpu.json` in the app's settings folder),
+  never in a session, and only settable here or in Installation mode (never over OSC,
+  the Agent or dataflou). The same switch exists on macOS and Linux.
 
 Everything that "listens" to sound reads one shared **audio bus**: coupling,
 Tonicity, the `audio` modulator, World routings, Proximity's `◑` follow, and the
@@ -2323,7 +2335,8 @@ bottom:
   its step sequence) was on when the session was saved (at boot and after every
   self-heal reload; opening a session by hand never starts the sound). **Enable on next
   restart** arms it (it takes effect at the next launch); **use current session**
-  points it at the open session file.
+  points it at the open session file. **Faster shader loading** is offered here too
+  (the same setting as the performance tab's, recommended on your own show machines).
   - **Start with the computer** : after a reboot or a power cut it starts by itself, and
     again if it ever crashes (macOS : a LaunchAgent; Windows : a login item and a check
     every 5 minutes). Turning Installation mode off removes it. Only one copy runs.
