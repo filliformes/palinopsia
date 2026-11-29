@@ -521,10 +521,12 @@ looks, the sound as a ring and as land, Complex Output, and the dome over NDI at
 - **A scene pressed right on the bar** (`launch.ts`) : with Launch on the beat set, a press
   inside the grace just after a beat or bar (or before the beat clock had moved) called itself
   again until the stack ran out, and the scene never came. It lands at once now, as meant.
-- **Sonify switched off during a timed dice** (`store.ts setSonify`) : the dice's sound tween
-  kept feeding the engine its target patch, Sonify on, until the Morph time was over (the
-  voices played on while the Audio Layer kept the engine running). Any other change to the
-  sound, the switch included, ends the tween.
+- **Sonify switched on or off during a timed dice** (`store.ts setSonify`, `audio/soniTween.ts`) :
+  the dice's sound tween kept feeding the engine its target patch until the Morph time was over.
+  Switched off, the voices played on while the Audio Layer kept the engine running; switched on
+  after a dice rolled while the sound was off, it kept the patch "off" and landed there : every
+  voice silent under a page that said on. Turning Sonify on or off now ends the tween, like any
+  other change to the sound.
 - **OSC indexes advertised as ints** (`oscInput.ts`) : `/opsia/launch/quantize`,
   `/opsia/cue/scene` and `/opsia/transition/preset` are read raw but were advertised and fed
   back as floats : a controller echoing the feedback set the quantize to 2 bars.
@@ -532,11 +534,6 @@ looks, the sound as a ring and as land, Complex Output, and the dome over NDI at
   stills are kept only when they are JPEG data URLs of a still's size (`thumbs.ts validThumb`).
 - **Undo keeps the idle return** (`undo.ts`) : undoing New brought the session back without
   its idle return.
-- **Sonify turned on during a timed dice** (`store.ts` setSonify, `audio/soniTween.ts`) : a
-  Sonify dice timed to Morph, rolled while the sound was off, kept feeding the engine its patch
-  ("off") for the rest of the Morph time once Sonify was turned on, and landed there : every voice
-  silent under a page that said on. Turning Sonify on or off now ends the tween, like any other
-  change to the sound.
 - **A dataflou universe or name with accents** (`main/dataflou/index.ts`) : the universe was cut at
   32 characters but the core takes 32 bytes, so a long name with accents (each two bytes) was
   refused and the node never joined the mesh ("its name, universe or folder was refused"). Both
