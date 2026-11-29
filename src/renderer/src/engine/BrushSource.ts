@@ -44,6 +44,7 @@ const BUDGET = 1_200_000
 const FILL = 170e6
 const DEPTH_STEPS = 8192 // depth slots : 64 per stroke rank
 const GRID = 96
+const LIFE_WRAP = 8192 // seconds of sway : float32 keeps a millisecond up there
 
 export const BRUSHES = ['bristle', 'wisp', 'crosshatch']
 
@@ -331,7 +332,7 @@ export class BrushSource implements NativeGenerator {
   private freeRows: number[] = []
   private bornN = 0
   private now = 0 // the layer clock (s)
-  private life = 0 // the living clock (sway), integrated
+  private life = 0 // the living clock (sway), integrated; wrapped at LIFE_WRAP
   private beats = 0 // integrated beats (sync)
   private pointers = new Map<number, Stroke>()
   private walkers: Walker[] = []
@@ -882,7 +883,10 @@ export class BrushSource implements NativeGenerator {
     const frozen = num(this.inputs, 'freeze', 0) >= 0.5
     const speed = this.I('speed', 1, 0, 4)
     if (!frozen) {
-      this.life += dt * speed
+      // (it goes to the GPU as float32 : wrapped so it never grows coarse. The sway's
+      // speeds are per-stroke and share no period, so the wrap is one tiny jolt every
+      // LIFE_WRAP seconds of sway, over two hours at the default speed)
+      this.life = (this.life + dt * speed) % LIFE_WRAP
       this.beats += (dt * speed * tempoBpm()) / 60
     }
 

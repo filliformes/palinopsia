@@ -45,6 +45,10 @@ const MAX_HISTORY = 24
 /** Travelling dots at once (a ring). */
 const MAX_DOTS = 32768
 const DOT_FLOATS = 12
+// the clocks go to the GPU as float32 : the dots' clock is moved back past T_REBASE (the
+// live dots' births with it), the beads' run wraps at RUN_WRAP (one tiny jump, hours apart)
+const T_REBASE = 4096
+const RUN_WRAP = 65536
 const ITEM_FLOATS = 16
 const MAX_ITEMS = MAX_CELLS + MAX_HISTORY + 2
 
@@ -272,9 +276,8 @@ void main() {
 const TRACE_FS = `#version 300 es
 precision highp float;
 uniform float uPx;
-uniform float uT;
+uniform float uRun; // how far the signals ran (the speed integrated on the CPU)
 uniform float uSignal;
-uniform float uSpeed;
 in vec2 vP;
 flat in vec4 vAB;
 flat in vec4 vK;
@@ -295,7 +298,7 @@ void main() {
     if (vS.w < uSignal && vS.z > 0.0) {
       // a signal running out along the trace, from the body to its pad
       float s = mix(vS.x, vS.y, t);
-      float bead = fract(uT * uSpeed / max(vS.z, 1.0) + vS.w) * vS.z;
+      float bead = fract(uRun / max(vS.z, 1.0) + vS.w) * vS.z;
       float ds = (s - bead) * vX.x;
       float r = vK.y * 2.2;
       float bd = length(vec2(ds, d));
@@ -534,6 +537,8 @@ export class AutomataSource implements NativeGenerator {
   private pic: Target | null = null
   private clock = new SlotClock()
   private t = 0
+  private tBase = 0 // the dots' GPU clock is t - tBase
+  private run = 0
   private inputs: Record<string, number | number[]> = {}
   private side: WebGLTexture | null = null
   private slots: Slot[] = []
@@ -977,7 +982,7 @@ export class AutomataSource implements NativeGenerator {
       const o = ((this.dotHead++) % MAX_DOTS) * DOT_FLOATS
       const d = this.dots
       d[o] = p[0]; d[o + 1] = p[1]; d[o + 2] = q[0]; d[o + 3] = q[1]
-      d[o + 4] = Math.random() * 0.3; d[o + 5] = (Math.random() - 0.5) * 0.25; d[o + 6] = to; d[o + 7] = this.t
+      d[o + 4] = Math.random() * 0.3; d[o + 5] = (Math.random() - 0.5) * 0.25; d[o + 6] = to; d[o + 7] = this.t - this.tBase
       d[o + 8] = dur; d[o + 9] = 1 / N; d[o + 10] = 0; d[o + 11] = 0
     }
     this.dotRanges.push({ start, end: this.dotHead, until: this.t + dur })
@@ -1005,6 +1010,11 @@ export class AutomataSource implements NativeGenerator {
     const dt = this.clock.tick(clockSec)
     this.dt = dt
     this.t += dt
+    if (this.t - this.tBase > T_REBASE) {
+      this.tBase += T_REBASE
+      for (let i = this.dotTail; i < this.dotHead; i++) this.dots[(i % MAX_DOTS) * DOT_FLOATS + 7] -= T_REBASE
+      if (this.dotHead > this.dotTail) this.dotDirty.push([this.dotTail, this.dotHead])
+    }
     const hw = domeFill() > 0 ? 0.5 : this.w / Math.max(1, this.h) / 2
     this.hw = hw
 
@@ -1216,8 +1226,9 @@ export class AutomataSource implements NativeGenerator {
     {
       const p = this.traceP.use()
       common(p)
-      p.f1('uLine', line).f1('uPad', clamp01(I('pad', 0.5))).f1('uSignal', signal).f1('uT', this.t)
-      p.f1('uSpeed', 2.2 + audio * level * 8).i1('uSlots', 2)
+      // (integrated : uT x a speed that follows the sound jumped the beads every frame)
+      this.run = (this.run + this.dt * (2.2 + audio * level * 8)) % RUN_WRAP
+      p.f1('uLine', line).f1('uPad', clamp01(I('pad', 0.5))).f1('uSignal', signal).f1('uRun', this.run).i1('uSlots', 2)
       g.bind(2, this.slotTex)
       gl.bindVertexArray(this.segVao)
       p.i1('uRow', 0)
@@ -1232,7 +1243,7 @@ export class AutomataSource implements NativeGenerator {
     if (live > 0) {
       const p = this.dotP.use()
       common(p)
-      p.f1('uT', this.t).f1('uDotSize', dotSize).i1('uSlots', 2)
+      p.f1('uT', this.t - this.tBase).f1('uDotSize', dotSize).i1('uSlots', 2)
       gl.bindVertexArray(this.dotVao)
       const rows = this.focusRect ? [0, 3] : [0]
       for (const row of rows) {

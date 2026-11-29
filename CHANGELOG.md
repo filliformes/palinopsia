@@ -545,6 +545,28 @@ looks, the sound as a ring and as land, Complex Output, and the dome over NDI at
   number that is not one is left out (in Diffusion it could turn the whole field black).
 - **Stamp lets go of shrunk copies** (`engine/StampSource.ts`) : with SHRINK and no LIFE a copy
   shrunk to nothing stayed counted and redrawn until the cap pushed it out.
+- **Strata's cuts no longer strobe on dense percussion** (`engine/StrataSource.ts`) : a break
+  fires on every hit and the hits re-fire about every 3 frames, so with CUT up to 0.3 the whole
+  picture flipped between natural and ink several times a second (and the Flash safety limiter
+  stepped in). A new cut now waits 0.3 s after the last one ended; a hit while a cut is on still
+  holds it, the breaks and every other hit reaction are unchanged, and the cut stays hard.
+- **Long shows keep their motion smooth** (`engine/BrushSource.ts`, `StampSource.ts`,
+  `AutomataSource.ts`, `DiffusionSource.ts`) : the clocks of Living Brushes' sway, Stamp and
+  Automata's dots grew without end and went to the GPU as 32-bit floats, so after many hours at
+  high speed the motion stepped. Stamp's clock and Automata's dot clock are moved back every
+  1024 / 4096 s with the stored birth and leave times (invisible); the Brushes' sway wraps every
+  8192 s of sway (one tiny jolt, over two hours apart at the default speed). Automata's signal
+  beads now run on a speed integrated on the CPU : the old time x speed made them jump every
+  frame when AUDIO moved the speed, more the longer it ran. Diffusion's clock, already wrapped,
+  now moves its paths' point times with it (a path's tail would have stayed for a day).
+- **dataflou : one element of another node's array plays a trigger** (`native/dataflou/df_addon.cc`,
+  `df_world_element.cc`, the core's `node_streams.cpp` marked `PALINOPSIA FIX 3`) : wired into one
+  of our triggers (a scene, a layer's vary), `bands/3` of another node never fired it as its only
+  source, and beside another source it fired on every change of the whole array. The core now
+  mirrors the element that came into that array in its world view, and the trigger fires on the
+  element's own rising edge, half way up the array's range, as a fader does : the other elements
+  moving, or the same value streaming, fire nothing. `tools/dataflou-test` checks it (63 pass;
+  the module before this fails 5). To send upstream with the C interface reader.
 
 ## v1.3.5 — 2026-11-19
 

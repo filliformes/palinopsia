@@ -1,6 +1,6 @@
 # What is vendored here
 
-Written by scripts/vendor-dataflou.mjs. Changed : line endings, and 2 lines of the core marked PALINOPSIA FIX (a source that came back is heard at once; a destination fed by a connection kept from the last run is bound when its source is met).
+Written by scripts/vendor-dataflou.mjs. Changed : line endings, and 4 places of the core marked PALINOPSIA FIX (a source that came back is heard at once; a destination fed by a connection kept from the last run is bound when its source is met; one element of another node's array is mirrored into that array in the world view; (FIX 3, its function)).
 
 | library | version | from | files |
 |---|---|---|---|

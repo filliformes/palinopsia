@@ -1022,7 +1022,12 @@ export class DiffusionSource implements NativeGenerator {
       this.trails.clear()
     }
     const speed = 0.05 + 1.4 * Math.pow(clamp01(num(I, 'speed', 0.3)), 1.5)
-    this.T = (this.T + dt * speed) % 100000
+    this.T += dt * speed
+    if (this.T >= 100000) {
+      // (wrapped : the paths' point times with it, or their tails would stay a day)
+      this.T -= 100000
+      for (const tr of this.trails.values()) for (let i = 0; i < tr.t.length; i++) tr.t[i] -= 100000
+    }
     this.shift = (this.shift + dt * 0.25 * Math.pow(clamp01(num(I, 'breathe', 0.15)), 1.5)) % 4
     this.grainT = (this.grainT + dt) % 1000
 

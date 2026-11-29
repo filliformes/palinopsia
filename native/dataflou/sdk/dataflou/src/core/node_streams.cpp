@@ -929,6 +929,20 @@ void Node::deliver_value(const etl::string<36>& sku, const Text& path, const Tex
     }
 }
 
+// PALINOPSIA FIX 3 : one element of another node's array, mirrored into that
+// array in the world view as mirror_source does a whole param (its other
+// elements as they were, or its init when nothing was known of it yet)
+static void mirror_element(WorldParamNode* arr, size_t index, const ParamValue& value, uint64_t stamp) {
+    if (value.unknown) return;
+    if (arr->value.tag != ParamType::Array || arr->value.unknown || arr->value.of != arr->meta.of ||
+        array_count(arr->value) != arr->meta.size)
+        arr->value = initial_value(arr->meta);
+    if (array_set(arr->value, index, value)) {
+        arr->stamp = stamp;
+        ++arr->change_epoch;   // (what arrived, even unchanged : df_world_param's epoch)
+    }
+}
+
 void Node::deliver_into(InboundEntry& ie, ParamNode* dest, const char* dest_path,
                         const ParamValue& value, bool refresh, uint64_t now) {
     // Lazily resolve source param from world view
@@ -955,8 +969,10 @@ void Node::deliver_into(InboundEntry& ie, ParamNode* dest, const char* dest_path
         }
         if (ie.source_node) source_meta = &ie.source_node->meta;
         else if (ne || (ne = world_.find_node(ie.source_sku.c_str())) != nullptr)
-            if (const auto* arr = resolve_element(ne->params, ie.source_path.c_str(), index))
+            if (const auto* arr = resolve_element(ne->params, ie.source_path.c_str(), index)) {
                 source_meta = &(element = element_meta(arr->meta));
+                mirror_element(const_cast<WorldParamNode*>(arr), index, value, delivering_at_);   // PALINOPSIA FIX 3 : the world shows what one element sent
+            }
     }
 
     // The link's transform, when it has one; else the plain mapping, range to range

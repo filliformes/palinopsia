@@ -51,6 +51,10 @@
 
 #include "dataflou_c.h"
 
+// one element of another node's array, as the world holds it (df_world_element.cc)
+extern "C" bool palinopsia_world_element(const df_node* n, const char* sku, const char* path, df_value* out,
+                                          uint32_t* epoch);
+
 #include "cJSON.h"
 #include "desktop/fine_timer.h"
 
@@ -155,6 +159,9 @@ class Node {
     bool invert = false;
     bool is_bool = false;
     bool unknown = false;  // its node has not declared it yet (just met)
+    bool element = false;  // one element of an array ("bands/3")
+    uint32_t epoch = 0;    // an element's : how many of it came
+    bool spoke = false;    // an element came this poll (changed or not)
     double lo = 0, hi = 1;
     int on = -1;  // -1 : not seen yet
   };
@@ -495,7 +502,7 @@ class Node {
     df_free(json);
     const char* me = df_node_sku(node);
     struct P {
-      std::string type;
+      std::string type, of;  // (of : an array's element type)
       double lo = 0, hi = 1;
     };
     std::map<std::string, std::map<std::string, P>> world;
@@ -518,6 +525,7 @@ class Node {
           }
           P x;
           if (const char* t = cJSON_GetStringValue(cJSON_GetObjectItem(k, "type"))) x.type = t;
+          if (const char* t = cJSON_GetStringValue(cJSON_GetObjectItem(k, "of"))) x.of = t;
           const cJSON* r = cJSON_GetObjectItem(k, "range");
           const cJSON *a = cJSON_GetObjectItem(r, "min"), *b = cJSON_GetObjectItem(r, "max");
           if (cJSON_IsNumber(a) && cJSON_IsNumber(b) && b->valuedouble != a->valuedouble) {
@@ -542,13 +550,20 @@ class Node {
       const auto& tree = w == world.end() ? none : w->second;
       const auto p = tree.find(src);
       P one;
+      bool element = false;
       if (p != tree.end()) one = p->second;
       else {
-        // one element of an array
+        // one element of an array : a value of the element's type, the array's range.
+        // The world lists the array alone : the gate reads the element of it that came
+        // (the core mirrors it there, PALINOPSIA FIX 3)
         const std::string sp = src;
         const size_t cut = sp.rfind('/');
         const auto arr = cut == std::string::npos ? tree.end() : tree.find(sp.substr(0, cut));
-        if (arr != tree.end() && arr->second.type == "array") one = arr->second;
+        if (arr != tree.end() && arr->second.type == "array") {
+          one = arr->second;
+          one.type = arr->second.of == "bool" ? "bool" : arr->second.of.empty() ? "number" : arr->second.of;
+          element = true;
+        }
       }
       if (one.type == "trigger" || one.type == "string" || one.type == "blob") continue;
       Gate g;
@@ -556,11 +571,15 @@ class Node {
       g.path = src;
       g.is_bool = one.type == "bool";
       g.unknown = one.type.empty();
+      g.element = element;
       g.lo = one.lo;
       g.hi = one.hi;
       g.invert = gate_invert.count(std::string(dest) + "\n" + from + "\n" + src) > 0;
       for (const auto& o : had[dest])
-        if (o.sku == g.sku && o.path == g.path && o.invert == g.invert) g.on = o.on;
+        if (o.sku == g.sku && o.path == g.path && o.invert == g.invert) {
+          g.on = o.on;
+          g.epoch = o.epoch;
+        }
       gates[dest].push_back(std::move(g));
     }
     for (const auto& [dest, list] : gates)
@@ -569,7 +588,17 @@ class Node {
   }
 
   // Where a gate's source stands now (-1 : no value known)
-  int gate_now(const Gate& g, std::map<std::string, std::vector<df_world_param>>& seen) {
+  int gate_now(Gate& g, std::map<std::string, std::vector<df_world_param>>& seen) {
+    if (g.element) {
+      // the element as the last array that came carried it; one that came unchanged
+      // (another element moved) is its own arrival, not another source's firing
+      df_value e{};
+      uint32_t epoch = 0;
+      if (!palinopsia_world_element(node, g.sku.c_str(), g.path.c_str(), &e, &epoch)) return -1;
+      g.spoke = epoch != g.epoch;
+      g.epoch = epoch;
+      return gate_level(g, e);
+    }
     auto it = seen.find(g.sku);
     if (it == seen.end()) {
       std::vector<df_world_param> list(df_world_params(node, g.sku.c_str(), nullptr, 0));
@@ -578,19 +607,24 @@ class Node {
     }
     for (const auto& p : it->second) {
       if (p.is_group || g.path != p.path) continue;
-      double v = 0;
-      switch (p.value.type) {
-        case DF_BOOL: v = p.value.b ? 1 : 0; break;
-        case DF_NUMBER: v = (p.value.n - g.lo) / (g.hi - g.lo); break;
-        case DF_V2:
-        case DF_V3:
-        case DF_V4: v = p.value.v[0]; break;
-        case DF_COLOUR: v = p.value.rgba[0] / 255.0; break;
-        default: return -1;
-      }
-      return (v >= 0.5) != g.invert ? 1 : 0;
+      return gate_level(g, p.value);
     }
     return -1;
+  }
+
+  // A source's value : above half its range (1) or not (0), -1 for none known
+  static int gate_level(const Gate& g, const df_value& value) {
+    double v = 0;
+    switch (value.type) {
+      case DF_BOOL: v = value.b ? 1 : 0; break;
+      case DF_NUMBER: v = (value.n - g.lo) / (g.hi - g.lo); break;
+      case DF_V2:
+      case DF_V3:
+      case DF_V4: v = value.v[0]; break;
+      case DF_COLOUR: v = value.rgba[0] / 255.0; break;
+      default: return -1;
+    }
+    return (v >= 0.5) != g.invert ? 1 : 0;
   }
 
   void triggers() {
@@ -612,13 +646,14 @@ class Node {
           }
           const int now = gate_now(x, seen);
           if (now < 0) continue;
-          if (x.on >= 0 && now == x.on && x.is_bool && g->second.size() == 1 && times >= 2) {
-            // on and off (or off and on) within one poll : it rose once
+          if (x.on >= 0 && now == x.on && x.is_bool && !x.element && g->second.size() == 1 && times >= 2) {
+            // on and off (or off and on) within one poll : it rose once (an element
+            // comes with every change of its array : not said by its count)
             ++rose;
           } else if (x.on == 0 && now == 1) {
             ++rose;
           }
-          if (now != x.on) ++moved;
+          if (now != x.on || x.spoke) ++moved;
           x.on = now;
         }
         // what else fired it (a trigger wired too, a hand on the mesh)

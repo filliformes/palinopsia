@@ -128,7 +128,9 @@
     },
     {
       "target_name": "dataflou",
-      "sources": [ "df_addon.cc" ],
+      # (df_world_element.cc reads the world through the C interface's private header)
+      "sources": [ "df_addon.cc", "df_world_element.cc" ],
+      "include_dirs": [ "<(df)/capi/src" ],
       # (node-gyp's addon defaults turn C++ exceptions off on macOS for the module
       # itself, after target_defaults : the addon catches the core's, so on again here)
       "xcode_settings": {
