@@ -830,6 +830,7 @@ export class AutomataSource implements NativeGenerator {
       if (j.at > this.t || performance.now() - start > budgetMs || j.cell >= this.cells.length) { keep.push(j); continue }
       const c = this.cells[j.cell]
       if (c.prev >= 0) { keep.push(j); continue } // still morphing : after it
+      if (j.fresh && this.t - c.lastAt < this.minGap()) { keep.push(j); continue } // (clicks too : never a strobe)
       const s = this.allocSlot()
       if (s < 0) { keep.push(j); continue }
       if (j.fresh) c.gen++
