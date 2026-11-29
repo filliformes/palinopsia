@@ -199,6 +199,8 @@ const RANDOMIZE_SKIP: Record<string, RegExp> = {
   'gen-marble': /^(color[1-6]|water)$/,
   // Sand Plate : the sand and its plate are chosen with the surface (its presets).
   'gen-sandplate': /^(sand|plate)$/,
+  // Automata : white ink on black paper is the look; its presets carry the other inks.
+  'gen-automata': /^(ink|paper|invert)$/,
   // Fur : a coat's colors go together (its presets).
   'gen-fur': /^(tip|root|skin|markColor)$/,
   // Model : the line and ground colors, the depth it hands on and hiding the far lines

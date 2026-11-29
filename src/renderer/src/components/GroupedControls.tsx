@@ -53,6 +53,13 @@ export const CONTROL_GROUPS: Record<string, ControlGroup[]> = {
     g('light', 'sun', 'sunHeight', 'glow', 'shadow', 'sky', 'light', 'shade'),
     g('paint', 'brush', 'mixing', 'impasto', 'canvas')
   ],
+  // Automata : the page · the glyph's body · its traces and look · time, sound and color
+  'gen-automata': [
+    g('page', 'cols', 'rows', 'layout', 'spacing', 'stretch', 'seed', 'newPage', 'newGlyph', 'vary', 'varyBy'),
+    g('body', 'symmetry', 'detail', 'density', 'birth', 'survive', 'steps', 'margin', 'split', 'round', 'weight', 'breathe'),
+    g('traces and look', 'traces', 'length', 'bundle', 'turns', 'pad', 'line', 'frame', 'signal', 'look', 'dots', 'dotSize'),
+    g('time, sound, color', 'rate', 'sync', 'order', 'morph', 'morphTime', 'hits', 'audio', 'side', 'ink', 'paper', 'ground', 'invert', 'hue')
+  ],
   // Stamp : what lays a copy and where · what a copy looks like · how the pile lives
   // (three columns of 11, 13 and 11)
   'gen-stamp': [
@@ -454,6 +461,19 @@ const DIMS: Record<string, (q: Dim) => Why> = {
   },
   // Marbling (engine/marbleWorker.ts) : the currents, the comb and the swirl all
   // run on EVOLVE; SYNC only times AUTO; COLORS takes the first N colors.
+  // Automata : the traces' settings need traces; the dots need the dot look or morph
+  'gen-automata': ({ zero, is, isnt }) => {
+    const d: Why = {}
+    if (zero('traces') && zero('frame')) put(d, ['length', 'bundle', 'turns', 'pad', 'line', 'signal'], 'Traces and frames are at 0 : there is no trace.')
+    else if (zero('traces')) put(d, ['length', 'bundle', 'turns'], 'Traces is at 0 : only the frames are drawn.')
+    if (isnt('look', 2) && isnt('morph', 2)) put(d, ['dots', 'dotSize'], 'Neither the look nor the morph is dots.')
+    if (zero('rate')) put(d, ['sync'], 'New glyphs / s is at 0 : nothing is written by itself.')
+    if (zero('vary')) put(d, ['varyBy'], 'Vary is at 0 : every glyph follows the same settings.')
+    if (zero('steps')) put(d, ['birth', 'survive'], 'Smoothing is at 0 : the raw noise is kept.')
+    if (is('symmetry', 0)) put(d, ['split'], 'Symmetry is none : there is no mirror line to split along.')
+    if (is('ground', 0)) put(d, ['paper'], 'Paper opacity is at 0.')
+    return d
+  },
   'gen-stamp': ({ zero, is, isnt }) => {
     const d: Why = {}
     if (zero('notes')) put(d, ['channel'], 'MIDI notes is off.')
