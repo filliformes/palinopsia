@@ -1377,7 +1377,7 @@ export const THEMES: Theme[] = [
     blends: ['normal'], layers: [1, 1], useB: 0, feedback: 0, density: 0.5, drift: 0.1,
     vibe: { mixSrc: 1 },
     context: { trails: 0, haze: 0, bloom: 0, depth: 0, lightGlow: 0, pbrTexture: 0 },
-    motion: { ...SLOW, rate: [0.005, 0.03], skip: '^(draw|pen|penX|penY|brush|paint|colorPick|hatch|sync|replay|count|freeze|groundOp|ground|stroke|undo|clear|bloom|lift|haze)$' }
+    motion: { ...SLOW, rate: [0.005, 0.03], skip: '^(draw|pen|penX|penY|brush|paint|colorPick|hatch|sync|replay|count|freeze|groundOp|ground|stroke|undo|clear|bloom|lift|haze|brightness|contrast|gamma)$' }
   }),
   mk({
     id: 'painted-film', name: 'Painted Film', family: 'Living Surfaces',
@@ -1397,7 +1397,7 @@ export const THEMES: Theme[] = [
     blends: ['normal'], layers: [2, 2], useB: 0, feedback: 0, density: 0.5, drift: 0.1,
     vibe: { mixSrc: 1 },
     context: { trails: 0, haze: 0, bloom: 0, depth: 0, lightGlow: 0, pbrTexture: 0 },
-    motion: { ...SLOW, rate: [0.005, 0.02], skip: '^(draw|pen|penX|penY|brush|paint|colorPick|hatch|sync|replay|count|freeze|groundOp|ground|stroke|undo|clear|bloom|lift|haze)$' }
+    motion: { ...SLOW, rate: [0.005, 0.02], skip: '^(draw|pen|penX|penY|brush|paint|colorPick|hatch|sync|replay|count|freeze|groundOp|ground|stroke|undo|clear|bloom|lift|haze|brightness|contrast|gamma)$' }
   }),
   mk({
     id: 'hatched-paper', name: 'Hatched Paper', family: 'Living Surfaces',
@@ -1413,7 +1413,7 @@ export const THEMES: Theme[] = [
     blends: ['normal'], layers: [1, 1], useB: 0, feedback: 0, density: 0.5, drift: 0.1,
     vibe: { mixSrc: 1 },
     context: { trails: 0, haze: 0, bloom: 0, depth: 0, lightGlow: 0, pbrTexture: 0 },
-    motion: { ...SLOW, rate: [0.005, 0.02], skip: '^(draw|pen|penX|penY|brush|paint|colorPick|hatch|sync|replay|count|freeze|groundOp|ground|stroke|undo|clear|bloom|lift|haze)$' }
+    motion: { ...SLOW, rate: [0.005, 0.02], skip: '^(draw|pen|penX|penY|brush|paint|colorPick|hatch|sync|replay|count|freeze|groundOp|ground|stroke|undo|clear|bloom|lift|haze|brightness|contrast|gamma)$' }
   }),
   // Diffusion : colors carried on curves spread into a soft field, kept dark and matte (its
   // presets, the Vibe at source mix 1, a World with no haze : the gradient is the air).
@@ -1432,7 +1432,7 @@ export const THEMES: Theme[] = [
     blends: ['normal'],
     vibe: { mixSrc: 1 },
     context: { trails: 0, haze: 0, bloom: 0, depth: 0, lightGlow: 0, pbrTexture: 0 },
-    motion: { ...SLOW, rate: [0.005, 0.03], skip: '^(curves|tool|colorPick|detail|people|levels|groundOp|bands|picture|audio|count|sens|trail|width|bend|bloom|lift|haze)$' }
+    motion: { ...SLOW, rate: [0.005, 0.03], skip: '^(curves|tool|colorPick|detail|people|levels|groundOp|bands|picture|audio|count|sens|trail|width|bend|bloom|lift|haze|brightness|contrast|gamma)$' }
   }),
   mk({
     id: 'contour-field', name: 'Contour Field', family: 'Living Surfaces',
@@ -1446,13 +1446,17 @@ export const THEMES: Theme[] = [
     bgSources: ['solid-color'],
     bgOpacity: 0,
     presets: {'gen-diffuse': ['Contours', 'Picture contours']},
+    // (darkness and the layer Grade's exposure are never swept : the motion took
+    // darkness to 0.6 and the frame to 0.07, and a Grade's brightness swung by
+    // ±0.6 blacked the whole layer; the same Grade guard on every Diffusion and
+    // Living Brushes theme)
     pickInputs: { 'gen-diffuse': { curves: [4], levels: [4, 5, 6, 7] }, 'fx-grade': { brightness: [0], contrast: [1.02, 1.08], saturation: [1], lift: [0], gamma: [1] } },
     layerFx: ['fx-grade'],
     layers: [2, 2], useB: 0, feedback: 0, density: 0.5, drift: 0.1,
     blends: ['normal'],
     vibe: { mixSrc: 1 },
     context: { trails: 0, haze: 0, bloom: 0, depth: 0, lightGlow: 0, pbrTexture: 0 },
-    motion: { ...SLOW, rate: [0.005, 0.03], skip: '^(curves|tool|colorPick|detail|people|levels|groundOp|bands|picture|audio|count|sens|trail|width|bend|bloom|lift|haze)$' }
+    motion: { ...SLOW, rate: [0.005, 0.03], skip: '^(curves|tool|colorPick|detail|people|levels|groundOp|bands|picture|audio|count|sens|trail|width|bend|bloom|lift|haze|darkness|brightness|contrast|gamma)$' }
   }),
   mk({
     id: 'gradient-wake', name: 'Gradient Wake', family: 'Living Surfaces',
@@ -1472,7 +1476,7 @@ export const THEMES: Theme[] = [
     blends: ['normal'],
     vibe: { mixSrc: 1 },
     context: { trails: 0, haze: 0, bloom: 0, depth: 0, lightGlow: 0, pbrTexture: 0 },
-    motion: { ...SLOW, rate: [0.005, 0.03], skip: '^(curves|tool|colorPick|detail|people|levels|groundOp|bands|picture|audio|count|sens|trail|width|bend|bloom|lift|haze)$' }
+    motion: { ...SLOW, rate: [0.005, 0.03], skip: '^(curves|tool|colorPick|detail|people|levels|groundOp|bands|picture|audio|count|sens|trail|width|bend|bloom|lift|haze|brightness|contrast|gamma)$' }
   }),
   mk({
     id: 'liquid-metal', name: 'Liquid Metal', family: 'Living Surfaces',
@@ -2353,7 +2357,7 @@ export const THEMES: Theme[] = [
     bgOpacity: 0,
     blends: ['normal'], layers: [2, 2], useB: 0, feedback: 0,
     vibe: { mixSrc: 0.8 },
-    motion: { skip: '^(curves|tool|colorPick|detail|people|levels|groundOp|picture|cuts|films|threshold|smooth)$' }
+    motion: { skip: '^(curves|tool|colorPick|detail|people|levels|groundOp|picture|cuts|films|threshold|smooth|brightness|contrast|gamma)$' }
   }),
   mk({
     id: 'inhabited', name: 'Inhabited', family: 'Film Wall',

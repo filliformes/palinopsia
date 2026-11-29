@@ -111,9 +111,16 @@ void main() {
 
 // The curves found in the picture (the people's outline, the contour levels), drawn at
 // the solve's size : a pixel on the line takes its side's color, the rest is left free.
+// The contour levels are cut in the picture's OWN brightness range (uLo..uHi, read off
+// the sidechain : contour()), not in 0..1 : a dark or flat picture (a drift field at
+// 0..0.13, a dye field at 0.51..0.57) crossed no fixed step at all, the solve fell to
+// the ground and the frame went black (Contour Field : 3 generations in 45 fully black).
+// PICTURE COLORS take the picture's own color down to a floor under the palette's : a
+// darker one is raised toward it (at most 3x, its hue kept), a near-black one is the
+// palette's (dark pictures painted their curves near black).
 const PIC_FS = `${FS_HEAD}
 uniform sampler2D uSide, uMask;
-uniform float uMode, uLevels, uHw, uSides, uAlong, uShift, uPicture, uT, uHasMask;
+uniform float uMode, uLevels, uHw, uSides, uAlong, uShift, uPicture, uT, uHasMask, uLo, uHi;
 uniform vec2 uRes;
 uniform vec3 uPal[4];
 in vec2 vUV;
@@ -124,10 +131,12 @@ vec3 ramp(float x) {
   float f = smoothstep(0.0, 1.0, fract(x));
   return mix(uPal[a], uPal[(a + 1) % 4], f);
 }
+// (premultiplied, as the small grid contour() reads the range from : the picture as seen)
+vec3 seenAt(vec2 uv) { vec4 c = texture(uSide, uv); return c.rgb * clamp(c.a, 0.0, 1.0); }
 float lumaAt(vec2 uv) {
   vec2 d = 1.5 / uRes;
-  vec3 c = texture(uSide, uv + vec2(d.x, d.y)).rgb + texture(uSide, uv - vec2(d.x, d.y)).rgb
-         + texture(uSide, uv + vec2(d.x, -d.y)).rgb + texture(uSide, uv + vec2(-d.x, d.y)).rgb;
+  vec3 c = seenAt(uv + vec2(d.x, d.y)) + seenAt(uv - vec2(d.x, d.y))
+         + seenAt(uv + vec2(d.x, -d.y)) + seenAt(uv + vec2(-d.x, d.y));
   return dot(c * 0.25, vec3(0.299, 0.587, 0.114));
 }
 vec3 picAt(vec2 uv) {
@@ -136,6 +145,18 @@ vec3 picAt(vec2 uv) {
   return c.rgb * 0.25;
 }
 float maskAt(vec2 uv) { return texture(uMask, vec2(uv.x, 1.0 - uv.y)).r; }
+float lum(vec3 c) { return dot(c, vec3(0.299, 0.587, 0.114)); }
+vec3 painted(vec3 c, vec2 uv) {
+  if (uPicture <= 0.0) return c;
+  vec3 p = picAt(uv);
+  float lp = lum(p), fl = 0.6 * lum(c);
+  if (lp < fl) {
+    vec3 up = p * min(fl / max(lp, 1e-3), 3.0);
+    p = mix(c, up, clamp(lp * 3.0 / max(fl, 1e-3), 0.0, 1.0));
+  }
+  return mix(c, p, uPicture);
+}
+float stepAt(vec2 uv, float N) { return floor(clamp((lumaAt(uv) - uLo) / max(uHi - uLo, 1e-3), 0.0, 0.9999) * N); }
 void main() {
   vec2 uv = vUV;
   vec2 px = uHw / uRes;
@@ -153,16 +174,16 @@ void main() {
     vec3 inner = ramp(uShift + uAlong * 2.0 * u);
     vec3 outer = mix(inner, ramp(uShift + 1.0 + uAlong * 2.0 * u), uSides);
     vec3 c = inside ? inner : outer;
-    o = vec4(mix(c, picAt(uv), uPicture), 1.0);
+    o = vec4(painted(c, uv), 1.0);
   } else {
     // the contour levels of the picture : where its brightness crosses a step
     float N = max(2.0, uLevels);
-    float k = floor(clamp(lumaAt(uv), 0.0, 0.9999) * N);
+    float k = stepAt(uv, N);
     float kn = k;
     bool edge = false;
     for (int i = 0; i < 4; i++) {
       vec2 d = i == 0 ? vec2(px.x, 0.0) : i == 1 ? vec2(-px.x, 0.0) : i == 2 ? vec2(0.0, px.y) : vec2(0.0, -px.y);
-      float kk = floor(clamp(lumaAt(uv + d), 0.0, 0.9999) * N);
+      float kk = stepAt(uv + d, N);
       if (kk != k) { edge = true; kn = kk; }
     }
     if (!edge) discard;
@@ -170,7 +191,7 @@ void main() {
     vec3 own = ramp(uShift + k * stp);
     vec3 other = ramp(uShift + kn * stp);
     vec3 c = mix(mix(own, other, 0.5), own, uSides);
-    o = vec4(mix(c, picAt(uv), uPicture), 1.0);
+    o = vec4(painted(c, uv), 1.0);
   }
 }`
 
@@ -429,7 +450,13 @@ export class DiffusionSource implements NativeGenerator {
   private lastHash = -1
   private sameLooks = 0
   private hasResult = false
-  private foundAt = -1e9 // when the picture last gave curves (people, moving things)
+  private foundAt = -1e9 // when the picture last gave curves (people, moving things, contours)
+  // the contours' brightness range, read off the sidechain (contour())
+  private lvLo = 0
+  private lvHi = 1
+  private lvFresh = true
+  private lvOk = false
+  private lvHist = new Uint32Array(256)
 
   constructor(gl: WebGL2RenderingContext, private w: number, private h: number) {
     gl.getExtension('EXT_color_buffer_float')
@@ -672,6 +699,42 @@ export class DiffusionSource implements NativeGenerator {
     return !!got
   }
 
+  /** The contour levels' range : the sidechain's own brightness, 5th to 95th
+   *  percentile of the small grid, followed over about a second (the level lines
+   *  never jump), widened to at least 0.04. Measured on Contour Field before : its
+   *  sidechains spanned 0..0.13 (a drift field), 0.51..0.57 (a dye field) or less,
+   *  inside one fixed step of four to seven, and drew no line. A picture flatter than
+   *  0.015 gives no contours : the wandering curves stand in (render()). */
+  private contour(dt: number, nowMs: number): void {
+    if (!this.side) { this.lvOk = false; return }
+    if (!this.readSide(nowMs)) return
+    const H = this.lvHist
+    H.fill(0)
+    const n = GRID * GRID
+    for (let i = 0; i < n; i++) H[this.cur[i]]++
+    let acc = 0, lo = -1, hi = 255
+    for (let v = 0; v < 256; v++) {
+      acc += H[v]
+      if (lo < 0 && acc >= n * 0.05) lo = v
+      if (acc >= n * 0.95) { hi = v; break }
+    }
+    let a = lo / 255, b = hi / 255
+    this.lvOk = b - a >= 0.015
+    if (!this.lvOk) return
+    this.foundAt = nowMs
+    const MIN = 0.04
+    if (b - a < MIN) {
+      const m = Math.min(1 - MIN / 2, Math.max(MIN / 2, (a + b) / 2))
+      a = m - MIN / 2
+      b = m + MIN / 2
+    }
+    // (a range that left the one followed altogether, a new picture : taken at once)
+    const k = this.lvFresh || a > this.lvHi || b < this.lvLo ? 1 : 1 - Math.exp(-Math.max(0, dt) / 1.2)
+    this.lvFresh = false
+    this.lvLo += (a - this.lvLo) * k
+    this.lvHi += (b - this.lvHi) * k
+  }
+
   /** The moving things of the sidechain layer : each one leaves a path, a curve that
    *  dissolves from its tail (the Synth's finder and tracker, its own instance). */
   private thingsStep(dt: number, nowMs: number): void {
@@ -885,7 +948,15 @@ export class DiffusionSource implements NativeGenerator {
       let rr = lr + (tmp[3] - lr) * sides, rg = lg + (tmp[4] - lg) * sides, rb = lb + (tmp[5] - lb) * sides
       if (c.color && picture > 0) {
         const k = i * 3
-        const pr = c.color[k], pg = c.color[k + 1], pb = c.color[k + 2]
+        let pr = c.color[k], pg = c.color[k + 1], pb = c.color[k + 2]
+        // the picture's color down to a floor under the palette's (as PIC_FS painted())
+        const lp = pr * 0.299 + pg * 0.587 + pb * 0.114
+        const fl = 0.6 * (lr * 0.299 + lg * 0.587 + lb * 0.114)
+        if (lp < fl) {
+          const up = Math.min(fl / Math.max(lp, 1e-3), 3)
+          const w = Math.min(1, (lp * 3) / Math.max(fl, 1e-3))
+          pr = lr + (pr * up - lr) * w; pg = lg + (pg * up - lg) * w; pb = lb + (pb * up - lb) * w
+        }
         lr += (pr - lr) * picture; lg += (pg - lg) * picture; lb += (pb - lb) * picture
         rr += (pr - rr) * picture; rg += (pg - rg) * picture; rb += (pb - rb) * picture
       }
@@ -942,6 +1013,8 @@ export class DiffusionSource implements NativeGenerator {
     if (mode === 3 && dt > 0) this.thingsStep(dt, nowMs)
     else if (mode !== 3 && this.trails.size) this.trails.clear()
     if (mode === 2) this.peopleStep(nowMs)
+    if (mode === 4) this.contour(dt, nowMs)
+    else this.lvFresh = true
 
     const pal: number[] = []
     for (let i = 0; i < 4; i++) pal.push(...col(I, `color${i + 1}`, DEF_PAL[i]))
@@ -958,8 +1031,9 @@ export class DiffusionSource implements NativeGenerator {
     const trails = mode === 3 ? this.trailCurves() : []
     if ((mode === 2 && this.hasMask) || trails.length >= 2) this.foundAt = nowMs
     // until the picture gives curves (no sidechain, nobody found, nothing moving for
-    // 2 s, a single path), the wandering curves stand in : never a dead black frame
-    const standIn = (mode === 2 || mode === 3) && nowMs - this.foundAt > 2000
+    // 2 s, a single path, a picture too flat for contours), the wandering curves stand
+    // in : never a dead black frame
+    const standIn = (mode === 2 || mode === 3 || mode === 4) && nowMs - this.foundAt > 2000
     if (mode === 1 || standIn) for (const w of this.wanderers) this.emit(this.wanderCurve(w), pal, gr, 0, sides, along, picture, px)
     for (const c of trails) this.emit(c, pal, gr, 0, sides, along, picture, px)
     for (const c of this.logged) this.emit(c, pal, gr, drift, sides, along, 0, px)
@@ -979,12 +1053,12 @@ export class DiffusionSource implements NativeGenerator {
     gl.clear(gl.COLOR_BUFFER_BIT)
     const palF = new Float32Array(pal)
     const bandHwPx = Math.max(1.25, this.halfWidth() / px)
-    if ((mode === 2 && this.hasMask) || (mode === 4 && this.side)) {
+    if ((mode === 2 && this.hasMask) || (mode === 4 && this.side && this.lvOk)) {
       const p = this.picP
       p.use().i1('uSide', 0).i1('uMask', 1).f2('RENDERSIZE', L0.w, L0.h).f2('uRes', L0.w, L0.h)
         .f1('uMode', mode === 2 ? 0 : 1).f1('uLevels', Math.round(Math.max(2, Math.min(12, num(I, 'levels', 5)))))
         .f1('uHw', bandHwPx).f1('uSides', sides).f1('uAlong', along).f1('uShift', this.shift).f1('uPicture', picture)
-        .f1('uT', this.T).f1('uHasMask', this.hasMask ? 1 : 0)
+        .f1('uT', this.T).f1('uHasMask', this.hasMask ? 1 : 0).f1('uLo', this.lvLo).f1('uHi', this.lvHi)
       gl.uniform3fv(p.u('uPal'), palF)
       g.bind(0, this.side ?? this.blank())
       g.bind(1, this.maskTex ?? this.blank())
