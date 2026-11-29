@@ -73,6 +73,9 @@ interface Snapshot {
   // The Complex Output setup (screens, slices, masks), this computer's like the rig :
   // an edit to it is a step. Whether it is live is not.
   complexOut: FullState['complexOut']
+  // An installation's idle return (the session's) : New clears it, so an undo of
+  // New must bring it back with the rest of the session.
+  idleReturn: FullState['idleReturn']
 }
 
 function snap(): Snapshot {
@@ -105,7 +108,8 @@ function snap(): Snapshot {
     seqLanes: s.seqLanes,
     lightsSession: s.lightsSession,
     lightRig: s.lightRig,
-    complexOut: s.complexOut
+    complexOut: s.complexOut,
+    idleReturn: s.idleReturn
   }
 }
 
@@ -150,7 +154,8 @@ function differs(a: Snapshot, b: Snapshot): boolean {
     a.seqLanes !== b.seqLanes ||
     a.lightsSession !== b.lightsSession ||
     !sameRig(a.lightRig, b.lightRig) ||
-    a.complexOut !== b.complexOut
+    a.complexOut !== b.complexOut ||
+    a.idleReturn !== b.idleReturn
   )
 }
 
@@ -211,7 +216,8 @@ function apply(s: Snapshot): void {
     pins: s.pins,
     ruleSeq: s.ruleSeq, // (saved on this machine by engine/ruleSeq.ts as it changes)
     seqLanes: s.seqLanes,
-    lightsSession: s.lightsSession
+    lightsSession: s.lightsSession,
+    idleReturn: s.idleReturn
   })
   // The rig as it was (saved on this computer like any rig edit), the lights left
   // on or off as they are now; a fixture no longer there is no longer picked.
@@ -408,6 +414,7 @@ function describeDiff(a: Snapshot, b: Snapshot): string {
   if (a.seqLanes !== b.seqLanes) return 'Seq transport'
   if (a.lightsSession !== b.lightsSession || !sameRig(a.lightRig, b.lightRig)) return 'lights'
   if (a.complexOut !== b.complexOut) return 'Complex Output'
+  if (a.idleReturn !== b.idleReturn) return 'idle return'
   if (a.worlds !== b.worlds || a.world !== b.world) return 'world'
   if (a.sonify !== b.sonify) return 'sonify'
   if (a.audioLayer !== b.audioLayer) return 'audio layer'
