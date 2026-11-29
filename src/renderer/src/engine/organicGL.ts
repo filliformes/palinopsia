@@ -39,19 +39,34 @@ export interface Target {
   h: number
 }
 
+// Programs link in the BACKGROUND (KHR_parallel_shader_compile) : asking a
+// link status right after linkProgram waits for the whole compile, and a native
+// source made on a scene change froze the frame for it (Mycelium : 393 ms,
+// measured 2026-11-29). The status is asked once the link is done (`ok`,
+// lazily), and a native slot waits for its engine's programs (enginesReady,
+// nativeGenerators.ts syncNativeSlot) before it shows the new engine.
+const parallel = new WeakMap<WebGL2RenderingContext, { COMPLETION_STATUS_KHR: number } | null>()
+function parallelExt(gl: WebGL2RenderingContext): { COMPLETION_STATUS_KHR: number } | null {
+  let x = parallel.get(gl)
+  if (x === undefined) {
+    x = gl.getExtension('KHR_parallel_shader_compile') as { COMPLETION_STATUS_KHR: number } | null
+    parallel.set(gl, x)
+  }
+  return x
+}
+
 export class Prog {
   readonly p: WebGLProgram
   private locs = new Map<string, WebGLUniformLocation | null>()
-  ok = true
-  constructor(private gl: WebGL2RenderingContext, fs: string, label: string, vs = VS) {
+  private v: WebGLShader | null
+  private f: WebGLShader | null
+  private okKnown: boolean | null = null
+  private linked = false
+  constructor(private gl: WebGL2RenderingContext, fs: string, private label: string, vs = VS) {
     const compile = (type: number, src: string): WebGLShader => {
       const s = gl.createShader(type)!
       gl.shaderSource(s, src)
       gl.compileShader(s)
-      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
-        console.error(`[${label}] compile:`, gl.getShaderInfoLog(s))
-        this.ok = false
-      }
       return s
     }
     const v = compile(gl.VERTEX_SHADER, vs)
@@ -60,14 +75,39 @@ export class Prog {
     gl.attachShader(p, v)
     gl.attachShader(p, f)
     gl.bindAttribLocation(p, 0, 'p')
-    gl.linkProgram(p)
-    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) {
-      console.error(`[${label}] link:`, gl.getProgramInfoLog(p))
-      this.ok = false
-    }
-    gl.deleteShader(v)
-    gl.deleteShader(f)
+    gl.linkProgram(p) // (no status here : see above)
+    this.v = v
+    this.f = f
     this.p = p
+  }
+  /** The link has finished (never waits). */
+  done(): boolean {
+    if (this.linked) return true
+    const x = parallelExt(this.gl)
+    if (!x || this.gl.getProgramParameter(this.p, x.COMPLETION_STATUS_KHR)) this.linked = true
+    return this.linked
+  }
+  /** It compiled and linked (asked once; waits for the link if it is not done). */
+  get ok(): boolean {
+    if (this.okKnown !== null) return this.okKnown
+    const gl = this.gl
+    let ok = true
+    for (const s of [this.v, this.f]) {
+      if (s && !gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
+        console.error(`[${this.label}] compile:`, gl.getShaderInfoLog(s))
+        ok = false
+      }
+    }
+    if (ok && !gl.getProgramParameter(this.p, gl.LINK_STATUS)) {
+      console.error(`[${this.label}] link:`, gl.getProgramInfoLog(this.p))
+      ok = false
+    }
+    if (this.v) gl.deleteShader(this.v)
+    if (this.f) gl.deleteShader(this.f)
+    this.v = this.f = null
+    this.linked = true
+    this.okKnown = ok
+    return ok
   }
   u(name: string): WebGLUniformLocation | null {
     let l = this.locs.get(name)
@@ -87,7 +127,32 @@ export class Prog {
   f4(n: string, a: number, b: number, c: number, d: number): this { this.gl.uniform4f(this.u(n), a, b, c, d); return this }
   i1(n: string, a: number): this { this.gl.uniform1i(this.u(n), a); return this }
   i2(n: string, a: number, b: number): this { this.gl.uniform2i(this.u(n), a, b); return this }
-  dispose(): void { this.gl.deleteProgram(this.p) }
+  dispose(): void {
+    if (this.v) this.gl.deleteShader(this.v)
+    if (this.f) this.gl.deleteShader(this.f)
+    this.v = this.f = null
+    this.gl.deleteProgram(this.p)
+  }
+}
+
+// The engines made while collecting (syncNativeSlot : the ones a new native
+// source makes, so its slot knows when their programs have linked).
+let collecting: EngineGL[] | null = null
+/** Run `make`, returning what it made and the EngineGLs it built meanwhile. */
+export function collectEngines<T>(make: () => T): { value: T; engines: EngineGL[] } {
+  const prev = collecting
+  const engines: EngineGL[] = []
+  collecting = engines
+  try {
+    return { value: make(), engines }
+  } finally {
+    collecting = prev
+  }
+}
+/** Every program of these engines has linked (never waits). */
+export function enginesReady(engines: readonly EngineGL[]): boolean {
+  for (const e of engines) if (!e.ready()) return false
+  return true
 }
 
 /** Fullscreen triangle on its own VAO, float targets, and the bookkeeping to
@@ -110,6 +175,13 @@ export class EngineGL {
     gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0)
     gl.bindVertexArray(null)
     this.pointVao = gl.createVertexArray()!
+    collecting?.push(this)
+  }
+
+  /** Every program made so far has linked (never waits). */
+  ready(): boolean {
+    for (const p of this.progs) if (!p.done()) return false
+    return true
   }
 
   /** Draw `count` points (program in use) into `fbo`, ADDED to what is there

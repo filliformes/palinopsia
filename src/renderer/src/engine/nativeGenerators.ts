@@ -13,6 +13,7 @@
 // modulation and OSC exactly as for an ISF generator.
 
 import { NcaSource } from './NcaSource'
+import { collectEngines, enginesReady, type EngineGL } from './organicGL'
 import { ReactionSource } from './ReactionSource'
 import { FluidSource } from './FluidSource'
 import { PhysarumSource } from './PhysarumSource'
@@ -135,6 +136,33 @@ export function nativeGeneratorFactory(id: string | null | undefined): Factory |
 export interface NativeSlot {
   id: string
   src: NativeGenerator
+  // its engines (organicGL), while their programs still link in the background :
+  // the slot draws nothing until they have (Compositor Layer : nativeShowing)
+  engines?: EngineGL[]
+  // a new engine being made for this slot while the old one plays on
+  next?: NativeSlot
+}
+
+/** Free a slot's engine, and the one being made for it. */
+export function disposeNativeSlot(slot: NativeSlot | null | undefined): void {
+  if (!slot) return
+  slot.next?.src.dispose()
+  slot.next = undefined
+  slot.src.dispose()
+}
+
+/** The slot is still waiting for an engine's programs (its own, or the next
+ *  one's) : a load not settled yet. */
+export function nativePending(slot: NativeSlot | null | undefined): boolean {
+  return !!slot && (!!slot.next || (!!slot.engines && !enginesReady(slot.engines)))
+}
+
+/** The slot's engine has linked its programs and can draw (never waits). */
+export function nativeShowing(slot: NativeSlot): boolean {
+  if (!slot.engines) return true
+  if (!enginesReady(slot.engines)) return false
+  slot.engines = undefined
+  return true
 }
 
 /** Reconcile one slot : create, keep, swap or drop its engine, then feed it the
@@ -151,13 +179,42 @@ export function syncNativeSlot(
 ): NativeSlot | null {
   const make = nativeGeneratorFactory(id)
   if (!make || !id) {
-    cur?.src.dispose()
+    disposeNativeSlot(cur)
     return null
+  }
+  // (back to the engine already playing : the one being made is let go)
+  if (cur && cur.id === id && cur.next) {
+    cur.next.src.dispose()
+    cur.next = undefined
   }
   let slot = cur
   if (!slot || slot.id !== id) {
-    cur?.src.dispose()
-    slot = { id, src: make(gl, w, h) }
+    // The new engine links its programs in the background (organicGL Prog) : the
+    // old one plays on until they have, then hands over (no frozen frame while
+    // it compiles, no black frame after).
+    if (cur?.next && cur.next.id !== id) {
+      cur.next.src.dispose()
+      cur.next = undefined
+    }
+    let next = cur?.next
+    if (!next) {
+      const made = collectEngines(() => make(gl, w, h))
+      next = { id, src: made.value, engines: made.engines.length ? made.engines : undefined }
+    }
+    if (!cur || nativeShowing(next)) {
+      cur?.src.dispose()
+      slot = next
+      slot.next = undefined
+    } else {
+      cur.next = next
+      slot = cur
+      if (inputs) {
+        next.src.update(inputs)
+        next.src.handOps?.(ops)
+        next.src.file?.(file?.path ?? null, file?.files ?? [])
+      }
+      return slot // (the old engine keeps its own inputs meanwhile)
+    }
   }
   if (inputs) {
     slot.src.update(inputs)

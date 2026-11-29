@@ -39,7 +39,7 @@ import { dropKeptStores } from './fieldStore';
 import { touchBus } from './touchInput';
 import { TextSource } from './TextSource';
 import { ParametricSource } from './ParametricSource';
-import { NATIVE_GENERATOR_IDS, nativeGeneratorFactory, syncNativeSlot, type NativeSlot, type SideObject } from './nativeGenerators';
+import { NATIVE_GENERATOR_IDS, nativeGeneratorFactory, syncNativeSlot, disposeNativeSlot, nativePending, nativeShowing, type NativeSlot, type SideObject } from './nativeGenerators';
 import { SilhouetteSource } from './SilhouetteSource';
 import { CollageSource } from './CollageSource';
 import { DepthShadow } from './depthShadow';
@@ -1438,6 +1438,7 @@ export class ISFLayer {
     if (id && cur?.id !== id && nativeGeneratorFactory(id) && nativeWaits(this.shared)) return;
     const next = syncNativeSlot(slot === 'A' ? this.natA : this.natB, this.shared.gl, this.w, this.h, id, inputs, ops, src ? { path: src.modelPath, files: src.modelFiles } : undefined);
     if (slot === 'A') this.natA = next; else this.natB = next;
+    if (nativePending(next)) this.shared.budget.deferred++; // (its programs still link : a morph waits for it)
   }
 
   /** A Model source's real depth (its TRUE DEPTH on and drawn), from the slot the
@@ -1741,6 +1742,15 @@ export class ISFLayer {
     // Registry engine (Grown, the organic engines) : its own GL, on the layer clock
     // (Speed / freeze pace it).
     const nat = slot === 'A' ? this.natA : this.natB;
+    if (nat && !nativeShowing(nat)) {
+      // its programs still link in the background (organicGL) : nothing yet
+      const g = this.shared.gl;
+      g.bindFramebuffer(g.FRAMEBUFFER, scratch.fbo);
+      g.clearColor(0, 0, 0, 0);
+      g.clear(g.COLOR_BUFFER_BIT);
+      g.bindFramebuffer(g.FRAMEBUFFER, null);
+      return;
+    }
     if (nat) {
       // An engine that reads the sound or another layer gets both resolved here,
       // every frame (the referenced layer's texture can change under us).
@@ -1941,8 +1951,8 @@ export class ISFLayer {
     this.textB?.dispose();
     this.paramA?.dispose();
     this.paramB?.dispose();
-    this.natA?.src.dispose();
-    this.natB?.src.dispose();
+    disposeNativeSlot(this.natA);
+    disposeNativeSlot(this.natB);
     this.natA = null;
     this.natB = null;
     this.silA?.dispose();
@@ -3625,6 +3635,7 @@ export class Compositor {
     }
     const bgNatId = bg && nativeGeneratorFactory(bgId) ? bgId : null;
     this.bgNat = syncNativeSlot(this.bgNat, this.shared.gl, this.w, this.h, bgNatId, bgNatId && bg ? bg.source.inputs : null, bg?.source.handOps, bg ? { path: bg.source.modelPath, files: bg.source.modelFiles } : undefined);
+    if (nativePending(this.bgNat)) this.shared.budget.deferred++;
     // 'gen-text' is native (kept out of loadIsf) but has no background handler :
     // TextSource.render needs a sidechain texture the background path never wires,
     // so it can't satisfy the one-arg bgNativeSource contract. The curated picker
@@ -3648,7 +3659,8 @@ export class Compositor {
     }
     this.bgRack.sync(bg?.fx ?? [], sourceById);
     this.bgOpacity = bg && bg.source.shaderId ? bg.opacity : 0;
-    this.bgNativeSource = this.bgCollage ?? this.bgParam ?? this.bgNat?.src ?? null;
+    // (an engine whose programs still link draws nothing yet)
+    this.bgNativeSource = this.bgCollage ?? this.bgParam ?? (this.bgNat && nativeShowing(this.bgNat) ? this.bgNat.src : null);
     this.bgSpeed = bg?.speed ?? 0.25;
     this.bgDepth = bg?.depth ?? 0;
     this.bgIsolate = bg?.blendMode === 'isolate';
@@ -4517,7 +4529,7 @@ export class Compositor {
     this.bgIsf?.cleanup();
     this.bgCollage?.dispose();
     this.bgParam?.dispose();
-    this.bgNat?.src.dispose();
+    disposeNativeSlot(this.bgNat);
     this.bgNat = null;
     this.bgRack.dispose();
     this.depthShadow?.dispose();
