@@ -160,7 +160,7 @@ export const PRESETS_BY_ID: Record<string, ShaderPreset[]> = {
     { name: 'Ghost blobs', values: { blur: 0.4, threshold: 0.4, softness: 0.08, fill: 0, key: 0, outside: 0.5, invert: 0, mix: 0.6, mode: 0, hand: 1, people: 0, hits: 0, wander: 0, size: 0.1, rise: 0.3, hold: 0.5, decay: 2.5, dissolve: 0.3, halo: [1, 0.45, 0.12, 1], haloWidth: 0.3 } },
     { name: 'Big merge', values: { blur: 0.85, threshold: 0.25, softness: 0.04, fill: 0, key: 1, outside: 0.1, invert: 0, mix: 1.0, mode: 0, hand: 1, people: 0, hits: 0, wander: 0, size: 0.1, rise: 0.3, hold: 0.5, decay: 2.5, dissolve: 0.3, halo: [1, 0.45, 0.12, 1], haloWidth: 0.3 } },
     { name: 'Mercury', values: { blur: 0.45, threshold: 0.3, softness: 0.015, fill: 2, key: 1, outside: 0.35, invert: 0, mix: 0.85, mode: 0, hand: 1, people: 0, hits: 0, wander: 0, size: 0.1, rise: 0.3, hold: 0.5, decay: 2.5, dissolve: 0.3, halo: [1, 0.45, 0.12, 1], haloWidth: 0.3 } },
-    { name: "Warm hand", values: { blur: 0.45, threshold: 0.38, softness: 0.06, fill: 0, key: 0, outside: 0, invert: 0, mix: 1.0, mode: 1, hand: 1, people: 0, hits: 0, wander: 0, size: 0.1, rise: 0.25, hold: 0.6, decay: 2.5, dissolve: 0.25, halo: [1, 0.45, 0.12, 1], haloWidth: 0.3 } },
+    { name: "Warm hand", values: { blur: 0.62, threshold: 0.34, softness: 0.06, fill: 0, key: 0, outside: 0, invert: 0, mix: 1.0, mode: 1, hand: 1, people: 0, hits: 0, wander: 0, size: 0.1, rise: 0.25, hold: 0.6, decay: 2.5, dissolve: 0.25, halo: [1, 0.45, 0.12, 1], haloWidth: 0.3 } },
     { name: "Wax by itself", values: { blur: 0.55, threshold: 0.32, softness: 0.08, fill: 1, key: 1, outside: 0.2, invert: 0, mix: 1.0, mode: 1, hand: 1, people: 0, hits: 0, wander: 0.8, size: 0.14, rise: 0.6, hold: 1.5, decay: 5, dissolve: 0.15, halo: [1, 0.78, 0.35, 1], haloWidth: 0.25 } },
     { name: "Burning hits", values: { blur: 0.4, threshold: 0.4, softness: 0.05, fill: 0, key: 0, outside: 0, invert: 0, mix: 1.0, mode: 1, hand: 1, people: 0, hits: 0.9, wander: 0, size: 0.16, rise: 0.08, hold: 0.2, decay: 1.6, dissolve: 0.6, halo: [1, 0.3, 0.05, 1], haloWidth: 0.45 } },
     { name: "Room thaw", values: { blur: 0.6, threshold: 0.3, softness: 0.12, fill: 0, key: 0, outside: 0.25, invert: 0, mix: 1.0, mode: 1, hand: 1, people: 1, hits: 0, wander: 0, size: 0.2, rise: 1, hold: 2, decay: 6, dissolve: 0.2, halo: [0.55, 0.8, 1, 1], haloWidth: 0.2 } },
@@ -1301,20 +1301,20 @@ export const PRESETS_BY_ID: Record<string, ShaderPreset[]> = {
   ],
   // ── Compress (JPEG / DCT intra artifacts) ──
   'fx-compress': [
-    { name: 'JPEG low', values: { block: 8, quality: 0.25, ring: 0.5, chroma: 0.7, grid: 0, vary: 0, view: 0, gain: 8, under: 0.25, look: 0 } },
-    { name: 'Heavy crush', values: { block: 12, quality: 0.1, ring: 0.7, chroma: 0.9, grid: 0.2, vary: 0, view: 0, gain: 8, under: 0.25, look: 0 } },
-    { name: 'Chroma bleed', values: { block: 8, quality: 0.4, ring: 0.3, chroma: 1.0, grid: 0, vary: 0, view: 0, gain: 8, under: 0.25, look: 0 } },
-    { name: 'Blocky', values: { block: 16, quality: 0.2, ring: 0.4, chroma: 0.6, grid: 0.4, vary: 0, view: 0, gain: 8, under: 0.25, look: 0 } },
-    { name: 'Ringing edges', values: { block: 8, quality: 0.45, ring: 0.9, chroma: 0.5, grid: 0, vary: 0, view: 0, gain: 8, under: 0.25, look: 0 } },
-    { name: 'Fine tiles', values: { block: 4, quality: 0.3, ring: 0.5, chroma: 0.6, grid: 0.15, vary: 0, view: 0, gain: 8, under: 0.25, look: 0 } },
-    { name: 'Banded', values: { block: 10, quality: 0.15, ring: 0.3, chroma: 0.7, grid: 0, vary: 0, view: 0, gain: 8, under: 0.25, look: 0 } },
-    { name: 'Broadcast', values: { block: 8, quality: 0.5, ring: 0.5, chroma: 0.8, grid: 0, vary: 0, view: 0, gain: 8, under: 0.25, look: 0 } },
-    { name: 'Grid mesh', values: { block: 14, quality: 0.35, ring: 0.4, chroma: 0.6, grid: 0.8, vary: 0, view: 0, gain: 8, under: 0.25, look: 0 } },
-    { name: 'Near clean', values: { block: 8, quality: 0.7, ring: 0.25, chroma: 0.4, grid: 0, vary: 0, view: 0, gain: 8, under: 0.25, look: 0 } },
-    { name: 'Starved bits', values: { block: 12, quality: 0.45, ring: 0.6, chroma: 0.7, grid: 0, vary: 0.8, view: 0, gain: 8, under: 0.25, look: 0 } },
-    { name: "What is lost", values: { block: 8, quality: 0.25, ring: 0.5, chroma: 0.7, grid: 0, vary: 0, view: 1, gain: 8, under: 0.25, look: 0 } },
-    { name: "Loss heat", values: { block: 8, quality: 0.25, ring: 0.5, chroma: 0.7, grid: 0, vary: 0, view: 1, gain: 12, under: 0.1, look: 1 } },
-    { name: "Forensic white", values: { block: 8, quality: 0.45, ring: 0.5, chroma: 0.7, grid: 0, vary: 0, view: 1, gain: 16, under: 0.35, look: 2 } }
+    { name: 'JPEG low', values: { block: 8, quality: 0.25, ring: 0.5, chroma: 0.7, grid: 0, vary: 0, view: 0, gain: 6, under: 0.25, look: 0 } },
+    { name: 'Heavy crush', values: { block: 12, quality: 0.1, ring: 0.7, chroma: 0.9, grid: 0.2, vary: 0, view: 0, gain: 6, under: 0.25, look: 0 } },
+    { name: 'Chroma bleed', values: { block: 8, quality: 0.4, ring: 0.3, chroma: 1.0, grid: 0, vary: 0, view: 0, gain: 6, under: 0.25, look: 0 } },
+    { name: 'Blocky', values: { block: 16, quality: 0.2, ring: 0.4, chroma: 0.6, grid: 0.4, vary: 0, view: 0, gain: 6, under: 0.25, look: 0 } },
+    { name: 'Ringing edges', values: { block: 8, quality: 0.45, ring: 0.9, chroma: 0.5, grid: 0, vary: 0, view: 0, gain: 6, under: 0.25, look: 0 } },
+    { name: 'Fine tiles', values: { block: 4, quality: 0.3, ring: 0.5, chroma: 0.6, grid: 0.15, vary: 0, view: 0, gain: 6, under: 0.25, look: 0 } },
+    { name: 'Banded', values: { block: 10, quality: 0.15, ring: 0.3, chroma: 0.7, grid: 0, vary: 0, view: 0, gain: 6, under: 0.25, look: 0 } },
+    { name: 'Broadcast', values: { block: 8, quality: 0.5, ring: 0.5, chroma: 0.8, grid: 0, vary: 0, view: 0, gain: 6, under: 0.25, look: 0 } },
+    { name: 'Grid mesh', values: { block: 14, quality: 0.35, ring: 0.4, chroma: 0.6, grid: 0.8, vary: 0, view: 0, gain: 6, under: 0.25, look: 0 } },
+    { name: 'Near clean', values: { block: 8, quality: 0.7, ring: 0.25, chroma: 0.4, grid: 0, vary: 0, view: 0, gain: 6, under: 0.25, look: 0 } },
+    { name: 'Starved bits', values: { block: 12, quality: 0.45, ring: 0.6, chroma: 0.7, grid: 0, vary: 0.8, view: 0, gain: 6, under: 0.25, look: 0 } },
+    { name: "What is lost", values: { block: 8, quality: 0.25, ring: 0.5, chroma: 0.7, grid: 0, vary: 0, view: 1, gain: 6, under: 0.2, look: 0 } },
+    { name: "Loss heat", values: { block: 8, quality: 0.25, ring: 0.5, chroma: 0.7, grid: 0, vary: 0, view: 1, gain: 5, under: 0.1, look: 1 } },
+    { name: "Forensic white", values: { block: 8, quality: 0.45, ring: 0.5, chroma: 0.7, grid: 0, vary: 0, view: 1, gain: 8, under: 0.3, look: 2 } }
   ],
   // ── Databend (byte-editing bands) ──
   'fx-databend': [

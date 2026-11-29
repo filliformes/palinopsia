@@ -27,16 +27,32 @@ export function okLab(c: RGB): RGB {
   ]
 }
 
-export function okRgb(lab: RGB): RGB {
+function okLinRgb(lab: RGB): RGB {
   let l = lab[0] + 0.3963377774 * lab[1] + 0.2158037573 * lab[2]
   let m = lab[0] - 0.1055613458 * lab[1] - 0.0638541728 * lab[2]
   let s = lab[0] - 0.0894841775 * lab[1] - 1.291485548 * lab[2]
   l = l * l * l; m = m * m * m; s = s * s * s
   return [
-    enc(4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s),
-    enc(-1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s),
-    enc(-0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s)
+    4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
+    -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
+    -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s
   ]
+}
+const out = (c: RGB): boolean => c.some((x) => x < -0.0005 || x > 1.0005)
+
+/** OKLab -> sRGB, chroma given up (lightness and hue kept) until it fits the screen. */
+export function okRgb(lab: RGB): RGB {
+  let c = okLinRgb(lab)
+  if (out(c)) {
+    let lo = 0, hi = 1
+    for (let i = 0; i < 10; i++) {
+      const mid = 0.5 * (lo + hi)
+      if (out(okLinRgb([lab[0], lab[1] * mid, lab[2] * mid]))) hi = mid
+      else lo = mid
+    }
+    c = okLinRgb([lab[0], lab[1] * lo, lab[2] * lo])
+  }
+  return [enc(c[0]), enc(c[1]), enc(c[2])]
 }
 
 /** a → b at t; space 0 sRGB numbers, 1 OKLab, 2 OKLCH (the hue the short way). */

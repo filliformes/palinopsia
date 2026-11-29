@@ -1634,7 +1634,8 @@ void main() {
 // place barely softens, a hot one melts all the way), DISSOLVE lifts the level as
 // it heats (hot shapes thin out and vanish), cold places are the picture itself,
 // untouched. The HALO paints the melting rim in its color : the blobs' edges
-// where it is warm, and the heat's front where it is spreading.
+// where it is warm, and the heat's front while it is still climbing (a place
+// held hot carries no outline of its own : the rim belongs to what melts).
 const F_GOOEY_HEAT = `#version 300 es
 precision highp float; in vec2 vUV; out vec4 o;
 ${DOME_GLSL}
@@ -1646,7 +1647,8 @@ void main(){
   vec4 h = texture(uHost, vUV);
   // the heat under this pixel (on the dome, the field lives on the disc)
   vec2 hq = uDome > 0.5 ? domeDisc(vUV) * 0.5 + 0.5 : vUV;
-  float ht = texture(uHeat, hq).r;
+  vec2 hg = texture(uHeat, hq).rg;
+  float ht = hg.x;
   if (ht < 0.004) { o = h; return; }
   vec4 bl = texture(uBlur, vUV);
   vec4 b = mix(vec4(h.rgb * h.a, h.a), bl, smoothstep(0.0, 1.0, ht));
@@ -1665,8 +1667,8 @@ void main(){
   float a = mix(h.a, max(h.a, m), on);
   if (uHaloW > 0.0 && uHalo.a > 0.0) {
     float rim = (1.0 - smoothstep(0.0, uHaloW, abs(k - th))) * smoothstep(0.05, 0.35, ht);
-    float front = smoothstep(0.01, 0.1, ht) * (1.0 - smoothstep(0.1, 0.1 + uHaloW * 3.0, ht));
-    float hl = max(rim, front * 0.7) * uHalo.a * uMix;
+    float front = smoothstep(0.01, 0.1, ht) * smoothstep(0.0, 0.25, hg.y - ht) * (1.0 - smoothstep(0.1, 0.1 + uHaloW * 3.0, ht));
+    float hl = max(rim, front * 0.5) * uHalo.a * uMix;
     rgb = mix(rgb, uHalo.rgb, hl);
     a = max(a, hl);
   }

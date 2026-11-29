@@ -40,16 +40,36 @@ vec3 okLab(vec3 srgb) {
     0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s);
 }
 
-// OKLab -> sRGB (clamped into the screen's colors)
-vec3 okRgb(vec3 lab) {
+// OKLab -> linear sRGB (may fall outside the screen's colors)
+vec3 okLinRgb(vec3 lab) {
   float l = lab.x + 0.3963377774 * lab.y + 0.2158037573 * lab.z;
   float m = lab.x - 0.1055613458 * lab.y - 0.0638541728 * lab.z;
   float s = lab.x - 0.0894841775 * lab.y - 1.2914855480 * lab.z;
   l = l * l * l; m = m * m * m; s = s * s * s;
-  return okEncode(vec3(
+  return vec3(
     4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
     -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
-    -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s));
+    -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s);
+}
+
+bool okOut(vec3 c) { return any(lessThan(c, vec3(-0.0005))) || any(greaterThan(c, vec3(1.0005))); }
+
+// OKLab -> sRGB. A blend between two screen colors can pass outside what the
+// screen shows (a full blue to a full yellow round the wheel goes through a green
+// no screen has) : clipping each channel then makes a hard seam in the ramp, so the
+// color keeps its lightness and hue and gives up chroma until it fits (the gamut
+// mapping CSS Color 4 recommends, by bisection).
+vec3 okRgb(vec3 lab) {
+  vec3 c = okLinRgb(lab);
+  if (okOut(c)) {
+    float lo = 0.0, hi = 1.0;
+    for (int i = 0; i < 10; i++) {
+      float mid = 0.5 * (lo + hi);
+      if (okOut(okLinRgb(vec3(lab.x, lab.yz * mid)))) hi = mid; else lo = mid;
+    }
+    c = okLinRgb(vec3(lab.x, lab.yz * lo));
+  }
+  return okEncode(c);
 }
 
 // Two sRGB colors blended at t : space 0 = the sRGB numbers (as before), 1 =

@@ -1689,7 +1689,7 @@ export const INPUT_HINTS: Record<string, Record<string, string>> = {
     grid: 'Darkens a thin line along every block border.',
     vary: 'Gives every block its own quality, as a real encoder spends its bits unevenly : some blocks stay clean, others crush. 0 = all equal.',
     view: 'THE PICTURE compressed, or WHAT IS LOST : the difference between the picture and its compressed self, amplified (an error-level picture). Flat regions stay dark, edges, texture and starved colors light up.',
-    gain: 'WHAT IS LOST : how much the loss is amplified (a small loss times 8 already reads).',
+    gain: 'WHAT IS LOST : how much the loss is amplified (a small loss times 6 already reads).',
     under: 'WHAT IS LOST : how much of the picture shows under the loss, which is screened over it. 0 = the loss alone on black.',
     look: 'WHAT IS LOST : its colors. CHANNELS = red, green and blue each show their own loss; HEAT = black through red and yellow to white; WHITE = one gray.'
   },

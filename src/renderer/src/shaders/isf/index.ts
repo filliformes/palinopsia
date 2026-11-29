@@ -3296,7 +3296,7 @@ export const FX_SHADERS: IsfShader[] = [
   },
   {
     id: 'fx-compress', name: 'Compress', category: 'FX', source: compress,
-    curated: { block: [6, 16], quality: [0.1, 0.5], ring: [0.2, 0.7], chroma: [0.3, 0.9], grid: [0, 0.3], vary: [0, 0.6], view: [0, 0], gain: [4, 16], under: [0.1, 0.5] }
+    curated: { block: [6, 16], quality: [0.1, 0.5], ring: [0.2, 0.7], chroma: [0.3, 0.9], grid: [0, 0.3], vary: [0, 0.6], view: [0, 0], gain: [3, 10], under: [0.1, 0.4] }
   },
   {
     id: 'fx-databend', name: 'Databend', category: 'FX', source: databend,

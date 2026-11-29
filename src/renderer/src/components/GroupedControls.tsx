@@ -231,12 +231,11 @@ export const CONTROL_GROUPS: Record<string, ControlGroup[]> = {
     g('forces', 'gravity', 'wind', 'gust', 'audio', 'people', 'poke', 'reset'),
     g('look', 'material', 'color', 'sheen', 'folds', 'rainbow', 'flakes', 'glint', 'lightAngle', 'lightHeight', 'tilt', 'behind')
   ],
-  // Gooey : the goo · what warms it · how the heat lives · the rim
+  // Gooey : the goo · what warms it · how the heat lives and its rim
   'node-gooey': [
     g('goo', 'blur', 'threshold', 'softness', 'fill', 'key', 'outside', 'invert', 'mix'),
     g('heat from', 'mode', 'hand', 'people', 'hits', 'wander', 'size'),
-    g('heat', 'rise', 'hold', 'decay', 'dissolve', 'clear'),
-    g('rim', 'halo', 'haloWidth')
+    g('heat', 'rise', 'hold', 'decay', 'dissolve', 'halo', 'haloWidth', 'clear')
   ],
   // Touch : the touch · how it moves and looks · what fires it
   'node-touch': [

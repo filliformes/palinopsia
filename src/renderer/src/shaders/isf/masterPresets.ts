@@ -501,7 +501,7 @@ export const MASTER_PRESETS: MasterPreset[] = [
   {
     name: 'What the Codec Throws Away',
     fx: [
-      { shaderId: 'fx-compress', inputs: { block: 8, quality: 0.3, ring: 0.5, chroma: 0.7, grid: 0, vary: 0.3, view: 1, gain: 10, under: 0.2, look: 1 } },
+      { shaderId: 'fx-compress', inputs: { block: 8, quality: 0.3, ring: 0.5, chroma: 0.7, grid: 0, vary: 0.3, view: 1, gain: 5, under: 0.15, look: 1 } },
       { shaderId: 'fx-grade', inputs: { brightness: 0, contrast: 1.08, saturation: 1, lift: 0, gamma: 1 } }
     ],
     vibe: { mixSrc: 1, contrast: 1.04, saturation: 1, gamma: 1, autoLevel: 0, splitTone: 0 }
@@ -1235,7 +1235,7 @@ export const MASTER_PRESETS: MasterPreset[] = [
   // the picture melts only where it was warmed (Gooey's heat)
   {
     name: 'Warm to the Touch', group: 'Touch and water',
-    fx: [{ shaderId: 'node-gooey', inputs: { blur: 0.45, threshold: 0.38, softness: 0.06, fill: 0, key: 0, outside: 0, invert: 0, mix: 1, mode: 1, hand: 1, people: 0, hits: 0, wander: 0, size: 0.1, rise: 0.25, hold: 0.6, decay: 2.5, dissolve: 0.25, halo: [1, 0.45, 0.12, 1], haloWidth: 0.3 } }],
+    fx: [{ shaderId: 'node-gooey', inputs: { blur: 0.62, threshold: 0.34, softness: 0.06, fill: 0, key: 0, outside: 0, invert: 0, mix: 1, mode: 1, hand: 1, people: 0, hits: 0, wander: 0, size: 0.1, rise: 0.25, hold: 0.6, decay: 2.5, dissolve: 0.25, halo: [1, 0.45, 0.12, 1], haloWidth: 0.3 } }],
     vibe: { mixSrc: 1, contrast: 1.02, saturation: 1, gamma: 1, autoLevel: 0, splitTone: 0 }
   },
   {

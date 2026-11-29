@@ -3,6 +3,37 @@
 All notable changes to Palinopsia. Dates are ISO. Versions follow the `v*` tags
 that CI builds into cross-platform releases.
 
+## Next (v1.3.7)
+
+### Added
+
+- **Gooey : melt where it is warm** (`node-gooey`, `engine/convNodes.ts` F_GOO_HEAT /
+  F_GOOEY_HEAT). A `mode` (everywhere | where it is warm); in heat mode the hand (the
+  preview's pointer and Body pinches, an OSC finger : `engine/touchInput.ts`, shared with
+  Touch and Ripple), the Room's people, a wandering hand of its own and the sound's hits
+  stamp heat into a small field (at most 240 rows, RGBA16F : heat, aim, hold timer; on the
+  dome's disc under full-dome fill), which climbs over `rise`, holds `hold` s and cools
+  over `decay`. The blur reaches in with the heat, `dissolve` raises the level as it heats,
+  cold pixels pass untouched; `halo` + `haloWidth` paint the blob rims where it is warm and
+  the heat's front while it climbs; `cool ▸` clears. It takes the preview's pointer only in
+  heat mode with `hand` above 0. The launch warm-up draws the heat passes too (a node's
+  `warm(ctx)`, Compositor.prewarmShader). Measured on the RTX 4070 at 1080p : 60 fps,
+  first frame of heat mode 50 ms. Five presets, the Warm to the Touch and Wax in the Room
+  chains, the Wax Light theme; the dice never set the mode, sources or halo color.
+- **OKLab / OKLCH ramps** : `shaders/isf/lib/oklab.glsl` (the `// @oklab` include : okLab,
+  okRgb with chroma-reduction gamut mapping, okMix) and its page twin `colorRamp.ts`
+  (the Vibe palette strip). A `rampSpace` input (sRGB | OKLab | OKLCH, default sRGB) on
+  Palette, Tritone, Colorize (between levels when soft), Solid Color and the Vibe Palette.
+  From Björn Ottosson's published method (THIRD_PARTY_NOTICES part 6). New presets in each,
+  the Even Ramp and Round the Wheel chains, the Even Light theme.
+- **Glass : Lens Grid** (pattern 7) : `columns`, `rows`, `squircle`, `gap`, `magnify`,
+  `lensVary`; depth, dispersion, frost, shine, seams, drift and evolve act on it. Five
+  presets, the Lens Wall chain and theme. 60 fps at 1080p.
+- **Compress : what is lost** : `view` (the picture | what is lost), `gain`, `under`,
+  `look` (channels | heat | white) : an error-level picture of what the compression threw
+  away, screened over the picture. Three presets, the What the Codec Throws Away chain, the
+  What Is Lost theme. The dice keep `view` on the picture.
+
 ## Unreleased
 
 Proposed title : **on the bar**. Scenes land on the beat or the bar, wait on a cue fader

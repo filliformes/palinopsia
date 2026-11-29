@@ -12,7 +12,7 @@
     { "NAME": "grid",    "TYPE": "float", "MIN": 0.0, "MAX": 1.0,  "DEFAULT": 0.0,  "LABEL": "block grid" },
     { "NAME": "vary",    "TYPE": "float", "MIN": 0.0, "MAX": 1.0,  "DEFAULT": 0.0,  "LABEL": "vary" },
     { "NAME": "view",    "TYPE": "long", "VALUES": [0, 1], "LABELS": ["the picture", "what is lost"], "DEFAULT": 0, "LABEL": "show" },
-    { "NAME": "gain",    "TYPE": "float", "MIN": 1.0, "MAX": 32.0, "DEFAULT": 8.0,  "LABEL": "loss gain" },
+    { "NAME": "gain",    "TYPE": "float", "MIN": 1.0, "MAX": 32.0, "DEFAULT": 6.0,  "LABEL": "loss gain" },
     { "NAME": "under",   "TYPE": "float", "MIN": 0.0, "MAX": 1.0,  "DEFAULT": 0.25, "LABEL": "picture under" },
     { "NAME": "look",    "TYPE": "long", "VALUES": [0, 1, 2], "LABELS": ["channels", "heat", "white"], "DEFAULT": 0, "LABEL": "loss color", "COMPACT": true }
   ]
@@ -100,7 +100,7 @@ void main() {
   if (view == 1) {
     vec3 er = abs(clamp(col, 0.0, 1.0) - src.rgb) * gain;
     float em = max(er.r, max(er.g, er.b));
-    vec3 e = look == 0 ? er : look == 1 ? clamp(vec3(em * 3.0, em * 3.0 - 1.0, em * 3.0 - 2.0), 0.0, 1.0) : vec3(em);
+    vec3 e = look == 0 ? er : look == 1 ? clamp(vec3(em * 2.0, em * 2.0 - 0.6, em * 2.0 - 1.3), 0.0, 1.0) : vec3(em);
     vec3 base = src.rgb * under;
     col = 1.0 - (1.0 - clamp(e, 0.0, 1.0)) * (1.0 - base);
   }
