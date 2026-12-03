@@ -501,6 +501,13 @@ methods are free to build on; naming them is a matter of respect.
   code taken. The idea of a page of mirrored automaton glyphs grown with circuit traces
   came from a generative tool by a living artist, seen in phone photos of its screen : idea
   only, no code, asset or name taken, and nothing in the app is named after it or its author.
+- **Physarum transport networks** : Jeff Jones, "Characteristics of pattern formation and
+  evolution in approximations of Physarum transport networks", *Artificial Life* 16(2),
+  127–153 (2010), https://doi.org/10.1162/artl.2010.16.2.16202. Agents that sense a chemical
+  trail ahead-left, ahead and ahead-right, turn toward the strongest, step and deposit, the
+  trail spreading and evaporating. The model behind the Slime Mould source
+  (`engine/PhysarumSource.ts`), written for Palinopsia from the published method; no code
+  taken.
 - **Fast third-order texture filtering** : Christian Sigg and Markus Hadwiger, "Fast
   Third-Order Texture Filtering", *GPU Gems 2*, chapter 20 (Addison-Wesley, 2005). The
   cubic B-spline read from four bilinear lookups, which rounds and smooths the Automata
