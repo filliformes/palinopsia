@@ -57,6 +57,29 @@ const st = new Stipple(rand)
 const tour = new Tour(st)
 let started = false
 
+// The sidechain's own levels : its 5th to 95th percentile stretched over the whole
+// range (followed over about a second), so a picture on a grey or dim ground (a
+// dancer in a room, a soft generator) still gathers the line on its subject
+// instead of spreading it evenly over the frame. A flat picture (under 0.1 of
+// spread) is left as it is.
+let lo = -1, hi = -1
+function levels(lum: Uint8Array): Uint8Array {
+  const h = new Uint32Array(256)
+  for (let i = 0; i < lum.length; i++) h[lum[i]]++
+  const n = lum.length
+  let a = 0, b = 255, c = 0
+  for (let v = 0; v < 256; v++) { c += h[v]; if (c >= n * 0.05) { a = v; break } }
+  c = 0
+  for (let v = 255; v >= 0; v--) { c += h[v]; if (c >= n * 0.05) { b = v; break } }
+  if (lo < 0) { lo = a; hi = b } else { lo += (a - lo) * 0.15; hi += (b - hi) * 0.15 }
+  const span = hi - lo
+  if (span < 26) return lum
+  const out = new Uint8Array(n)
+  const k = 255 / span
+  for (let i = 0; i < n; i++) out[i] = Math.max(0, Math.min(255, Math.round((lum[i] - lo) * k)))
+  return out
+}
+
 function step(m: Extract<ToWorker, { t: 'go' }>): void {
   const t0 = performance.now()
   const s = m.s
@@ -67,7 +90,7 @@ function step(m: Extract<ToWorker, { t: 'go' }>): void {
   const aw = Math.max(16, Math.round(Math.sqrt(P * aspect)))
   const ah = Math.max(16, Math.round(P / aw))
   st.setGrid(aw, ah)
-  const src = m.lum && m.gw > 0 && m.gh > 0 ? { lum: m.lum, gw: m.gw, gh: m.gh } : null
+  const src = m.lum && m.gw > 0 && m.gh > 0 ? { lum: levels(m.lum), gw: m.gw, gh: m.gh } : null
   let sum = buildDensity(st.rho, aw, ah, aspect, s.tone, src, s.picture, m.picT)
   let fromPicture = !src
   // never black : a sidechain with (almost) nothing to draw gives way to the picture

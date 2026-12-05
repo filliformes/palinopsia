@@ -1967,7 +1967,7 @@ export const THEMES: Theme[] = [
     bgSources: ['solid-color'],
     bgOpacity: 0,
     presets: { 'gen-oneline': ['Listening line', 'Crawling pen', 'Heavy ink', 'Pen portrait'] },
-    pickInputs: { 'gen-oneline': { audioTremble: [0.3, 0.6], hits: [0.2, 0.4] } },
+    pickInputs: { 'gen-oneline': { audioTremble: [0.3, 0.6], hits: [0.2, 0.4], audioDraw: [0.35, 0.5] } },
     layerFx: ['fx-grade'],
     blends: ['normal'], layers: [1, 1], useB: 0, feedback: 0, density: 0.5, drift: 0.1,
     vibe: { mixSrc: 1 },
