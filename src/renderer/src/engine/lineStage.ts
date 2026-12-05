@@ -206,7 +206,8 @@ void main() {
     float diff = 0.28 + 0.72 * max(0.0, dot(N, normalize(vec3(-0.3, 0.55, 0.78))));
     float spec = pow(max(0.0, dot(N, normalize(vec3(-0.2, 0.45, 0.87)))), 24.0);
     vec3 c = col * diff * 0.85 + vec3(spec) * 0.4 * mix(vB0, vB1, t);
-    float rim = smoothstep(vRad - 0.25, vRad + 0.75, d);
+    // the outline runs along the sides only : no ring at every joint of the curve
+    float rim = smoothstep(vRad - 0.25, vRad + 0.75, abs(y));
     c = mix(c, uInk, rim);
     gl_FragDepth = clamp(vZ - n * uDepthK, 0.0, 1.0);
     o = vec4(c, 1.0);

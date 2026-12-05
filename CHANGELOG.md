@@ -5,6 +5,24 @@ that CI builds into cross-platform releases.
 
 ## Unreleased
 
+### Added
+
+- **Hyperspace** (`gen-hyperspace`, native) : objects of four, five and six dimensions
+  turning in every plane at once (the n-cube, n-simplex and cross-polytope up to 6D, the
+  24-, 120- and 600-cell, a Clifford torus), a dimension dial growing the cube from a
+  segment to the 6-cube, a quarter turn through w that turns it inside out (button, beat,
+  hits), a drag on the preview turning it through the fourth dimension, perspective /
+  stereographic / flat projection with edges bent into circles, glowing lines or lit
+  tubes, faces, echoes, trails, sound on the rotation planes, sidechain colors. Thirteen
+  presets, two themes, two Space chains. Credited : Coxeter, *Regular Polytopes*.
+- **Folding Chain** (`gen-foldchain`, native) : one luminous bead-spring chain stepped in
+  a worker (up to 4096 beads), condensing into a crumpled globule, a fractal globule with
+  a territory per stretch (after Lieberman-Aiden et al. 2009, a 3D Hilbert curve after
+  Skilling 2004) or rosettes of loops, and unspooling territory by territory; a cycle, the
+  beat or buttons fold it; red active stretches flare with the sound; a drag pulls it;
+  glowing line or lit tube. Twelve presets, two themes. Both share a new 3D line stage
+  (`engine/lineStage.ts` : orbit camera, anti-aliased capsules, glow, trails).
+
 ### Docs
 
 - **The documentation caught up with v1.3.6** : README (the Architecture map names the new

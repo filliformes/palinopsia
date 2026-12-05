@@ -43,6 +43,7 @@ export class ChainModel {
   private V = new Float32Array(MAX_BEADS * 3)
   private F = new Float32Array(MAX_BEADS * 3)
   private T = new Float32Array(MAX_BEADS * 3) // the fractal globule's places
+  private O = new Float32Array(MAX_BEADS * 3) // the open coil it unfolds toward (its first walk)
   private heads = new Int32Array(1 << 15)
   private next = new Int32Array(MAX_BEADS)
   private barrier = new Uint8Array(MAX_BEADS)
@@ -87,6 +88,12 @@ export class ChainModel {
       P[i * 3 + 2] = P[i * 3 - 1] + dz
     }
     this.V.fill(0)
+    // the open coil : the walk itself, round its middle
+    let mx = 0, my = 0, mz = 0
+    for (let i = 0; i < n; i++) { mx += P[i * 3] / n; my += P[i * 3 + 1] / n; mz += P[i * 3 + 2] / n }
+    // (drawn in to half its size : a loose, swollen coil rather than a long open walk;
+    // the chain, held at its bond length, buckles into waves along it)
+    for (let i = 0; i < n; i++) { this.O[i * 3] = (P[i * 3] - mx) * 0.5; this.O[i * 3 + 1] = (P[i * 3 + 1] - my) * 0.5; this.O[i * 3 + 2] = (P[i * 3 + 2] - mz) * 0.5 }
     // the globule's own axes : a random turn
     const a = rnd() * Math.PI * 2, b = Math.acos(rnd() * 2 - 1), c = rnd() * Math.PI * 2
     const ca = Math.cos(a), sa = Math.sin(a), cb = Math.cos(b), sb = Math.sin(b), cc = Math.cos(c), sc = Math.sin(c)
@@ -193,6 +200,16 @@ export class ChainModel {
         F[i3 + 1] += stiff * ((P[i3 - 2] + P[i3 + 4]) * 0.5 - iy)
         F[i3 + 2] += stiff * ((P[i3 - 1] + P[i3 + 5]) * 0.5 - iz)
       }
+    }
+    // unfolding : each open bead drawn back toward its place on the open coil, so an
+    // unfold opens wide and visibly (diffusion alone barely loosens the knot)
+    for (let i = 0; i < n; i++) {
+      const k = 0.012 * (1 - cb[i] / Math.max(1e-3, cAll))
+      if (k < 1e-5) continue
+      const i3 = i * 3
+      F[i3] += k * (this.O[i3] + cx - P[i3])
+      F[i3 + 1] += k * (this.O[i3 + 1] + cy - P[i3 + 1])
+      F[i3 + 2] += k * (this.O[i3 + 2] + cz - P[i3 + 2])
     }
     // the fractal globule's pull, toward each bead's place round the middle
     if (mode === 1 && c > 0.001) {
