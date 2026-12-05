@@ -835,7 +835,8 @@ type Blend = (typeof MIX_BLENDS)[number]
 const LIT_GROUND = new Set<string>([
   'gen-marble', 'gen-physarum', 'dye-field', 'gen-veins', 'scan', 'ground', 'solid-color',
   'gen-fur', 'mycelium', 'rgb-osc', 'gen-fluid', 'membrane', 'noise',
-  'gen-terrain' // (its land under a sky : median 0.37 over eight dice, 11-18)
+  'gen-terrain', // (its land under a sky : median 0.37 over eight dice, 11-18)
+  'gen-specimen' // (a photographed surface fills the whole frame)
 ])
 // ... and these a mid one (0.15 to 0.3).
 const MID_GROUND = new Set<string>([

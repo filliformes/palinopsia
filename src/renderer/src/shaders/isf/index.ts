@@ -2259,6 +2259,88 @@ export const GENERATORS: IsfShader[] = [
     }
   },
   {
+    // Native (engine/SpecimenSource.ts) : a surface sampler. A picture of a surface
+    // (a scan, a phone photo, or another layer) played as a sampler plays a sound :
+    // a window (the loop) filling the frame as the view, tiles, a weave or grains,
+    // travelling across the picture; the texture flowing along its own grain, down
+    // its relief, round slow eddies and the arrows drawn, a painted mask keeping the
+    // rest still; lit from its own relief. DRIFT scales every automatic movement.
+    id: 'gen-specimen',
+    name: 'Specimen',
+    category: 'Generator',
+    native: true,
+    source: `/*${JSON.stringify({
+      DESCRIPTION:
+        'Specimen : a surface played like a sample. Open a picture (a scan, a phone photo of a wall, bark, fabric, paper; with none, a sample surface) or a folder of them (the BANK), or READ another layer. EVEN takes out the flash, the dark corners and the shadow of the hand, and the four CORNERS straighten a photo taken at an angle. A WINDOW of it (its place and SIZE, from a few millimetres of the surface to the whole sheet) is the loop, and FILL says how it covers the frame : the window itself, as TILES (plain or mirrored : a visible micro-loop), as a WEAVE of soft patches with no repeat in sight, or as GRAINS that are born and die, each picked around the window (SPREAD) and turned (TURN). TRAVEL is the playhead : the window drifts, wanders, sweeps or hops to another place (every HOP seconds or in time with the beat), BREATHE swells and shrinks it. Inside, the surface FLOWS : ALONG its own grain (its fibres, scratches, cracks), DOWNHILL on its relief, round slow EDDIES (SWIRL), and along the arrows you draw on the preview; it loops every LOOP seconds with no smear, and EVOLVE moves where each loop starts. Paint a MASK on the preview (or keep the bright or the dark parts still) and only that part moves : a cinemagraph made from a still. RELIEF lights the surface from its own shading, the light turning slowly (ORBIT). DRIFT scales every automatic movement at once : at 0 everything holds where you put it, at 1 it wanders twice as far. SHOW the relief in grays to raise it in Terrain or the Point Cloud.',
+      CATEGORIES: ['Generator'],
+      INPUTS: [
+        { NAME: 'read', TYPE: 'long', VALUES: [0, 1], LABELS: ['its picture', 'another layer'], DEFAULT: 0, LABEL: 'read' },
+        { NAME: 'sample', TYPE: 'long', VALUES: [0, 1, 2, 3, 4, 5, 6, 7], LABELS: ['bark', 'gravel', 'rock', 'fabric', 'wood', 'ground', 'bricks', 'lava'], DEFAULT: 0, LABEL: 'sample surface' },
+        { NAME: 'scan', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0, LABEL: 'bank' },
+        { NAME: 'next', TYPE: 'event', LABEL: 'next scan ▸' },
+        { NAME: 'every', TYPE: 'float', MIN: 0, MAX: 120, DEFAULT: 0, LABEL: 'change every (s)' },
+        { NAME: 'fade', TYPE: 'float', MIN: 0, MAX: 8, DEFAULT: 1.5, LABEL: 'fade (s)' },
+        { NAME: 'even', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.6, LABEL: 'even the light' },
+        { NAME: 'cornerTL', TYPE: 'point2D', MIN: [0, 0], MAX: [1, 1], DEFAULT: [0, 1], LABEL: 'corner top left' },
+        { NAME: 'cornerTR', TYPE: 'point2D', MIN: [0, 0], MAX: [1, 1], DEFAULT: [1, 1], LABEL: 'corner top right' },
+        { NAME: 'cornerBR', TYPE: 'point2D', MIN: [0, 0], MAX: [1, 1], DEFAULT: [1, 0], LABEL: 'corner bottom right' },
+        { NAME: 'cornerBL', TYPE: 'point2D', MIN: [0, 0], MAX: [1, 1], DEFAULT: [0, 0], LABEL: 'corner bottom left' },
+        { NAME: 'winX', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.5, LABEL: 'window x' },
+        { NAME: 'winY', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.5, LABEL: 'window y' },
+        { NAME: 'size', TYPE: 'float', MIN: 0.005, MAX: 1, DEFAULT: 0.25, LABEL: 'window size' },
+        { NAME: 'fill', TYPE: 'long', VALUES: [0, 1, 2, 3, 4], LABELS: ['the window', 'tiles', 'mirrored tiles', 'weave', 'grains'], DEFAULT: 3, LABEL: 'fill' },
+        { NAME: 'tile', TYPE: 'float', MIN: 0.03, MAX: 4, DEFAULT: 0.5, LABEL: 'tile size' },
+        { NAME: 'spread', TYPE: 'float', MIN: 0, MAX: 4, DEFAULT: 0.6, LABEL: 'spread' },
+        { NAME: 'turn', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.15, LABEL: 'turn' },
+        { NAME: 'life', TYPE: 'float', MIN: 0.2, MAX: 60, DEFAULT: 4, LABEL: 'grain life (s)' },
+        { NAME: 'density', TYPE: 'float', MIN: 0.3, MAX: 4, DEFAULT: 1, LABEL: 'grain density' },
+        { NAME: 'seed', TYPE: 'float', MIN: 0, MAX: 9999, DEFAULT: 1, LABEL: 'seed', INTEGER: true },
+        { NAME: 'reshuffle', TYPE: 'event', LABEL: 'reshuffle ▸' },
+        { NAME: 'travel', TYPE: 'long', VALUES: [0, 1, 2, 3, 4], LABELS: ['still', 'drift', 'wander', 'sweep', 'hop'], DEFAULT: 2, LABEL: 'travel' },
+        { NAME: 'pace', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.3, LABEL: 'pace' },
+        { NAME: 'heading', TYPE: 'float', MIN: -3.1416, MAX: 3.1416, DEFAULT: 0.6, LABEL: 'heading' },
+        { NAME: 'hop', TYPE: 'float', MIN: 0.2, MAX: 30, DEFAULT: 4, LABEL: 'hop every (s)' },
+        { NAME: 'sync', TYPE: 'long', VALUES: [0, 1, 2, 3, 4, 5, 6], LABELS: ['free', '1/16', '1/8', 'beat', '2 beats', 'bar', '2 bars'], DEFAULT: 0, LABEL: 'hop sync' },
+        { NAME: 'breathe', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0, LABEL: 'breathe' },
+        { NAME: 'drift', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.5, LABEL: 'drift' },
+        { NAME: 'flow', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.5, LABEL: 'flow' },
+        { NAME: 'speed', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.3, LABEL: 'flow speed' },
+        { NAME: 'loop', TYPE: 'float', MIN: 0.5, MAX: 30, DEFAULT: 4, LABEL: 'loop (s)' },
+        { NAME: 'along', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.6, LABEL: 'along the grain' },
+        { NAME: 'downhill', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.3, LABEL: 'downhill' },
+        { NAME: 'swirl', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.4, LABEL: 'swirl' },
+        { NAME: 'eddy', TYPE: 'float', MIN: 0.03, MAX: 2, DEFAULT: 0.35, LABEL: 'eddy size' },
+        { NAME: 'evolve', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.3, LABEL: 'evolve' },
+        { NAME: 'draw', TYPE: 'long', VALUES: [0, 1, 2], LABELS: ['arrows', 'paint the mask', 'erase the mask'], DEFAULT: 0, LABEL: 'the pointer draws' },
+        { NAME: 'brush', TYPE: 'float', MIN: 0.005, MAX: 0.5, DEFAULT: 0.08, LABEL: 'mask brush' },
+        { NAME: 'reach', TYPE: 'float', MIN: 0.02, MAX: 0.6, DEFAULT: 0.12, LABEL: 'arrow reach' },
+        { NAME: 'arrows', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 1, LABEL: 'arrows' },
+        { NAME: 'mask', TYPE: 'long', VALUES: [0, 1, 2], LABELS: ['painted only', 'bright parts move', 'dark parts move'], DEFAULT: 0, LABEL: 'what moves' },
+        { NAME: 'invert', TYPE: 'bool', DEFAULT: false, LABEL: 'invert the mask' },
+        { NAME: 'undo', TYPE: 'event', LABEL: 'undo stroke ▸' },
+        { NAME: 'clear', TYPE: 'event', LABEL: 'clear drawing ▸' },
+        { NAME: 'relief', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.3, LABEL: 'relief' },
+        { NAME: 'lightAngle', TYPE: 'float', MIN: -3.1416, MAX: 3.1416, DEFAULT: 2.36, LABEL: 'light angle' },
+        { NAME: 'lightHeight', TYPE: 'float', MIN: 0.05, MAX: 1.5, DEFAULT: 0.6, LABEL: 'light height' },
+        { NAME: 'orbit', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.15, LABEL: 'light orbit' },
+        { NAME: 'show', TYPE: 'long', VALUES: [0, 1, 2, 3], LABELS: ['the picture', 'relief (grays)', 'the flow', 'what moves'], DEFAULT: 0, LABEL: 'show' },
+        { NAME: 'saturation', TYPE: 'float', MIN: 0, MAX: 2, DEFAULT: 1, LABEL: 'saturation' },
+        { NAME: 'brightness', TYPE: 'float', MIN: 0, MAX: 3, DEFAULT: 1, LABEL: 'brightness' },
+        { NAME: 'contrast', TYPE: 'float', MIN: 0, MAX: 3, DEFAULT: 1, LABEL: 'contrast' }
+      ]
+    })}*/`,
+    // The picture, its corners, the bank and what the pointer draws are staging :
+    // never dealt. Show stays the picture.
+    curated: {
+      read: [0, 0], sample: [0, 7], scan: [0, 0], every: [0, 0], fade: [1, 3], even: [0.4, 0.8],
+      winX: [0.25, 0.75], winY: [0.25, 0.75], size: [0.05, 0.5], fill: [0, 4], tile: [0.2, 1.2], spread: [0.2, 1.5], turn: [0, 0.5],
+      life: [2, 10], density: [0.7, 1.8], seed: [0, 9999], travel: [0, 4], pace: [0.1, 0.6], heading: [-3.1416, 3.1416], hop: [2, 10], sync: [0, 0],
+      breathe: [0, 0.4], drift: [0.3, 0.8], flow: [0.2, 0.9], speed: [0.15, 0.7], loop: [2, 8], along: [0.2, 1], downhill: [0, 0.7], swirl: [0, 0.8],
+      eddy: [0.15, 0.8], evolve: [0.1, 0.6], draw: [0, 0], brush: [0.08, 0.08], reach: [0.12, 0.12], arrows: [1, 1], mask: [0, 0],
+      relief: [0, 0.7], lightAngle: [-3.1416, 3.1416], lightHeight: [0.3, 0.9], orbit: [0, 0.4], show: [0, 0], saturation: [0.7, 1.3], brightness: [0.9, 1.2], contrast: [0.9, 1.3]
+    }
+  },
+  {
     // Native (engine/SandPlateSource.ts) : a million grains on a vibrating plate's
     // field, resting where it stands still; the sound picks the modes and shakes it.
     id: 'gen-sandplate',

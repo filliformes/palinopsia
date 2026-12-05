@@ -1287,11 +1287,11 @@ const HAND_LOG_NUMBERS = 200000
 function withClearedHandOps(src: SourceSlot, name: string, value: number | number[], prev?: number | number[]): SourceSlot {
   // Living Brushes' `undo stroke ▸` takes back the last stroke drawn by hand (one undo
   // step, like Ctrl+Z), on the rising edge only
-  if (name === 'undo' && src.shaderId === 'gen-brushes' && src.handOps?.length) {
+  if (name === 'undo' && (src.shaderId === 'gen-brushes' || src.shaderId === 'gen-specimen') && src.handOps?.length) {
     if (!(typeof value === 'number' && value >= 0.5) || (typeof prev === 'number' && prev >= 0.5)) return src
     return { ...src, handOps: src.handOps.slice(0, -1) }
   }
-  if (name !== 'clear' || (src.shaderId !== 'gen-marble' && src.shaderId !== 'gen-relief' && src.shaderId !== 'gen-brushes' && src.shaderId !== 'gen-diffuse') || !src.handOps?.length) return src
+  if (name !== 'clear' || (src.shaderId !== 'gen-marble' && src.shaderId !== 'gen-relief' && src.shaderId !== 'gen-brushes' && src.shaderId !== 'gen-diffuse' && src.shaderId !== 'gen-specimen') || !src.handOps?.length) return src
   if (!(typeof value === 'number' && value >= 0.5)) return src
   return { ...src, handOps: [] }
 }
@@ -1547,7 +1547,7 @@ function buildThemeComposition(theme: Theme, clips: CollageClips | null): Compos
       slot.collagePool = clips.pool
     }
     // (a new empty log is a blank page : Generate over a Relief starts a new drawing)
-    if (id === 'gen-relief' || id === 'gen-brushes' || id === 'gen-diffuse') slot.handOps = []
+    if (id === 'gen-relief' || id === 'gen-brushes' || id === 'gen-diffuse' || id === 'gen-specimen') slot.handOps = []
     if (id === 'gen-text') {
       slot.text = pickLines(theme.words)
       // Half the time another layer fills the letters : the type becomes a window.
@@ -3797,6 +3797,21 @@ export const useStore = create<StoreState>((set, get) => ({
     set((s) => {
       const FILE = 15 // the shape menu's last entry (modelMesh.ts SHAPE_FILE)
       const withFile = (cur: SourceSlot): SourceSlot => {
+        if (cur.shaderId === 'gen-specimen') {
+          // Specimen : a picture (and the pictures beside it : the scan bank) makes it
+          // read the file again, not a layer; forgotten, back to its sample surface
+          const next: SourceSlot = { ...cur, inputs: { ...cur.inputs, ...(file ? { read: 0 } : {}) } }
+          if (file) {
+            next.modelPath = file.path
+            next.modelName = file.name
+            next.modelFiles = file.files
+          } else {
+            delete next.modelPath
+            delete next.modelName
+            delete next.modelFiles
+          }
+          return next
+        }
         if (cur.shaderId === 'gen-stamp') {
           // Stamp : a picture file sets its PICTURE to the file; forgotten, back to shapes
           const STAMP_FILE = 3 // (StampSource.ts SRC_FILE)

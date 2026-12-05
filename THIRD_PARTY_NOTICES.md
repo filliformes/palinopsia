@@ -151,10 +151,10 @@ functions (https://iquilezles.org/articles/distfunctions2d). Copyright © Inigo 
 License: his site states that his code which implements an algorithm is under the MIT
 license.
 
-### Mikkelsen hex tiling (`src/renderer/src/shaders/isf/Scan.fs`)
+### Mikkelsen hex tiling (`src/renderer/src/shaders/isf/Scan.fs`, `src/renderer/src/engine/SpecimenSource.ts`)
 
 The hex-tiling lattice in `hexTri` (its skewed triangle grid, vertex positions and blend
-weights) follows Morten S. Mikkelsen's reference implementation, hextile-demo
+weights; Specimen's WEAVE uses the same lattice) follows Morten S. Mikkelsen's reference implementation, hextile-demo
 (https://github.com/mmikk/hextile-demo). The paper behind it is "Practical Real-Time
 Hex-Tiling", *Journal of Computer Graphics Techniques* 11(2), 2022. Copyright (c) 2022
 mmikk (Morten S. Mikkelsen), MIT License.
@@ -967,6 +967,39 @@ methods are free to build on; naming them is a matter of respect.
     pictures of the vacuum's action density as lumps that come and go. Idea only, the
     vacuum drawn by where its energy gathers (the foam's brightness is the field's
     energy density); none of its images, animations or color maps were taken.
+- **Specimen** (`engine/SpecimenSource.ts`), the surface sampler, rests on these published
+  methods, written for Palinopsia from the papers; no code taken. The links Vincent
+  looked at while it was designed (3d-ken-burns, 3d-cinemagraphy, cinegraphr) were read
+  for their ideas only: none of their code, weights or data is in Palinopsia.
+  - **Histogram-preserving blending** : Eric Heitz and Fabrice Neyret, "High-Performance
+    By-Example Noise using a Histogram-Preserving Blending Operator", *Proceedings of the
+    ACM on Computer Graphics and Interactive Techniques* 1(2) (HPG 2018),
+    https://doi.org/10.1145/3233304. Overlapping patches of a texture blended so they keep
+    its contrast: the mean plus the weighted deviations over the root of the summed
+    squared weights. Specimen's weave, grains, flow phases and hop crossfades blend this
+    way (the variance-preserving part only, not the paper's histogram transform).
+  - **Advected textures** : Fabrice Neyret, "Advected Textures", ACM SIGGRAPH /
+    Eurographics Symposium on Computer Animation (SCA), 2003, and the game form of it in
+    Alex Vlachos, "Water Flow in Portal 2", SIGGRAPH 2010 course *Advances in Real-Time
+    Rendering in 3D Graphics and Games*. A texture moved along a still velocity field by
+    two layers half a period apart, each starting again while it is faded out, so it
+    flows forever without stretching away: Specimen's FLOW and LOOP.
+  - **Eulerian motion fields** : Aleksander Holynski, Brian Curless, Steven M. Seitz and
+    Richard Szeliski, "Animating Pictures with Eulerian Motion Fields", IEEE/CVF
+    Conference on Computer Vision and Pattern Recognition (CVPR), 2021. A still picture
+    made to flow by one velocity field that does not change in time. Specimen takes the
+    idea only (its field comes from the picture's grain and shading, the eddies and the
+    arrows drawn, not from the paper's learned model).
+  - **Curl-noise** : Robert Bridson, Jim Hourihan and Marcus Nordenstam, "Curl-Noise for
+    Procedural Fluid Flow", ACM Transactions on Graphics 26(3), article 46 (SIGGRAPH
+    2007), https://doi.org/10.1145/1276377.1276435. A swirling velocity field without
+    sources or sinks, the perpendicular of a noise's gradient: Specimen's SWIRL.
+  - **Structure tensor** : Josef Bigün and Gösta H. Granlund, "Optimal Orientation
+    Detection of Linear Symmetry", First International Conference on Computer Vision
+    (ICCV), London, 1987, and Michael Kass and Andrew Witkin, "Analyzing Oriented
+    Patterns", *Computer Vision, Graphics, and Image Processing* 37(3), 1987. The
+    smoothed outer product of the picture's gradient gives the direction its fibres,
+    scratches and cracks run and how clearly: Specimen's flow ALONG THE GRAIN.
 - **The research behind the instrument**: every paper, book, thesis and talk Palinopsia
   draws on is listed, with what it shaped, in [docs/bibliography.md](docs/bibliography.md).
   That includes the theses of Corbeil-Perron, Boucher and Basanta, whose ideas the

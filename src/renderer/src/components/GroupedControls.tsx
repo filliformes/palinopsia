@@ -66,6 +66,15 @@ export const CONTROL_GROUPS: Record<string, ControlGroup[]> = {
     g('body', 'symmetry', 'detail', 'density', 'birth', 'survive', 'steps', 'margin', 'split', 'round', 'weight', 'breathe', 'hits', 'audio', 'side'),
     g('traces, look, color', 'traces', 'length', 'bundle', 'turns', 'pad', 'line', 'frame', 'signal', 'look', 'dots', 'dotSize', 'ink', 'paper', 'ground', 'invert', 'hue')
   ],
+  // Specimen : the picture and the window · its patches and its travel · the flow ·
+  // the drawing, the light and the look (four columns of 12, 13, 12 and 12; the four
+  // corners are XY pads, at the right)
+  'gen-specimen': [
+    g('picture and window', 'read', 'sample', 'scan', 'next', 'every', 'fade', 'even', 'winX', 'winY', 'size', 'fill', 'tile'),
+    g('patches and travel', 'spread', 'turn', 'life', 'density', 'seed', 'reshuffle', 'travel', 'pace', 'heading', 'hop', 'sync', 'breathe', 'drift'),
+    g('flow', 'flow', 'speed', 'loop', 'along', 'downhill', 'swirl', 'eddy', 'evolve', 'arrows', 'reach', 'mask', 'invert'),
+    g('drawing, light, look', 'draw', 'brush', 'undo', 'clear', 'relief', 'lightAngle', 'lightHeight', 'orbit', 'show', 'saturation', 'brightness', 'contrast')
+  ],
   // Stamp : what lays a copy and where · what a copy looks like · how the pile lives
   // (three columns of 11, 13 and 11)
   'gen-stamp': [
@@ -484,6 +493,25 @@ const DIMS: Record<string, (q: Dim) => Why> = {
     if (zero('steps')) put(d, ['birth', 'survive'], 'Smoothing is at 0 : the raw noise is kept.')
     if (is('symmetry', 0)) put(d, ['split'], 'Symmetry is none : there is no mirror line to split along.')
     if (is('ground', 0)) put(d, ['paper'], 'Paper opacity is at 0.')
+    return d
+  },
+  'gen-specimen': ({ zero, is, isnt }) => {
+    const d: Why = {}
+    if (is('read', 1)) put(d, ['sample', 'scan', 'next', 'every', 'fade'], 'Read is another layer : the bank is set aside.')
+    if (is('fill', 0)) put(d, ['tile', 'spread', 'turn', 'life', 'density', 'seed', 'reshuffle'], 'Fill is the window itself : no tiles, patches or grains.')
+    else {
+      if (is('fill', 1) || is('fill', 2)) put(d, ['spread', 'turn', 'seed', 'reshuffle'], 'Tiles repeat the window as it is.')
+      if (isnt('fill', 4)) put(d, ['life', 'density'], 'Fill is not grains.')
+    }
+    if (is('travel', 0)) put(d, ['pace', 'hop', 'sync'], 'Travel is still : the window stays where it is put.')
+    else if (isnt('travel', 4)) put(d, ['hop', 'sync'], 'Travel is not hop.')
+    else if (isnt('sync', 0)) put(d, ['hop'], 'Hops follow the beat (hop sync).')
+    if (zero('flow')) put(d, ['along', 'downhill', 'swirl', 'eddy'], 'Flow is at 0 : only the arrows drawn move the surface.')
+    else if (zero('swirl')) put(d, ['eddy'], 'Swirl is at 0.')
+    if (zero('speed')) put(d, ['loop', 'evolve'], 'Flow speed is at 0 : nothing flows.')
+    if (isnt('draw', 0)) put(d, ['reach'], 'The pointer paints the mask, not arrows.')
+    else put(d, ['brush'], 'The pointer draws arrows, not the mask.')
+    if (zero('relief')) put(d, ['lightAngle', 'lightHeight', 'orbit'], 'Relief is at 0 : the surface is not lit.')
     return d
   },
   'gen-stamp': ({ zero, is, isnt }) => {
