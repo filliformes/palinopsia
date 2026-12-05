@@ -16,7 +16,9 @@ that CI builds into cross-platform releases.
   table by depth peeling, a reduction pyramid that places the daughters, ring surgery by gather).
   Fed by the light it buds toward it, and a drag on the preview moves the light; the hits feed it
   in spurts. Balls or a sheet in wax, clay, wet or x-ray, seven palettes; holds or starts again when
-  full (up to 500,000 cells). 12 presets, the Cells chain group, four Generate themes.
+  full (up to 500,000 cells). 12 presets, the Cells chain group, four Generate themes. Measured on
+  the RTX 4070 laptop at 1080p : 60 fps through every preset; the source takes 7.4 ms of GPU a
+  frame growing at 330K cells, 9.2 ms held at 473K; its first frame on a fresh launch 33 ms.
 
 ### Docs
 
