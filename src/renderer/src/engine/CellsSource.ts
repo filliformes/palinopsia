@@ -1394,9 +1394,15 @@ export class CellsSource implements NativeGenerator {
     this.ps = nxt
     for (let k = 0; k < 3; k++) this.shiftSum[k] += this.shiftNext[k]
     this.shiftNext = [0, 0, 0]
+    // Full : no cell can be born, so the split passes are skipped (at the cap every cell
+    // is past its threshold and they ran at their dearest for nothing : 475K cells, 35 ->
+    // 60 fps on the RTX 4070 laptop). The count pyramid still runs : the mass's center
+    // and size come from it (recentering a stale center sends the mass off).
+    const full = this.nUpper >= cap
 
     // 3. who splits
     const thresh = clamp(num(I, 'split', 1), 0.3, 3)
+    if (!full) {
     this.selP.use().i1('uPos', 0).i1('uNrm', 1).i1('uMeta', 2).i1('uL0', 3).i1('uL1', 4).i1('uL2', 5)
       .f1('uThresh', thresh).i1('uFrame', f).i1('uMode', mode)
     g.bind(0, this.P[this.ps].tex)
@@ -1405,6 +1411,7 @@ export class CellsSource implements NativeGenerator {
     for (let k = 0; k < 3; k++) g.bind(3 + k, this.L[this.lk][k].tex)
     for (let u = 6; u <= 8; u++) g.bind(u, null)
     g.draw(this.sel!.fbo, TW, rows)
+    }
 
     // 4. the count : the pyramid, the new count, each splitter's slot
     const lv = this.levels
@@ -1436,13 +1443,17 @@ export class CellsSource implements NativeGenerator {
     }
     const top = lv[lv.length - 1]
     const mNext = 1 - this.mi
-    this.metaP.use().i1('uMeta', 0).i1('uTopA', 1).i1('uTopB', 2).i2('uTop', top.ox, 0).f1('uCap', cap).f1('uAllow', allow)
+    this.metaP.use().i1('uMeta', 0).i1('uTopA', 1).i1('uTopB', 2).i2('uTop', top.ox, 0).f1('uCap', cap).f1('uAllow', full ? 0 : allow) // (full : the stale split flags count nothing)
     g.bind(0, meta)
     g.bind(1, this.atA[top.atl].tex)
     g.bind(2, this.atB[top.atl].tex)
     g.draw(this.meta[mNext].fbo, 2, 1)
     this.mi = mNext
     const meta2 = this.meta[this.mi].tex
+    if (full) {
+      for (let u = 8; u >= 0; u--) g.bind(u, null)
+      return
+    }
     this.cumBirths += nAfter - this.nUpper
     this.nUpper = nAfter
     const atl = new Int32Array(14), off = new Int32Array(28), sz = new Int32Array(28)
