@@ -41,7 +41,7 @@ precision highp float;
 layout(location = 1) in vec4 a0; // base vertex (relative to the camera), family r, family s
 layout(location = 2) in vec4 a1; // type, parity, flash, hash
 uniform vec2 uE[${MAX_G}];
-uniform float uRot, uSize, uHW, uGap;
+uniform float uRot, uSize, uHW, uGap, RENDERH;
 uniform sampler2D uSide;
 uniform int uHasSide;
 out vec2 vAB;
@@ -52,6 +52,8 @@ flat out vec3 vSide;
 void main() {
   int k = gl_VertexID;
   vec2 ab = (k == 0 || k == 3) ? vec2(0.0) : (k == 1) ? vec2(1.0, 0.0) : (k == 2 || k == 4) ? vec2(1.0) : vec2(0.0, 1.0);
+  // a hair larger than the tile, so two neighbors never leave a crack between them
+  ab = (ab - 0.5) * (1.0 + 0.6 / max(1.0, uSize * RENDERH)) + 0.5;
   int r = int(a0.z + 0.5), s = int(a0.w + 0.5);
   vec2 er = uE[r], es = uE[s];
   vec2 p = a0.xy + ab.x * er + ab.y * es;
@@ -336,7 +338,10 @@ export class QuasiSource implements NativeGenerator {
     let par = kr + ks
     for (let j = 0; j < G; j++) {
       if (j === r || j === s) continue
-      const K = Math.floor(qx * E[2 * j] + qy * E[2 * j + 1] + gm[j] + dl)
+      const x = qx * E[2 * j] + qy * E[2 * j + 1]
+      const K = Math.floor(x + gm[j] + dl)
+      this.Xs[j] = x
+      this.Ks[j] = K
       vx += K * E[2 * j]
       vy += K * E[2 * j + 1]
       par += K
@@ -347,6 +352,8 @@ export class QuasiSource implements NativeGenerator {
     out[3] = qx
     out[4] = qy
   }
+  private Xs = new Float64Array(MAX_G)
+  private Ks = new Float64Array(MAX_G)
   private camQx = 0
   private camQy = 0
 
@@ -383,7 +390,15 @@ export class QuasiSource implements NativeGenerator {
     // the view
     const df = domeFill() > 0
     this.hw = df ? 0.5 : this.w / Math.max(1, this.h) / 2
-    this.size = Math.max(0.006, I('size', 0.04))
+    // A budget that holds : the crossings are found on the processor, about half a
+    // microsecond a tile and family (twice that with the flash), so the tile count
+    // is held under what keeps that near 2 ms a frame (5-fold : 3,600 tiles with the flash). Tiles a unit of area :
+    // (2/G)² Σ |sin| over the pairs (each pair's crossings, one tile each).
+    let dens = 0
+    for (let r = 0; r < G; r++) for (let s2 = r + 1; s2 < G; s2++) dens += Math.abs(this.E[2 * r] * this.E[2 * s2 + 1] - this.E[2 * r + 1] * this.E[2 * s2])
+    dens *= (2 / G) * (2 / G)
+    const maxTiles = 40000 / (G * (I('flash', 0.6) > 0 ? 2.2 : 1))
+    this.size = Math.max(0.006, I('size', 0.04), Math.sqrt((dens * 2 * this.hw) / maxTiles))
     const travel = I('travel', 0.5)
     const heading = I('heading', 0.3)
     this.camX += Math.cos(heading) * travel * dt
@@ -405,35 +420,56 @@ export class QuasiSource implements NativeGenerator {
     }
     const hasW = this.waves.length > 0
     const dc = hasW ? this.delta(pcx, pcy, this.t, ws, ww) : 0
+    // the flash : a tile whose vertex differed a moment ago just flipped (the
+    // families' offsets of 0.1, 0.25 and 0.5 s ago, read at this crossing)
     const lags = flashAmt > 0 ? [0.1, 0.25, 0.5] : []
     const lagW = [0.45, 0.35, 0.2]
     const gl0 = lags.map((l) => this.gammaAt(l))
     const cosR = Math.cos(this.rot), sinR = Math.sin(this.rot)
     const lim = this.hw / this.size + 1.5, limY = 0.5 / this.size + 1.5
-    const out = [0, 0, 0, 0, 0], o2 = [0, 0, 0, 0, 0]
-    const E = this.E, gm = this.gamma, D = this.data
+    // the view in grid space : a rectangle round pc (axes a1, a2), with room for
+    // how far a tile sits from the plain dual map and for the waves' shift
+    const a1x = cosR, a1y = -sinR, a2x = sinR, a2y = cosR
+    const mq = 1.2
+    const hx = (this.hw / this.size + 2) * k2 + mq, hy = (0.5 / this.size + 2) * k2 + mq
+    const slack = this.waves.length + 1
+    const out = [0, 0, 0, 0, 0]
+    const E = this.E, gm = this.gamma, D = this.data, Ks = this.Ks, Xs = this.Xs
     let n = 0
-    const Rq2 = Rq * Rq
     for (let r = 0; r < G && n < MAX_TILES; r++) {
+      const erx = E[2 * r], ery = E[2 * r + 1]
+      // the line family's direction and its lines' reach over the rectangle
+      const dx = -ery, dy = erx
+      const da1 = dx * a1x + dy * a1y, da2 = dx * a2x + dy * a2y
+      const cr = pcx * erx + pcy * ery + gm[r] + dc
+      const spanR = hx * Math.abs(erx * a1x + ery * a1y) + hy * Math.abs(erx * a2x + ery * a2y) + slack
+      const r0 = Math.floor(cr - spanR), r1 = Math.ceil(cr + spanR)
       for (let s = r + 1; s < G && n < MAX_TILES; s++) {
-        const erx = E[2 * r], ery = E[2 * r + 1], esx = E[2 * s], esy = E[2 * s + 1]
+        const esx = E[2 * s], esy = E[2 * s + 1]
         const det = erx * esy - ery * esx
         if (Math.abs(det) < 1e-6) continue
         const dd = s - r
         const type = Math.min(dd, G - dd) - 1
-        // a crossing inside the circle has |q·e_r - c_r| <= Rq (plus what the waves add)
-        const span = Rq + this.waves.length + 1
-        const cr = pcx * erx + pcy * ery + gm[r] + dc
-        const cs = pcx * esx + pcy * esy + gm[s] + dc
-        const r0 = Math.floor(cr - span - 1), r1 = Math.ceil(cr + span + 1)
-        const s0 = Math.floor(cs - span - 1), s1 = Math.ceil(cs + span + 1)
         for (let kr = r0; kr <= r1 && n < MAX_TILES; kr++) {
+          // this line, q = q0 + λ d, clipped to the rectangle (slab by slab)
+          const ar = kr - gm[r] - dc
+          const q0x = ar * erx - pcx, q0y = ar * ery - pcy
+          const u0 = q0x * a1x + q0y * a1y, v0 = q0x * a2x + q0y * a2y
+          let lo = -1e9, hi = 1e9
+          if (Math.abs(da1) > 1e-9) {
+            const t1 = (-hx - u0) / da1, t2 = (hx - u0) / da1
+            lo = Math.max(lo, Math.min(t1, t2)); hi = Math.min(hi, Math.max(t1, t2))
+          } else if (Math.abs(u0) > hx) continue
+          if (Math.abs(da2) > 1e-9) {
+            const t1 = (-hy - v0) / da2, t2 = (hy - v0) / da2
+            lo = Math.max(lo, Math.min(t1, t2)); hi = Math.min(hi, Math.max(t1, t2))
+          } else if (Math.abs(v0) > hy) continue
+          if (lo > hi) continue
+          // the ks met along that stretch
+          const ksAt = (l: number): number => (q0x + pcx + l * dx) * esx + (q0y + pcy + l * dy) * esy + gm[s] + dc
+          const ka = ksAt(lo), kb = ksAt(hi)
+          const s0 = Math.floor(Math.min(ka, kb) - slack), s1 = Math.ceil(Math.max(ka, kb) + slack)
           for (let ks = s0; ks <= s1; ks++) {
-            // a quick reject on the plain crossing before the full vertex
-            const ar = kr - gm[r] - dc, as = ks - gm[s] - dc
-            const qx = (ar * esy - as * ery) / det, qy = (as * erx - ar * esx) / det
-            const ex = qx - pcx, ey = qy - pcy
-            if (ex * ex + ey * ey > Rq2) continue
             this.vertex(r, s, kr, ks, gm, this.t, hasW, ws, ww, out)
             const bx = out[0] - this.camX, by = out[1] - this.camY
             const mx = bx + 0.5 * (erx + esx), my = by + 0.5 * (ery + esy)
@@ -441,8 +477,12 @@ export class QuasiSource implements NativeGenerator {
             if (Math.abs(fx) > lim || Math.abs(fy) > limY) continue
             let flash = 0
             for (let li = 0; li < lags.length; li++) {
-              this.vertex(r, s, kr, ks, gl0[li], this.t - lags[li], hasW, ws, ww, o2)
-              if (Math.abs(o2[0] - out[0]) + Math.abs(o2[1] - out[1]) > 1e-6) flash += lagW[li]
+              const gL = gl0[li]
+              const dlL = hasW ? this.delta(out[3], out[4], this.t - lags[li], ws, ww) : 0
+              for (let j = 0; j < G; j++) {
+                if (j === r || j === s) continue
+                if (Math.floor(Xs[j] + gL[j] + dlL) !== Ks[j]) { flash += lagW[li]; break }
+              }
             }
             const o = n * INST
             D[o] = bx
@@ -517,7 +557,7 @@ export class QuasiSource implements NativeGenerator {
     const [lr, lg, lb] = col(this.inputs, 'lineColor', [0.02, 0.02, 0.025])
     const [fr, fg, fb] = col(this.inputs, 'flashColor', [1, 0.97, 0.9])
     const hasSide = this.side ? 1 : 0
-    p.f1('uRot', this.rot).f1('uSize', this.size).f1('uHW', this.hw)
+    p.f1('uRot', this.rot).f1('uSize', this.size).f1('uHW', this.hw).f1('RENDERH', this.h)
       .f2('RENDERSIZE', this.w, this.h)
       .f3('uLine', lr, lg, lb).f3('uGround', gr, gg, gb).f3('uFlash', fr, fg, fb)
       .f1('uGroundA', gA)
