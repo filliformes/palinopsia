@@ -88,7 +88,7 @@ const PALETTES: string[][] = [
   ['#4a1226', '#9c2d4b', '#d65a5b', '#ee9467', '#f8d0a4'], // flesh
   ['#05262b', '#0f5b5a', '#1f8d8a', '#5fd0c0', '#cff4e8'], // sea
   ['#352f28', '#786d5f', '#b7aa95', '#dfd4bf', '#f7f1e5'], // bone
-  ['#17240f', '#3c5a20', '#6c8d33', '#a8bc5a', '#e3e7aa'], // moss
+  ['#1f3214', '#4a6e27', '#7fa23c', '#b6cc66', '#ecefb8'], // moss
   ['#1a0905', '#5a190b', '#ad3e19', '#e7892b', '#ffd47c'], // ember
   ['#090e1d', '#1c2a52', '#39508f', '#7c94c9', '#d9e2f4'], // ink
   ['#1c0e29', '#482462', '#894e9d', '#c98fc4', '#f3d8e9'] // orchid
@@ -1375,7 +1375,7 @@ export class CellsSource implements NativeGenerator {
       .f1('uRoi', roi)
       .f1('uJit', clamp(num(I, 'jitter', 0.15), 0, 1))
       .f1('uFlat', mode === 1 ? clamp(num(I, 'flat', 1), 0, 1) : 0)
-      .f1('uRate', 0.005 * clamp(num(I, 'growth', 1), 0, 3))
+      .f1('uRate', 0.004 * (mode === 1 ? 0.6 : 1) * clamp(num(I, 'growth', 1), 0, 3))
       .f1('uShare', clamp(num(I, 'share', 0.3), 0, 1))
       .f1('uBurst', burst).f1('uLevel', level).f1('uDt', dt)
       .f3('uShift', ...this.shiftNext)
@@ -1622,9 +1622,9 @@ export class CellsSource implements NativeGenerator {
     const frozen = num(I, 'freeze', 0) > 0.5
     const live = !frozen && (this.phase === 'grow' || this.phase === 'hold' || this.phase === 'in')
     if (live) {
-      // (a small mass runs more steps a frame : it costs little, and its first minute
+      // (a small mass runs two steps a frame : it costs little, and its first minute
       // would crawl; a large one runs one)
-      const per = this.nUpper < 20000 ? 3 : this.nUpper < 80000 ? 2 : 1
+      const per = this.nUpper < 40000 ? 2 : 1
       this.acc = Math.min(this.acc + dt * 60 * per, per + 1)
       let burst = hit > 0 ? hits * 0.35 * hit : 0
       // full : the cap lets no one split, the sheet keeps settling
@@ -1642,7 +1642,8 @@ export class CellsSource implements NativeGenerator {
     const look = Math.round(clamp(num(I, 'look', 0), 0, 1))
     const mat = Math.round(clamp(num(I, 'material', 0), 0, 3))
     const shadowK = clamp(num(I, 'shadow', 0.7), 0, 1)
-    if (shadowK > 0.001 || Math.round(num(I, 'feed', 1)) === 1) this.shadow(light, 0.62 * size)
+    // (the same radius the cells are drawn at : the membrane's tube is fatter)
+    if (shadowK > 0.001 || Math.round(num(I, 'feed', 1)) === 1) this.shadow(light, 0.62 * size * (this.mode === 1 ? 1.45 : 1))
     const pal = PAL_RGB[Math.round(clamp(num(I, 'palette', 0), 0, PAL_RGB.length - 1))]
     // (the youngest generation at the light end of the palette, the seed at the deep end)
     this.genSmooth += (Math.max(4, this.maxGen) - this.genSmooth) * (1 - Math.exp(-dt / 2))
