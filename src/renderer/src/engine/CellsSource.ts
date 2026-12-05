@@ -692,13 +692,14 @@ void main() {
   gl_Position = vec4(dot(w, uCR) * uFocal * uAspX, dot(w, uCU) * uFocal, (d01 * 2.0 - 1.0) * vz, vz);
   vW = W; vC = P; vN = N; vR = r; vCurv = st.w;
   float t = uColorBy == 0 ? st.y / uGenMax : uColorBy == 1 ? st.x * 1.4 : uColorBy == 2 ? 1.0 - exp(-st.z / 40.0) : 0.0;
-  vCol = ramp(t);
+  // (the first cells a fifth up the palette : its deepest stop is nearly the ground)
+  vCol = ramp(0.2 + 0.8 * t);
   if (uColorBy == 3 && uHasSide == 1) {
     vec3 cw = P - uCam;
     float cz = max(dot(cw, uCF), 0.05);
     vec2 uv = vec2(dot(cw, uCR) * uFocal / cz * uAspX, dot(cw, uCU) * uFocal / cz) * 0.5 + 0.5;
     vCol = texture(uSide, clamp(uv, 0.0, 1.0)).rgb;
-  } else if (uColorBy == 3) vCol = ramp(st.y / uGenMax);
+  } else if (uColorBy == 3) vCol = ramp(0.2 + 0.8 * st.y / uGenMax);
 }`
 const DRAW_FS = `#version 300 es
 precision highp float;
