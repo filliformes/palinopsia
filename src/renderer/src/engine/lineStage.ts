@@ -173,7 +173,8 @@ out vec4 o;
 void main() {
   float x = vL.x, y = vL.y;
   float t = clamp(x / max(vLen, 1e-4), 0.0, 1.0);
-  bool r0 = (vCaps & 1) == 1, r1 = (vCaps & 2) == 2;
+  // (a tube is round at every joint : the depth test hides the overlap)
+  bool r0 = uTube == 1 || (vCaps & 1) == 1, r1 = uTube == 1 || (vCaps & 2) == 2;
   // distance : across inside the segment; past a round end, to the end point;
   // past a flat end, across only, cut off at the end (a joint)
   float along = 0.0, cut = 1.0;
@@ -204,7 +205,7 @@ void main() {
     vec3 N = vec3(0.0, s, n);
     float diff = 0.28 + 0.72 * max(0.0, dot(N, normalize(vec3(-0.3, 0.55, 0.78))));
     float spec = pow(max(0.0, dot(N, normalize(vec3(-0.2, 0.45, 0.87)))), 24.0);
-    vec3 c = col * diff + vec3(spec) * 0.55 * mix(vB0, vB1, t);
+    vec3 c = col * diff * 0.85 + vec3(spec) * 0.4 * mix(vB0, vB1, t);
     float rim = smoothstep(vRad - 0.25, vRad + 0.75, d);
     c = mix(c, uInk, rim);
     gl_FragDepth = clamp(vZ - n * uDepthK, 0.0, 1.0);

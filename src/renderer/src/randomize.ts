@@ -201,6 +201,10 @@ const RANDOMIZE_SKIP: Record<string, RegExp> = {
   'gen-sandplate': /^(sand|plate)$/,
   // Automata : white ink on black paper is the look; its presets carry the other inks.
   'gen-automata': /^(ink|paper|invert)$/,
+  // Hyperspace and Folding Chain : light on a near-black ground (the dice leave the
+  // ground; the Folding Chain's red active color is its signature, its presets carry others).
+  'gen-hyperspace': /^ground$/,
+  'gen-foldchain': /^(ground|activeColor)$/,
   // Fur : a coat's colors go together (its presets).
   'gen-fur': /^(tip|root|skin|markColor)$/,
   // Model : the line and ground colors, the depth it hands on and hiding the far lines

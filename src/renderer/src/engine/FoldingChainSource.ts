@@ -32,6 +32,11 @@ import { audioBus } from './audioIn'
 import { hilbert3 } from './hilbert'
 
 const MAX_BEADS = 4096
+// the half shell : a cell, then the 13 of its 26 neighbors that lie ahead of it
+const HALF: number[] = [0, 0, 0]
+for (let z = -1; z <= 1; z++)
+  for (let y = -1; y <= 1; y++)
+    for (let x = -1; x <= 1; x++) if (z > 0 || (z === 0 && (y > 0 || (y === 0 && x > 0)))) HALF.push(x, y, z)
 const SYNC_BEATS = [0, 1, 2, 4, 8, 16]
 const clamp01 = (x: number): number => Math.max(0, Math.min(1, x))
 const smooth = (x: number): number => { const t = clamp01(x); return t * t * (3 - 2 * t) }
@@ -179,9 +184,12 @@ export class FoldingChainSource implements NativeGenerator {
       const x = (H[k * 3] + (H[k2 * 3] - H[k * 3]) * f - 7.5) * s
       const y = (H[k * 3 + 1] + (H[k2 * 3 + 1] - H[k * 3 + 1]) * f - 7.5) * s
       const z = (H[k * 3 + 2] + (H[k2 * 3 + 2] - H[k * 3 + 2]) * f - 7.5) * s
-      // a little unevenness : a globule, not a crystal
+      // the cube's shells mapped onto spheres (a round ball, the chain's order kept),
+      // and a little unevenness : a globule, not a crystal
+      const r = Math.hypot(x, y, z), m = Math.max(Math.abs(x), Math.abs(y), Math.abs(z))
+      const sk = r > 1e-6 ? (m / r) * 1.15 : 1
       const j = 0.18
-      const X = x + (Math.random() - 0.5) * j, Y = y + (Math.random() - 0.5) * j, Z = z + (Math.random() - 0.5) * j
+      const X = x * sk + (Math.random() - 0.5) * j, Y = y * sk + (Math.random() - 0.5) * j, Z = z * sk + (Math.random() - 0.5) * j
       this.T[i * 3] = X * this.ax[0] + Y * this.ay[0] + Z * this.az[0]
       this.T[i * 3 + 1] = X * this.ax[1] + Y * this.ay[1] + Z * this.az[1]
       this.T[i * 3 + 2] = X * this.ax[2] + Y * this.ay[2] + Z * this.az[2]
@@ -222,12 +230,11 @@ export class FoldingChainSource implements NativeGenerator {
       const i3 = i * 3, ix = P[i3], iy = P[i3 + 1], iz = P[i3 + 2]
       const a0 = Math.floor(ix / CS), b0 = Math.floor(iy / CS), d0 = Math.floor(iz / CS)
       let fx = 0, fy = 0, fz = 0
-      for (let oz = -1; oz <= 1; oz++)
-        for (let oy = -1; oy <= 1; oy++)
-          for (let ox = -1; ox <= 1; ox++) {
-            const k = (Math.imul(a0 + ox, 73856093) ^ Math.imul(b0 + oy, 19349663) ^ Math.imul(d0 + oz, 83492791)) & HM
+      // its own cell (each pair once : j above i) and the 13 cells ahead of it
+      for (let o = 0; o < 42; o += 3) {
+            const k = (Math.imul(a0 + HALF[o], 73856093) ^ Math.imul(b0 + HALF[o + 1], 19349663) ^ Math.imul(d0 + HALF[o + 2], 83492791)) & HM
             for (let j = heads[k]; j >= 0; j = next[j]) {
-              if (j <= i + 1) continue
+              if (o === 0 ? j <= i + 1 : j === i + 1 || j === i - 1 || j === i) continue
               const j3 = j * 3, dx = P[j3] - ix, dy = P[j3 + 1] - iy, dz = P[j3 + 2] - iz
               const d2 = dx * dx + dy * dy + dz * dz
               if (d2 > cut2 || d2 < 1e-8) continue
@@ -236,7 +243,7 @@ export class FoldingChainSource implements NativeGenerator {
               fx += dx * s; fy += dy * s; fz += dz * s
               F[j3] -= dx * s; F[j3 + 1] -= dy * s; F[j3 + 2] -= dz * s
             }
-          }
+      }
       F[i3] += fx; F[i3 + 1] += fy; F[i3 + 2] += fz
       // bending
       if (i > 0 && i < n - 1) {
@@ -247,7 +254,7 @@ export class FoldingChainSource implements NativeGenerator {
     }
     // the fractal globule's pull, toward each bead's place round the middle
     if (mode === 1 && c > 0.001) {
-      const k = 0.02 * c * c
+      const k = 0.05 * c
       for (let i = 0; i < n; i++) {
         const i3 = i * 3
         F[i3] += k * (this.T[i3] + cx - P[i3])
@@ -397,15 +404,15 @@ export class FoldingChainSource implements NativeGenerator {
     const stiff = 0.02 + 0.12 * clamp01(I('stiffness', 0.35))
     if (mode === 2) this.extrude(dt * speed, c, 1)
     else if (this.loops.length) this.loops = []
-    this.acc += dt * speed * 90
+    this.acc += dt * speed * 60
     let steps = 0
-    while (this.acc >= 1 && steps < 4) {
+    while (this.acc >= 1 && steps < 2) {
       this.step(c, heat, mode, stiff)
       this.acc -= 1
       steps++
-      this.simT += 1 / 90
+      this.simT += 1 / 60
     }
-    if (this.acc > 4) this.acc = 0
+    if (this.acc > 2) this.acc = 0
     if (!steps) this.step(c, 0, mode, stiff) // (the middle and the grid stay current)
 
     // ── the active stretches ──
@@ -450,7 +457,7 @@ export class FoldingChainSource implements NativeGenerator {
     this.Rs = this.Rs ? this.Rs + (rg - this.Rs) * Math.min(1, dt * 1.2) : rg
     const fill = domeFill() > 0
     const zoom = Math.max(0.2, I('zoom', 1))
-    const dist = ((this.Rs * 3.6) / zoom) * (fill ? 1.6 : 1)
+    const dist = ((this.Rs * 5) / zoom) * (fill ? 1.6 : 1)
     this.orbit = (this.orbit + I('orbit', 0.15) * 0.5 * dt) % (Math.PI * 2)
     const cam = orbitCam(this.orbit, Math.max(-1, Math.min(1, I('tilt', 0.2))) * 1.2, dist, 1.8, fill)
     this.cam = cam
@@ -469,8 +476,11 @@ export class FoldingChainSource implements NativeGenerator {
     // in glowing lines a dense knot would add up to a white ball : the light thins
     // with how much line crosses each pixel
     const k = this.h / 1080
-    const lineW = Math.max(0.2, I('width', tube ? 2.4 : 1.1))
+    const wIn = Math.max(0.2, I('width', 2.4))
     const pxPerBond = (cam.f * this.h) / Math.max(1e-3, dist)
+    // a tube is WIDTH / 8 of the bead spacing thick (2.4 : nearly touching in the
+    // knot), a glowing line WIDTH / 2 pixels at 1080
+    const lineW = tube ? Math.max(0.5, (wIn / 8) * (cam.f * 1080) / Math.max(1e-3, dist)) : wIn / 2
     const cover = ((n * pxPerBond * (2 * lineW * k + 2)) / (this.w * this.h)) * (fill ? 1 : this.h / this.w) * 2
     const gain = tube ? 1 : Math.max(0.12, Math.min(1, 0.55 / Math.max(1e-3, cover)))
     const bright = Math.max(0, I('brightness', 1)) * gain

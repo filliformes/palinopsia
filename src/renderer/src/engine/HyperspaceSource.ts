@@ -188,7 +188,7 @@ export class HyperspaceSource implements NativeGenerator {
     const fill = domeFill() > 0
     const zoom = Math.max(0.2, I('zoom', 1))
     const pulse = clamp01(I('pulse', 0))
-    const dist = (5.2 / zoom) * (fill ? 1.6 : 1)
+    const dist = (4.6 / zoom) * (fill ? 1.6 : 1)
     this.orbit = (this.orbit + I('orbit', 0) * 0.5 * dt) % (Math.PI * 2)
     const cam = orbitCam(this.orbit, Math.max(-1, Math.min(1, I('tilt', 0.25))) * 1.2, dist, 1.8, fill)
     const st = this.stage
@@ -291,10 +291,15 @@ export class HyperspaceSource implements NativeGenerator {
     const hue = I('hue', 0)
     const palT = pal.map((c) => hueTurn([c[0], c[1], c[2]], hue))
     const fade = e === 0 ? 1 : (1 - e / (echo + 1)) * 0.55
-    const edges = Math.max(0, I('edges', 1)) * fade
-    const verts = e === 0 ? Math.max(0, I('vertices', 0.6)) : 0
+    // a dense object (the 600-cell, the 120-cell, the torus) would add up to a white
+    // ball : its light thins with how many edges show
+    let shown = 0
+    for (let ei = 0; ei < P.ne; ei++) if (Math.min(pres[P.E[ei * 3]], pres[P.E[ei * 3 + 1]]) > 0.5) shown++
+    const dense = Math.min(1, Math.sqrt(160 / Math.max(1, shown)))
+    const edges = Math.max(0, I('edges', 1)) * fade * dense
+    const verts = e === 0 ? Math.max(0, I('vertices', 0.6)) * Math.sqrt(dense) : 0
     const faces = e === 0 ? clamp01(I('faces', 0)) : 0
-    const sub = proj === 1 || bend > 0.01 ? 8 : 1
+    const sub = proj === 1 ? 16 : bend > 0.01 ? 8 : 1
     const st = this.stage
     const out: [number, number, number, number, number] = [0, 0, 0, 0, 0] // x y z, w (for color), brightness
 
@@ -307,11 +312,14 @@ export class HyperspaceSource implements NativeGenerator {
         else if (proj === 1 && k === 3) f = Math.min(6, 1 / Math.max(0.16, 1 - y * 0.96))
         else f = Math.min(6, D / Math.max(0.2, D - y))
         for (let m = 0; m < k; m++) p[m] *= f
-        if (k === 3) out[4] = proj === 1 ? Math.min(1, 1.6 / Math.sqrt(f)) : 1
+        // (stereographic : the points flung far toward the pole dim as they go)
+        if (k === 3) out[4] = proj === 1 ? Math.min(1, 1.8 / f) : 1
       }
-      out[0] = p[0] * sN
-      out[1] = p[1] * sN
-      out[2] = p[2] * sN
+      // the stereographic picture spreads far wider : drawn smaller, to stay in frame
+      const sk = proj === 1 ? sN * 0.45 : sN
+      out[0] = p[0] * sk
+      out[1] = p[1] * sk
+      out[2] = p[2] * sk
     }
     const colorOf = (fam: number, w: number, z: number): [number, number, number] => {
       if (colorBy === 0) return palT[fam % palT.length] as [number, number, number]
@@ -375,7 +383,7 @@ export class HyperspaceSource implements NativeGenerator {
         const F = P.F[fi]
         let pr = 1, wm = 0
         for (const a of F) { pr = Math.min(pr, pres[a]); wm += P3[a * 4 + 3] / F.length }
-        const al = faces * 0.16 * pr
+        const al = faces * 0.16 * pr * Math.min(1, Math.sqrt(120 / P.F.length))
         if (al < 0.002) continue
         const c = colorOf(fi % 6, wm, 0)
         const a0 = F[0]
