@@ -42,7 +42,7 @@ export type FromWorker = {
   u: Float32Array // by id, 0..1 across
   v: Float32Array // by id, 0..1 down
   d: Float32Array // by id, the tone under the dot 0..1
-  born: Uint8Array // by id : placed anew this update (it grows out of the line)
+  born: Uint8Array // by id : placed anew this update, or moved to follow the tone (it grows out of the line)
   order: Int32Array // the tour, ids
   rebuilt: boolean // a tour made from scratch (DRAW IT NOW)
   fromPicture: boolean // the built-in picture was drawn (no sidechain, or a dark one)
@@ -82,6 +82,7 @@ function step(m: Extract<ToWorker, { t: 'go' }>): void {
   const stab = Math.max(0, Math.min(1, s.stability))
   const relax = Math.max(0, Math.min(1, s.relax))
   let rebuilt = false
+  let changed = 0 // dots placed anew or moved to follow the tone this update
   if (!started) {
     started = true
     // the source's rough start keeps its ids (the line it already drew stays)
@@ -140,7 +141,6 @@ function step(m: Extract<ToWorker, { t: 'go' }>): void {
     } else {
       // a dot placed anew or one that followed the tone away : its place in the
       // tour is found again (else it would draw a spoke back to where it was)
-      let changed = 0
       const out = new Uint8Array(n)
       for (let i = 0; i < n; i++) { out[i] = st.born[i] | st.moved[i]; changed += out[i] }
       if (changed > 0 || tour.n !== n) tour.mend(out)
@@ -150,7 +150,9 @@ function step(m: Extract<ToWorker, { t: 'go' }>): void {
   // 2-opt : unlimited at STABILITY 0, a few moves an update at 1 (the line keeps its
   // way through the dots and changes only where it must). A new tour untangles in
   // full, as far as the time allows (the rest in the next updates).
-  const cap = rebuilt ? 1e9 : Math.max(6, Math.round(n * (0.5 * Math.pow(1 - stab, 2) + 0.004)))
+  // (and as many as the dots that changed place call for : a new picture is
+  // untangled at once, whatever the stability)
+  const cap = rebuilt ? 1e9 : Math.max(6, Math.round(n * (0.5 * Math.pow(1 - stab, 2) + 0.004)), changed * 3)
   tour.improve(cap, rebuilt ? 60 : 25)
 
   const N = st.n
@@ -160,7 +162,10 @@ function step(m: Extract<ToWorker, { t: 'go' }>): void {
     v[i] = st.y[i] / ah
     d[i] = st.densityAt(st.x[i], st.y[i])
   }
-  const born = st.born.slice(0, N)
+  // (a dot that followed the tone away is drawn growing out of its new neighbours
+  // on the line, like a new one : gliding from where it was, it drew a spoke)
+  const born = new Uint8Array(N)
+  for (let i = 0; i < N; i++) born[i] = st.born[i] | st.moved[i]
   const order = tour.order.slice(0, tour.n)
   post(
     { t: 'tour', n: N, u, v, d, born, order, rebuilt, fromPicture, settled: tour.settled, ms: performance.now() - t0 },
