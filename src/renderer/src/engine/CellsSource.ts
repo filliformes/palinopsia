@@ -1324,7 +1324,9 @@ export class CellsSource implements NativeGenerator {
     const mode = this.mode
     // (at most 1.5 % more cells a step : faster than the springs settle, the sheet sprays)
     const allow = Math.max(48, Math.ceil(this.nUpper * 0.015))
-    const nAfter = Math.min(cap, this.nUpper + allow)
+    // (never below the cells there are : a lowered MAX CELLS stops the births, it
+    // never cuts the rows the live cells sit in)
+    const nAfter = this.nUpper + Math.max(0, Math.min(allow, cap - this.nUpper))
     const rows = Math.min(H, Math.max(1, Math.ceil(nAfter / TW)))
     // (the line keeps its folds apart wider than the sheet : tight curls otherwise)
     const roi = clamp(num(I, 'reach', 1.3), 0.8, 2) * REST * (mode === 1 ? 1.7 : 1)
@@ -1440,8 +1442,8 @@ export class CellsSource implements NativeGenerator {
     g.draw(this.meta[mNext].fbo, 2, 1)
     this.mi = mNext
     const meta2 = this.meta[this.mi].tex
+    this.cumBirths += nAfter - this.nUpper
     this.nUpper = nAfter
-    this.cumBirths += allow
     const atl = new Int32Array(14), off = new Int32Array(28), sz = new Int32Array(28)
     sz[0] = TW
     sz[1] = H
