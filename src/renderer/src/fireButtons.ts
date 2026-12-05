@@ -7,10 +7,11 @@
 //   one that is not mounted (its panel closed) is pressed through its MIDI
 //   Learn id (midi.ts fireTrigger) when it has one, else waits.
 // · How often : at most every `every` ms (the binding's), else the Morph time
-//   for a timed button, never under 500 ms by default. Never under 250 ms, and
-//   never under 500 ms when the press lands at once (an untimed button, or a
-//   Morph of 0) : two cuts a second stay under Flash safety's 3 a second, so it
-//   never has to hold the picture because of a modulated dice.
+//   for a timed button, never under 500 ms by default. Never under 500 ms for a
+//   dice or a press that lands at once (an untimed button, or a Morph of 0) :
+//   two changes a second stay under Flash safety's 3 a second, so it never has
+//   to hold the picture because of a modulated dice. A timed Vary (a nudge that
+//   fades) may go down to 250 ms.
 // · Undo : a modulated press makes no undo step (runSilently), like a modulated
 //   layer Vary always did : an LFO firing all night must not bury the history.
 
@@ -48,8 +49,11 @@ export function fireGapMs(key: string, every?: number): number {
   const ms = useStore.getState().morphMs
   const timed = isDiceTimed(key) && ms > 20
   const want = typeof every === 'number' && Number.isFinite(every) ? every : Math.max(FIRE_DEFAULT_MS, timed ? ms : 0)
-  return Math.max(want, timed ? FIRE_FLOOR_MS : FIRE_CUT_FLOOR_MS)
+  return Math.max(want, timed && isVaryKey(key) ? FIRE_FLOOR_MS : FIRE_CUT_FLOOR_MS)
 }
+
+/** A Vary (a nudge) rather than a dice (a new deal). */
+const isVaryKey = (key: string): boolean => key === 'fire:vary' || key.startsWith('vary:') || /^act:layer:\d+:vary$/.test(key)
 
 const MIDI_IDS = /^(rand:|fire:|act:)/
 

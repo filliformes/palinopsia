@@ -192,7 +192,7 @@ export function LayerPanel({ index }: { index: number }): JSX.Element {
   const modAssign = (field: LayerField): JSX.Element | null =>
     openMod === field ? (
       <div className="px-1 pb-0.5">
-        <AssignRow target={layerTarget(field)} bound={boundFor(field)} />
+        <AssignRow target={layerTarget(field)} bound={boundFor(field)} trigger={field === 'vary'} />
       </div>
     ) : null
 
@@ -712,6 +712,7 @@ export function LayerPanel({ index }: { index: number }): JSX.Element {
             <DiceButton
               diceKey={layerVaryKey(index)}
               word="Vary"
+              modTarget={layerTarget('vary')}
               onRoll={() => varyLayer(index)}
               menuItems={menuItems}
               className={`relative ${TBTN} ${varyBound ? TBTN_MOD : TBTN_IDLE}`}
