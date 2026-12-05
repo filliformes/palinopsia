@@ -296,14 +296,16 @@ export function Inspector(): JSX.Element {
           edls: slot.collageEdls ?? []
         }
       }
-      if (slot.shaderId === 'lowercase' || slot.shaderId === 'gen-lattice' || slot.shaderId === 'gen-sandplate' || slot.shaderId === 'gen-fur' || slot.shaderId === 'gen-relief' || slot.shaderId === 'gen-diffuse' || slot.shaderId === 'gen-brushes' || slot.shaderId === 'gen-pointcloud' || slot.shaderId === 'gen-terrain' || slot.shaderId === 'gen-gridmesh' || slot.shaderId === 'gen-strata' || slot.shaderId === 'gen-stamp' || slot.shaderId === 'gen-automata') {
+      if (slot.shaderId === 'lowercase' || slot.shaderId === 'gen-lattice' || slot.shaderId === 'gen-sandplate' || slot.shaderId === 'gen-fur' || slot.shaderId === 'gen-relief' || slot.shaderId === 'gen-diffuse' || slot.shaderId === 'gen-brushes' || slot.shaderId === 'gen-pointcloud' || slot.shaderId === 'gen-terrain' || slot.shaderId === 'gen-gridmesh' || slot.shaderId === 'gen-strata' || slot.shaderId === 'gen-stamp' || slot.shaderId === 'gen-automata' || slot.shaderId === 'gen-hyperspace' || slot.shaderId === 'gen-foldchain') {
         sideCfg = {
           ref: slot.sidechain ?? null,
           setRef: (r) => setSourceSidechain(li, sl, r),
           hostLayer: li,
           note: slot.shaderId === 'gen-pointcloud' ? pointCloudDepthWord(slot, composition, depthMode) : null,
           hint:
-            slot.shaderId === 'gen-automata'
+            slot.shaderId === 'gen-hyperspace' || slot.shaderId === 'gen-foldchain'
+              ? 'A layer whose colors the lines take where they cross it, by SIDECHAIN COLORS (0 : their own palette). None = the palette only.'
+              : slot.shaderId === 'gen-automata'
               ? 'A layer whose brightness behind each glyph sets how bold it stands, by SIDECHAIN : raise the sidechain control and the page becomes that picture written in glyphs (dark : none). None = the page on its own.'
               : slot.shaderId === 'gen-stamp'
               ? 'The layer the copies show, by SIDECHAIN, when PICTURE is a live layer (each copy plays it as it plays : a clip keeps running in every copy) or a frozen layer (each copy keeps the picture of the moment it landed). Mute that layer to see it only in the copies. None = shapes.'

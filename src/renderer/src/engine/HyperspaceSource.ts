@@ -16,7 +16,7 @@
 // - The n-D -> 3D projection is a perspective (LENS), the stereographic projection
 //   (the edges bent onto the 3-sphere, BEND, come out as circles) or a flat drop.
 //
-// third-party: Regular Polytopes (Coxeter) (the objects : engine/polytopes.ts)
+// third-party: Regular Polytopes (Coxeter; the objects : engine/polytopes.ts)
 
 import { EngineGL, SlotClock, num, Edge } from './organicGL'
 import type { NativeGenerator, SourcePointer } from './nativeGenerators'
