@@ -739,6 +739,10 @@ void main() {
     X = vW;
     N = normalize(vN);
     if (dot(N, uCam - X) < 0.0) N = -N;
+    // (each disc a shallow dome : the seams between them melt into one skin)
+    vec3 t1 = normalize(cross(N, abs(N.y) < 0.9 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0)));
+    vec3 t2 = cross(N, t1);
+    N = normalize(N + (t1 * vLoc.x + t2 * vLoc.y) * 0.45);
     gl_FragDepth = gl_FragCoord.z;
   } else {
     vec3 rd = normalize(vW - uCam);
