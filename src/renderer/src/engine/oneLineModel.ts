@@ -412,10 +412,11 @@ export class Stipple {
   nearTone(x: number, y: number, reach: number, lit: number, out: { x: number; y: number }): boolean {
     const aw = this.aw, ah = this.ah, rho = this.rho
     const cx = Math.max(0, Math.min(aw - 1, x | 0)), cy = Math.max(0, Math.min(ah - 1, y | 0))
-    // one of the toned pixels of the first ring that has any, at random (dots that
-    // left one edge together land spread along it, not on one point)
-    for (let r = 1; r <= reach; r++) {
-      let count = 0, pick = -1
+    // one of the toned pixels of the first ring that has any and the two beyond it,
+    // at random (dots that left one edge together land spread along it and a
+    // little inside, not on one point)
+    let count = 0, pick = -1, until = reach
+    for (let r = 1; r <= until; r++) {
       for (let yy = cy - r; yy <= cy + r; yy++) {
         if (yy < 0 || yy >= ah) continue
         const edge = yy === cy - r || yy === cy + r
@@ -427,13 +428,12 @@ export class Stipple {
           if (this.rand() * count < 1) pick = yy * aw + xx
         }
       }
-      if (pick >= 0) {
-        out.x = (pick % aw) + this.rand()
-        out.y = Math.floor(pick / aw) + this.rand()
-        return true
-      }
+      if (pick >= 0 && until === reach) until = Math.min(reach, r + 2)
     }
-    return false
+    if (pick < 0) return false
+    out.x = (pick % aw) + this.rand()
+    out.y = Math.floor(pick / aw) + this.rand()
+    return true
   }
 }
 

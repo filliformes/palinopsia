@@ -226,6 +226,7 @@ export class OneLineSource implements NativeGenerator {
   // the tour drawn, and the one it fades over from
   private order: Int32Array = new Int32Array(0)
   private prevOrder: Int32Array | null = null
+  private prevWhole = false // the old line DRAW IT NOW replaced : drawn whole while it fades
   private xk = 1 // the fade between them, 0..1
   private xDur = 0.12
   // where the line starts (the write-on, the gradient, TRAVEL) : a dot and how far past it
@@ -409,6 +410,7 @@ export class OneLineSource implements NativeGenerator {
     if (m.rebuilt) {
       // DRAW IT NOW : the old line fades away while the new one is written
       this.prevOrder = prev.filter((id) => id < m.n)
+      this.prevWhole = true
       this.xk = 0
       const dt = Math.max(0.5, num(this.inputs, 'drawTime', 6))
       this.xDur = Math.max(0.25, Math.min(1.2, dt * 0.15))
@@ -428,8 +430,10 @@ export class OneLineSource implements NativeGenerator {
           if (d !== 1 && d !== L - 1) changed = true
         }
       }
-      if (changed) {
+      if (changed && !(this.prevOrder && this.prevWhole)) {
+        // (the line DRAW IT NOW replaced fades on, untouched)
         this.prevOrder = prev.filter((id) => id < m.n)
+        this.prevWhole = false
         this.xk = 0
         this.xDur = this.dur
       }
@@ -539,7 +543,7 @@ export class OneLineSource implements NativeGenerator {
     const k = ease(this.dur > 0 ? (this.T - this.arrived) / this.dur : 1)
     if (this.prevOrder) {
       this.xk = Math.min(1, this.xk + dt / Math.max(0.05, this.xDur))
-      if (this.xk >= 1) this.prevOrder = null
+      if (this.xk >= 1) { this.prevOrder = null; this.prevWhole = false }
     }
     if (this.writeP < 1) this.writeP = Math.min(1, this.writeP + dt / Math.max(0.5, num(I, 'drawTime', 6)))
     const n = this.n
@@ -639,7 +643,7 @@ export class OneLineSource implements NativeGenerator {
     if (prev && prev.length > 1 && aPrev > 0) {
       // the old line : what it showed, fading
       const pl = prev.length
-      const end = this.writeP < 1 ? pl : frac >= 0.9995 ? pl : frac * pl
+      const end = this.prevWhole || frac >= 0.9995 ? pl : frac * pl
       seg.i1('uMode', 0).i1('uN', pl).i1('uBase', prevBase).f1('uEnd', end).f1('uAlpha', aPrev)
       gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, Math.ceil(end) * sub)
     }
