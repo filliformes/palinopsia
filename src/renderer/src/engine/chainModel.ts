@@ -78,9 +78,12 @@ export class ChainModel {
     const P = this.P
     P[0] = P[1] = P[2] = 0
     for (let i = 1; i < n; i++) {
-      dx += (rnd() - 0.5) * 1.1
-      dy += (rnd() - 0.5) * 1.1
-      dz += (rnd() - 0.5) * 1.1
+      // a short memory of its direction : a loose coil a few times the knot's size,
+      // not a long open walk
+      const zr = rnd() * 2 - 1, ph = rnd() * Math.PI * 2, rr = Math.sqrt(1 - zr * zr)
+      dx = dx * 0.4 + rr * Math.cos(ph)
+      dy = dy * 0.4 + rr * Math.sin(ph)
+      dz = dz * 0.4 + zr
       const m = Math.hypot(dx, dy, dz) || 1
       dx /= m; dy /= m; dz /= m
       P[i * 3] = P[i * 3 - 3] + dx
@@ -91,9 +94,7 @@ export class ChainModel {
     // the open coil : the walk itself, round its middle
     let mx = 0, my = 0, mz = 0
     for (let i = 0; i < n; i++) { mx += P[i * 3] / n; my += P[i * 3 + 1] / n; mz += P[i * 3 + 2] / n }
-    // (drawn in to half its size : a loose, swollen coil rather than a long open walk;
-    // the chain, held at its bond length, buckles into waves along it)
-    for (let i = 0; i < n; i++) { this.O[i * 3] = (P[i * 3] - mx) * 0.5; this.O[i * 3 + 1] = (P[i * 3 + 1] - my) * 0.5; this.O[i * 3 + 2] = (P[i * 3 + 2] - mz) * 0.5 }
+    for (let i = 0; i < n; i++) { this.O[i * 3] = P[i * 3] - mx; this.O[i * 3 + 1] = P[i * 3 + 1] - my; this.O[i * 3 + 2] = P[i * 3 + 2] - mz }
     // the globule's own axes : a random turn
     const a = rnd() * Math.PI * 2, b = Math.acos(rnd() * 2 - 1), c = rnd() * Math.PI * 2
     const ca = Math.cos(a), sa = Math.sin(a), cb = Math.cos(b), sb = Math.sin(b), cc = Math.cos(c), sc = Math.sin(c)

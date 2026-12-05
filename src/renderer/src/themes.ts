@@ -1874,7 +1874,7 @@ export const THEMES: Theme[] = [
     stack: [['gen-hyperspace']],
     bgSources: ['solid-color'], bgOpacity: 0,
     presets: { 'gen-hyperspace': ['Tesseract', 'Inside out on the bar', 'Between dimensions', 'Five-cube cathedral', 'Six-cube', 'Shadow of a hypercube'] },
-    layerFx: ['fx-grade'],
+    layerFx: [],
     blends: ['normal'], layers: [1, 1], useB: 0, feedback: 0, density: 0.45,
     vibe: { mixSrc: 1 },
     motion: { ...SLOW, rate: [0.005, 0.02], skip: '^(shape|project|look|colorBy|palette|turnPlane|turnSync|echo|hits|audio|pulse|side|ground|dimension)$' }
@@ -1889,7 +1889,7 @@ export const THEMES: Theme[] = [
     stack: [['gen-hyperspace']],
     bgSources: ['solid-color'], bgOpacity: 0,
     presets: { 'gen-hyperspace': ['Stereographic 120-cell', '600-cell bloom', 'Clifford torus', 'Tubes of the 24-cell', 'Cross-polytope prism', 'Simplex echoes'] },
-    layerFx: ['fx-grade'],
+    layerFx: [],
     blends: ['normal'], layers: [1, 1], useB: 0, feedback: 0, density: 0.45,
     vibe: { mixSrc: 1 },
     motion: { ...SLOW, rate: [0.005, 0.02], skip: '^(shape|project|look|colorBy|palette|turnPlane|turnSync|echo|hits|audio|pulse|side|ground|dimension)$' }
@@ -1905,7 +1905,7 @@ export const THEMES: Theme[] = [
     stack: [['gen-foldchain']],
     bgSources: ['solid-color'], bgOpacity: 0,
     presets: { 'gen-foldchain': ['Fractal globule', 'Territories', 'Loop rosettes', 'Breathing on two bars', 'Slow unfolding', 'Dense knot'] },
-    layerFx: ['fx-grade'],
+    layerFx: [],
     blends: ['normal'], layers: [1, 1], useB: 0, feedback: 0, density: 0.45,
     vibe: { mixSrc: 1 },
     motion: { ...SLOW, rate: [0.005, 0.02], skip: '^(beads|foldMode|look|palette|beatFold|cycle|smooth|active|hits|audio|audioHeat|side|ground|speed|ease)$' }
@@ -1920,7 +1920,7 @@ export const THEMES: Theme[] = [
     stack: [['gen-foldchain']],
     bgSources: ['solid-color'], bgOpacity: 0,
     presets: { 'gen-foldchain': ['Glowing thread', 'Crumpled ember', 'White thread', 'Phosphor coil', 'Neon wire', 'Listening chain'] },
-    layerFx: ['fx-grade'],
+    layerFx: [],
     blends: ['normal'], layers: [1, 1], useB: 0, feedback: 0, density: 0.45,
     vibe: { mixSrc: 1 },
     motion: { ...SLOW, rate: [0.005, 0.02], skip: '^(beads|foldMode|look|palette|beatFold|cycle|smooth|active|hits|audio|audioHeat|side|ground|speed|ease)$' }

@@ -56,6 +56,8 @@ export class HyperspaceSource implements NativeGenerator {
   private dragV = [0, 0] // and its coasting speed
   private ptr: { u: number; v: number; at: number } | null = null
   private scaleN = 1
+  private fit = 1 // the projected object kept at one size in the frame
+  private radii = new Float64Array(0)
   private level = 0
   // scratch : rotated vertices (MAXD each), their presence, the projected 3D points
   private rot = new Float64Array(0)
@@ -316,16 +318,40 @@ export class HyperspaceSource implements NativeGenerator {
         if (k === 3) out[4] = proj === 1 ? Math.min(1, 2.6 / f) : 1
       }
       // the stereographic picture spreads far wider : drawn smaller, to stay in frame
-      const sk = proj === 1 ? sN * 0.45 : sN
+      const sk = sN * this.fit
       out[0] = p[0] * sk
       out[1] = p[1] * sk
       out[2] = p[2] * sk
     }
+    const pa0 = new Float64Array(MAXD)
     const colorOf = (fam: number, w: number, z: number): [number, number, number] => {
       if (colorBy === 0) return palT[fam % palT.length] as [number, number, number]
       if (colorBy === 1) return paletteAt(palT, clamp01(w * 0.5 + 0.5))
       if (colorBy === 2) return paletteAt(palT, clamp01(z * 0.45 + 0.5))
       return palT[0] as [number, number, number]
+    }
+
+    // ── framing : the projected object's size (its 85th-percentile corner, so one
+    // corner flung toward the stereographic pole does not shrink the rest) eased to
+    // one size, whatever the shape, the dimension or the projection ──
+    if (e === 0) {
+      if (this.radii.length < nv) this.radii = new Float64Array(nv)
+      let m = 0
+      const fit0 = this.fit
+      this.fit = 1
+      for (let a = 0; a < nv; a++) {
+        if (pres[a] < 0.5) continue
+        for (let k = 0; k < MAXD; k++) pa0[k] = R[a * MAXD + k]
+        project(pa0)
+        this.radii[m++] = Math.hypot(out[0], out[1], out[2])
+      }
+      this.fit = fit0
+      if (m) {
+        const r = this.radii.subarray(0, m).sort()
+        const p85 = r[Math.min(m - 1, Math.floor(m * 0.85))]
+        const want = 1.15 / Math.max(0.05, p85)
+        this.fit += (want - this.fit) * 0.08
+      }
     }
 
     // ── edges ──
