@@ -277,8 +277,10 @@ void main() {
     float face = uMode == 0 ? max(0.0, dot(N, uLd)) : 0.35 + 0.65 * max(0.0, dot(N, uLd));
     // (a little everywhere, much where the light reaches : the lit side buds)
     prod = 0.12 + lit * face * 1.4;
-  } else if (uFeed == 2) prod = uLevel * 2.0 * rnd(i, uFrame * 5 + 3);
+  } else if (uFeed == 2) prod = 0.06 + uLevel * 2.0 * rnd(i, uFrame * 5 + 3);
   else {
+    // (a trickle without a picture, so it never stands still)
+    prod = 0.06;
     // the picture's brightness where the cell shows
     vec3 w = P - uCam;
     float vz = dot(w, uCF);
@@ -287,7 +289,7 @@ void main() {
       vec2 uv = sc * 0.5 + 0.5;
       if (uv.x > 0.0 && uv.x < 1.0 && uv.y > 0.0 && uv.y < 1.0) {
         vec3 c = texture(uSide, uv).rgb;
-        prod = dot(c, vec3(0.299, 0.587, 0.114)) * 1.4;
+        prod += dot(c, vec3(0.299, 0.587, 0.114)) * 1.4;
       }
     }
   }

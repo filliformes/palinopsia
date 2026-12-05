@@ -672,6 +672,67 @@ export const THEMES: Theme[] = [
     motion: { skip: '^(detail)$' }
   }),
 
+  // Dividing Cells (engine/CellsSource.ts) : one mass alone on its dark ground (the Vibe at
+  // source mix 1 keeps its palette; no haze : it veils the cells). The motion breathes the
+  // forces and the light, never what re-seeds or re-deals the mass.
+  mk({
+    id: 'budding-mass', name: 'Budding Mass', family: 'Organic / Reaction-Diffusion',
+    blurb: 'A ball of cells feeds on the light and buds toward it, splitting and folding until it is full, then starts again from a small seed.',
+    world: 'parametric',
+    palette: [K, [0.36, 0.12, 0.18, 1], [0.95, 0.75, 0.6, 1]],
+    sources: ['gen-cells'],
+    presets: { 'gen-cells': ['Budding toward the light', 'Moss bud', 'Bone sponge'] },
+    layerFx: ['fx-grain'],
+    blends: ['normal'], layers: [1, 1], useB: 0, feedback: 0, density: 0.5, drift: 0.1,
+    bgOpacity: 0,
+    vibe: { mixSrc: 1 },
+    context: { trails: 0, haze: 0, bloom: 0.12, depth: 0, lightGlow: 0, pbrTexture: 0 },
+    motion: { ...SLOW, skip: '^(form|feed|maxCells|cycle|hold|freeze|look|material|palette|colorBy|split|share|reach|jitter|flat|size|turn|zoom|hits|growth|bloom|haze|lift|brightness|contrast|gamma)$' }
+  }),
+  mk({
+    id: 'coral-membrane', name: 'Coral Membrane', family: 'Organic / Reaction-Diffusion',
+    blurb: 'One closed line of cells grows longer than its room and folds on itself like coral, flat as a drawing or ruffled into the depth.',
+    world: 'parametric',
+    palette: [K, [0.06, 0.3, 0.3, 1], [0.7, 0.92, 0.86, 1]],
+    sources: ['gen-cells'],
+    presets: { 'gen-cells': ['Coral membrane', 'Ruffled coral', 'Lilac x-ray line'] },
+    layerFx: ['fx-grain'],
+    blends: ['normal'], layers: [1, 1], useB: 0, feedback: 0, density: 0.5, drift: 0.1,
+    bgOpacity: 0,
+    vibe: { mixSrc: 1 },
+    context: { trails: 0, haze: 0, bloom: 0.12, depth: 0, lightGlow: 0, pbrTexture: 0 },
+    motion: { ...SLOW, skip: '^(form|feed|maxCells|cycle|hold|freeze|look|material|palette|colorBy|split|share|reach|jitter|flat|size|turn|zoom|hits|growth|bloom|haze|lift|brightness|contrast|gamma)$' }
+  }),
+  mk({
+    id: 'brain-folds', name: 'Brain Folds', family: 'Organic / Reaction-Diffusion',
+    blurb: 'Every cell fed alike : the growing sheet has nowhere to go but inward, and folds into a brain, a gut, an x-ray of tissue.',
+    world: 'parametric',
+    palette: [K, [0.3, 0.27, 0.24, 1], [0.95, 0.92, 0.86, 1]],
+    sources: ['gen-cells'],
+    presets: { 'gen-cells': ['Brain folds', 'Gut', 'X-ray tissue'] },
+    layerFx: ['fx-grain'],
+    blends: ['normal'], layers: [1, 1], useB: 0, feedback: 0, density: 0.5, drift: 0.1,
+    bgOpacity: 0,
+    vibe: { mixSrc: 1 },
+    context: { trails: 0, haze: 0, bloom: 0.12, depth: 0, lightGlow: 0, pbrTexture: 0 },
+    motion: { ...SLOW, skip: '^(form|feed|maxCells|cycle|hold|freeze|look|material|palette|colorBy|split|share|reach|jitter|flat|size|turn|zoom|hits|growth|bloom|haze|lift|brightness|contrast|gamma)$' }
+  }),
+  mk({
+    id: 'grown-on-the-beat', name: 'Grown on the Beat', family: 'Organic / Reaction-Diffusion',
+    blurb: 'A mass of cells that grows only while the sound plays : each hit feeds every cell at once and the mass throbs and buds in spurts.',
+    world: 'musical',
+    palette: [K, [0.4, 0.1, 0.05, 1], [1, 0.8, 0.45, 1]],
+    sources: ['gen-cells'],
+    presets: { 'gen-cells': ['Ember on the beat'] },
+    pickInputs: { 'gen-cells': { hits: [0.7, 0.9, 1], throb: [0.5, 0.7] } },
+    layerFx: ['fx-grain'],
+    blends: ['normal'], layers: [1, 1], useB: 0, feedback: 0, density: 0.5, drift: 0.1,
+    bgOpacity: 0,
+    vibe: { mixSrc: 1 },
+    context: { trails: 0, haze: 0, bloom: 0.12, depth: 0, lightGlow: 0, pbrTexture: 0 },
+    motion: { ...SLOW, skip: '^(form|feed|maxCells|cycle|hold|freeze|look|material|palette|colorBy|split|share|reach|jitter|flat|size|turn|zoom|hits|growth|bloom|haze|lift|brightness|contrast|gamma)$' }
+  }),
+
   // ── Data / Parametric ─────────────────────────────────────────────────
   mk({
     id: 'datastream', name: 'Datastream', family: 'Data / Parametric',

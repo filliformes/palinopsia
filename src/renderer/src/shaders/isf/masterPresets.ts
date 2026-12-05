@@ -979,6 +979,33 @@ export const MASTER_PRESETS: MasterPreset[] = [
     fx: [{ shaderId: 'fx-riso', inputs: {inks: 2, ink1: [0.62, 0.42, 0.22, 1], ink2: [0.16, 0.3, 0.42, 1], ink3: [1, 0.91, 0, 1], screen: 0, cell: 3, contrast: 1.15, misreg: 0.3, drift: 0.1, seed: 11, starve: 0.3, paper: [0.9, 0.88, 0.82, 1], tooth: 0.35, amount: 1} }],
     vibe: { mixSrc: 1, contrast: 1.02, saturation: 1, gamma: 1, autoLevel: 0, splitTone: 0 }
   },
+  // ── Cells : chains for Dividing Cells (a specimen under glass, an afterglow of growth, a print) ──
+  {
+    name: 'Specimen', group: 'Cells',
+    fx: [{ shaderId: 'fx-grain', inputs: { character: 1, amount: 0.14, size: 1.4, chroma: 0, parasites: 0 } }],
+    vibe: { mixSrc: 1, contrast: 1.06, saturation: 0.95, gamma: 1, autoLevel: 0, splitTone: 0.08 },
+    context: { bloom: 0.22, depth: 0.3 }
+  },
+  {
+    name: 'Afterglow Growth', group: 'Cells',
+    fx: [
+      { shaderId: 'fx-phosphene', inputs: { sensitivity: 0.45, persistence: 0.8, strength: 0.3, complement: 0, threshold: 0.5 } },
+      { shaderId: 'fx-grain', inputs: { character: 1, amount: 0.1, size: 1.4, chroma: 0, parasites: 0 } }
+    ],
+    vibe: { mixSrc: 1, contrast: 1.04, saturation: 1, gamma: 1, autoLevel: 0, splitTone: 0.05 },
+    context: { bloom: 0.3 }
+  },
+  {
+    name: 'Cell Print', group: 'Cells',
+    fx: [{ shaderId: 'fx-riso', inputs: {inks: 2, ink1: [0.78, 0.3, 0.34, 1], ink2: [0.12, 0.32, 0.4, 1], ink3: [1, 0.91, 0, 1], screen: 0, cell: 3, contrast: 1.12, misreg: 0.25, drift: 0.1, seed: 5, starve: 0.25, paper: [0.93, 0.9, 0.84, 1], tooth: 0.3, amount: 1} }],
+    vibe: { mixSrc: 1, contrast: 1.02, saturation: 1, gamma: 1, autoLevel: 0, splitTone: 0 }
+  },
+  {
+    name: 'Wet Tissue', group: 'Cells',
+    fx: [{ shaderId: 'fx-grade', inputs: { contrast: 1.18, saturation: 1.1, brightness: 0, lift: 0.01 } }],
+    vibe: { mixSrc: 1, contrast: 1.05, saturation: 1.05, gamma: 0.95, autoLevel: 0, splitTone: 0.12 },
+    context: { bloom: 0.35, haze: 0.08 }
+  },
   // ── Landscape : chains for a Terrain (a land seen across, a map from above) ──
   {
     name: 'Survey Print', group: 'Landscape',
