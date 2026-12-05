@@ -1932,9 +1932,10 @@ export const THEMES: Theme[] = [
     presets: { 'gen-oneline': ['Moonline', 'Pen portrait', 'Dancing line', 'Plotter', 'Chalk spiral', 'Neon ripples', 'Fine thread', 'Stipple and thread'] },
     layerFx: ['fx-grade'],
     blends: ['normal'], layers: [1, 1], useB: 0, feedback: 0, density: 0.5, drift: 0.1,
-    vibe: { mixSrc: 1 },
+    // (no dither : it breaks a thin line into dashes)
+    vibe: { mixSrc: 1, dither: 0 },
     context: { trails: 0, haze: 0, bloom: 0.04, depth: 0, lightGlow: 0, pbrTexture: 0 },
-    motion: { ...SLOW, rate: [0.005, 0.03], skip: '^(picture|dots|invert|rate|hits|audioTremble|audioDraw|amount|travel|drawTime|cut|stability|bloom|lift|haze)$' }
+    motion: { ...SLOW, rate: [0.005, 0.03], skip: '^(picture|dots|invert|rate|hits|audioTremble|audioDraw|amount|travel|drawTime|cut|stability|contrast|dotSize|bloom|lift|haze)$' }
   }),
   mk({
     id: 'line-dancer', name: 'Line Dancer', family: 'Feedback / Afterimage',
@@ -1953,9 +1954,10 @@ export const THEMES: Theme[] = [
     pickInputs: { 'gen-oneline': { dots: [3200, 4500, 6000], stability: [0.5, 0.7] } },
     layerFx: ['fx-grade'],
     blends: ['normal'], layers: [2, 2], useB: 0, feedback: 0, density: 0.5, drift: 0.1,
-    vibe: { mixSrc: 1 },
+    // (no dither : it breaks a thin line into dashes)
+    vibe: { mixSrc: 1, dither: 0 },
     context: { trails: 0.12, haze: 0, bloom: 0.04, depth: 0, lightGlow: 0, pbrTexture: 0 },
-    motion: { ...SLOW, rate: [0.005, 0.02], skip: '^(picture|dots|invert|rate|hits|audioTremble|audioDraw|amount|travel|drawTime|cut|stability|bloom|lift|haze)$' }
+    motion: { ...SLOW, rate: [0.005, 0.02], skip: '^(picture|dots|invert|rate|hits|audioTremble|audioDraw|amount|travel|drawTime|cut|stability|contrast|dotSize|bloom|lift|haze)$' }
   }),
   mk({
     id: 'listening-line', name: 'Listening Line', family: 'Minimal / Structural',
@@ -1970,9 +1972,10 @@ export const THEMES: Theme[] = [
     pickInputs: { 'gen-oneline': { audioTremble: [0.3, 0.6], hits: [0.2, 0.4], audioDraw: [0.35, 0.5] } },
     layerFx: ['fx-grade'],
     blends: ['normal'], layers: [1, 1], useB: 0, feedback: 0, density: 0.5, drift: 0.1,
-    vibe: { mixSrc: 1 },
+    // (no dither : it breaks a thin line into dashes)
+    vibe: { mixSrc: 1, dither: 0 },
     context: { trails: 0.1, haze: 0, bloom: 0.04, depth: 0, lightGlow: 0, pbrTexture: 0 },
-    motion: { ...SLOW, rate: [0.005, 0.02], skip: '^(picture|dots|invert|rate|hits|audioTremble|audioDraw|amount|travel|drawTime|cut|stability|bloom|lift|haze)$' }
+    motion: { ...SLOW, rate: [0.005, 0.02], skip: '^(picture|dots|invert|rate|hits|audioTremble|audioDraw|amount|travel|drawTime|cut|stability|contrast|dotSize|bloom|lift|haze)$' }
   }),
   // ── Stamp : one copy a note, piling up ──
   mk({
