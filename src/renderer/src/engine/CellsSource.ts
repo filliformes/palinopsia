@@ -275,7 +275,8 @@ void main() {
     float ds = (texture(uShadow, luv).x * 2.0 - 1.0) * uLS;
     float lit = 1.0 - smoothstep(0.9, 1.9, dc - ds);
     float face = uMode == 0 ? max(0.0, dot(N, uLd)) : 0.35 + 0.65 * max(0.0, dot(N, uLd));
-    prod = lit * face * 1.6;
+    // (a little everywhere, much where the light reaches : the lit side buds)
+    prod = 0.12 + lit * face * 1.4;
   } else if (uFeed == 2) prod = uLevel * 2.0 * rnd(i, uFrame * 5 + 3);
   else {
     // the picture's brightness where the cell shows
@@ -345,7 +346,7 @@ void main() {
 
 // 4. COUNT : the reduction pyramid (A : splitters + the sum of places; B : the farthest)
 const BASE_FS = `${HEAD}
-uniform sampler2D uSel, uPos, uMeta;
+uniform sampler2D uSel, uPos, uMeta, uSt;
 uniform ivec2 uSrc;
 layout(location = 0) out vec4 oA;
 layout(location = 1) out vec4 oB;
@@ -360,7 +361,7 @@ void main() {
     if (i >= n) continue;
     vec3 P = texelFetch(uPos, q, 0).xyz;
     A += vec4(texelFetch(uSel, q, 0).x, P);
-    B = max(B, vec4(length(P), abs(P)));
+    B = max(B, vec4(length(P), texelFetch(uSt, q, 0).y, 0.0, 0.0));
   }
   oA = A;
   oB = B;
@@ -400,7 +401,7 @@ void main() {
   float n = m.x;
   if (gl_FragCoord.x < 1.0) {
     float births = min(A.x, max(0.0, min(uAllow, uCap - n)));
-    o = vec4(n + births, births, A.x, 0.0);
+    o = vec4(n + births, births, A.x, B.y);
   } else o = vec4(A.yzw / max(n, 1.0), B.x);
 }`
 // each splitter's rank among the splitters (the pyramid walked up) : its daughter's slot
@@ -973,7 +974,14 @@ export class CellsSource implements NativeGenerator {
   private cumBirths = 0
   private radius = 8
   private radSmooth = 8
+  private maxGen = 0
+  private genSmooth = 4
   private center: V3 = [0, 0, 0]
+  // recentering : the mass's center comes back late, so each reading is applied once,
+  // less what was already shifted since it was taken (else it overshoots and runs off)
+  private shiftNext: V3 = [0, 0, 0]
+  private shiftSum: V3 = [0, 0, 0]
+  private shiftAtKick: V3 = [0, 0, 0]
   private frame = 0
   private acc = 0
   // (the first frame shows the seed at once : never a blank)
@@ -1240,7 +1248,12 @@ export class CellsSource implements NativeGenerator {
     this.seedN = this.nUpper = this.nRead = this.lastN = n
     this.cumBirths = 0
     this.radius = this.radSmooth = Math.max(4, r)
+    this.maxGen = 0
+    this.genSmooth = 4
     this.center = [0, 0, 0]
+    this.shiftNext = [0, 0, 0]
+    this.shiftSum = [0, 0, 0]
+    this.shiftAtKick = [0, 0, 0]
     this.stall = 0
   }
 
@@ -1270,6 +1283,7 @@ export class CellsSource implements NativeGenerator {
     gl.bindFramebuffer(gl.READ_FRAMEBUFFER, null)
     this.fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0)
     this.cumAtKick = this.cumBirths
+    this.shiftAtKick = [...this.shiftSum]
   }
 
   private pollRead(): void {
@@ -1285,9 +1299,12 @@ export class CellsSource implements NativeGenerator {
     const b = this.readBuf
     if (!Number.isFinite(b[0])) return
     this.nRead = Math.round(b[0])
+    if (Number.isFinite(b[3])) this.maxGen = b[3]
     this.nUpper = Math.min(this.nUpper, this.nRead + (this.cumBirths - this.cumAtKick))
     if (Number.isFinite(b[4]) && Number.isFinite(b[7])) {
       this.center = [b[4], b[5], b[6]]
+      const k = 0.5
+      this.shiftNext = [0, 1, 2].map((a) => (b[4 + a] - (this.shiftSum[a] - this.shiftAtKick[a])) * k) as V3
       this.radius = Math.max(3, b[7])
     }
   }
@@ -1298,10 +1315,12 @@ export class CellsSource implements NativeGenerator {
     const g = this.g, gl = g.gl
     const H = this.H
     const mode = this.mode
-    const allow = Math.max(64, Math.ceil(this.nUpper * 0.03))
+    // (at most 1.5 % more cells a step : faster than the springs settle, the sheet sprays)
+    const allow = Math.max(48, Math.ceil(this.nUpper * 0.015))
     const nAfter = Math.min(cap, this.nUpper + allow)
     const rows = Math.min(H, Math.max(1, Math.ceil(nAfter / TW)))
-    const roi = clamp(num(I, 'reach', 1.3), 0.8, 2) * REST
+    // (the line keeps its folds apart wider than the sheet : tight curls otherwise)
+    const roi = clamp(num(I, 'reach', 1.3), 0.8, 2) * REST * (mode === 1 ? 1.7 : 1)
     const meta = this.meta[this.mi].tex
     this.frame = (this.frame + 1) % 100000
     const f = this.frame
@@ -1347,10 +1366,10 @@ export class CellsSource implements NativeGenerator {
       .f1('uRoi', roi)
       .f1('uJit', clamp(num(I, 'jitter', 0.15), 0, 1))
       .f1('uFlat', mode === 1 ? clamp(num(I, 'flat', 1), 0, 1) : 0)
-      .f1('uRate', 0.006 * clamp(num(I, 'growth', 1), 0, 3))
+      .f1('uRate', 0.005 * clamp(num(I, 'growth', 1), 0, 3))
       .f1('uShare', clamp(num(I, 'share', 0.3), 0, 1))
       .f1('uBurst', burst).f1('uLevel', level).f1('uDt', dt)
-      .f3('uShift', this.center[0] * 0.03, this.center[1] * 0.03, this.center[2] * 0.03)
+      .f3('uShift', ...this.shiftNext)
       .f3('uLd', ...light.d).f3('uLu', ...light.u).f3('uLv', ...light.v).f1('uLS', light.s)
       .f3('uCam', ...this.camC).f3('uCR', ...this.camR).f3('uCU', ...this.camU).f3('uCF', ...this.camF)
       .f1('uFocal', this.camFocal).f1('uAspX', this.camAspX)
@@ -1363,6 +1382,8 @@ export class CellsSource implements NativeGenerator {
     g.bind(8, meta)
     g.draw(updF, TW, rows)
     this.ps = nxt
+    for (let k = 0; k < 3; k++) this.shiftSum[k] += this.shiftNext[k]
+    this.shiftNext = [0, 0, 0]
 
     // 3. who splits
     const thresh = clamp(num(I, 'split', 1), 0.3, 3)
@@ -1386,10 +1407,11 @@ export class CellsSource implements NativeGenerator {
       gl.viewport(L.ox, 0, L.w, Math.min(L.h, r))
       gl.bindVertexArray(g.vao)
       if (l === 0) {
-        this.baseP.use().i1('uSel', 0).i1('uPos', 1).i1('uMeta', 2).i2('uSrc', TW, H)
+        this.baseP.use().i1('uSel', 0).i1('uPos', 1).i1('uMeta', 2).i1('uSt', 3).i2('uSrc', TW, H)
         g.bind(0, this.sel!.tex)
         g.bind(1, this.P[this.ps].tex)
         g.bind(2, meta)
+        g.bind(3, this.S[this.ps].tex)
       } else {
         const S = lv[l - 1]
         this.levelP.use().i1('uA', 0).i1('uB', 1)
@@ -1397,6 +1419,7 @@ export class CellsSource implements NativeGenerator {
         g.bind(0, this.atA[S.atl].tex)
         g.bind(1, this.atB[S.atl].tex)
         g.bind(2, null)
+        g.bind(3, null)
       }
       gl.drawArrays(gl.TRIANGLES, 0, 3)
       srcRows = r
@@ -1551,7 +1574,7 @@ export class CellsSource implements NativeGenerator {
     const focal = 2.4
     this.radSmooth += (this.radius - this.radSmooth) * (1 - Math.exp(-dt / 1.5))
     const zoom = clamp(num(I, 'zoom', 1), 0.3, 3)
-    const D = (this.radSmooth * focal * 1.12) / zoom * (fill ? 1.4 : 1) + 2
+    const D = (this.radSmooth * focal * 1.32) / zoom * (fill ? 1.4 : 1) + 2
     const C: V3 = [cam.B[0] * D, cam.B[1] * D, cam.B[2] * D]
     const F: V3 = [-cam.B[0], -cam.B[1], -cam.B[2]]
     const aspX = 1 / viewAsp
@@ -1589,7 +1612,10 @@ export class CellsSource implements NativeGenerator {
     const frozen = num(I, 'freeze', 0) > 0.5
     const live = !frozen && (this.phase === 'grow' || this.phase === 'hold' || this.phase === 'in')
     if (live) {
-      this.acc = Math.min(this.acc + dt * 60, 2)
+      // (a small mass runs more steps a frame : it costs little, and its first minute
+      // would crawl; a large one runs one)
+      const per = this.nUpper < 20000 ? 3 : this.nUpper < 80000 ? 2 : 1
+      this.acc = Math.min(this.acc + dt * 60 * per, per + 1)
       let burst = hit > 0 ? hits * 0.35 * hit : 0
       // full : the cap lets no one split, the sheet keeps settling
       while (this.acc >= 1) {
@@ -1607,7 +1633,9 @@ export class CellsSource implements NativeGenerator {
     const shadowK = clamp(num(I, 'shadow', 0.7), 0, 1)
     if (shadowK > 0.001 || Math.round(num(I, 'feed', 1)) === 1) this.shadow(light, 0.62 * size)
     const pal = PAL_RGB[Math.round(clamp(num(I, 'palette', 0), 0, PAL_RGB.length - 1))]
-    const genMax = Math.max(4, Math.log2(Math.max(this.nRead, 1) / Math.max(1, this.seedN)) + 3)
+    // (the youngest generation at the light end of the palette, the seed at the deep end)
+    this.genSmooth += (Math.max(4, this.maxGen) - this.genSmooth) * (1 - Math.exp(-dt / 2))
+    const genMax = this.genSmooth
     const near = 0.2, far = D + this.radSmooth * 3 + 20
     const xray = mat === 3
     const prog = xray ? this.xrayP : this.drawP
@@ -1641,7 +1669,7 @@ export class CellsSource implements NativeGenerator {
       .i1('uPos', 0).i1('uSt', 1).i1('uNrm', 2).i1('uMeta', 3).i1('uSide', 4).i1('uShadow', 5)
       .f3('uCam', ...C).f3('uCR', ...cam.R).f3('uCU', ...cam.U).f3('uCF', ...F)
       .f1('uFocal', focal).f1('uAspX', aspX).f1('uNear', near).f1('uFar', far)
-      .f1('uSize', size).f1('uThrob', throb).f1('uGenMax', genMax)
+      .f1('uSize', size * (ring ? 1.45 : 1)).f1('uThrob', throb).f1('uGenMax', genMax)
       .i1('uLook', ring ? 0 : look).i1('uColorBy', colorBy).i1('uHasSide', this.side ? 1 : 0)
       .f3('uLd', ...Ld).f3('uLu', ...Lu).f3('uLv', ...Lv).f1('uLS', light.s)
       .f1('uShadowK', shadowK).f1('uRim', clamp(num(I, 'rim', 0.3), 0, 1)).i1('uMat', mat)
