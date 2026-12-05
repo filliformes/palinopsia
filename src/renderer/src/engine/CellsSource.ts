@@ -681,7 +681,7 @@ void main() {
   if (uLook == 1 && dot(N, N) > 0.5) {
     vec3 t1 = normalize(cross(N, abs(N.y) < 0.9 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0)));
     vec3 t2 = cross(N, t1);
-    W = P + (t1 * c.x + t2 * c.y) * r * 1.6;
+    W = P + (t1 * c.x + t2 * c.y) * r * 2.1;
   } else {
     W = P + (uCR * c.x + uCU * c.y) * r * 1.35;
   }
@@ -733,7 +733,7 @@ void main() {
   vec3 X, N;
   float a = 1.0;
   if (uLook == 1 && dot(vN, vN) > 0.5) {
-    float q = length(vLoc) * 1.6;
+    float q = length(vLoc);
     a = clamp((1.0 - q) / max(fwidth(q), 1e-4) + 0.5, 0.0, 1.0);
     if (a <= 0.0) discard;
     X = vW;
@@ -1291,7 +1291,8 @@ export class CellsSource implements NativeGenerator {
   private pollRead(): void {
     const gl = this.g.gl
     if (!this.fence) return
-    const st = gl.clientWaitSync(this.fence, 0, 0)
+    // (the flush bit : an unflushed fence may never signal)
+    const st = gl.clientWaitSync(this.fence, gl.SYNC_FLUSH_COMMANDS_BIT, 0)
     if (st !== gl.ALREADY_SIGNALED && st !== gl.CONDITION_SATISFIED) return
     gl.deleteSync(this.fence)
     this.fence = null
@@ -1574,7 +1575,8 @@ export class CellsSource implements NativeGenerator {
     const pitch = clamp(tilt0 + sway * 0.14 * Math.sin(this.swayB), -MAX_LEAN, MAX_LEAN)
     const cam = this.camBasis(yaw, pitch, ring ? this.spinA : 0)
     const focal = 2.4
-    this.radSmooth += (this.radius - this.radSmooth) * (1 - Math.exp(-dt / 1.5))
+    // (out quickly as it grows, back in slowly)
+    this.radSmooth += (this.radius - this.radSmooth) * (1 - Math.exp(-dt / (this.radius > this.radSmooth ? 0.7 : 2.5)))
     const zoom = clamp(num(I, 'zoom', 1), 0.3, 3)
     const D = (this.radSmooth * focal * 1.32) / zoom * (fill ? 1.4 : 1) + 2
     const C: V3 = [cam.B[0] * D, cam.B[1] * D, cam.B[2] * D]
@@ -1625,8 +1627,9 @@ export class CellsSource implements NativeGenerator {
         this.step(I, this.phase === 'hold' ? Math.min(cap, this.nRead) : cap, light, burst, level, 1 / 60)
         burst = 0
       }
-      this.kickRead()
     }
+    // (every frame, frozen too : the camera keeps framing the mass)
+    this.kickRead()
 
     // ── the picture ──
     const size = clamp(num(I, 'size', 1), 0.4, 2)

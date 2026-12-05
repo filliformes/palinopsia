@@ -5,6 +5,19 @@ that CI builds into cross-platform releases.
 
 ## Unreleased
 
+### Added
+
+- **Dividing Cells**, a new source (native, `engine/CellsSource.ts`, Organic section) : a mass of
+  cells that feeds, splits and folds into coral, gut and brain forms, after Andy Lomas's
+  published model (Cellular Forms, AISB-50, 2014; credited in THIRD_PARTY_NOTICES part 6 and the
+  bibliography). Cells linked into a sheet (MASS) or a closed line (MEMBRANE), spring / planar /
+  bulge forces and a repulsion, food by chance, from the light that reaches them, from the sound or
+  from a sidechain layer, a split past a threshold; grown entirely on the graphics card (a voxel
+  table by depth peeling, a reduction pyramid that places the daughters, ring surgery by gather).
+  Fed by the light it buds toward it, and a drag on the preview moves the light; the hits feed it
+  in spurts. Balls or a sheet in wax, clay, wet or x-ray, seven palettes; holds or starts again when
+  full (up to 500,000 cells). 12 presets, the Cells chain group, four Generate themes.
+
 ### Docs
 
 - **The documentation caught up with v1.3.6** : README (the Architecture map names the new
