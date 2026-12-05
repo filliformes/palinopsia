@@ -501,6 +501,20 @@ methods are free to build on; naming them is a matter of respect.
   code taken. The idea of a page of mirrored automaton glyphs grown with circuit traces
   came from a generative tool by a living artist, seen in phone photos of its screen : idea
   only, no code, asset or name taken, and nothing in the app is named after it or its author.
+- **Cellular Forms** : Andy Lomas, "Cellular Forms: an Artistic Exploration of
+  Morphogenesis", a paper at AISB-50, the 50th Annual Convention of the Society for the
+  Study of Artificial Intelligence and the Simulation of Behaviour, Goldsmiths, University
+  of London (2014), https://andylomas.com/extra/andylomas_paper_cellular_forms_aisb50.pdf
+  (Goldsmiths record : https://research.gold.ac.uk/id/eprint/24732). Cells as particles
+  linked into a closed sheet, each moving part of the way toward a spring, a planar and a
+  bulge target with no momentum, pushed off by nearby cells it is not linked to; food from
+  random amounts or from light reaching it, shared along the links; past a threshold a
+  cell splits along a plane of cleavage, the daughter taking the links on one side. The
+  model behind the Dividing Cells source (`engine/CellsSource.ts`), written for
+  Palinopsia from the published method; no code taken (the paper's text and figures,
+  CC BY-NC at the Goldsmiths repository, are not used). Its MEMBRANE mode runs the same
+  rules on a closed line instead of a sheet, Palinopsia's own reduction. Nothing in the app
+  is named after the work or its author.
 - **Physarum transport networks** : Jeff Jones, "Characteristics of pattern formation and
   evolution in approximations of Physarum transport networks", *Artificial Life* 16(2),
   127–153 (2010), https://doi.org/10.1162/artl.2010.16.2.16202. Agents that sense a chemical

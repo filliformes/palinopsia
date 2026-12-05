@@ -201,6 +201,10 @@ Kardar, M., Parisi, G., & Zhang, Y.-C. (1986). Dynamic scaling of growing interf
 
 ↳ The roughness of Colony's growth fronts (lichen, mould, rust, burning paper).
 
+Lomas, A. (2014). Cellular Forms: An artistic exploration of morphogenesis. Paper presented at AISB-50, the 50th Annual Convention of the Society for the Study of Artificial Intelligence and the Simulation of Behaviour, Goldsmiths, University of London. https://andylomas.com/extra/andylomas_paper_cellular_forms_aisb50.pdf
+
+↳ The Dividing Cells source (`engine/CellsSource.ts`): cells linked into a sheet, moving toward spring, planar and bulge targets with no momentum, repelled by unlinked neighbors, fed by random amounts or by light, splitting along a plane of cleavage past a food threshold. Palinopsia runs it on the graphics card in WebGL2 (a voxel table by depth peeling, a reduction pyramid to place the daughters); the paper runs it in CUDA.
+
 Maunuksela, J., Myllys, M., Kähkönen, O.-P., Timonen, J., Provatas, N., Alava, M. J., & Ala-Nissila, T. (1997). Kinetic roughening in slow combustion of paper. *Physical Review Letters, 79*(8), 1515–1518. https://doi.org/10.1103/PhysRevLett.79.1515
 
 ↳ The measured front statistics that make Colony's burning paper advance like the real thing.
@@ -817,6 +821,7 @@ Tong, D. (2017). *Quantum fields: The real building blocks of the universe* [Pub
 
 Entries above whose details could not all be confirmed against a primary source:
 
+- Lomas (2014): title, author, year and the AISB-50 convention at Goldsmiths read from the paper's PDF, its file name and the Goldsmiths Research Online record (eprint 24732, "AISB", 2014) on 2026-12-05; the proceedings volume, its editors, the symposium (the PDF's mirror sits under AISB50-S12) and page numbers were not found.
 - Orzan et al. (2008): title, authors, venue and DOI checked against the hgpu.org listing and a search of the HAL and ACM records on 2026-11-28 (the HAL page refused automated reading); the article number (92) and the paper's own solver details were not checked against the paper itself. Search results also list the DOI 10.1145/1399504.1360691 (the SIGGRAPH 2008 papers' own record) for the same paper.
 - Ryoichi Kurokawa (the Strata credit in THIRD_PARTY_NOTICES.md, part 6): the MUTEK, Mira, Sedition, Ars Electronica, Dialog Festival, Cifra and ZKM pages were read through search excerpts on 2026-11-25, not opened (the session's network refused those hosts); each claim is to check against its page.
 - Bayer (1973): the page numbering (26-11 to 26-15 in volume 1 of the ICC '73 Conference Record) comes from library indexes, not from the proceedings themselves.
