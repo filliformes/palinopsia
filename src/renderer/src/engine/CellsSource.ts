@@ -706,7 +706,7 @@ precision highp int;
 precision highp sampler2D;
 uniform sampler2D uShadow;
 uniform vec3 uCam, uCF, uLd, uLu, uLv, uLightCol;
-uniform float uNear, uFar, uLS, uShadowK, uRim;
+uniform float uNear, uFar, uLS, uShadowK, uRim, uBias;
 uniform int uLook, uMat;
 in vec3 vW;
 in vec3 vC;
@@ -725,7 +725,7 @@ float lightAt(vec3 X) {
   for (int k = 0; k < 9; k++) {
     vec2 q = luv + vec2(float(k % 3) - 1.0, float(k / 3) - 1.0) * (0.7 / ${SHADOW.toFixed(1)});
     float ds = (texture(uShadow, q).x * 2.0 - 1.0) * uLS;
-    lit += 1.0 - smoothstep(0.35, 1.2, dc - ds);
+    lit += 1.0 - smoothstep(0.35 + uBias, 1.2 + uBias, dc - ds);
   }
   return lit / 9.0;
 }
@@ -1700,7 +1700,7 @@ export class CellsSource implements NativeGenerator {
       .f1('uSize', size * (ring ? 1.45 : 1)).f1('uThrob', throb).f1('uGenMax', genMax)
       .i1('uLook', ring ? 0 : look).i1('uColorBy', colorBy).i1('uHasSide', this.side ? 1 : 0)
       .f3('uLd', ...Ld).f3('uLu', ...Lu).f3('uLv', ...Lv).f1('uLS', light.s)
-      .f1('uShadowK', shadowK).f1('uRim', clamp(num(I, 'rim', 0.3), 0, 1)).i1('uMat', mat)
+      .f1('uShadowK', shadowK).f1('uBias', !ring && look === 1 ? 0.8 : 0) // (a flat disc sits behind the ball the light map holds : banding).f1('uRim', clamp(num(I, 'rim', 0.3), 0, 1)).i1('uMat', mat)
       .f3('uLightCol', 1.0, 0.97, 0.92)
       .f1('uXray', 0.22 * Math.min(1.5, Math.pow(150000 / Math.max(2000, this.nRead), 0.35)))
     const palF = new Float32Array(15)
