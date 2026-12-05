@@ -63,7 +63,8 @@ void main() {
     v = uHasAudio == 1 ? aud(1, x) * 1.3 : 0.0;
   } else if (uSrc == 2) {
     // travelling wave packets under a bell
-    float b = exp(-pow((x - 0.5) / 0.22, 2.0));
+    float bq = (x - 0.5) / 0.22; // (squared by hand : pow of a negative is undefined in GLSL)
+    float b = exp(-bq * bq);
     v = b * (0.55 * sin(10.0 * k * x - 1.7 * t) + 0.3 * sin(23.0 * k * x + 2.6 * t + 1.0) + 0.18 * sin(47.0 * k * x - 4.1 * t))
       + 0.04 * sin(5.0 * x + t);
   } else if (uSrc == 3) {
@@ -73,7 +74,8 @@ void main() {
       float c = 0.5 + 0.3 * sin(t * 0.37 * (fi + 1.0) + fi * 1.7);
       float a = pow(max(0.0, sin(t * 2.2 + fi * 1.9)), 4.0);
       float w = 0.032 / k;
-      v += a * (1.1 * exp(-pow((x - c) / w, 2.0)) - 0.35 * exp(-pow((x - c - 0.05) / (w * 0.95), 2.0)));
+      float q1 = (x - c) / w, q2 = (x - c - 0.05) / (w * 0.95);
+      v += a * (1.1 * exp(-q1 * q1) - 0.35 * exp(-q2 * q2));
     }
   } else if (uSrc == 4) {
     vec2 p = vec2(x * 4.0 * k, t * 0.5);

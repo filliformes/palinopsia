@@ -182,6 +182,9 @@ export class QuasiSource implements NativeGenerator {
   private rot = 0
   private size = 0.04
   private lastEpi: [number, number] = [0, 0]
+  private eU = new Float32Array(MAX_G * 2)
+  private famU = new Float32Array(MAX_G)
+  private colU = new Float32Array(12)
 
   constructor(gl: WebGL2RenderingContext, private w: number, private h: number) {
     this.g = new EngineGL(gl, 'quasi')
@@ -497,17 +500,17 @@ export class QuasiSource implements NativeGenerator {
     gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.data, 0, this.count * INST)
     gl.bindBuffer(gl.ARRAY_BUFFER, null)
     const p = this.prog.use()
-    const E = new Float32Array(MAX_G * 2)
-    for (let j = 0; j < this.G * 2; j++) E[j] = this.E[j]
+    const E = this.eU
+    for (let j = 0; j < MAX_G * 2; j++) E[j] = j < this.G * 2 ? this.E[j] : 0
     gl.uniform2fv(p.u('uE[0]'), E)
     const pulse = Math.max(0, I('pulse', 0))
-    const fam = new Float32Array(MAX_G)
+    const fam = this.famU
     for (let j = 0; j < MAX_G; j++) {
       const b = pulse > 0 && j < this.G ? audioBus.feature('band', Math.min(5, Math.floor((j * 6) / this.G))) : 0
       fam[j] = 1 + pulse * b * 3
     }
     gl.uniform1fv(p.u('uFam[0]'), fam)
-    const cols = new Float32Array(12)
+    const cols = this.colU
     const defs: Array<[number, number, number]> = [[0.91, 0.71, 0.3], [0.16, 0.39, 0.77], [0.89, 0.34, 0.18], [0.17, 0.7, 0.64]]
     for (let i = 0; i < 4; i++) cols.set(col(this.inputs, `color${i + 1}`, defs[i]), i * 3)
     gl.uniform3fv(p.u('uC[0]'), cols)
