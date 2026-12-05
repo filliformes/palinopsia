@@ -16,13 +16,22 @@ that CI builds into cross-platform releases.
   morph) and the button turns green with a tooltip line. Its MIDI pad, OSC, dataflou, Body
   rules, Ctrl+K and a modulator on a layer's Vary follow the switch. The Transport's Vary
   starts timed (it has always morphed; off, it now lands at once); the others start off.
+- **Modulate a dice or a Vary** (new `components/FireModPanel.tsx`, ModTarget kind `fire`,
+  `ModAssignment.every`) : right-click any dice or Vary → **Modulate…**, a popover against
+  the button : the drive against its firing line, the timed-to-Morph state, M1 to M8 with
+  each binding's **every** (auto = the Morph time for a timed button, at least 0.5 s;
+  0.25 to 16 s) and shaping, the Macro knobs, remove. The button is pressed on each rise,
+  its own way (timed or not), silently (no undo step), never more often than every 0.5 s
+  for a dice or a press that lands at once (0.25 s for a timed Vary), so Flash safety never
+  has to hold the picture. Bound, it wears a badge (M2, K3) and blinks on each press. Saved
+  with the session; old sessions unchanged.
 
 ### Changed
 
 - **A modulator re-fires a layer's Vary at most every 500 ms when it lands at once** (250 ms
   when timed to Morph; it was 60 ms), so a fast pattern stays under Flash safety's three
   flashes a second. The engine's trigger path is now keyed by button (`flushFireEdges`,
-  ModTarget kind `fire`), ready for the dice and Vary buttons to take modulators.
+  ModTarget kind `fire`), which every dice and Vary button now shares.
 
 ### Docs
 

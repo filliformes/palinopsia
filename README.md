@@ -1362,6 +1362,7 @@ loop / grain / the film's volume), the compositor-level **layer** controls (opac
 blend-mode, from the M chips on the layer strip, the A/B **hue** harmony from the
 [Mixer](#the-mixer) (−1 match … 1 clash, the middle leaves B untouched), and the layer's
 **Vary**, a trigger that fires as the modulator crosses its middle going up),
+every **dice and Vary button** (a trigger too : see [Modulate a dice or a Vary](#randomize--vary)),
 per-**FX dry/wet opacity**, every **color** by its parts (hue, saturation, brightness, alpha :
 see [Colors, by their parts](#colors-by-their-parts)), the **Background**'s opacity, speed and contact shadow, every
 **Fulldome** mapping slider (rotate, spin, feather, the panorama's and the screen's own; see
@@ -3902,6 +3903,26 @@ dataflou destination, Body rule, Ctrl+K command and a modulator bound to a layer
 fire it the same way, one undo step as before (a modulator's fires stay out of the history).
 The Transport's **Vary** has always morphed over the Morph time : it starts on (green), and
 turned off it lands at once. The others start off, as they always landed.
+
+**Modulate a dice or a Vary.** Right-click any dice or Vary button → **Modulate…** : a
+popover opens against the button. A modulator or a Macro knob bound there **presses the
+button each time it rises past its middle** (and re-arms once it falls under 0.4), so an
+LFO, a Steps pattern, a Euclid, an audio hit or a Body feature re-rolls a layer, re-deals
+the Master FX or varies the scene on its own rhythm. The popover shows the **drive** against
+the firing line (it lights on each press), the button's **timed to Morph** state (click to
+switch it), the modulators **M1 to M8** with, per binding, **every** (the fastest it may
+press : **auto** = the Morph time for a button timed to Morph, at least 0.5 s; or 0.25 to
+16 s) and its shaping (⌇ : combine, threshold, integrate), the **Macro knobs**, and
+**remove**. Each press follows the button's own timed-to-Morph switch. A dice, or any press
+that lands at once, is never pressed more often than every 0.5 s (two changes a second stay
+under Flash safety's three, so the limiter never has to hold the picture because of it); a
+Vary timed to Morph may go down to 0.25 s. Modulated presses make no undo step (the
+history is not buried by an LFO running all night). Bound, the button wears a small badge
+with its modulators (**M2**, **K3**) and blinks on each press; nothing new shows until a
+binding exists. The bindings are saved with the session like every other (old sessions
+open as they were) and count toward the 32 the matrix holds. A layer's Vary keeps its own
+target (its **M** chip shows the same **every** in place of a depth). A button whose page is
+closed (Sonify, Resolume, Finishing) is pressed through its MIDI Learn id when it has one.
 
 ## Undo
 
