@@ -1647,9 +1647,10 @@ export const GENERATORS: IsfShader[] = [
     dice: true,
     source: `/*${JSON.stringify({
       DESCRIPTION:
-        "Reaction : a Gray-Scott reaction-diffusion field. Two virtual chemicals react and diffuse, self-organizing into drifting spots, stripes, labyrinths and splitting 'critters'. FEED and KILL are the two exciters (small moves change the species), SEEDING keeps it alive with sparse new critters, SCALE sets the size of the pattern in the frame (the same at 1080p, 4K and on the dome), RATE how fast it lives (the same at any frame rate). Full-precision state on a seamless torus : zoom out and it tiles without a seam. RELIEF lights it as a surface (coral, brain coral, skin) under one low raking light at LIGHT ANGLE; 0 = the flat print. REGROW ▸ starts over from a fresh scatter.",
+        "Reaction : a Gray-Scott reaction-diffusion field. Two virtual chemicals react and diffuse, self-organizing into drifting spots, stripes, labyrinths and splitting 'critters'. FEED and KILL are the two exciters (small moves change the species), SEEDING keeps it alive with sparse new critters, SCALE sets the size of the pattern in the frame (the same at 1080p, 4K and on the dome), RATE how fast it lives (the same at any frame rate). Full-precision state on a seamless torus : zoom out and it tiles without a seam. RELIEF lights it as a surface (coral, brain coral, skin) under one low raking light at LIGHT ANGLE; 0 = the flat print. REGROW ▸ starts over from a fresh scatter. MODE multi-scale turing runs another simulation instead : several blur SCALES compete at every point (each a short-reach activator against a longer-reach inhibitor, INHIBITOR REACH times wider; SCALE RATIO apart; PATTERN SIZE is the largest), the one whose two averages differ least moves the value by its STEP, so patterns nest inside patterns and keep morphing (SEEDING keeps a whisper of noise in it). SYMMETRY turns it about the center (1 = none; FINE SYMMETRY gives the fine scales their own order); PALETTE : three colors (LOW, MIDDLE, the tint on top), height (gray, to feed a relief), two colors, contours, molten. A click or a drag pushes it up there (Shift : down), PUSH ▸ somewhere; AUDIO makes every step bigger with the loudness, BANDS TO SCALES lets each scale follow its band (lows the big ones).",
       CATEGORIES: ['Generator', 'Organic'],
       INPUTS: [
+        { NAME: 'mode', TYPE: 'long', VALUES: [0, 1], LABELS: ['gray-scott', 'multi-scale turing'], DEFAULT: 0, LABEL: 'mode' },
         { NAME: 'feed', TYPE: 'float', MIN: 0.008, MAX: 0.09, DEFAULT: 0.037, LABEL: 'feed' },
         { NAME: 'kill', TYPE: 'float', MIN: 0.03, MAX: 0.07, DEFAULT: 0.06, LABEL: 'kill' },
         { NAME: 'rate', TYPE: 'float', MIN: 0.0, MAX: 3.0, DEFAULT: 1.0, LABEL: 'rate' },
@@ -1663,10 +1664,27 @@ export const GENERATORS: IsfShader[] = [
         { NAME: 'tint', TYPE: 'color', DEFAULT: [0.75, 0.78, 0.72, 1.0] },
         { NAME: 'relief', TYPE: 'float', MIN: 0.0, MAX: 1.0, DEFAULT: 0.5, LABEL: 'relief' },
         { NAME: 'lightAngle', TYPE: 'float', MIN: 0.0, MAX: 6.2832, DEFAULT: 2.36, LABEL: 'light angle' },
-        { NAME: 'reseed', TYPE: 'event', LABEL: 'regrow ▸' }
+        { NAME: 'scales', TYPE: 'float', MIN: 2, MAX: 6, DEFAULT: 5, INTEGER: true, LABEL: 'scales' },
+        { NAME: 'spread', TYPE: 'float', MIN: 1.3, MAX: 3, DEFAULT: 2, LABEL: 'scale ratio' },
+        { NAME: 'inhibit', TYPE: 'float', MIN: 1.2, MAX: 4, DEFAULT: 2, LABEL: 'inhibitor reach' },
+        { NAME: 'step', TYPE: 'float', MIN: 0.005, MAX: 0.12, DEFAULT: 0.04, LABEL: 'step' },
+        { NAME: 'symmetry', TYPE: 'float', MIN: 1, MAX: 12, DEFAULT: 1, INTEGER: true, LABEL: 'symmetry' },
+        { NAME: 'fineSymmetry', TYPE: 'float', MIN: 0, MAX: 12, DEFAULT: 0, INTEGER: true, LABEL: 'fine symmetry' },
+        { NAME: 'palette', TYPE: 'long', VALUES: [0, 1, 2, 3, 4], LABELS: ['three colors', 'height', 'two colors', 'contours', 'molten'], DEFAULT: 0, LABEL: 'palette' },
+        { NAME: 'color2', TYPE: 'color', DEFAULT: [0.77, 0.25, 0.35, 1.0], LABEL: 'middle' },
+        { NAME: 'ground', TYPE: 'color', DEFAULT: [0.055, 0.08, 0.17, 1.0], LABEL: 'low' },
+        { NAME: 'audio', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0, LABEL: 'audio' },
+        { NAME: 'audioBands', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0, LABEL: 'bands to scales' },
+        { NAME: 'reseed', TYPE: 'event', LABEL: 'regrow ▸' },
+        { NAME: 'push', TYPE: 'event', LABEL: 'push ▸' }
       ]
     })}*/`,
-    curated: { feed: [0.02, 0.06], kill: [0.045, 0.065], rate: [0.6, 1.2], scale: [0.2, 0.8], seed: [0.15, 0.6], sharp: [0.2, 0.8], zoom: [0.6, 2.2], panX: [-0.5, 0.5], panY: [-0.5, 0.5], rotate: [-0.5, 0.5], ...RELIEF_CURATED }
+    // The multi-scale mode is dealt too (its scales, symmetry and palette); its
+    // listening is staging.
+    curated: {
+      mode: [0, 1], feed: [0.02, 0.06], kill: [0.045, 0.065], rate: [0.6, 1.2], scale: [0.2, 0.8], seed: [0.15, 0.6], sharp: [0.2, 0.8], zoom: [0.6, 2.2], panX: [-0.5, 0.5], panY: [-0.5, 0.5], rotate: [-0.5, 0.5], ...RELIEF_CURATED,
+      scales: [3, 6], spread: [1.6, 2.6], inhibit: [1.6, 2.8], step: [0.02, 0.07], symmetry: [1, 9], fineSymmetry: [0, 6], palette: [0, 4], audio: [0, 0], audioBands: [0, 0]
+    }
   },
   {
     id: 'colony',
@@ -2197,6 +2215,115 @@ export const GENERATORS: IsfShader[] = [
       line: [0.7, 1.6], frame: [0, 0.4], signal: [0, 0.6], look: [0, 2], dots: [20, 40], dotSize: [0.55, 0.9],
       rate: [0.2, 1.5], sync: [0, 0], order: [0, 2], morph: [1, 4], morphTime: [0.5, 1.6], breathe: [0, 0.5], vary: [0.2, 0.8], varyBy: [0, 2],
       hits: [0, 0], audio: [0, 0], side: [0, 0], ground: [1, 1], hue: [0, 0], seed: [0, 9999]
+    }
+  },
+  {
+    // Native (engine/QuasiSource.ts) : de Bruijn's multigrid dual, the crossings
+    // found on the processor for the view only, one instanced rhombus a tile.
+    id: 'gen-quasi',
+    name: 'Quasicrystal Tiling',
+    category: 'Generator',
+    native: true,
+    dice: true,
+    source: `/*${JSON.stringify({
+      DESCRIPTION:
+        "Quasicrystal Tiling : an endless floor of rhombi that never repeats. SYMMETRY sets the fold (5 is the classic, 7, 8, 12, any from 3 to 18). It is built from families of parallel lines, one per direction, each shifted by its own offset : every crossing becomes one tile. The offsets WANDER on the DRIFT clock, so patches of tiles flip while the order holds (FLIP FLASH lights the ones that just flipped). A FLIP WAVE shifts every offset as a ring passes : by itself (AUTO WAVES), on the beat (WAVE SYNC), on the sound's hits (HITS), from a click on the preview or WAVE ▸. TILE SIZE, ROTATE, SPIN, TRAVEL and HEADING move the view. COLOR BY tile type, orientation, distance (rings from the last wave), a SIDECHAIN layer's picture (a mosaic) or two-tone; DRAW fills, outlines or both, LINE WEIGHT in pixels at 1080p, GAP between tiles. AUDIO : the sound's bands push one line family each; PULSE : they thicken their family's edges.",
+      CATEGORIES: ['Generator', 'Geometry'],
+      INPUTS: [
+        { NAME: 'symmetry', TYPE: 'float', MIN: 3, MAX: 18, DEFAULT: 5, INTEGER: true, LABEL: 'symmetry' },
+        { NAME: 'size', TYPE: 'float', MIN: 0.012, MAX: 0.15, DEFAULT: 0.04, LABEL: 'tile size' },
+        { NAME: 'wander', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.5, LABEL: 'offset wander' },
+        { NAME: 'drift', TYPE: 'float', MIN: 0, MAX: 3, DEFAULT: 0.6, LABEL: 'drift' },
+        { NAME: 'flash', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.6, LABEL: 'flip flash' },
+        { NAME: 'rotate', TYPE: 'float', MIN: -1, MAX: 1, DEFAULT: 0, LABEL: 'rotate' },
+        { NAME: 'spin', TYPE: 'float', MIN: -1, MAX: 1, DEFAULT: 0, LABEL: 'spin' },
+        { NAME: 'travel', TYPE: 'float', MIN: 0, MAX: 8, DEFAULT: 0.5, LABEL: 'travel' },
+        { NAME: 'heading', TYPE: 'float', MIN: -3.1416, MAX: 3.1416, DEFAULT: 0.3, LABEL: 'heading' },
+        { NAME: 'waves', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.25, LABEL: 'auto waves' },
+        { NAME: 'sync', TYPE: 'long', VALUES: [0, 1, 2, 3, 4, 5], LABELS: ['free', '16th', '8th', 'beat', '2 beats', 'bar'], DEFAULT: 0, LABEL: 'wave sync' },
+        { NAME: 'waveSpeed', TYPE: 'float', MIN: 0.5, MAX: 30, DEFAULT: 6, LABEL: 'wave speed' },
+        { NAME: 'waveWidth', TYPE: 'float', MIN: 0.5, MAX: 12, DEFAULT: 4, LABEL: 'wave width' },
+        { NAME: 'hits', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0, LABEL: 'hits' },
+        { NAME: 'draw', TYPE: 'long', VALUES: [0, 1, 2], LABELS: ['fills', 'outlines', 'both'], DEFAULT: 2, LABEL: 'draw' },
+        { NAME: 'colorBy', TYPE: 'long', VALUES: [0, 1, 2, 3, 4], LABELS: ['tile type', 'orientation', 'distance', 'sidechain mosaic', 'two-tone'], DEFAULT: 0, LABEL: 'color by' },
+        { NAME: 'line', TYPE: 'float', MIN: 0, MAX: 8, DEFAULT: 1.5, LABEL: 'line weight' },
+        { NAME: 'gap', TYPE: 'float', MIN: 0, MAX: 0.6, DEFAULT: 0, LABEL: 'gap' },
+        { NAME: 'shade', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.4, LABEL: 'two-tone shade' },
+        { NAME: 'vary', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.15, LABEL: 'vary' },
+        { NAME: 'rings', TYPE: 'float', MIN: 0.2, MAX: 8, DEFAULT: 1.5, LABEL: 'rings' },
+        { NAME: 'audio', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0, LABEL: 'audio' },
+        { NAME: 'pulse', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0, LABEL: 'pulse' },
+        { NAME: 'color1', TYPE: 'color', DEFAULT: [0.91, 0.71, 0.3, 1], LABEL: 'color 1' },
+        { NAME: 'color2', TYPE: 'color', DEFAULT: [0.16, 0.39, 0.77, 1], LABEL: 'color 2' },
+        { NAME: 'color3', TYPE: 'color', DEFAULT: [0.89, 0.34, 0.18, 1], LABEL: 'color 3' },
+        { NAME: 'color4', TYPE: 'color', DEFAULT: [0.17, 0.7, 0.64, 1], LABEL: 'color 4' },
+        { NAME: 'lineColor', TYPE: 'color', DEFAULT: [0.02, 0.02, 0.025, 1], LABEL: 'line color' },
+        { NAME: 'flashColor', TYPE: 'color', DEFAULT: [1, 0.97, 0.9, 1], LABEL: 'flash color' },
+        { NAME: 'ground', TYPE: 'color', DEFAULT: [0.02, 0.02, 0.025, 1], LABEL: 'ground' },
+        { NAME: 'groundOpacity', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 1, LABEL: 'ground opacity' },
+        { NAME: 'wave', TYPE: 'event', LABEL: 'wave ▸' }
+      ]
+    })}*/`,
+    // The fold, the size and the wave clock are dealt within taste; the beat sync,
+    // the listening and the ground are staging : never dealt. The palette rolls
+    // through the presets, not the dice.
+    curated: {
+      symmetry: [5, 12], size: [0.025, 0.07], wander: [0.3, 0.8], drift: [0.3, 1.2], flash: [0.3, 0.8], rotate: [-1, 1], spin: [-0.15, 0.15],
+      travel: [0.2, 1.5], heading: [-3.1416, 3.1416], waves: [0.15, 0.5], sync: [0, 0], waveSpeed: [3, 10], waveWidth: [2, 6], hits: [0, 0],
+      draw: [0, 2], colorBy: [0, 4], line: [0.8, 3], gap: [0, 0.15], shade: [0.2, 0.6], vary: [0, 0.3], rings: [0.8, 3], audio: [0, 0], pulse: [0, 0], groundOpacity: [1, 1]
+    }
+  },
+  {
+    // Native (engine/EchoSource.ts) : a ring of the curve's past on the GPU, the
+    // stack drawn in one pass with its hidden lines removed per pixel.
+    id: 'gen-echolines',
+    name: 'Echo Lines',
+    category: 'Generator',
+    native: true,
+    dice: true,
+    source: `/*${JSON.stringify({
+      DESCRIPTION:
+        "Echo Lines : one curve, copied many times with a time delay and stacked in depth, the lines behind each ridge hidden, so the stack reads as a landscape. The curve is the SOURCE : the sound's waveform or its spectrum, travelling waves, sharp pulses, noise, one row of a SIDECHAIN layer's brightness (ROW), or only what you draw. Drag on the preview to draw into the line : the ridge you draw then travels back through the copies and relaxes (RELAX). COPIES and DELAY (seconds between two copies) set how much of the past the stack holds; DEPTH, PERSPECTIVE and FRONT LINE place it, WIDTH and AMPLITUDE size the curve, DRIFT SIDEWAYS shears it. LOOK : bands (each copy filled with a flat color, lines in the line color), lines (the copies hide each other, lines in color) or tinted; COLORS cycles 1 to 3 colors, still or WITH THE FLOW. MIRROR the sides or reflect the stack; FADE INTO DEPTH. HITS : the sound's hits raise a ridge. FLATTEN ▸ clears the past.",
+      CATEGORIES: ['Generator', 'Geometry'],
+      INPUTS: [
+        { NAME: 'source', TYPE: 'long', VALUES: [0, 1, 2, 3, 4, 5, 6], LABELS: ['waveform', 'spectrum', 'waves', 'pulses', 'noise', 'sidechain row', 'drawn only'], DEFAULT: 2, LABEL: 'source' },
+        { NAME: 'copies', TYPE: 'float', MIN: 4, MAX: 128, DEFAULT: 48, INTEGER: true, LABEL: 'copies' },
+        { NAME: 'delay', TYPE: 'float', MIN: 0.005, MAX: 0.25, DEFAULT: 0.06, LABEL: 'delay (s)' },
+        { NAME: 'speed', TYPE: 'float', MIN: 0, MAX: 4, DEFAULT: 1, LABEL: 'speed' },
+        { NAME: 'detail', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.5, LABEL: 'detail' },
+        { NAME: 'taper', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.6, LABEL: 'edge taper' },
+        { NAME: 'row', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.5, LABEL: 'row' },
+        { NAME: 'amp', TYPE: 'float', MIN: 0, MAX: 0.6, DEFAULT: 0.22, LABEL: 'amplitude' },
+        { NAME: 'spacing', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.55, LABEL: 'depth' },
+        { NAME: 'tilt', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.6, LABEL: 'perspective' },
+        { NAME: 'baseline', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.12, LABEL: 'front line' },
+        { NAME: 'width', TYPE: 'float', MIN: 0.2, MAX: 1.6, DEFAULT: 0.94, LABEL: 'width' },
+        { NAME: 'shift', TYPE: 'float', MIN: -1, MAX: 1, DEFAULT: 0, LABEL: 'drift sideways' },
+        { NAME: 'line', TYPE: 'float', MIN: 0, MAX: 6, DEFAULT: 1.4, LABEL: 'line weight' },
+        { NAME: 'look', TYPE: 'long', VALUES: [0, 1, 2], LABELS: ['bands', 'lines', 'tinted'], DEFAULT: 0, LABEL: 'look' },
+        { NAME: 'count', TYPE: 'long', VALUES: [1, 2, 3], LABELS: ['1', '2', '3'], DEFAULT: 3, LABEL: 'colors' },
+        { NAME: 'colorFlow', TYPE: 'long', VALUES: [0, 1], LABELS: ['still', 'with the flow'], DEFAULT: 0, LABEL: 'colors move' },
+        { NAME: 'mirror', TYPE: 'long', VALUES: [0, 1, 2], LABELS: ['off', 'sides', 'reflection'], DEFAULT: 0, LABEL: 'mirror' },
+        { NAME: 'direction', TYPE: 'long', VALUES: [0, 1], LABELS: ['new in front', 'new at the back'], DEFAULT: 0, LABEL: 'direction' },
+        { NAME: 'fog', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0, LABEL: 'fade into depth' },
+        { NAME: 'relax', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.3, LABEL: 'relax' },
+        { NAME: 'hits', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0, LABEL: 'hits' },
+        { NAME: 'color1', TYPE: 'color', DEFAULT: [1, 0.35, 0.31, 1], LABEL: 'color 1' },
+        { NAME: 'color2', TYPE: 'color', DEFAULT: [0.96, 0.9, 0.78, 1], LABEL: 'color 2' },
+        { NAME: 'color3', TYPE: 'color', DEFAULT: [0.16, 0.62, 0.56, 1], LABEL: 'color 3' },
+        { NAME: 'lineColor', TYPE: 'color', DEFAULT: [0, 0, 0, 1], LABEL: 'line color' },
+        { NAME: 'ground', TYPE: 'color', DEFAULT: [0, 0, 0, 1], LABEL: 'ground' },
+        { NAME: 'groundOpacity', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 1, LABEL: 'ground opacity' },
+        { NAME: 'clear', TYPE: 'event', LABEL: 'flatten ▸' }
+      ]
+    })}*/`,
+    // The source is dealt among the ones that move by themselves (never the sound,
+    // the sidechain or the drawn line : a dealt layer would lie flat); the
+    // listening and the ground are staging.
+    curated: {
+      source: [2, 4], copies: [24, 90], delay: [0.02, 0.12], speed: [0.5, 1.5], detail: [0.2, 0.8], taper: [0.3, 0.9], row: [0.5, 0.5],
+      amp: [0.12, 0.3], spacing: [0.35, 0.7], tilt: [0.3, 0.9], baseline: [0.06, 0.2], width: [0.7, 1.2], shift: [-0.3, 0.3], line: [0.8, 2.2],
+      look: [0, 2], count: [1, 3], colorFlow: [0, 1], mirror: [0, 1], direction: [0, 0], fog: [0, 0.5], relax: [0.3, 0.3], hits: [0, 0], groundOpacity: [1, 1]
     }
   },
   {

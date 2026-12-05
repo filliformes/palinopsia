@@ -33,6 +33,8 @@ import { StrataSource } from './StrataSource'
 import { DiffusionSource } from './DiffusionSource'
 import { StampSource } from './StampSource'
 import { AutomataSource, warmAutomata } from './AutomataSource'
+import { QuasiSource } from './QuasiSource'
+import { EchoSource } from './EchoSource'
 import type { HandGestureLog } from '@shared/types'
 
 /** A pointer on the picture (the mouse on the preview, a pinching hand), for a
@@ -125,7 +127,9 @@ const REGISTRY: Record<string, Factory> = {
   'gen-strata': (gl, w, h) => new StrataSource(gl, w, h),
   'gen-diffuse': (gl, w, h) => new DiffusionSource(gl, w, h),
   'gen-stamp': (gl, w, h) => new StampSource(gl, w, h),
-  'gen-automata': (gl, w, h) => new AutomataSource(gl, w, h)
+  'gen-automata': (gl, w, h) => new AutomataSource(gl, w, h),
+  'gen-quasi': (gl, w, h) => new QuasiSource(gl, w, h),
+  'gen-echolines': (gl, w, h) => new EchoSource(gl, w, h)
 }
 
 export const NATIVE_GENERATOR_IDS: readonly string[] = Object.keys(REGISTRY)
