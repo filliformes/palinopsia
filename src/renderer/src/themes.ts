@@ -1958,8 +1958,9 @@ export const THEMES: Theme[] = [
     world: 'parametric',
     palette: [K, [0.3, 0.3, 0.32, 1], [0.95, 0.95, 0.95, 1]],
     sources: ['gen-quasi'],
-    // the picture, muted : seen only through the tiles (lit, colored pictures)
-    stack: [['cloud-study', 'op-art', 'oil-cloud', 'swell'], ['gen-quasi']],
+    // the picture, muted : seen only through the tiles
+    // (lit, colored pictures : a dark one leaves a dark mosaic)
+    stack: [['cloud-study', 'op-art', 'solid-color'], ['gen-quasi']],
     muted: [0],
     reads: { 'gen-quasi': 0 },
     bgSources: ['solid-color'],
@@ -1995,7 +1996,8 @@ export const THEMES: Theme[] = [
     world: 'parametric',
     palette: [K, [0.3, 0.3, 0.32, 1], [0.95, 0.95, 0.95, 1]],
     sources: ['gen-echolines'],
-    stack: [['cloud-study', 'op-art', 'oil-cloud', 'swell'], ['gen-echolines']],
+    // (pictures lit across the frame : a dark row is a flat line)
+    stack: [['cloud-study', 'op-art', 'noise'], ['gen-echolines']],
     muted: [0],
     reads: { 'gen-echolines': 0 },
     bgSources: ['solid-color'],
