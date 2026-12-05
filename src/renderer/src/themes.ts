@@ -1939,19 +1939,20 @@ export const THEMES: Theme[] = [
   }),
   mk({
     id: 'line-dancer', name: 'Line Dancer', family: 'Feedback / Afterimage',
-    blurb: 'A moving picture below, unseen, redrawn live as one trembling pen line : a billowing cloud, a slime network, an optical field followed as it moves.',
+    blurb: 'A moving picture below, unseen, redrawn live as one trembling pen line : drifting shapes, a billowing cloud, a sky, followed as they move.',
     world: 'parametric',
     palette: [K, [0.3, 0.3, 0.32, 1], [0.95, 0.92, 0.84, 1]],
     sources: ['gen-oneline'],
     // the picture, muted : seen only through the line (lit pictures with form)
-    stack: [['oil-cloud', 'gen-physarum', 'op-art', 'cloud-study'], ['gen-oneline']],
+    // (subjects on a dark ground : a full-frame texture would spread the line evenly)
+    stack: [['shapes', 'oil-cloud', 'cloud-study'], ['gen-oneline']],
     muted: [0],
     reads: { 'gen-oneline': 0 },
     bgSources: ['solid-color'],
     bgOpacity: 0,
     presets: { 'gen-oneline': ['Moonline', 'Dancing line', 'Fine thread', 'Neon ripples', 'Scribble storm'] },
     // more dots : a moving picture needs them to read
-    pickInputs: { 'gen-oneline': { dots: [3200, 4500, 6000], stability: [0.5, 0.7] } },
+    pickInputs: { 'gen-oneline': { dots: [3200, 4500, 6000], stability: [0.5, 0.7], cut: [0.15, 0.25] } },
     layerFx: ['fx-grade'],
     blends: ['normal'], layers: [2, 2], useB: 0, feedback: 0, density: 0.5, drift: 0.1,
     // (no dither : it breaks a thin line into dashes)

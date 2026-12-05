@@ -66,12 +66,12 @@ export const CONTROL_GROUPS: Record<string, ControlGroup[]> = {
     g('body', 'symmetry', 'detail', 'density', 'birth', 'survive', 'steps', 'margin', 'split', 'round', 'weight', 'breathe', 'hits', 'audio', 'side'),
     g('traces, look, color', 'traces', 'length', 'bundle', 'turns', 'pad', 'line', 'frame', 'signal', 'look', 'dots', 'dotSize', 'ink', 'paper', 'ground', 'invert', 'hue')
   ],
-  // One Line : the picture and its dots · the line's look · drawing it, the sound
-  // and the colors (three columns of 9, 6 and 12)
+  // One Line : the picture and its dots · the line and how much of it shows ·
+  // redrawing, the sound and the colors (three columns of 9)
   'gen-oneline': [
     g('picture and dots', 'picture', 'motion', 'contrast', 'cut', 'invert', 'dots', 'relax', 'stability', 'rate'),
-    g('line', 'weight', 'byDark', 'smooth', 'dotSize', 'tremble', 'boil'),
-    g('drawing, sound, color', 'amount', 'travel', 'drawTime', 'redraw', 'hits', 'audioTremble', 'audioDraw', 'paper', 'ink', 'ink2', 'gradient', 'pen')
+    g('line', 'weight', 'byDark', 'smooth', 'dotSize', 'tremble', 'boil', 'amount', 'travel', 'drawTime'),
+    g('redraw, sound, color', 'redraw', 'hits', 'audioTremble', 'audioDraw', 'paper', 'ink', 'ink2', 'gradient', 'pen')
   ],
   // Stamp : what lays a copy and where · what a copy looks like · how the pile lives
   // (three columns of 11, 13 and 11)
