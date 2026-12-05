@@ -670,6 +670,12 @@ export class Tour {
     const t0 = performance.now()
     const o = this.order, pos = this.pos, nb = this.nb
     let moves = 0, looked = 0
+    // a long edge (a jump across a gap) gets every dot within its length as a
+    // candidate, not only the 8 nearest : a crossing between two long jumps is
+    // otherwise never seen from any of its four ends
+    let total = 0
+    for (let i = 0; i < n; i++) total += this.dist(o[i], o[(i + 1) % n])
+    const long = (total / n) * 2.5
     while (this.qLen > 0 && moves < maxMoves) {
       const a = this.queue[this.qHead]
       this.qHead = (this.qHead + 1) % this.queue.length
@@ -715,10 +721,44 @@ export class Tour {
           }
         }
       }
+      if (!done) done = this.longMove(a, long)
       if (done) moves++
       if ((++looked & 63) === 0 && performance.now() - t0 > ms) break
     }
     this.settled = this.qLen === 0
     return moves
+  }
+
+  /** 2-opt from `a` against every dot near it (the hash, up to 6 cells round),
+   *  for a join longer than `long`. */
+  private longMove(a: number, long: number): boolean {
+    const st = this.st, n = this.n, o = this.order, pos = this.pos
+    const pa = pos[a]
+    for (const dir of [1, -1]) {
+      const b = o[(pa + dir + n) % n]
+      const dab = this.dist(a, b)
+      if (dab <= long) continue
+      const R = Math.min(6, Math.ceil(dab / st.cs))
+      const gx = Math.max(0, Math.min(st.gw - 1, (st.x[a] / st.cs) | 0)), gy = Math.max(0, Math.min(st.gh - 1, (st.y[a] / st.cs) | 0))
+      for (let yy = Math.max(0, gy - R); yy <= Math.min(st.gh - 1, gy + R); yy++) {
+        for (let xx = Math.max(0, gx - R); xx <= Math.min(st.gw - 1, gx + R); xx++) {
+          for (let c = st.head[yy * st.gw + xx]; c >= 0; c = st.next[c]) {
+            if (c === a || c === b || c >= n) continue
+            const dac = this.dist(a, c)
+            if (dac >= dab) continue
+            const pc = pos[c]
+            const d = o[(pc + dir + n) % n]
+            if (d === a) continue
+            if (dab + this.dist(c, d) - dac - this.dist(b, d) > 1e-6) {
+              if (dir > 0) this.reverse((pa + 1) % n, pc)
+              else this.reverse(pa, pos[d])
+              this.push(a); this.push(b); this.push(c); this.push(d)
+              return true
+            }
+          }
+        }
+      }
+    }
+    return false
   }
 }
