@@ -1033,7 +1033,8 @@ export class CellsSource implements NativeGenerator {
     this.xrayP = g.prog(XRAY_FS, DRAW_VS)
     this.showP = g.prog(SHOW_FS)
     acquireMsaa()
-    this.alloc(256)
+    // (64 rows to start : they grow with the mass, so a first use allocates little)
+    this.alloc(64)
     this.reseed(0)
   }
 
@@ -1543,7 +1544,9 @@ export class CellsSource implements NativeGenerator {
     const form = Math.round(clamp(num(I, 'form', 0), 0, 1))
     const capK = clamp(num(I, 'maxCells', 150), 2, CELLS_MAX / 1000)
     const cap = Math.round(capK * 1000)
-    const needRows = Math.min(512, Math.pow(2, Math.ceil(Math.log2(Math.max(64, Math.ceil(cap / TW))))))
+    // the rows grow ahead of the cells (copied over), never past the cap's
+    const wantN = Math.min(cap, Math.ceil(this.nUpper * 1.3) + 8192)
+    const needRows = Math.min(512, Math.pow(2, Math.ceil(Math.log2(Math.max(64, Math.ceil(wantN / TW))))))
     if (needRows > this.H) this.alloc(needRows)
     const holdS = clamp(num(I, 'hold', 10), 2, 60)
     const cycle = Math.round(clamp(num(I, 'cycle', 0), 0, 1))
@@ -1642,7 +1645,8 @@ export class CellsSource implements NativeGenerator {
       // full : the cap lets no one split, the sheet keeps settling
       while (this.acc >= 1) {
         this.acc -= 1
-        this.step(I, this.phase === 'hold' ? Math.min(cap, this.nRead) : cap, light, burst, level, 1 / 60)
+        // (never more cells than the rows hold : they grow next frame)
+        this.step(I, Math.min(this.phase === 'hold' ? Math.min(cap, this.nRead) : cap, TW * this.H), light, burst, level, 1 / 60)
         burst = 0
       }
     }
