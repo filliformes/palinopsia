@@ -1919,6 +1919,61 @@ export const THEMES: Theme[] = [
     context: { trails: 0, haze: 0, bloom: 0, depth: 0, lightGlow: 0, pbrTexture: 0 },
     motion: { ...SLOW, rate: [0.005, 0.02], skip: '^(cols|rows|layout|detail|seed|sync|order|morph|look|symmetry|varyBy|hits|audio|side|ground|invert|stretch|bloom|lift|haze)$' }
   }),
+  // ── One Line : a picture as one continuous pen line ──
+  mk({
+    id: 'one-line', name: 'One Line', family: 'Minimal / Structural',
+    blurb: 'A picture drawn as one pen line that never lifts and trembles like a hand-drawn film : a moon whose light turns, a face, a dancing figure, a spiral, ripples.',
+    world: 'parametric',
+    palette: [K, [0.3, 0.3, 0.32, 1], [0.95, 0.92, 0.84, 1]],
+    sources: ['gen-oneline'],
+    stack: [['gen-oneline']],
+    bgSources: ['solid-color'],
+    bgOpacity: 0,
+    presets: { 'gen-oneline': ['Moonline', 'Pen portrait', 'Dancing line', 'Plotter', 'Chalk spiral', 'Neon ripples', 'Fine thread', 'Stipple and thread'] },
+    layerFx: ['fx-grade'],
+    blends: ['normal'], layers: [1, 1], useB: 0, feedback: 0, density: 0.5, drift: 0.1,
+    vibe: { mixSrc: 1 },
+    context: { trails: 0, haze: 0, bloom: 0.04, depth: 0, lightGlow: 0, pbrTexture: 0 },
+    motion: { ...SLOW, rate: [0.005, 0.03], skip: '^(picture|dots|invert|rate|hits|audioTremble|audioDraw|amount|travel|drawTime|cut|stability|bloom|lift|haze)$' }
+  }),
+  mk({
+    id: 'line-dancer', name: 'Line Dancer', family: 'Feedback / Afterimage',
+    blurb: 'A moving picture below, unseen, redrawn live as one trembling pen line : a billowing cloud, a slime network, an optical field followed as it moves.',
+    world: 'parametric',
+    palette: [K, [0.3, 0.3, 0.32, 1], [0.95, 0.92, 0.84, 1]],
+    sources: ['gen-oneline'],
+    // the picture, muted : seen only through the line (lit pictures with form)
+    stack: [['oil-cloud', 'gen-physarum', 'op-art', 'cloud-study'], ['gen-oneline']],
+    muted: [0],
+    reads: { 'gen-oneline': 0 },
+    bgSources: ['solid-color'],
+    bgOpacity: 0,
+    presets: { 'gen-oneline': ['Moonline', 'Dancing line', 'Fine thread', 'Neon ripples', 'Scribble storm'] },
+    // more dots : a moving picture needs them to read
+    pickInputs: { 'gen-oneline': { dots: [3200, 4500, 6000], stability: [0.5, 0.7] } },
+    layerFx: ['fx-grade'],
+    blends: ['normal'], layers: [2, 2], useB: 0, feedback: 0, density: 0.5, drift: 0.1,
+    vibe: { mixSrc: 1 },
+    context: { trails: 0.12, haze: 0, bloom: 0.04, depth: 0, lightGlow: 0, pbrTexture: 0 },
+    motion: { ...SLOW, rate: [0.005, 0.02], skip: '^(picture|dots|invert|rate|hits|audioTremble|audioDraw|amount|travel|drawTime|cut|stability|bloom|lift|haze)$' }
+  }),
+  mk({
+    id: 'listening-line', name: 'Listening Line', family: 'Minimal / Structural',
+    blurb: 'One pen line that listens : the sound draws it out and pulls it back, shakes it, and on a hit plans it anew and writes it on again.',
+    world: 'parametric',
+    palette: [K, [0.3, 0.3, 0.32, 1], [0.95, 0.92, 0.84, 1]],
+    sources: ['gen-oneline'],
+    stack: [['gen-oneline']],
+    bgSources: ['solid-color'],
+    bgOpacity: 0,
+    presets: { 'gen-oneline': ['Listening line', 'Crawling pen', 'Heavy ink', 'Pen portrait'] },
+    pickInputs: { 'gen-oneline': { audioTremble: [0.3, 0.6], hits: [0.2, 0.4] } },
+    layerFx: ['fx-grade'],
+    blends: ['normal'], layers: [1, 1], useB: 0, feedback: 0, density: 0.5, drift: 0.1,
+    vibe: { mixSrc: 1 },
+    context: { trails: 0.1, haze: 0, bloom: 0.04, depth: 0, lightGlow: 0, pbrTexture: 0 },
+    motion: { ...SLOW, rate: [0.005, 0.02], skip: '^(picture|dots|invert|rate|hits|audioTremble|audioDraw|amount|travel|drawTime|cut|stability|bloom|lift|haze)$' }
+  }),
   // ── Stamp : one copy a note, piling up ──
   mk({
     id: 'stamp-rain', name: 'Stamp Rain', family: 'Minimal / Structural',
