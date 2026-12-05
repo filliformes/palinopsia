@@ -778,7 +778,7 @@ void main() {
     float diff = clamp((nd + 0.45) / 1.45, 0.0, 1.0);
     float sss = (1.0 - abs(nd)) * 0.35;
     float sp = pow(max(dot(N, H), 0.0), 18.0) * 0.18 * lit;
-    c = vCol * (0.2 * ao + diff * mix(0.35, 1.0, lit) * uLightCol) + vCol * vCol * sss * ao + sp * uLightCol + fres * uRim * 0.45 * vCol;
+    c = vCol * (0.3 * ao + 1.15 * diff * mix(0.4, 1.0, lit) * uLightCol) + vCol * vCol * sss * ao + sp * uLightCol + fres * uRim * 0.5 * vCol;
   }
   // Alpha to coverage : the square root lands at a (PointCloudSource's note)
   float s = sqrt(a);
@@ -1584,7 +1584,7 @@ export class CellsSource implements NativeGenerator {
     // (out quickly as it grows, back in slowly)
     this.radSmooth += (this.radius - this.radSmooth) * (1 - Math.exp(-dt / (this.radius > this.radSmooth ? 0.7 : 2.5)))
     const zoom = clamp(num(I, 'zoom', 1), 0.3, 3)
-    const D = (this.radSmooth * focal * 1.32) / zoom * (fill ? 1.4 : 1) + 2
+    const D = (this.radSmooth * focal * 1.18) / zoom * (fill ? 1.4 : 1) + 2
     const C: V3 = [cam.B[0] * D, cam.B[1] * D, cam.B[2] * D]
     const F: V3 = [-cam.B[0], -cam.B[1], -cam.B[2]]
     const aspX = 1 / viewAsp
