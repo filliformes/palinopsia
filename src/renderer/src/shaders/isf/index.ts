@@ -2200,6 +2200,136 @@ export const GENERATORS: IsfShader[] = [
     }
   },
   {
+    // Native (engine/HyperspaceSource.ts + polytopes.ts + lineStage.ts) : objects
+    // of four, five and six dimensions turning in every plane, projected to 3D and
+    // drawn as glowing lines or lit tubes.
+    id: 'gen-hyperspace',
+    name: 'Hyperspace',
+    category: 'Generator',
+    native: true,
+    dice: true,
+    source: `/*${JSON.stringify({
+      DESCRIPTION:
+        'Hyperspace : objects of four, five and six dimensions, turning in every plane of their space at once and projected down to 3D, then to the screen. The SHAPE is the n-cube, the n-simplex, the cross-polytope, the 24-cell, the 120-cell, the 600-cell or a Clifford torus. DIMENSION is a dial : the cube grows from a segment (1) to a square, a cube, the tesseract (4), the 5-cube and the 6-cube, the new corners sliding out of the old ones. Each plane turns at its own speed (XY to WV, SIXTH for the five planes of the sixth axis), SPIN scales them all and the sound can drive them (AUDIO : one band per plane). TURN INSIDE OUT turns it a quarter turn through w (the tesseract\'s inner cube comes outside), on the button, the beat or the sound\'s hits; dragging on the preview turns it in x-w and y-w. PROJECTION : a perspective from 4D (LENS), the stereographic one (the edges BENT onto the sphere come out as circles) or a flat drop. Edges, vertices and faces, glowing lines or lit tubes, colored by edge direction, by depth in w or in the room, with trails and echoes. SIDECHAIN : another layer colors the lines.',
+      CATEGORIES: ['Generator', 'Geometry'],
+      INPUTS: [
+        { NAME: 'shape', TYPE: 'long', VALUES: [0, 1, 2, 3, 4, 5, 6], LABELS: ['n-cube', 'n-simplex', 'cross-polytope', '24-cell', '120-cell', '600-cell', 'Clifford torus'], DEFAULT: 0, LABEL: 'shape' },
+        { NAME: 'dimension', TYPE: 'float', MIN: 1, MAX: 6, DEFAULT: 4, LABEL: 'dimension' },
+        { NAME: 'project', TYPE: 'long', VALUES: [0, 1, 2], LABELS: ['perspective', 'stereographic', 'flat'], DEFAULT: 0, LABEL: 'projection' },
+        { NAME: 'lens', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.5, LABEL: 'lens (n-D)' },
+        { NAME: 'bend', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0, LABEL: 'bend' },
+        { NAME: 'turn', TYPE: 'event', LABEL: 'turn inside out ▸' },
+        { NAME: 'turnPlane', TYPE: 'long', VALUES: [0, 1, 2, 3], LABELS: ['x-w', 'y-w', 'z-w', 'w-v'], DEFAULT: 0, LABEL: 'turn plane' },
+        { NAME: 'turnTime', TYPE: 'float', MIN: 0.1, MAX: 4, DEFAULT: 1.2, LABEL: 'turn time (s)' },
+        { NAME: 'turnSync', TYPE: 'long', VALUES: [0, 1, 2, 3, 4, 5], LABELS: ['off', 'beat', '2 beats', 'bar', '2 bars', '4 bars'], DEFAULT: 0, LABEL: 'turn on' },
+        { NAME: 'hits', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0, LABEL: 'hits turn it' },
+        { NAME: 'spin', TYPE: 'float', MIN: 0, MAX: 3, DEFAULT: 1, LABEL: 'spin' },
+        { NAME: 'xy', TYPE: 'float', MIN: -1, MAX: 1, DEFAULT: 0, LABEL: 'x-y' },
+        { NAME: 'xz', TYPE: 'float', MIN: -1, MAX: 1, DEFAULT: 0.15, LABEL: 'x-z' },
+        { NAME: 'yz', TYPE: 'float', MIN: -1, MAX: 1, DEFAULT: 0, LABEL: 'y-z' },
+        { NAME: 'xw', TYPE: 'float', MIN: -1, MAX: 1, DEFAULT: 0.35, LABEL: 'x-w' },
+        { NAME: 'yw', TYPE: 'float', MIN: -1, MAX: 1, DEFAULT: 0.2, LABEL: 'y-w' },
+        { NAME: 'zw', TYPE: 'float', MIN: -1, MAX: 1, DEFAULT: 0.25, LABEL: 'z-w' },
+        { NAME: 'xv', TYPE: 'float', MIN: -1, MAX: 1, DEFAULT: 0.15, LABEL: 'x-v' },
+        { NAME: 'yv', TYPE: 'float', MIN: -1, MAX: 1, DEFAULT: 0, LABEL: 'y-v' },
+        { NAME: 'zv', TYPE: 'float', MIN: -1, MAX: 1, DEFAULT: 0.1, LABEL: 'z-v' },
+        { NAME: 'wv', TYPE: 'float', MIN: -1, MAX: 1, DEFAULT: 0.2, LABEL: 'w-v' },
+        { NAME: 'sixth', TYPE: 'float', MIN: -1, MAX: 1, DEFAULT: 0.15, LABEL: 'sixth axis' },
+        { NAME: 'audio', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0, LABEL: 'sound turns' },
+        { NAME: 'pulse', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0, LABEL: 'sound swells' },
+        { NAME: 'edges', TYPE: 'float', MIN: 0, MAX: 1.5, DEFAULT: 1, LABEL: 'edges' },
+        { NAME: 'vertices', TYPE: 'float', MIN: 0, MAX: 1.5, DEFAULT: 0.6, LABEL: 'vertices' },
+        { NAME: 'faces', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0, LABEL: 'faces' },
+        { NAME: 'look', TYPE: 'long', VALUES: [0, 1], LABELS: ['glowing lines', 'lit tubes'], DEFAULT: 0, LABEL: 'look' },
+        { NAME: 'width', TYPE: 'float', MIN: 0.3, MAX: 6, DEFAULT: 1.2, LABEL: 'line width' },
+        { NAME: 'dot', TYPE: 'float', MIN: 0.5, MAX: 8, DEFAULT: 2.2, LABEL: 'vertex size' },
+        { NAME: 'glow', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.5, LABEL: 'glow' },
+        { NAME: 'colorBy', TYPE: 'long', VALUES: [0, 1, 2, 3], LABELS: ['edge direction', 'depth in w', 'depth in the room', 'one color'], DEFAULT: 0, LABEL: 'color by' },
+        { NAME: 'palette', TYPE: 'long', VALUES: [0, 1, 2, 3, 4, 5, 6, 7], LABELS: ['neon', 'ice', 'ember', 'phosphor', 'spectrum', 'white', 'dusk', 'sea'], DEFAULT: 0, LABEL: 'palette' },
+        { NAME: 'hue', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0, LABEL: 'hue turn' },
+        { NAME: 'fade', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.5, LABEL: 'far fade' },
+        { NAME: 'trail', TYPE: 'float', MIN: 0, MAX: 0.98, DEFAULT: 0, LABEL: 'trails' },
+        { NAME: 'echo', TYPE: 'float', MIN: 0, MAX: 4, DEFAULT: 0, INTEGER: true, LABEL: 'echoes' },
+        { NAME: 'echoGap', TYPE: 'float', MIN: 0.02, MAX: 1, DEFAULT: 0.3, LABEL: 'echo gap (s)' },
+        { NAME: 'zoom', TYPE: 'float', MIN: 0.3, MAX: 3, DEFAULT: 1, LABEL: 'zoom' },
+        { NAME: 'tilt', TYPE: 'float', MIN: -1, MAX: 1, DEFAULT: 0.25, LABEL: 'tilt' },
+        { NAME: 'orbit', TYPE: 'float', MIN: -1, MAX: 1, DEFAULT: 0, LABEL: 'orbit' },
+        { NAME: 'side', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0, LABEL: 'sidechain colors' },
+        { NAME: 'ground', TYPE: 'color', DEFAULT: [0, 0, 0, 1], LABEL: 'ground' }
+      ]
+    })}*/`,
+    // The turn's triggers (the beat, the hits), the sound and the sidechain are
+    // staging : never dealt. The ground stays near-black (randomize.ts).
+    curated: {
+      shape: [0, 6], dimension: [2.6, 5.4], project: [0, 1], lens: [0.25, 0.8], bend: [0, 0.8], turnPlane: [0, 3], turnTime: [0.6, 2], turnSync: [0, 0],
+      hits: [0, 0], spin: [0.4, 1.6], xy: [-0.3, 0.3], xz: [-0.4, 0.4], yz: [-0.3, 0.3], xw: [-0.7, 0.7], yw: [-0.5, 0.5], zw: [-0.5, 0.5],
+      xv: [-0.4, 0.4], yv: [-0.4, 0.4], zv: [-0.4, 0.4], wv: [-0.5, 0.5], sixth: [-0.4, 0.4], audio: [0, 0], pulse: [0, 0],
+      edges: [0.7, 1.3], vertices: [0, 1], faces: [0, 0.5], look: [0, 1], width: [0.7, 2.4], dot: [1.2, 3.5], glow: [0.2, 0.8],
+      colorBy: [0, 3], palette: [0, 7], hue: [0, 1], fade: [0.2, 0.8], trail: [0, 0.6], echo: [0, 2], echoGap: [0.1, 0.5],
+      zoom: [0.8, 1.4], tilt: [-0.4, 0.5], orbit: [-0.3, 0.3], side: [0, 0]
+    }
+  },
+  {
+    // Native (engine/FoldingChainSource.ts + hilbert.ts + lineStage.ts) : one long
+    // bead-spring chain stepped on the processor, drawn as a smooth curve.
+    id: 'gen-foldchain',
+    name: 'Folding Chain',
+    category: 'Generator',
+    native: true,
+    dice: true,
+    source: `/*${JSON.stringify({
+      DESCRIPTION:
+        'Folding Chain : one long luminous thread in 3D, a chain of beads that coils, tangles and condenses into a compact knot, then unfolds again. Each bead is held to its neighbors (BEND stiffness), no two overlap, and HEAT shakes them all. FOLD picks how it condenses : CRUMPLE (beads that touch stick, a tangled globule), FRACTAL GLOBULE (each stretch of the chain gathers into its own territory of a dense, knot-free ball, after the folded genome) or LOOPS (loop extruders reel it in from both sides into rosettes). It folds and unfolds on the CYCLE, on the beat, or on FOLD and UNFOLD, over EASE seconds; CONDENSE sets how far. Red ACTIVE stretches slide along it and flare with the sound (one band each) and on its hits; FLARE SWEEP sends one down the whole chain. The sound\'s level can heat it. Drag on the preview to pull the chain. Drawn as glowing lines or lit tubes, the colors running along it in BANDS. SIDECHAIN : another layer colors the thread.',
+      CATEGORIES: ['Generator', 'Geometry'],
+      INPUTS: [
+        { NAME: 'beads', TYPE: 'float', MIN: 128, MAX: 4096, DEFAULT: 1536, INTEGER: true, LABEL: 'beads' },
+        { NAME: 'foldMode', TYPE: 'long', VALUES: [0, 1, 2], LABELS: ['crumple', 'fractal globule', 'loops'], DEFAULT: 1, LABEL: 'fold' },
+        { NAME: 'condense', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.9, LABEL: 'condense' },
+        { NAME: 'cycle', TYPE: 'float', MIN: 0, MAX: 120, DEFAULT: 30, LABEL: 'cycle (s)' },
+        { NAME: 'beatFold', TYPE: 'long', VALUES: [0, 1, 2, 3, 4, 5], LABELS: ['off', 'beat', '2 beats', 'bar', '2 bars', '4 bars'], DEFAULT: 0, LABEL: 'fold on' },
+        { NAME: 'ease', TYPE: 'float', MIN: 0.2, MAX: 20, DEFAULT: 6, LABEL: 'ease (s)' },
+        { NAME: 'fold', TYPE: 'event', LABEL: 'fold ▸' },
+        { NAME: 'unfold', TYPE: 'event', LABEL: 'unfold ▸' },
+        { NAME: 'reseed', TYPE: 'event', LABEL: 'new chain ▸' },
+        { NAME: 'stiffness', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.35, LABEL: 'bend' },
+        { NAME: 'heat', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.3, LABEL: 'heat' },
+        { NAME: 'audioHeat', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0, LABEL: 'sound heats' },
+        { NAME: 'speed', TYPE: 'float', MIN: 0, MAX: 2, DEFAULT: 1, LABEL: 'speed' },
+        { NAME: 'pull', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.6, LABEL: 'pointer pull' },
+        { NAME: 'active', TYPE: 'float', MIN: 0, MAX: 12, DEFAULT: 3, INTEGER: true, LABEL: 'active stretches' },
+        { NAME: 'activeLen', TYPE: 'float', MIN: 0.005, MAX: 0.3, DEFAULT: 0.04, LABEL: 'stretch length' },
+        { NAME: 'activeSpeed', TYPE: 'float', MIN: 0, MAX: 2, DEFAULT: 0.4, LABEL: 'stretch slide' },
+        { NAME: 'flare', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.5, LABEL: 'flare' },
+        { NAME: 'audio', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0, LABEL: 'sound flares' },
+        { NAME: 'hits', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0, LABEL: 'hits flare' },
+        { NAME: 'sweep', TYPE: 'event', LABEL: 'flare sweep ▸' },
+        { NAME: 'activeColor', TYPE: 'color', DEFAULT: [1, 0.23, 0.16, 1], LABEL: 'active color' },
+        { NAME: 'look', TYPE: 'long', VALUES: [0, 1], LABELS: ['glowing line', 'lit tube'], DEFAULT: 1, LABEL: 'look' },
+        { NAME: 'width', TYPE: 'float', MIN: 0.3, MAX: 8, DEFAULT: 2.4, LABEL: 'width' },
+        { NAME: 'smooth', TYPE: 'float', MIN: 1, MAX: 4, DEFAULT: 3, INTEGER: true, LABEL: 'smoothness' },
+        { NAME: 'glow', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.4, LABEL: 'glow' },
+        { NAME: 'brightness', TYPE: 'float', MIN: 0, MAX: 2, DEFAULT: 1, LABEL: 'brightness' },
+        { NAME: 'palette', TYPE: 'long', VALUES: [0, 1, 2, 3, 4, 5, 6, 7], LABELS: ['neon', 'ice', 'ember', 'phosphor', 'spectrum', 'white', 'dusk', 'sea'], DEFAULT: 7, LABEL: 'palette' },
+        { NAME: 'bands', TYPE: 'float', MIN: 1, MAX: 12, DEFAULT: 3, LABEL: 'color bands' },
+        { NAME: 'hue', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0, LABEL: 'hue turn' },
+        { NAME: 'fade', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.5, LABEL: 'far fade' },
+        { NAME: 'trail', TYPE: 'float', MIN: 0, MAX: 0.98, DEFAULT: 0, LABEL: 'trails' },
+        { NAME: 'zoom', TYPE: 'float', MIN: 0.3, MAX: 3, DEFAULT: 1, LABEL: 'zoom' },
+        { NAME: 'tilt', TYPE: 'float', MIN: -1, MAX: 1, DEFAULT: 0.2, LABEL: 'tilt' },
+        { NAME: 'orbit', TYPE: 'float', MIN: -1, MAX: 1, DEFAULT: 0.15, LABEL: 'orbit' },
+        { NAME: 'side', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0, LABEL: 'sidechain colors' },
+        { NAME: 'ground', TYPE: 'color', DEFAULT: [0, 0, 0, 1], LABEL: 'ground' }
+      ]
+    })}*/`,
+    // The bead count, the triggers and the sound are staging : never dealt.
+    curated: {
+      beads: [1024, 2048], foldMode: [0, 2], condense: [0.7, 1], cycle: [16, 50], beatFold: [0, 0], ease: [3, 9], stiffness: [0.1, 0.7],
+      heat: [0.1, 0.5], audioHeat: [0, 0], speed: [0.7, 1.3], pull: [0.6, 0.6], active: [0, 6], activeLen: [0.015, 0.08], activeSpeed: [0.1, 0.8],
+      flare: [0.3, 0.8], audio: [0, 0], hits: [0, 0], look: [0, 1], width: [0.8, 3.5], smooth: [2, 3], glow: [0.2, 0.7], brightness: [0.8, 1.3],
+      palette: [0, 7], bands: [1, 6], hue: [0, 1], fade: [0.2, 0.7], trail: [0, 0.4], zoom: [0.9, 1.3], tilt: [-0.4, 0.5], orbit: [-0.3, 0.3], side: [0, 0]
+    }
+  },
+  {
     // Native (engine/StampSource.ts) : one copy per note, hit, beat, click or OSC
     // message, every copy an instance of one quad drawn from its age (thousands in
     // one draw); a frozen copy's picture grabbed into a texture array as it lands.

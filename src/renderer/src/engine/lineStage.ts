@@ -212,6 +212,34 @@ void main() {
   }
 }`
 
+// faces : flat translucent triangles under the lines
+const TRI_VS = `#version 300 es
+precision highp float;
+layout(location = 0) in vec3 aP;
+layout(location = 1) in vec4 aC;
+uniform vec3 uEye, uRight, uUp, uBack;
+uniform float uF;
+uniform vec2 uRes;
+uniform int uSquare;
+uniform float uFade, uNear, uFar;
+out vec4 vC;
+void main() {
+  vec3 v = aP - uEye;
+  vec3 q = vec3(dot(v, uRight), dot(v, uUp), dot(v, uBack));
+  float d = max(-q.z, 0.02);
+  vec2 s = q.xy * uF / d;
+  vec2 px = (vec2(uSquare == 1 ? s.x : s.x * uRes.y / uRes.x, s.y) + 0.5) * uRes;
+  float z = clamp((d - uNear) / max(uFar - uNear, 1e-3), 0.0, 1.0);
+  vC = aC * (1.0 - uFade * z);
+  gl_Position = vec4(px / uRes * 2.0 - 1.0, z * 2.0 - 1.0, 1.0);
+  if (-q.z < 0.02) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+}`
+const TRI_FS = `#version 300 es
+precision highp float;
+in vec4 vC;
+out vec4 o;
+void main() { o = vec4(vC.rgb * vC.a, vC.a * 0.5); }`
+
 // quarter-size glow : a box-filtered copy, then a wide two-pass blur
 const DOWN_FS = `#version 300 es
 precision highp float;
@@ -320,6 +348,12 @@ export class LineStage {
   private q: [Target, Target] | null = null
   private blankTex: WebGLTexture | null = null
   private side: WebGLTexture | null = null
+  private tri: Prog
+  private triVao: WebGLVertexArrayObject
+  private triBuf: WebGLBuffer
+  private triCap = 0
+  tris = new Float32Array(7 * 3 * 256)
+  triCount = 0 // vertices
 
   constructor(private g: EngineGL, private w: number, private h: number, initial = 4096) {
     const gl = g.gl
@@ -328,6 +362,16 @@ export class LineStage {
     this.blur = g.prog(BLUR_FS)
     this.trailP = g.prog(TRAIL_FS)
     this.show = g.prog(SHOW_FS)
+    this.tri = g.prog(TRI_FS, TRI_VS)
+    this.triVao = gl.createVertexArray()!
+    this.triBuf = gl.createBuffer()!
+    gl.bindVertexArray(this.triVao)
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.triBuf)
+    gl.enableVertexAttribArray(0)
+    gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 28, 0)
+    gl.enableVertexAttribArray(1)
+    gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 28, 12)
+    gl.bindVertexArray(null)
     this.vao = gl.createVertexArray()!
     this.buf = gl.createBuffer()!
     this.data = new Float32Array(initial * SEG_FLOATS)
@@ -353,6 +397,19 @@ export class LineStage {
 
   begin(): void {
     this.count = 0
+    this.triCount = 0
+  }
+
+  /** One vertex of a face triangle (three in a row make one) : world, color, alpha. */
+  vert(x: number, y: number, z: number, r: number, gg: number, b: number, a: number): void {
+    if ((this.triCount + 1) * 7 > this.tris.length) {
+      const next = new Float32Array(this.tris.length * 2)
+      next.set(this.tris)
+      this.tris = next
+    }
+    const d = this.tris, o = this.triCount * 7
+    d[o] = x; d[o + 1] = y; d[o + 2] = z; d[o + 3] = r; d[o + 4] = gg; d[o + 5] = b; d[o + 6] = a
+    this.triCount++
   }
 
   /** One segment : its two ends (world), their brightness and colors, its width
@@ -422,6 +479,27 @@ export class LineStage {
     gl.clearDepth(1)
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
     const side = this.side && look.side > 0.001
+    if (this.triCount >= 3) {
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.triBuf)
+      const tb = this.triCount * 28
+      if (tb > this.triCap) {
+        this.triCap = Math.max(tb, this.tris.byteLength)
+        gl.bufferData(gl.ARRAY_BUFFER, this.triCap, gl.DYNAMIC_DRAW)
+      }
+      gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.tris, 0, this.triCount * 7)
+      gl.bindBuffer(gl.ARRAY_BUFFER, null)
+      this.tri.use()
+        .f3('uEye', ...cam.eye).f3('uRight', ...cam.r).f3('uUp', ...cam.u).f3('uBack', ...cam.b)
+        .f1('uF', cam.f).f2('uRes', w, h).i1('uSquare', cam.square ? 1 : 0)
+        .f1('uFade', look.fade).f1('uNear', look.near).f1('uFar', look.far)
+      gl.enable(gl.BLEND)
+      gl.blendEquation(gl.FUNC_ADD)
+      gl.blendFunc(gl.ONE, gl.ONE)
+      gl.bindVertexArray(this.triVao)
+      gl.drawArrays(gl.TRIANGLES, 0, this.triCount - (this.triCount % 3))
+      gl.disable(gl.BLEND)
+      gl.bindVertexArray(null)
+    }
     this.seg.use()
       .f3('uEye', ...cam.eye).f3('uRight', ...cam.r).f3('uUp', ...cam.u).f3('uBack', ...cam.b)
       .f1('uF', cam.f).f2('uRes', w, h).i1('uSquare', cam.square ? 1 : 0)
@@ -516,5 +594,24 @@ export class LineStage {
     this.blankTex = null
     gl.deleteBuffer(this.buf)
     gl.deleteVertexArray(this.vao)
+    gl.deleteBuffer(this.triBuf)
+    gl.deleteVertexArray(this.triVao)
   }
 }
+
+const hex = (s: string): [number, number, number] => {
+  const n = parseInt(s.slice(1), 16)
+  return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255]
+}
+/** The line sources' palettes (the PALETTE menus list them in this order). */
+export const PALETTES: Palette[] = [
+  ['#3ec8ff', '#ff4fa3', '#ffd04a', '#7cff8e', '#ff8a3d', '#b38cff'].map(hex), // neon
+  ['#a9d6ff', '#5fb4ff', '#e8f6ff', '#3c7dd9', '#9ee8ff', '#ffffff'].map(hex), // ice
+  ['#ff3b2a', '#ff8a3d', '#ffd04a', '#ff5f6d', '#c4301c', '#ffe1a8'].map(hex), // ember
+  ['#4dff8a', '#2bd46a', '#b9ffcf', '#19a35a', '#7cff8e', '#e6ffe9'].map(hex), // phosphor
+  ['#ff4d4d', '#ffb84d', '#e6ff4d', '#4dff88', '#4dc3ff', '#a64dff'].map(hex), // spectrum
+  ['#ffffff', '#e8f0ff', '#fff3e0', '#f0f0f0', '#dfe9ff', '#ffffff'].map(hex), // white
+  ['#ff6fa8', '#8a55c4', '#2bb3a3', '#ffb36b', '#5a6bff', '#f2e9d8'].map(hex), // dusk
+  ['#1f8d8a', '#5fd0c0', '#a9d6ff', '#2a63c4', '#e1fff8', '#3bceac'].map(hex) // sea
+]
+export const PALETTE_LABELS = ['neon', 'ice', 'ember', 'phosphor', 'spectrum', 'white', 'dusk', 'sea']
