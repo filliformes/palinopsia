@@ -32,6 +32,7 @@ import { TerrainSource } from './TerrainSource'
 import { StrataSource } from './StrataSource'
 import { DiffusionSource } from './DiffusionSource'
 import { StampSource } from './StampSource'
+import { SpecimenSource } from './SpecimenSource'
 import { AutomataSource, warmAutomata } from './AutomataSource'
 import type { HandGestureLog } from '@shared/types'
 
@@ -125,6 +126,7 @@ const REGISTRY: Record<string, Factory> = {
   'gen-strata': (gl, w, h) => new StrataSource(gl, w, h),
   'gen-diffuse': (gl, w, h) => new DiffusionSource(gl, w, h),
   'gen-stamp': (gl, w, h) => new StampSource(gl, w, h),
+  'gen-specimen': (gl, w, h) => new SpecimenSource(gl, w, h),
   'gen-automata': (gl, w, h) => new AutomataSource(gl, w, h)
 }
 

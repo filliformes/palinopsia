@@ -1865,7 +1865,7 @@ export interface ExposedApi {
   /** The all-intra cache directory — a clip whose path is under it already scrubs smoothly. */
   videoCacheDir: () => Promise<string>
   /** The videos in a folder (natural order), for switching a video slot to its neighbours. */
-  videoListFolder: (dir: string, kind?: 'audio') => Promise<{ ok: boolean; files: Array<{ name: string; path: string }>; error?: string }>
+  videoListFolder: (dir: string, kind?: 'audio' | 'picture') => Promise<{ ok: boolean; files: Array<{ name: string; path: string }>; error?: string }>
   /** A clip's keyframe times (s, sorted), or null : lets the player seek keyframe to keyframe. */
   videoKeyframes: (path: string) => Promise<number[] | null>
   // Collage : pick a folder, then reduce it to a pool of playable clips (one
@@ -1908,6 +1908,8 @@ export interface ExposedApi {
   // The Import Audio source : the file to play (the original, or for a format the
   // player can't decode, AIFF / WMA / CAF, its audio-only copy, made once).
   audioPlayable: (path: string, force?: boolean) => Promise<{ ok: boolean; path?: string; error?: string }>
+  /** Specimen : a picture the renderer can decode (the file, or a PNG copy of a TIFF / HEIC made once). */
+  picturePlayable: (path: string) => Promise<{ ok: boolean; path?: string; error?: string }>
   // A sound's analysis (a film's soundtrack or an audio file) : 60 feature frames
   // a second (level, flux, centroid, six bands, pitch, noisiness; bytes) then the
   // waveform's min / max (int8) at 400 a second. Made once, cached.
