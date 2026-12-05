@@ -2715,6 +2715,68 @@ export const GENERATORS: IsfShader[] = [
     }
   },
   {
+    // Native (engine/CellsSource.ts) : a mass of cells that feeds, splits and folds, grown
+    // on the graphics card : cells linked into a sheet (or a line), spring / planar / bulge
+    // forces, repulsion, food from light, chance, sound or a picture, splitting past a
+    // threshold with the daughter taking one side's links.
+    // third-party: Cellular Forms (Lomas 2014)
+    id: 'gen-cells',
+    name: 'Dividing Cells',
+    category: 'Generator',
+    native: true,
+    dice: true,
+    source: `/*${JSON.stringify({
+      DESCRIPTION:
+        'Dividing Cells : a mass of cells that feeds, splits and folds into coral, gut and brain forms. Each cell is linked to the cells it touches, in a closed sheet (MASS) or a closed line (MEMBRANE). Every moment each one moves part of the way toward its links\' rest length (SPRING), the flat place among them (PLANAR) and out along the sheet where its links are squeezed (BULGE), and is pushed off by any cell inside REACH it is not linked to (REPEL). Each cell gathers food (FEED FROM : by chance, from the LIGHT that reaches it, from the sound, or from the brightness of the layer picked as SIDECHAIN where the cell shows) and shares it along its links (SHARE FOOD); past SPLIT AT it splits in two, the daughter taking the links on one side. Fed by the light, the mass buds toward it : drag on the preview to move the light, or set LIGHT. The sound\'s hits feed every cell at once (HITS FEED) and make them throb. When it reaches MAX CELLS it holds, then fades and starts again from a small seed (WHEN FULL), or keeps settling. Drawn as lit balls or a smooth sheet in the same light, with its shadow, or as an X-RAY of the whole mass; the camera orbits it.',
+      CATEGORIES: ['Generator', 'Organic'],
+      INPUTS: [
+        { NAME: 'form', TYPE: 'long', VALUES: [0, 1], LABELS: ['mass', 'membrane'], DEFAULT: 0, LABEL: 'form' },
+        { NAME: 'feed', TYPE: 'long', VALUES: [0, 1, 2, 3], LABELS: ['chance', 'light', 'sound', 'picture'], DEFAULT: 1, LABEL: 'feed from' },
+        { NAME: 'growth', TYPE: 'float', MIN: 0, MAX: 3, DEFAULT: 1, LABEL: 'growth' },
+        { NAME: 'split', TYPE: 'float', MIN: 0.3, MAX: 3, DEFAULT: 1, LABEL: 'split at' },
+        { NAME: 'share', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.3, LABEL: 'share food' },
+        { NAME: 'hits', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.5, LABEL: 'hits feed' },
+        { NAME: 'maxCells', TYPE: 'float', MIN: 2, MAX: 500, DEFAULT: 150, INTEGER: true, LABEL: 'max cells (K)' },
+        { NAME: 'cycle', TYPE: 'long', VALUES: [0, 1], LABELS: ['start again', 'hold'], DEFAULT: 0, LABEL: 'when full' },
+        { NAME: 'hold', TYPE: 'float', MIN: 2, MAX: 60, DEFAULT: 10, LABEL: 'hold (s)' },
+        { NAME: 'freeze', TYPE: 'bool', DEFAULT: false, LABEL: 'freeze' },
+        { NAME: 'reseed', TYPE: 'event', LABEL: 'new seed ▸' },
+        { NAME: 'spring', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.35, LABEL: 'spring' },
+        { NAME: 'planar', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.12, LABEL: 'planar' },
+        { NAME: 'bulge', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.2, LABEL: 'bulge' },
+        { NAME: 'repel', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.5, LABEL: 'repel' },
+        { NAME: 'reach', TYPE: 'float', MIN: 0.8, MAX: 2, DEFAULT: 1.3, LABEL: 'reach' },
+        { NAME: 'jitter', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.15, LABEL: 'jitter' },
+        { NAME: 'flat', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 1, LABEL: 'keep flat' },
+        { NAME: 'light', TYPE: 'point2D', DEFAULT: [0.32, 0.88], MIN: [0, 0], MAX: [1, 1], LABEL: 'light' },
+        { NAME: 'shadow', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.7, LABEL: 'shadow' },
+        { NAME: 'look', TYPE: 'long', VALUES: [0, 1], LABELS: ['balls', 'sheet'], DEFAULT: 0, LABEL: 'cells as' },
+        { NAME: 'material', TYPE: 'long', VALUES: [0, 1, 2, 3], LABELS: ['wax', 'clay', 'wet', 'x-ray'], DEFAULT: 0, LABEL: 'material' },
+        { NAME: 'palette', TYPE: 'long', VALUES: [0, 1, 2, 3, 4, 5, 6], LABELS: ['flesh', 'sea', 'bone', 'moss', 'ember', 'ink', 'orchid'], DEFAULT: 0, LABEL: 'palette' },
+        { NAME: 'colorBy', TYPE: 'long', VALUES: [0, 1, 2, 3], LABELS: ['generation', 'food', 'age', 'picture'], DEFAULT: 0, LABEL: 'color by' },
+        { NAME: 'size', TYPE: 'float', MIN: 0.4, MAX: 2, DEFAULT: 1, LABEL: 'cell size' },
+        { NAME: 'rim', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.3, LABEL: 'rim light' },
+        { NAME: 'throb', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.35, LABEL: 'throb on hits' },
+        { NAME: 'glow', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.35, LABEL: 'back glow' },
+        { NAME: 'ground', TYPE: 'color', DEFAULT: [0, 0, 0, 1], LABEL: 'ground' },
+        { NAME: 'turn', TYPE: 'float', MIN: -1, MAX: 1, DEFAULT: 0, LABEL: 'turn' },
+        { NAME: 'tilt', TYPE: 'float', MIN: -1, MAX: 1, DEFAULT: 0.15, LABEL: 'tilt' },
+        { NAME: 'zoom', TYPE: 'float', MIN: 0.3, MAX: 3, DEFAULT: 1, LABEL: 'zoom' },
+        { NAME: 'spin', TYPE: 'float', MIN: -1, MAX: 1, DEFAULT: 0.12, LABEL: 'spin' },
+        { NAME: 'sway', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.3, LABEL: 'sway' }
+      ]
+    })}*/`,
+    // The dice keep it in reach of 60 fps and in its organic range; the form, the feed and
+    // what happens when full are staging (its presets move them). The palette and the
+    // ground roll through its presets.
+    curated: {
+      form: [0, 1], feed: [0, 1], growth: [0.8, 1.6], split: [0.8, 1.3], share: [0.05, 0.5], hits: [0.3, 0.7], maxCells: [30, 120], cycle: [0, 0], hold: [6, 14],
+      spring: [0.25, 0.5], planar: [0.05, 0.2], bulge: [0.1, 0.35], repel: [0.35, 0.7], reach: [1.1, 1.5], jitter: [0.05, 0.3], flat: [0.7, 1],
+      shadow: [0.4, 0.85], look: [0, 1], material: [0, 2], colorBy: [0, 2], size: [0.85, 1.2], rim: [0.15, 0.5], throb: [0.2, 0.5], glow: [0.2, 0.5],
+      turn: [-0.3, 0.3], tilt: [-0.1, 0.35], zoom: [0.85, 1.2], spin: [-0.2, 0.2], sway: [0.15, 0.5]
+    }
+  },
+  {
     // Native (engine/ModelSource.ts, meshes engine/modelMesh.ts, files engine/modelParse.ts
     // read in workers/modelWorker.ts) : a 3D object, built in or from a file, lit in the
     // materials Relief and Inflate share. The file rides on the slot (modelPath).

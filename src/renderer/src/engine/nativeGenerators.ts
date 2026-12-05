@@ -31,6 +31,7 @@ import { GridMeshSource } from './GridMeshSource'
 import { TerrainSource } from './TerrainSource'
 import { StrataSource } from './StrataSource'
 import { DiffusionSource } from './DiffusionSource'
+import { CellsSource } from './CellsSource'
 import { StampSource } from './StampSource'
 import { AutomataSource, warmAutomata } from './AutomataSource'
 import type { HandGestureLog } from '@shared/types'
@@ -124,6 +125,7 @@ const REGISTRY: Record<string, Factory> = {
   'gen-gridmesh': (gl, w, h) => new GridMeshSource(gl, w, h),
   'gen-strata': (gl, w, h) => new StrataSource(gl, w, h),
   'gen-diffuse': (gl, w, h) => new DiffusionSource(gl, w, h),
+  'gen-cells': (gl, w, h) => new CellsSource(gl, w, h),
   'gen-stamp': (gl, w, h) => new StampSource(gl, w, h),
   'gen-automata': (gl, w, h) => new AutomataSource(gl, w, h)
 }

@@ -296,7 +296,7 @@ export function Inspector(): JSX.Element {
           edls: slot.collageEdls ?? []
         }
       }
-      if (slot.shaderId === 'lowercase' || slot.shaderId === 'gen-lattice' || slot.shaderId === 'gen-sandplate' || slot.shaderId === 'gen-fur' || slot.shaderId === 'gen-relief' || slot.shaderId === 'gen-diffuse' || slot.shaderId === 'gen-brushes' || slot.shaderId === 'gen-pointcloud' || slot.shaderId === 'gen-terrain' || slot.shaderId === 'gen-gridmesh' || slot.shaderId === 'gen-strata' || slot.shaderId === 'gen-stamp' || slot.shaderId === 'gen-automata') {
+      if (slot.shaderId === 'lowercase' || slot.shaderId === 'gen-lattice' || slot.shaderId === 'gen-sandplate' || slot.shaderId === 'gen-fur' || slot.shaderId === 'gen-relief' || slot.shaderId === 'gen-diffuse' || slot.shaderId === 'gen-cells' || slot.shaderId === 'gen-brushes' || slot.shaderId === 'gen-pointcloud' || slot.shaderId === 'gen-terrain' || slot.shaderId === 'gen-gridmesh' || slot.shaderId === 'gen-strata' || slot.shaderId === 'gen-stamp' || slot.shaderId === 'gen-automata') {
         sideCfg = {
           ref: slot.sidechain ?? null,
           setRef: (r) => setSourceSidechain(li, sl, r),
@@ -315,6 +315,8 @@ export function Inspector(): JSX.Element {
               ? "The layer Strata lifts into points when its CLOUD is THE PICTURE : each point takes its color, raised by its depth (with depth: AI on) or its brightness. None = one of Strata's own places."
               : slot.shaderId === 'gen-pointcloud'
               ? "The layer the cloud lifts into points, by SIDECHAIN : each point takes its color, and its depth or its brightness raises them. Its depth : when the layer shows a Model or a Grid Mesh, the object's own exact depth (no AI); otherwise, with depth: AI on, the depth model reads this layer itself, not the whole frame. None = the cloud's own picture. Not read while PICTURE is a file."
+              : slot.shaderId === 'gen-cells'
+              ? 'The layer Dividing Cells reads, by SIDECHAIN : with FEED FROM picture, each cell gathers food from its brightness where the cell shows; with COLOR BY picture, the cells take its colors there. None = no picture : a picture feed gives nothing, picture colors fall back to the generations.'
               : slot.shaderId === 'gen-diffuse'
               ? 'The layer Diffusion finds its curves in, by SIDECHAIN (curves from) : the outline of its people, the paths of its moving things, or its contour levels; PICTURE COLORS gives those curves its colors. None = only the drawn and wandering curves.'
               : slot.shaderId === 'gen-relief'

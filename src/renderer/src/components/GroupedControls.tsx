@@ -90,6 +90,12 @@ export const CONTROL_GROUPS: Record<string, ControlGroup[]> = {
     g('loop and brush', 'replay', 'speed', 'tail', 'hold', 'rest', 'sync', 'count', 'freeze', 'brush', 'size', 'density', 'dry', 'sway'),
     g('strokes and paint', 'spread', 'hatch', 'angle', 'paint', 'colorPick', 'color1', 'color2', 'color3', 'color4', 'color5', 'opacity', 'ground', 'groundOp')
   ],
+  'gen-cells': [
+    // (three columns of 11, 12 and 10; the light's pad stands at the right)
+    g('growth', 'form', 'feed', 'growth', 'split', 'share', 'hits', 'maxCells', 'cycle', 'hold', 'freeze', 'reseed'),
+    g('forces and camera', 'spring', 'planar', 'bulge', 'repel', 'reach', 'jitter', 'flat', 'turn', 'tilt', 'zoom', 'spin', 'sway'),
+    g('look', 'look', 'material', 'palette', 'colorBy', 'size', 'shadow', 'rim', 'throb', 'glow', 'ground')
+  ],
   'gen-diffuse': [
     g('curves', 'curves', 'count', 'speed', 'drift', 'people', 'sens', 'trail', 'levels', 'picture', 'reseed'),
     g('drawing and color', 'tool', 'width', 'bend', 'colorPick', 'clear', 'color1', 'color2', 'color3', 'color4', 'sides', 'along', 'breathe'),
@@ -523,6 +529,15 @@ const DIMS: Record<string, (q: Dim) => Why> = {
     if (zero('side')) put(d, ['sideUse'], 'Sidechain is at 0.')
     if (zero('groundOp')) put(d, ['ground'], 'Ground opacity is at 0.')
     if (zero('flow')) put(d, ['flowSpeed', 'bands', 'split', 'ripple'], 'Flowing is at 0.')
+    return d
+  },
+  // Dividing Cells (engine/CellsSource.ts) : the line has no sheet to draw, x-ray no light
+  'gen-cells': ({ is, isnt }) => {
+    const d: Why = {}
+    if (isnt('form', 1)) put(d, ['flat'], 'Only the membrane (a line) is kept flat.')
+    if (is('form', 1)) put(d, ['look'], 'The membrane is always drawn as a tube of balls.')
+    if (is('cycle', 1)) put(d, ['hold'], 'When full it holds for good.')
+    if (is('material', 3)) put(d, ['shadow', 'rim', 'look'], 'X-ray adds up the cells : no light, no shadow.')
     return d
   },
   // Diffusion (engine/DiffusionSource.ts) : each source of curves reads its own controls
