@@ -627,7 +627,8 @@ export class OneLineSource implements NativeGenerator {
     seg.i1('uSub', sub).f1('uSmooth', smooth)
     // each tour at full strength through the middle of the fade : where both agree
     // the line never dims
-    const aCur = prev ? Math.min(1, this.xk * 2) : 1
+    // (a line being written on is drawn whole from the start : only the old one fades)
+    const aCur = prev && this.writeP >= 1 ? Math.min(1, this.xk * 2) : 1
     const aPrev = prev ? Math.min(1, (1 - this.xk) * 2) : 0
     if (L > 1 && frac > 0) {
       const closed = frac >= 0.9995
@@ -702,8 +703,17 @@ export class OneLineSource implements NativeGenerator {
  *  at the first draw) and its model code is warm before a scene brings it in. */
 export function warmOneLine(gl: WebGL2RenderingContext, fbo: WebGLFramebuffer): void {
   const src = new OneLineSource(gl, 64, 36)
+  // a small sidechain, so the reading program is drawn too
+  const side = gl.createTexture()!
+  gl.bindTexture(gl.TEXTURE_2D, side)
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false)
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 4, 4, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(64).fill(128))
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR)
+  gl.bindTexture(gl.TEXTURE_2D, null)
   src.update({ dotSize: 1, amount: 0.6 })
+  src.feed(null, side)
   src.render(fbo, 0)
   src.render(fbo, 0.05)
   src.dispose()
+  gl.deleteTexture(side)
 }
