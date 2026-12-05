@@ -1939,13 +1939,13 @@ export const THEMES: Theme[] = [
   }),
   mk({
     id: 'line-dancer', name: 'Line Dancer', family: 'Feedback / Afterimage',
-    blurb: 'A moving picture below, unseen, redrawn live as one trembling pen line : drifting shapes, a billowing cloud, a sky, followed as they move.',
+    blurb: 'A moving picture below, unseen, redrawn live as one trembling pen line : drifting shapes, a billowing cloud, followed as they move.',
     world: 'parametric',
     palette: [K, [0.3, 0.3, 0.32, 1], [0.95, 0.92, 0.84, 1]],
     sources: ['gen-oneline'],
     // the picture, muted : seen only through the line (lit pictures with form)
     // (subjects on a dark ground : a full-frame texture would spread the line evenly)
-    stack: [['shapes', 'oil-cloud', 'cloud-study'], ['gen-oneline']],
+    stack: [['shapes', 'oil-cloud'], ['gen-oneline']],
     muted: [0],
     reads: { 'gen-oneline': 0 },
     bgSources: ['solid-color'],
