@@ -5,6 +5,27 @@ that CI builds into cross-platform releases.
 
 ## Unreleased
 
+### Added
+
+- **Specimen, a surface sampler** (new native source `gen-specimen`,
+  `engine/SpecimenSource.ts`, `components/SpecimenStrip.tsx`) : a scan or a phone photo
+  of a surface (a wall, bark, cloth, paper; a folder of them as a bank; TIFF and HEIC
+  converted once to a PNG copy), or another layer read live, played like a sample : a
+  window of it is the loop, shown as it is, tiled, mirrored, woven into soft hex patches or
+  cut into grains (blended keeping the contrast), travelling across the picture (drift,
+  wander, sweep, hop on the beat); inside, it flows along its own grain, down its relief,
+  round slow eddies and along arrows drawn on the preview, looped without smearing; a
+  painted mask keeps the rest still (a cinemagraph from a still). Even the light, four
+  corners to straighten a photo taken at an angle, relief lighting with a turning light,
+  DRIFT scaling every automatic movement. With no picture, eight sample surfaces; a new
+  Specimen shows its sample on its very first frame (decoded once at launch) and a picture
+  still loading fades in over it. A picture dropped on a layer row makes a Specimen of it,
+  several pictures or a folder of pictures a bank; sessions carry the files, and Session
+  media's relink and collect keep the whole bank (they now take BMP, GIF, TIFF and HEIC
+  too). Eleven presets, the **Surfaces** master chains (Specimen Table, Under Glass,
+  Surface Memory, Field Print) and three Generate themes in Living Surfaces (Field
+  Specimens, Raking Light, Sampled Layer). In the source picker with Scan and Ground.
+
 ### Docs
 
 - **The documentation caught up with v1.3.6** : README (the Architecture map names the new
