@@ -237,7 +237,7 @@ export class FoldingChainSource implements NativeGenerator {
     }
     const ease = Math.max(0.2, I('ease', 6))
     this.goal = this.folded ? Math.min(1, this.goal + dt / ease) : Math.max(0, this.goal - dt / ease)
-    const c = clamp01(I('condense', 0.9)) * smooth(this.goal)
+    const c = clamp01(I('condense', 0.9))
 
     // ── the sound ──
     this.level += (audioBus.feature('level') - this.level) * Math.min(1, dt * 8)
@@ -252,7 +252,7 @@ export class FoldingChainSource implements NativeGenerator {
     const mode = Math.max(0, Math.min(2, Math.round(I('foldMode', 1))))
     const speed = Math.max(0, I('speed', 1))
     const stiff = 0.02 + 0.12 * clamp01(I('stiffness', 0.35))
-    this.tick(dt, { c, heat, mode, stiff, speed, pull: clamp01(I('pull', 0.6)), grab: this.grabTarget() })
+    this.tick(dt, { c, goal: this.goal, heat, mode, stiff, speed, pull: clamp01(I('pull', 0.6)), grab: this.grabTarget() })
 
     // ── the active stretches ──
     const nAct = Math.max(0, Math.min(12, Math.round(I('active', 3))))
@@ -293,7 +293,7 @@ export class FoldingChainSource implements NativeGenerator {
     let rg = 0
     for (let i = 0; i < n; i++) rg += (P[i * 3] - cx) ** 2 + (P[i * 3 + 1] - cy) ** 2 + (P[i * 3 + 2] - cz) ** 2
     rg = Math.sqrt(rg / n)
-    this.Rs = this.Rs ? this.Rs + (rg - this.Rs) * Math.min(1, dt * 1.2) : rg
+    this.Rs = this.Rs ? this.Rs + (rg - this.Rs) * Math.min(1, dt * (rg > this.Rs ? 0.35 : 0.8)) : rg
     const fill = domeFill() > 0
     const zoom = Math.max(0.2, I('zoom', 1))
     const dist = ((this.Rs * 5) / zoom) * (fill ? 1.6 : 1)

@@ -31,7 +31,11 @@ interface Loop { l: number; r: number; life: number; acc: number }
 /** The pointer's pull : a bead and where it is pulled to (relative to the middle). */
 export interface Grab { bead: number; x: number; y: number; z: number }
 /** What a step needs, from the source's inputs. */
-export interface ChainParams { c: number; heat: number; mode: number; stiff: number; speed: number; pull: number; grab: Grab | null }
+export interface ChainParams {
+  /** CONDENSE (how far it folds) and the fold's progress, 0 open .. 1 folded */
+  c: number
+  goal: number
+  heat: number; mode: number; stiff: number; speed: number; pull: number; grab: Grab | null }
 
 export class ChainModel {
   N = 0
@@ -57,7 +61,7 @@ export class ChainModel {
     this.acc += dt * q.speed * 60
     let steps = 0
     while (this.acc >= 1 && steps < 3) {
-      this.step(q.c, q.heat, q.mode, q.stiff, q.pull, q.grab)
+      this.step(q.c, q.goal, q.heat, q.mode, q.stiff, q.pull, q.grab)
       this.acc -= 1
       steps++
       this.simT += 1 / 60
@@ -126,7 +130,12 @@ export class ChainModel {
   private cz = 0
 
   /** One physics step : `c` how condensed (0..1), `heat` the shaking. */
-  private step(c: number, heat: number, mode: number, stiff: number, pull01: number, grab: Grab | null): void {
+  /** Each bead's own fold, cb[i] (0..1 x CONDENSE) : the fold runs along the chain,
+   *  its first beads folding first, so an unfold unspools from the far end, one
+   *  territory after another, and a fold gathers them back in order. */
+  private cb = new Float32Array(MAX_BEADS)
+
+  private step(cAll: number, goal: number, heat: number, mode: number, stiff: number, pull01: number, grab: Grab | null): void {
     const n = this.N, P = this.P, V = this.V, F = this.F
     F.fill(0, 0, n * 3)
     // the middle
@@ -147,9 +156,16 @@ export class ChainModel {
       next[i] = heads[k]
       heads[k] = i
     }
+    const cb = this.cb
+    let c = 0
+    for (let i = 0; i < n; i++) {
+      const x = Math.max(0, Math.min(1, goal * 1.6 - (i / n) * 0.6))
+      cb[i] = cAll * x * x * (3 - 2 * x)
+      c += cb[i] / n
+    }
     // contact attraction (crumple; a little in loops), swelling while unfolded
-    const att = mode === 0 ? 0.0035 * c : mode === 2 ? 0.0012 * c : 0.0004 * c
-    const swell = 0.006 * (1 - c)
+    const att = mode === 0 ? 0.0035 : mode === 2 ? 0.0012 : 0.0004
+    const swell = 0.01
     const cut2 = CS * CS
     for (let i = 0; i < n; i++) {
       const i3 = i * 3, ix = P[i3], iy = P[i3 + 1], iz = P[i3 + 2]
@@ -164,7 +180,8 @@ export class ChainModel {
               const d2 = dx * dx + dy * dy + dz * dz
               if (d2 > cut2 || d2 < 1e-8) continue
               const d = Math.sqrt(d2)
-              const s = d < 1 ? -0.35 * (1 - d) / d : (att - swell) / d
+              const cij = (cb[i] + cb[j]) * 0.5
+              const s = d < 1 ? -0.35 * (1 - d) / d : (att * cij - swell * (1 - cij)) / d
               fx += dx * s; fy += dy * s; fz += dz * s
               F[j3] -= dx * s; F[j3 + 1] -= dy * s; F[j3 + 2] -= dz * s
             }
@@ -179,9 +196,8 @@ export class ChainModel {
     }
     // the fractal globule's pull, toward each bead's place round the middle
     if (mode === 1 && c > 0.001) {
-      const k = 0.05 * c
       for (let i = 0; i < n; i++) {
-        const i3 = i * 3
+        const i3 = i * 3, k = 0.05 * cb[i]
         F[i3] += k * (this.T[i3] + cx - P[i3])
         F[i3 + 1] += k * (this.T[i3 + 1] + cy - P[i3 + 1])
         F[i3 + 2] += k * (this.T[i3 + 2] + cz - P[i3 + 2])
@@ -189,8 +205,8 @@ export class ChainModel {
     }
     // loops : each extruder holds its two ends together
     if (mode === 2) {
-      const k = 0.04 * c
       for (const L of this.loops) {
+        const k = 0.04 * (cb[L.l] + cb[L.r]) * 0.5
         const a = L.l * 3, b = L.r * 3
         const dx = P[b] - P[a], dy = P[b + 1] - P[a + 1], dz = P[b + 2] - P[a + 2]
         const d = Math.hypot(dx, dy, dz) || 1
@@ -201,9 +217,8 @@ export class ChainModel {
     }
     // a soft wall : a ball when condensed, wide open unfolded
     const Rg = Math.cbrt(n) * 0.75, Ru = Math.sqrt(n) * 0.9
-    const Rw = Ru + (Rg - Ru) * c
     // a slow current while it is open
-    const flow = 0.0025 * (1 - c), t = this.simT
+    const t = this.simT
     // pulled by the pointer
     let gx = 0, gy = 0, gz = 0, gb = -1
     if (grab && grab.bead < n) { gb = grab.bead; gx = grab.x + cx; gy = grab.y + cy; gz = grab.z + cz }
@@ -212,8 +227,9 @@ export class ChainModel {
       const i3 = i * 3
       const ex = P[i3] - cx, ey = P[i3 + 1] - cy, ez = P[i3 + 2] - cz
       const er = Math.hypot(ex, ey, ez) || 1e-6
+      const ci = cb[i], Rw = Ru + (Rg - Ru) * ci, flow = 0.003 * (1 - ci)
       const wall = er > Rw ? (0.02 * (er - Rw)) / er : 0
-      const cg = wall + 0.0006 * c
+      const cg = wall + 0.0006 * ci
       let vx = V[i3] * 0.6 + F[i3] - cg * ex + (Math.random() - 0.5) * heat
       let vy = V[i3 + 1] * 0.6 + F[i3 + 1] - cg * ey + (Math.random() - 0.5) * heat
       let vz = V[i3 + 2] * 0.6 + F[i3 + 2] - cg * ez + (Math.random() - 0.5) * heat
