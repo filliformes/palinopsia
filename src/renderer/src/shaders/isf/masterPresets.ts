@@ -855,6 +855,45 @@ export const MASTER_PRESETS: MasterPreset[] = [
     ],
     vibe: { mixSrc: 1, contrast: 1.03, saturation: 1, gamma: 1, autoLevel: 0, splitTone: 0 }
   },
+  // ── Surfaces : chains for Specimen's sampled surfaces (they keep the picture's own
+  // colors : mixSrc 1, no palette map; the depth vignette off, it would read as the
+  // dark corners Specimen's EVEN took out). ──
+  {
+    name: 'Specimen Table', group: 'Surfaces',
+    fx: [
+      { shaderId: 'fx-perspective', inputs: { tilt: 0.55, turn: 0.12, roll: 0, lens: 0.55, zoom: 1.1, posX: 0, posY: 0, bend: 0, wave: 0, waves: 1.5, waveRate: 0, travel: 0, drift: 0.03, fog: 0.35, shade: 0.35, soften: 0.6, axis: 0, repeat: 1 } },
+      { shaderId: 'fx-grade', inputs: { brightness: 0, contrast: 1.06, saturation: 1, lift: 0.01, gamma: 1 } }
+    ],
+    vibe: { mixSrc: 1, contrast: 1.02, saturation: 1, gamma: 1, autoLevel: 0, splitTone: 0 },
+    context: { depth: 0 }
+  },
+  {
+    name: 'Under Glass', group: 'Surfaces',
+    fx: [
+      { shaderId: 'fx-glass', inputs: { pattern: 1, scale: 26, angle: 0, depth: 0.22, dispersion: 0.25, frost: 0.05, shine: 0.3, seams: 0.15, lightAngle: 2.36, drift: 0, evolve: 0, tint: [0.96, 0.98, 1, 1] } },
+      { shaderId: 'fx-grade', inputs: { brightness: 0, contrast: 1.04, saturation: 0.95, lift: 0, gamma: 1 } }
+    ],
+    vibe: { mixSrc: 1, contrast: 1.02, saturation: 1, gamma: 1, autoLevel: 0, splitTone: 0 },
+    context: { depth: 0 }
+  },
+  {
+    name: 'Surface Memory', group: 'Surfaces',
+    fx: [
+      { shaderId: 'node-sediment', inputs: { deposit: 0.45, decay: 0.55, resurface: 0.4, age: 0.35, interval: 5, stir: 0.15, mix: 0.8 } },
+      { shaderId: 'fx-grade', inputs: { brightness: 0, contrast: 1.08, saturation: 0.9, lift: 0, gamma: 1 } }
+    ],
+    vibe: { mixSrc: 1, contrast: 1.02, saturation: 1, gamma: 1, autoLevel: 0, splitTone: 0 },
+    context: { depth: 0 }
+  },
+  {
+    name: 'Field Print', group: 'Surfaces',
+    fx: [
+      { shaderId: 'fx-riso', inputs: { inks: 2, screen: 0, cell: 2.5, contrast: 1.15, misreg: 0.25, drift: 0.08, seed: 7, starve: 0.25, tooth: 0.4, amount: 0.55, paper: [0.95, 0.93, 0.88, 1] } },
+      { shaderId: 'fx-grain', inputs: { character: 1, amount: 0.05, size: 1.5, chroma: 0, parasites: 0 } }
+    ],
+    vibe: { mixSrc: 1, contrast: 1.02, saturation: 1, gamma: 1, autoLevel: 0, splitTone: 0 },
+    context: { depth: 0 }
+  },
   // ── Marbled paper : chains for Marbling's flat paint (they keep its palette :
   // mixSrc 1, no palette map). ──
   {

@@ -291,7 +291,7 @@ vec3 fillAt(vec2 p, vec2 C) {
     vec2 hc = og_hash2(cell * 1.31 + 7.7);
     float life = uLife * (0.6 + 0.8 * hc.y);
     float a = uT / life + hc.x;
-    float k = floor(a);
+    float k = mod(floor(a), 4096.0); // (wrapped : the hash stays exact after hours)
     float age = fract(a);
     vec2 hs = og_hash2(cell + vec2(k * 17.3, k * 3.1) + uSeed);
     vec2 ctr = (cell + 0.5 + (hs - 0.5) * 0.7) * g;
@@ -376,7 +376,7 @@ void main() {
     // two phases half a loop apart, each one reset while it weighs nothing
     float tt = uT / uLoop;
     float f0 = fract(tt), f1 = fract(tt + 0.5);
-    float k0 = floor(tt), k1 = floor(tt + 0.5);
+    float k0 = mod(floor(tt), 4096.0), k1 = mod(floor(tt + 0.5), 4096.0);
     float moving = clamp(length(F) * 40.0, 0.0, 1.0);
     vec2 j0 = (og_hash2(vec2(k0, 1.7)) - 0.5) * uEvolve * 0.6 * moving;
     vec2 j1 = (og_hash2(vec2(k1, 5.3)) - 0.5) * uEvolve * 0.6 * moving;
@@ -420,11 +420,76 @@ interface Pic {
   key: string
 }
 
-/** A picture's decoded pixels, waiting for the GL. */
+/** A picture's decoded pixels, waiting for the GL (`keep` : a cached sample's, never closed). */
 interface Decoded {
   bmp: ImageBitmap
   key: string
   tok: number
+  keep?: boolean
+}
+
+const fract = (x: number): number => x - Math.floor(x)
+
+// The sample surfaces, decoded once for the whole app (the first Specimen made, the
+// launch warm-up's, starts all eight) : a new Specimen shows its sample on its very
+// first frame instead of a black one while a fetch and a decode run.
+const sampleCache = new Map<string, { bmp: ImageBitmap | null; p: Promise<ImageBitmap | null> }>()
+function sampleBitmap(id: string): { bmp: ImageBitmap | null; p: Promise<ImageBitmap | null> } {
+  let e = sampleCache.get(id)
+  if (!e) {
+    const ent: { bmp: ImageBitmap | null; p: Promise<ImageBitmap | null> } = { bmp: null, p: Promise.resolve(null) }
+    ent.p = (async () => {
+      try {
+        const res = await fetch(new URL(`pbr/${id}/color.jpg`, document.baseURI).href)
+        if (!res.ok) return null
+        ent.bmp = await createImageBitmap(await res.blob())
+        return ent.bmp
+      } catch {
+        return null
+      }
+    })()
+    sampleCache.set(id, ent)
+    e = ent
+  }
+  return e
+}
+
+/** A surface made on the spot (256 px of mottled stone, warm greys), shown only while
+ *  neither the picture nor its sample is decoded yet : never a black first frame. */
+let procPixels: Uint8Array | null = null
+function proceduralSurface(): Uint8Array {
+  if (procPixels) return procPixels
+  const N = 256
+  const out = new Uint8Array(N * N * 4)
+  const hs = (x: number, y: number, s: number): number => fract(Math.sin(x * 127.1 + y * 311.7 + s * 74.7) * 43758.5453)
+  // tiling value noise (period p cells)
+  const vn = (x: number, y: number, p: number, s: number): number => {
+    const ix = Math.floor(x), iy = Math.floor(y), fx = x - ix, fy = y - iy
+    const ux = fx * fx * (3 - 2 * fx), uy = fy * fy * (3 - 2 * fy)
+    const a = hs(ix % p, iy % p, s), b = hs((ix + 1) % p, iy % p, s), c = hs(ix % p, (iy + 1) % p, s), d = hs((ix + 1) % p, (iy + 1) % p, s)
+    return (a * (1 - ux) + b * ux) * (1 - uy) + (c * (1 - ux) + d * ux) * uy
+  }
+  for (let j = 0; j < N; j++) {
+    for (let i = 0; i < N; i++) {
+      let v = 0, amp = 0.5, tot = 0
+      for (let o = 0, p = 4; o < 5; o++, p *= 2) {
+        v += amp * vn((i / N) * p, (j / N) * p, p, o)
+        tot += amp
+        amp *= 0.55
+      }
+      v /= tot
+      const warm = vn((i / N) * 3, (j / N) * 3, 3, 9)
+      const fleck = hs(i, j, 3) > 0.985 ? 0.25 : hs(i, j, 5) < 0.02 ? -0.2 : 0
+      const l = Math.min(1, Math.max(0, 0.18 + 0.55 * v + fleck))
+      const o4 = (j * N + i) * 4
+      out[o4] = Math.round(255 * l * (0.98 + 0.1 * warm))
+      out[o4 + 1] = Math.round(255 * l * (0.93 + 0.04 * warm))
+      out[o4 + 2] = Math.round(255 * l * (0.86 - 0.04 * warm))
+      out[o4 + 3] = 255
+    }
+  }
+  procPixels = out
+  return out
 }
 
 interface Stroke {
@@ -458,7 +523,6 @@ const DEF_CORNERS: [number, number][] = [[0, 0], [1, 0], [1, 1], [0, 1]]
 const pt = (v: number | number[] | undefined, d: [number, number]): [number, number] =>
   Array.isArray(v) && v.length >= 2 && Number.isFinite(v[0]) && Number.isFinite(v[1]) ? [Math.min(1, Math.max(0, v[0])), Math.min(1, Math.max(0, v[1]))] : d
 const clamp = (x: number, a: number, b: number): number => Math.min(b, Math.max(a, x))
-const fract = (x: number): number => x - Math.floor(x)
 const hash1 = (n: number): number => fract(Math.sin(n * 127.1 + 311.7) * 43758.5453)
 
 /** Smooth 1D value noise, -1..1. */
@@ -548,6 +612,9 @@ export class SpecimenSource implements NativeGenerator {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
     gl.bindTexture(gl.TEXTURE_2D, null)
+    // (all eight samples decoded in the background, once : any preset's sample is
+    // ready by the time a scene or a dice brings it)
+    for (const id of SPECIMEN_SAMPLES) sampleBitmap(id)
   }
 
   // ── inputs, events ──────────────────────────────────────────────────────────
@@ -626,9 +693,11 @@ export class SpecimenSource implements NativeGenerator {
       this.drawDirty = true
       return
     }
-    if (cur.commit && cur.s.ev.length >= (cur.s.kind === LOG_ARROW ? 4 : 4)) {
+    if (cur.commit) {
+      // (a click with no drag draws no arrow : it is dropped, not kept live forever,
+      // where it counted as a stroke and turned the flow on)
       this.liveStrokes = this.liveStrokes.filter((s) => s !== cur.s)
-      cur.commit({ k: cur.s.kind, id: cur.s.id, ev: cur.s.ev.map((x) => Math.round(x * 10000) / 10000) })
+      if (cur.s.ev.length >= 4) cur.commit({ k: cur.s.kind, id: cur.s.id, ev: cur.s.ev.map((x) => Math.round(x * 10000) / 10000) })
       this.drawDirty = true
     }
   }
@@ -737,7 +806,7 @@ export class SpecimenSource implements NativeGenerator {
   // ── pictures ────────────────────────────────────────────────────────────────
 
   /** What should show : a file of the bank, or a bundled sample. */
-  private wanted(): { key: string; url: () => Promise<string | null> } {
+  private wanted(): { key: string; url: () => Promise<string | null>; sample?: string } {
     const bank = this.path ? [this.path, ...this.files] : []
     if (bank.length) {
       const n = bank.length
@@ -764,16 +833,28 @@ export class SpecimenSource implements NativeGenerator {
         }
       }
     }
-    const k = clamp(Math.round(num(this.inputs, 'sample', 0)), 0, SPECIMEN_SAMPLES.length - 1)
-    const id = SPECIMEN_SAMPLES[k]
-    return { key: 'sample:' + id, url: async () => new URL(`pbr/${id}/color.jpg`, document.baseURI).href }
+    const id = this.sampleId()
+    return { key: 'sample:' + id, url: async () => null, sample: id }
   }
 
-  private requestLoad(key: string, url: () => Promise<string | null>): void {
+  private sampleId(): string {
+    return SPECIMEN_SAMPLES[clamp(Math.round(num(this.inputs, 'sample', 0)), 0, SPECIMEN_SAMPLES.length - 1)]
+  }
+
+  private requestLoad(key: string, url: () => Promise<string | null>, sample?: string): void {
     this.wantKey = key
     const tok = ++this.loadTok
     void (async () => {
       try {
+        if (sample) {
+          // a sample : decoded once for the app, shared (never closed)
+          const b = await sampleBitmap(sample).p
+          if (tok !== this.loadTok || this.gone) return
+          if (!b) { this.failed.add(key); return }
+          if (this.decoded && !this.decoded.keep) this.decoded.bmp.close()
+          this.decoded = { bmp: b, key, tok, keep: true }
+          return
+        }
         const u = await url()
         if (!u || tok !== this.loadTok || this.gone) {
           if (!u) this.failed.add(key)
@@ -794,7 +875,7 @@ export class SpecimenSource implements NativeGenerator {
           bmp = small
         }
         if (tok !== this.loadTok || this.gone) { bmp.close(); return }
-        if (this.decoded) this.decoded.bmp.close()
+        if (this.decoded && !this.decoded.keep) this.decoded.bmp.close()
         this.decoded = { bmp, key, tok }
       } catch (e) {
         if (tok === this.loadTok) {
@@ -909,23 +990,58 @@ export class SpecimenSource implements NativeGenerator {
     const d = this.decoded
     if (!d || !this.pLight.ok || !this.pEven.ok || !this.pGrad.ok || !this.pTensor.ok) return
     this.decoded = null
-    if (d.tok !== this.loadTok) { d.bmp.close(); return }
+    if (d.tok !== this.loadTok) { if (!d.keep) d.bmp.close(); return }
+    const sw = d.bmp.width, sh = d.bmp.height
+    const made = this.makeFrom(d.bmp, sw, sh, d.key)
+    if (!d.keep) d.bmp.close()
+    if (!made) return
+    this.adopt(made)
+  }
+
+  /** A picture made from pixels (a decoded file, or the made-up surface). */
+  private makeFrom(px: ImageBitmap | Uint8Array, sw: number, sh: number, key: string): Pic | null {
     const gl = this.g.gl
     const raw = gl.createTexture()!
     gl.bindTexture(gl.TEXTURE_2D, raw)
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false)
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false)
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, d.bmp)
+    if (px instanceof Uint8Array) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, sw, sh, 0, gl.RGBA, gl.UNSIGNED_BYTE, px)
+    else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, px)
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR)
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR)
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
     gl.bindTexture(gl.TEXTURE_2D, null)
-    const sw = d.bmp.width, sh = d.bmp.height
-    d.bmp.close()
-    const made = this.build(raw, sw, sh, true, null, d.key, FIELD_SIDE)
+    const made = this.build(raw, sw, sh, true, null, key, FIELD_SIDE)
     gl.deleteTexture(raw)
-    if (!made) return
+    return made
+  }
+
+  /** With nothing made yet, something to show THIS frame : the sample if it is
+   *  decoded (the very picture wanted, or a stand-in while a file loads), else a
+   *  surface made on the spot. The wanted picture fades in over it when it comes. */
+  private placeholder(want: { key: string; sample?: string }): void {
+    if (this.cur || !this.pLight.ok || !this.pEven.ok || !this.pGrad.ok || !this.pTensor.ok) return
+    const id = want.sample ?? this.sampleId()
+    const b = sampleBitmap(id).bmp
+    let made: Pic | null
+    if (b) {
+      const key = 'sample:' + id
+      made = this.makeFrom(b, b.width, b.height, key)
+      if (made && want.key === key) {
+        // it IS the picture wanted : the load under way is not needed
+        this.loadTok++
+        if (this.decoded && !this.decoded.keep) this.decoded.bmp.close()
+        this.decoded = null
+        this.wantKey = key
+      }
+    } else {
+      made = this.makeFrom(proceduralSurface(), 256, 256, 'made')
+    }
+    if (made) this.adopt(made)
+  }
+
+  private adopt(made: Pic): void {
     // the one showing fades out under the new one
     if (this.cur) {
       this.freePic(this.prev)
@@ -962,8 +1078,9 @@ export class SpecimenSource implements NativeGenerator {
         if (this.everyClock >= every) { this.everyClock = 0; this.bankStep++ }
       }
       const want = this.wanted()
-      if (want.key !== this.wantKey && !this.failed.has(want.key)) this.requestLoad(want.key, want.url)
+      if (want.key !== this.wantKey && !this.failed.has(want.key)) this.requestLoad(want.key, want.url, want.sample)
       this.takeDecoded()
+      this.placeholder(want)
       // EVEN or the corners changed : the picture is made again from its file,
       // once they have held still for a moment (not on every step of a drag)
       const ck = JSON.stringify(this.corners()) + '|' + num(I, 'even', 0.6).toFixed(2)
@@ -1100,7 +1217,7 @@ export class SpecimenSource implements NativeGenerator {
     const arrows = clamp(num(I, 'arrows', 1), 0, 1)
     const head = num(I, 'heading', 0.6)
     const show = clamp(Math.round(num(I, 'show', 0)), 0, 3)
-    const flowOn = (flow > 0 || (arrows > 0 && this.strokes().some((s) => s.kind === LOG_ARROW))) && num(I, 'speed', 0.3) > 0
+    const flowOn = (flow > 0 || (arrows > 0 && this.strokes().some((s) => s.kind === LOG_ARROW && s.ev.length >= 4))) && num(I, 'speed', 0.3) > 0
     const p = this.pMain.use()
     p.i1('uPic', 0).i1('uField', 1).i1('uDraw', 2)
     p.f1('uFa', fa).f2('uUnits', units[0], units[1]).f1('uLod', lod).f1('uMeanLod', meanLod)
@@ -1148,7 +1265,7 @@ export class SpecimenSource implements NativeGenerator {
     if (this.gone) return
     this.gone = true
     this.loadTok++
-    if (this.decoded) { this.decoded.bmp.close(); this.decoded = null }
+    if (this.decoded) { if (!this.decoded.keep) this.decoded.bmp.close(); this.decoded = null }
     if (glGeneration() === this.gen) {
       this.freePic(this.cur)
       this.freePic(this.prev)

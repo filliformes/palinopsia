@@ -839,6 +839,69 @@ export const THEMES: Theme[] = [
     layerFx: ['fx-grade'],
     blends: ['screen', 'lighten'], useB: 0.25, feedback: 0, layers: [1, 1], drift: 0.25, coalesce: 0.5, bgOpacity: 0.6
   }),
+  // Specimen : a sampled surface (its sample surfaces until you open your own scans).
+  // Its picture fills the frame, so one layer, no Background (in group mode it would
+  // tint the surface), the picture's own colors (mixSrc 1), no vignette (EVEN took
+  // the dark corners out). The motion never sweeps what re-deals the patches or
+  // jumps the window (fill, seed, travel, the picture, the drawing).
+  mk({
+    id: 'field-specimens', name: 'Field Specimens', family: 'Living Surfaces',
+    blurb: 'Surfaces gathered outside, bark, gravel, cloth, wood, lava, played like samples : a window of each woven into soft patches or cut into grains, slowly flowing along its own grain. Open your own scans or photos in its row.',
+    world: 'sublimated',
+    palette: [K, [0.24, 0.2, 0.16, 1], [0.86, 0.8, 0.7, 1]],
+    sources: ['gen-specimen'],
+    stack: [['gen-specimen']],
+    bgSources: ['solid-color'],
+    bgOpacity: 0,
+    presets: { 'gen-specimen': ['Living wall', 'Mirror cloth', 'Grain cloud', 'Eddies', 'Wood drift', 'Slow river', 'Micro loop'] },
+    layerFx: ['fx-grade'],
+    blends: ['normal'], layers: [1, 1], useB: 0, feedback: 0, density: 0.5, drift: 0.2,
+    vibe: { mixSrc: 1 },
+    context: { trails: 0, haze: 0, bloom: 0, depth: 0, lightGlow: 0, pbrTexture: 0 },
+    motion: { ...SLOW, rate: [0.005, 0.03], skip: '^(read|sample|scan|next|every|fade|fill|seed|reshuffle|travel|sync|draw|mask|invert|undo|clear|show|tile|life|hop|loop|arrows|brush|reach|bloom|lift|haze)$' }
+  }),
+  mk({
+    id: 'raking-light', name: 'Raking Light', family: 'Living Surfaces',
+    blurb: 'A surface laid on a table under a low lamp that turns slowly round it : every bump, weave and crack casts its own shadow, the far edge fading away.',
+    world: 'sublimated',
+    palette: [K, [0.18, 0.16, 0.14, 1], [0.9, 0.84, 0.74, 1]],
+    sources: ['gen-specimen'],
+    stack: [['gen-specimen']],
+    stackFx: [['fx-perspective']],
+    bgSources: ['solid-color'],
+    bgOpacity: 0,
+    presets: { 'gen-specimen': ['Raking light', 'Wood drift', 'Hopping'] },
+    pickInputs: {
+      'gen-specimen': { relief: [0.7, 0.85, 1], lightHeight: [0.2, 0.3], orbit: [0.3, 0.5], fill: [0, 3] },
+      'fx-perspective': { tilt: [0.45, 0.6], turn: [-0.15, 0.15], roll: [0], lens: [0.5, 0.6], zoom: [1.05, 1.2], bend: [0], wave: [0], waveRate: [0], travel: [0], drift: [0, 0.04], fog: [0.3, 0.45], shade: [0.3], soften: [0.6], repeat: [1] }
+    },
+    layerFx: ['fx-grade'],
+    blends: ['normal'], layers: [1, 1], useB: 0, feedback: 0, density: 0.5, drift: 0.2,
+    vibe: { mixSrc: 1 },
+    context: { trails: 0, haze: 0, bloom: 0, depth: 0, lightGlow: 0, pbrTexture: 0 },
+    motion: { ...SLOW, rate: [0.005, 0.02], skip: '^(read|sample|scan|next|every|fade|fill|seed|reshuffle|travel|sync|draw|mask|invert|undo|clear|show|tile|life|hop|loop|arrows|brush|reach|repeat|axis|bloom|lift|haze)$' }
+  }),
+  mk({
+    id: 'sampled-layer', name: 'Sampled Layer', family: 'Living Surfaces',
+    blurb: 'A moving picture below, unseen, read by a surface sampler as if it were a scan : a window of it tiled, woven or cut into grains that drift and flow.',
+    world: 'parametric',
+    palette: [K, [0.2, 0.18, 0.2, 1], [0.84, 0.8, 0.86, 1]],
+    sources: ['gen-specimen'],
+    // the picture, muted : seen only through Specimen reading it (lit, textured
+    // sources : a dark one woven reads as a dark slab)
+    stack: [['cloud-study', 'dye-field', 'scan', 'organic', 'op-art'], ['gen-specimen']],
+    muted: [0],
+    reads: { 'gen-specimen': 0 },
+    bgSources: ['solid-color'],
+    bgOpacity: 0,
+    presets: { 'gen-specimen': ['Living wall', 'Mirror cloth', 'Grain cloud', 'Eddies'] },
+    pickInputs: { 'gen-specimen': { read: [1], even: [0.2, 0.4], size: [0.3, 0.5] } },
+    layerFx: ['fx-grade'],
+    blends: ['normal'], layers: [2, 2], useB: 0, feedback: 0, density: 0.5, drift: 0.2,
+    vibe: { mixSrc: 1 },
+    context: { trails: 0, haze: 0, bloom: 0, depth: 0, lightGlow: 0, pbrTexture: 0 },
+    motion: { ...SLOW, rate: [0.005, 0.03], skip: '^(read|sample|scan|next|every|fade|fill|seed|reshuffle|travel|sync|draw|mask|invert|undo|clear|show|tile|life|hop|loop|arrows|brush|reach|bloom|lift|haze)$' }
+  }),
   mk({
     id: 'cross-loop', name: 'Cross Loop', family: 'Feedback / Afterimage',
     blurb: 'Two monitors facing each other : each layer plays the other\'s picture, smaller and turned, frames inside frames.',
