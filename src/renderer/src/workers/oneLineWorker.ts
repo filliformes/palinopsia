@@ -94,10 +94,13 @@ function step(m: Extract<ToWorker, { t: 'go' }>): void {
       tour.n = 0
       tour.build(m.seed.order[0] ?? 0)
       st.born.fill(0)
+      st.moved.fill(0)
       st.resize(n)
       st.relax(0.6)
       st.hash()
-      tour.mend(st.born)
+      const out = new Uint8Array(n)
+      for (let i = 0; i < n; i++) out[i] = st.born[i] | st.moved[i]
+      tour.mend(out)
     } else {
       st.resize(n)
       for (let i = 0; i < 6; i++) st.relax(1)
@@ -106,7 +109,8 @@ function step(m: Extract<ToWorker, { t: 'go' }>): void {
       tour.build(0)
     }
   } else {
-    st.born.fill(0, 0, Math.max(st.n, n))
+    st.born.fill(0)
+    st.moved.fill(0)
     st.resize(n)
     // Lloyd steps : RELAX of them (0 : the dots only follow the picture's density
     // when they are placed), each a part of the way (STABILITY)
@@ -134,9 +138,12 @@ function step(m: Extract<ToWorker, { t: 'go' }>): void {
       }
       rebuilt = true
     } else {
+      // a dot placed anew or one that followed the tone away : its place in the
+      // tour is found again (else it would draw a spoke back to where it was)
       let changed = 0
-      for (let i = 0; i < n; i++) changed += st.born[i]
-      if (changed > 0 || tour.n !== n) tour.mend(st.born)
+      const out = new Uint8Array(n)
+      for (let i = 0; i < n; i++) { out[i] = st.born[i] | st.moved[i]; changed += out[i] }
+      if (changed > 0 || tour.n !== n) tour.mend(out)
       else tour.moved()
     }
   }

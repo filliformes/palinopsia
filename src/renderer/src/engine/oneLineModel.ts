@@ -25,7 +25,8 @@
 
 // ── The built-in pictures ───────────────────────────────────────────────────
 // Brightness 0..1 at (x, y) in frame heights from the frame's center (x right,
-// y down), at time t (seconds of their own clock). They move slowly, so the line
+// y down), at time t (seconds of their own clock); -1 off the subject (left as
+// paper even when the dots go to the dark parts). They move slowly, so the line
 // keeps drawing itself even with no other layer to read.
 
 export const PICTURE_NAMES = ['moon', 'face', 'figure', 'spiral', 'ripples'] as const
@@ -37,7 +38,7 @@ const CRATERS: Array<[number, number, number]> = [[-0.3, -0.2, 0.2], [0.25, 0.3,
 function moon(x: number, y: number, t: number): number {
   const dx = x / 0.42, dy = y / 0.42
   const q = dx * dx + dy * dy
-  if (q > 1) return 0
+  if (q > 1) return -1
   const nz = Math.sqrt(1 - q)
   // the light swings slowly between a crescent and a gibbous moon
   const ph = 1.0 + 0.55 * Math.sin(t * 0.17)
@@ -49,9 +50,7 @@ function moon(x: number, y: number, t: number): number {
     if (d < 1) cr *= 0.2 + 0.8 * d * d * d
     else if (d < 1.3) cr *= 1.25
   }
-  lam = Math.pow(lam, 0.85) * cr
-  // the limb a little lit, so the round stays drawn
-  return clamp01(lam + 0.06 * Math.pow(q, 6))
+  return clamp01(Math.pow(lam, 0.85) * cr)
 }
 
 function face(x: number, y: number, t: number): number {
@@ -59,7 +58,7 @@ function face(x: number, y: number, t: number): number {
   y -= nod
   const ex = x / 0.3, ey = y / 0.42
   const q = ex * ex + ey * ey
-  if (q >= 1) return 0
+  if (q >= 1) return -1
   const nz = Math.sqrt(1 - q)
   const U = x / 1.25, V = y / 1.25
   const sw = 0.5 + 0.3 * Math.sin(t * 0.23)
@@ -130,12 +129,13 @@ function figure(x: number, y: number, t: number): number {
   // the floor it dances on, a faint shadow
   const fl = ((x - 0.02) / 0.3) ** 2 + ((y - 0.465) / 0.03) ** 2
   if (fl < 1) best = Math.max(best, 0.22 * (1 - fl))
-  return best
+  return best > 0 ? best : -1
 }
 
 function spiral(x: number, y: number, t: number): number {
   const r = hyp(x, y)
   const a = Math.atan2(y, x) + t * 0.25
+  if (r > 0.46) return -1
   const s = 0.5 + 0.5 * Math.sin(3 * a + 11 * Math.log(r + 0.012))
   return s * s * Math.pow(clamp01(1 - r / 0.46), 0.5)
 }
@@ -144,6 +144,7 @@ function ripples(x: number, y: number, t: number): number {
   const r1 = hyp(x + 0.22, y + 0.05), r2 = hyp(x - 0.24, y - 0.06)
   const w = (0.5 + 0.5 * Math.sin(38 * r1 - t * 2.2)) * (0.6 + 0.4 * Math.sin(34 * r2 - t * 1.9))
   const fall = Math.exp(-((x * x) / 0.3 + (y * y) / 0.14))
+  if (fall < 0.08) return -1
   return clamp01(w * fall * 1.15)
 }
 
@@ -185,6 +186,7 @@ export function buildDensity(
         l = (a + (b - a) * ay) / 255
       } else {
         l = pictureAt(pic, (u - 0.5) * aspect, v - 0.5, picT)
+        if (l < 0) { rho[j * aw + i] = 0; continue }
       }
       if (tone.invert) l = 1 - l
       l = l <= cut ? 0 : Math.pow((l - cut) * k, gam)
@@ -216,8 +218,11 @@ export class Stipple {
   n = 0
   x = new Float32Array(0)
   y = new Float32Array(0)
-  /** set for a dot placed anew this update (added, or moved from where the tone left) */
+  /** set for a dot placed anew this update (added, or the tone gone from all round it) */
   born = new Uint8Array(0)
+  /** set for a dot that followed the tone to a new place this update (its place in
+   *  the tour is found again; it glides there) */
+  moved = new Uint8Array(0)
   aw = 1
   ah = 1
   rho = new Float32Array(0)
@@ -245,6 +250,7 @@ export class Stipple {
     this.x = nx
     this.y = ny
     this.born = new Uint8Array(c)
+    this.moved = new Uint8Array(c)
     this.next = new Int32Array(c)
     this.sx = new Float64Array(c)
     this.sy = new Float64Array(c)
@@ -300,7 +306,6 @@ export class Stipple {
   /** The count : new dots placed by the tone (born), extra ones dropped. */
   resize(n: number): void {
     this.cap(n)
-    this.born.fill(0, 0, n)
     const p = { x: 0, y: 0 }
     for (let i = this.n; i < n; i++) {
       this.sample(p)
@@ -390,8 +395,9 @@ export class Stipple {
         this.x[k] += (sx[k] / sm[k] - this.x[k]) * step
         this.y[k] += (sy[k] / sm[k] - this.y[k]) * step
       } else if (this.nearTone(this.x[k], this.y[k], reach, lit, p)) {
-        this.x[k] += (p.x - this.x[k]) * Math.max(step, 0.5)
-        this.y[k] += (p.y - this.y[k]) * Math.max(step, 0.5)
+        this.x[k] = p.x
+        this.y[k] = p.y
+        this.moved[k] = 1
       } else {
         this.sample(p)
         this.x[k] = p.x
@@ -406,8 +412,10 @@ export class Stipple {
   nearTone(x: number, y: number, reach: number, lit: number, out: { x: number; y: number }): boolean {
     const aw = this.aw, ah = this.ah, rho = this.rho
     const cx = Math.max(0, Math.min(aw - 1, x | 0)), cy = Math.max(0, Math.min(ah - 1, y | 0))
+    // one of the toned pixels of the first ring that has any, at random (dots that
+    // left one edge together land spread along it, not on one point)
     for (let r = 1; r <= reach; r++) {
-      let best = -1, bd = 1e30
+      let count = 0, pick = -1
       for (let yy = cy - r; yy <= cy + r; yy++) {
         if (yy < 0 || yy >= ah) continue
         const edge = yy === cy - r || yy === cy + r
@@ -415,13 +423,13 @@ export class Stipple {
         for (let xx = cx - r; xx <= cx + r; xx += st) {
           if (xx < 0 || xx >= aw) continue
           if (rho[yy * aw + xx] < lit) continue
-          const d = (xx - cx) * (xx - cx) + (yy - cy) * (yy - cy)
-          if (d < bd) { bd = d; best = yy * aw + xx }
+          count++
+          if (this.rand() * count < 1) pick = yy * aw + xx
         }
       }
-      if (best >= 0) {
-        out.x = (best % aw) + this.rand()
-        out.y = Math.floor(best / aw) + this.rand()
+      if (pick >= 0) {
+        out.x = (pick % aw) + this.rand()
+        out.y = Math.floor(pick / aw) + this.rand()
         return true
       }
     }
