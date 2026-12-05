@@ -2266,11 +2266,12 @@ export const GENERATORS: IsfShader[] = [
     })}*/`,
     // The fold, the size and the wave clock are dealt within taste; the beat sync,
     // the listening and the ground are staging : never dealt. The palette rolls
-    // through the presets, not the dice.
+    // through the presets, not the dice; the dice keeps the fills (a lit ground,
+    // randomize.ts LIT_GROUND).
     curated: {
       symmetry: [5, 12], size: [0.025, 0.07], wander: [0.3, 0.8], drift: [0.3, 1.2], flash: [0.3, 0.8], rotate: [-1, 1], spin: [-0.15, 0.15],
       travel: [0.2, 1.5], heading: [-3.1416, 3.1416], waves: [0.15, 0.5], sync: [0, 0], waveSpeed: [3, 10], waveWidth: [2, 6], hits: [0, 0],
-      draw: [0, 2], colorBy: [0, 4], line: [0.8, 3], gap: [0, 0.15], shade: [0.2, 0.6], vary: [0, 0.3], rings: [0.8, 3], audio: [0, 0], pulse: [0, 0], groundOpacity: [1, 1]
+      draw: [2, 2], colorBy: [0, 4], line: [0.8, 3], gap: [0, 0.15], shade: [0.2, 0.6], vary: [0, 0.3], rings: [0.8, 3], audio: [0, 0], pulse: [0, 0], groundOpacity: [1, 1]
     }
   },
   {

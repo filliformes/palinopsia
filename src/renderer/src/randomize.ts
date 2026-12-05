@@ -199,6 +199,12 @@ const RANDOMIZE_SKIP: Record<string, RegExp> = {
   'gen-marble': /^(color[1-6]|water)$/,
   // Sand Plate : the sand and its plate are chosen with the surface (its presets).
   'gen-sandplate': /^(sand|plate)$/,
+  // Quasicrystal Tiling, Echo Lines : a palette is chosen whole (their presets).
+  'gen-quasi': /^(color[1-4]|lineColor|flashColor|ground)$/,
+  'gen-echolines': /^(color[1-3]|lineColor|ground)$/,
+  // Reaction : the multi-scale mode's low and middle colors go with its palette (its
+  // presets); the tint still rolls.
+  reaction: /^(color2|ground)$/,
   // Automata : white ink on black paper is the look; its presets carry the other inks.
   'gen-automata': /^(ink|paper|invert)$/,
   // Fur : a coat's colors go together (its presets).
@@ -835,7 +841,8 @@ type Blend = (typeof MIX_BLENDS)[number]
 const LIT_GROUND = new Set<string>([
   'gen-marble', 'gen-physarum', 'dye-field', 'gen-veins', 'scan', 'ground', 'solid-color',
   'gen-fur', 'mycelium', 'rgb-osc', 'gen-fluid', 'membrane', 'noise',
-  'gen-terrain' // (its land under a sky : median 0.37 over eight dice, 11-18)
+  'gen-terrain', // (its land under a sky : median 0.37 over eight dice, 11-18)
+  'gen-quasi' // (colored tiles edge to edge : the dice keeps fills on)
 ])
 // ... and these a mid one (0.15 to 0.3).
 const MID_GROUND = new Set<string>([
