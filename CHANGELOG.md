@@ -18,7 +18,9 @@ that CI builds into cross-platform releases.
   in spurts. Balls or a sheet in wax, clay, wet or x-ray, seven palettes; holds or starts again when
   full (up to 500,000 cells). 12 presets, the Cells chain group, four Generate themes. Measured on
   the RTX 4070 laptop at 1080p : 60 fps through every preset; the source takes 7.4 ms of GPU a
-  frame growing at 330K cells, 9.2 ms held at 473K; its first frame on a fresh launch 33 ms.
+  frame growing at 330K cells, 9.2 ms held at 473K; its first frame on a fresh launch 33 ms. Fulldome gate : 60 fps flat and on the dome (p95
+  17.5 ms, 59.7 updates a second), the same at its heaviest settings; kept round in the middle (its
+  one WARN : a click moves the light over the whole mass, not the picture under the cursor).
 
 ### Docs
 
