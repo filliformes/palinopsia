@@ -380,10 +380,18 @@ export class Stipple {
       }
     }
     const p = { x: 0, y: 0 }
+    // a dot the tone left : to the nearest toned place close by (the picture moved a
+    // little : the dot follows, the line stays where it was), placed anew only when
+    // there is none within about a tenth of the frame
+    const reach = Math.max(4, Math.round(Math.max(aw, ah) * 0.1))
+    const lit = 0.04 * this.maxRho
     for (let k = 0; k < n; k++) {
       if (sm[k] > 0) {
         this.x[k] += (sx[k] / sm[k] - this.x[k]) * step
         this.y[k] += (sy[k] / sm[k] - this.y[k]) * step
+      } else if (this.nearTone(this.x[k], this.y[k], reach, lit, p)) {
+        this.x[k] += (p.x - this.x[k]) * Math.max(step, 0.5)
+        this.y[k] += (p.y - this.y[k]) * Math.max(step, 0.5)
       } else {
         this.sample(p)
         this.x[k] = p.x
@@ -391,6 +399,33 @@ export class Stipple {
         this.born[k] = 1
       }
     }
+  }
+
+  /** The nearest pixel holding at least `lit` within `reach` pixels (rings of
+   *  growing size), with a little jitter so dots pulled to one edge do not stack. */
+  nearTone(x: number, y: number, reach: number, lit: number, out: { x: number; y: number }): boolean {
+    const aw = this.aw, ah = this.ah, rho = this.rho
+    const cx = Math.max(0, Math.min(aw - 1, x | 0)), cy = Math.max(0, Math.min(ah - 1, y | 0))
+    for (let r = 1; r <= reach; r++) {
+      let best = -1, bd = 1e30
+      for (let yy = cy - r; yy <= cy + r; yy++) {
+        if (yy < 0 || yy >= ah) continue
+        const edge = yy === cy - r || yy === cy + r
+        const st = edge ? 1 : 2 * r
+        for (let xx = cx - r; xx <= cx + r; xx += st) {
+          if (xx < 0 || xx >= aw) continue
+          if (rho[yy * aw + xx] < lit) continue
+          const d = (xx - cx) * (xx - cx) + (yy - cy) * (yy - cy)
+          if (d < bd) { bd = d; best = yy * aw + xx }
+        }
+      }
+      if (best >= 0) {
+        out.x = (best % aw) + this.rand()
+        out.y = Math.floor(best / aw) + this.rand()
+        return true
+      }
+    }
+    return false
   }
 }
 
