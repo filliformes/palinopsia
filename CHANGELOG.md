@@ -5,6 +5,22 @@ that CI builds into cross-platform releases.
 
 ## Unreleased
 
+### Added
+
+- **One Line, a new source** (`gen-oneline`; new `engine/OneLineSource.ts`,
+  `engine/oneLineModel.ts`, `workers/oneLineWorker.ts`) : a picture redrawn as one continuous
+  pen line that never lifts and trembles like a hand-drawn animation. It draws another layer by
+  sidechain (a dancer on film or the camera becomes a live single-line drawing) or its own moon,
+  face, dancing figure, spiral or ripples, never nothing. Dots by tone (weighted Voronoi
+  stippling, Secord 2002), one closed tour through them (nearest neighbour + 2-opt, after
+  Kaplan and Bosch's TSP Art, 2005), worked out in a worker a few times a second and KEPT from
+  update to update (each dot glides, the tour is mended, stability caps how much changes), drawn
+  on the GPU as round-jointed capsules along a straight or curved path. Write-on reveal, travel,
+  draw it now (or a click, from there), the sound trembling it, drawing it and redrawing it on
+  hits, paper / ink / second ink / pen colors. Twelve presets, the Line drawing chains (Afterglow
+  Line, Printed Line, Ghost Line), the One Line, Line Dancer and Listening Line themes; credited
+  in THIRD_PARTY_NOTICES Part 6 and docs/bibliography.md.
+
 ### Docs
 
 - **The documentation caught up with v1.3.6** : README (the Architecture map names the new
