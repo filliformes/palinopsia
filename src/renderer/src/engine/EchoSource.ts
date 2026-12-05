@@ -386,7 +386,9 @@ export class EchoSource implements NativeGenerator {
     const headRow = (this.head - 1) % H
     p.i1('uHist', 0)
       .f2('RENDERSIZE', this.w, this.h)
-      .f1('uHead', headRow).f1('uAbs', this.head - 1)
+      // between the last two rows by the time since the last one : the stack glides
+      // every frame instead of stepping a row at a time
+      .f1('uHead', headRow - 1 + this.acc).f1('uAbs', this.head - 2 + this.acc)
       .f1('uDelay', delay)
       .f1('uTilt', Math.max(0, Math.min(1, I('tilt', 0.6))))
       .f1('uSpacing', Math.max(0, I('spacing', 0.55)))

@@ -294,7 +294,13 @@ export class QuasiSource implements NativeGenerator {
 
   private waveParams(): [number, number] {
     const k = 2 / this.G
-    return [Math.max(0.05, this.I('waveSpeed', 6)) * k, Math.max(0.1, this.I('waveWidth', 4)) * k]
+    // The bent lines must still cross each pair of families once : the shift's slope
+    // has to stay under half the thinnest rhombus' sine (det(e_r, e_s) + (e_r - e_s) x
+    // grad shift never reaching 0), or tiles overlap and holes open in the band. So the
+    // band is never narrower than that (wider at high folds : thinner rhombi).
+    let minDet = 1
+    for (let j = 1; j < this.G; j++) minDet = Math.min(minDet, Math.abs(Math.sin((TAU * j) / this.m)))
+    return [Math.max(0.05, this.I('waveSpeed', 6)) * k, Math.max(Math.max(0.1, this.I('waveWidth', 4)) * k, 1.9 / Math.max(0.05, minDet))]
   }
 
   /** How far the passing waves have shifted every offset at grid point q, time t. */
@@ -315,6 +321,34 @@ export class QuasiSource implements NativeGenerator {
     return v
   }
 
+  // The waves' shift sampled once a frame on a grid over the view (48 x 48, read
+  // bilinear) : the crossings iterate on it by the dozen a tile, and summing every
+  // wave at every step cost ~6 ms a frame at 9-fold. One field for every tile, so
+  // the bent lines stay one arrangement.
+  private fN = 48
+  private field = new Float64Array(48 * 48)
+  private fx0 = 0
+  private fy0 = 0
+  private fStep = 1
+  private fT = -1
+  private buildField(cx: number, cy: number, R: number, ws: number, ww: number): void {
+    const N = this.fN
+    this.fx0 = cx - R
+    this.fy0 = cy - R
+    this.fStep = (2 * R) / (N - 1)
+    this.fT = this.t
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) this.field[j * N + i] = this.delta(this.fx0 + i * this.fStep, this.fy0 + j * this.fStep, this.t, ws, ww)
+  }
+  private fieldAt(qx: number, qy: number, tt: number, ws: number, ww: number): number {
+    if (tt !== this.fT) return this.delta(qx, qy, tt, ws, ww)
+    const N = this.fN
+    const u = (qx - this.fx0) / this.fStep, v = (qy - this.fy0) / this.fStep
+    if (!(u >= 0 && v >= 0 && u < N - 1 && v < N - 1)) return this.delta(qx, qy, tt, ws, ww)
+    const i = Math.floor(u), j = Math.floor(v), fu = u - i, fv = v - j
+    const F = this.field, o = j * N + i
+    return (F[o] * (1 - fu) + F[o + 1] * fu) * (1 - fv) + (F[o + N] * (1 - fu) + F[o + N + 1] * fu) * fv
+  }
+
   private gammaAt(lag: number): Float64Array {
     if (lag <= 0) return this.gamma
     const tt = this.t - lag
@@ -329,7 +363,7 @@ export class QuasiSource implements NativeGenerator {
     const E = this.E, G = this.G
     const erx = E[2 * r], ery = E[2 * r + 1], esx = E[2 * s], esy = E[2 * s + 1]
     const det = erx * esy - ery * esx
-    let dl = hasW ? this.delta(this.camQx, this.camQy, tt, ws, ww) : this.passed
+    let dl = hasW ? this.fieldAt(this.camQx, this.camQy, tt, ws, ww) : this.passed
     let qx = 0, qy = 0
     // Under a wave the lines bend (each family shifted by the wave where it runs) :
     // the crossing of two bent lines is found by iterating to its fixed point, to
@@ -340,7 +374,7 @@ export class QuasiSource implements NativeGenerator {
       qx = (ar * esy - as * ery) / det
       qy = (as * erx - ar * esx) / det
       if (!hasW) break
-      const nd = this.delta(qx, qy, tt, ws, ww)
+      const nd = this.fieldAt(qx, qy, tt, ws, ww)
       if (Math.abs(nd - dl) < 1e-6) break
       // (damped after a few steps : on a thin rhombus the plain step can swing)
       dl = it < 5 ? nd : dl + (nd - dl) * 0.5
@@ -435,7 +469,9 @@ export class QuasiSource implements NativeGenerator {
       }
     }
     const hasW = this.waves.length > 0
-    const dc = hasW ? this.delta(pcx, pcy, this.t, ws, ww) : this.passed
+    if (hasW) this.buildField(pcx, pcy, Rq + this.waves.length + 2, ws, ww)
+    else this.fT = -1
+    const dc = hasW ? this.fieldAt(pcx, pcy, this.t, ws, ww) : this.passed
     // the flash : a tile whose vertex differed a moment ago just flipped (the
     // families' offsets of 0.1, 0.25 and 0.5 s ago, read at this crossing)
     const lags = flashAmt > 0 ? [0.1, 0.25, 0.5] : []
