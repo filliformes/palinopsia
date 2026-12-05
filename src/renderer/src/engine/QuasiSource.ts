@@ -326,12 +326,18 @@ export class QuasiSource implements NativeGenerator {
     const det = erx * esy - ery * esx
     let dl = hasW ? this.delta(this.camQx, this.camQy, tt, ws, ww) : 0
     let qx = 0, qy = 0
-    const its = hasW ? 3 : 1
+    // Under a wave the lines bend (each family shifted by the wave where it runs) :
+    // the crossing of two bent lines is found by iterating to its fixed point, to
+    // convergence, or neighbors disagree on a face and leave holes.
+    const its = hasW ? 24 : 1
     for (let it = 0; it < its; it++) {
       const ar = kr - gm[r] - dl, as = ks - gm[s] - dl
       qx = (ar * esy - as * ery) / det
       qy = (as * erx - ar * esx) / det
-      if (hasW) dl = this.delta(qx, qy, tt, ws, ww)
+      if (!hasW) break
+      const nd = this.delta(qx, qy, tt, ws, ww)
+      if (Math.abs(nd - dl) < 1e-9) break
+      dl = dl + (nd - dl) * 0.7
     }
     let vx = (kr - 1) * erx + (ks - 1) * esx
     let vy = (kr - 1) * ery + (ks - 1) * esy
