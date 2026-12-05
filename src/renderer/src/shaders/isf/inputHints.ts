@@ -2415,7 +2415,7 @@ export const INPUT_HINTS: Record<string, Record<string, string>> = {
   },
   'gen-quasi': {
     symmetry: 'The fold of the tiling : 5 is the classic, 8 and 12 are the other famous ones, any from 3 to 18 (3, 4 and 6 repeat; the others never do).',
-    size: 'Length of a tile\'s side, a share of the frame height (the same at 1080p, 4K and on the dome).',
+    size: 'Length of a tile\'s side, a share of the frame height (the same at 1080p, 4K and on the dome). The smallest sizes are held at what the processor lays out in time : about 3,600 tiles at 5-fold, fewer at high folds.',
     wander: 'How far the line families\' offsets wander. 0 : the floor holds still. Higher : patches flip more often as the offsets drift.',
     drift: 'How fast the offsets wander (with OFFSET WANDER above 0).',
     flash: 'Lights the tiles that just flipped, fading over half a second.',
