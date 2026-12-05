@@ -509,8 +509,8 @@ const DIMS: Record<string, (q: Dim) => Why> = {
     if (zero('flow')) put(d, ['along', 'downhill', 'swirl', 'eddy'], 'Flow is at 0 : only the arrows drawn move the surface.')
     else if (zero('swirl')) put(d, ['eddy'], 'Swirl is at 0.')
     if (zero('speed')) put(d, ['loop', 'evolve'], 'Flow speed is at 0 : nothing flows.')
-    if (isnt('draw', 0)) put(d, ['reach'], 'The pointer paints the mask, not arrows.')
-    else put(d, ['brush'], 'The pointer draws arrows, not the mask.')
+    // (reach still shapes the arrows already drawn : never grayed for the mask tool)
+    if (is('draw', 0)) put(d, ['brush'], 'The pointer draws arrows, not the mask.')
     if (zero('relief')) put(d, ['lightAngle', 'lightHeight', 'orbit'], 'Relief is at 0 : the surface is not lit.')
     return d
   },
