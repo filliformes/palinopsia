@@ -145,7 +145,7 @@ import { destsFor } from './oscDests'
 import { aliasesFor, aliasValue } from './oscAliases'
 import type { RandomizeScope } from './randomize'
 import { setKnobTarget, commitKnob } from './metaSmooth'
-import { firePanic, fireRandomizeScope, fireVariation } from './commands'
+import { fireLayerVary, firePanic, fireRandomizeScope, fireVariation } from './commands'
 import { fireTrigger, randIntensity } from './midi'
 import { OUT_EDGES, OUTX_MOD_RANGE, type OutXformField } from '@shared/outXform'
 import { TRANSITION_KINDS, TRANSITION_PATTERNS, TRANSITION_PRESETS } from '@shared/transition'
@@ -406,7 +406,7 @@ function route(address: string, args: Args, host = ''): void {
 
       // That layer's Vary button : a variant at its own amount (rising edge).
       if (ctl === 'vary') {
-        if (rising(address, n)) st.varyLayer(li)
+        if (rising(address, n)) fireLayerVary(li)
         return
       }
       // Its blend dice : a random mode its picture can carry (rising edge; timed

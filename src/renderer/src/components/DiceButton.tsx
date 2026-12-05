@@ -4,10 +4,14 @@
 // (`menuItems` : a layer's, the Inspector header's, Sonify's bar), so the dice
 // adds its row there instead of hiding that menu. Timed, it wears the success
 // color and its tooltip says it fades over the Morph time.
+//
+// Every Vary button is one too (`word="Vary"`) : its row reads "Vary timed to
+// Morph", the same switch and look.
 
-import { useState, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { registerFireButton } from '../fireButtons'
 import { ContextMenu, type MenuItem } from './ContextMenu'
-import { DICE_TIMED_STYLE, diceTimedItem, diceTimedNote, rollDice, useDiceTimed, type RollOpts } from '../diceTimed'
+import { DICE_TIMED_STYLE, diceTimedItem, diceTimedNote, rollDice, useDiceTimed, type RollOpts, type TimedWord } from '../diceTimed'
 import { useStore } from '../store'
 
 const stop = (e: { stopPropagation: () => void }): void => e.stopPropagation()
@@ -23,7 +27,9 @@ export function DiceButton({
   menuHeader,
   opts,
   flashing,
-  selfRolled
+  selfRolled,
+  word = 'Randomize',
+  disabled
 }: {
   /** The dice's id (its MIDI Learn id where it has one) : its own switch. */
   diceKey: string
@@ -43,16 +49,27 @@ export function DiceButton({
   /** `onRoll` goes through rollDice itself (the Transport's Randomize, whose
    *  every path shares fireRandomizeScope) : the button only calls it. */
   selfRolled?: boolean
+  /** A dice (Randomize, the default) or a Vary : the menu row's and tooltip's word. */
+  word?: TimedWord
+  /** Greyed (nothing to roll : its right-click still opens). */
+  disabled?: boolean
 }): JSX.Element {
   const timed = useDiceTimed(diceKey)
   const morphMs = useStore((s) => s.morphMs)
   const [menu, setMenu] = useState<{ x: number; y: number } | null>(null)
   // (the surroundings' menu may carry the same row already : once is enough)
-  const more = (menuItems ?? []).filter((m) => !m.label.endsWith('Randomize timed to Morph'))
+  // (another button's row stays : a layer's Vary keeps the layer dice's row)
+  const more = (menuItems ?? []).filter((m) => !m.label.endsWith(`${word} timed to Morph`))
+  // What a click does, for a modulator bound to this button (fireButtons.ts)
+  const press = (): void => (selfRolled ? onRoll(null) : rollDice(diceKey, onRoll, opts))
+  const pressRef = useRef(press)
+  pressRef.current = press
+  useEffect(() => registerFireButton(diceKey, () => pressRef.current()), [diceKey])
   return (
     <>
       <button
-        onClick={() => (selfRolled ? onRoll(null) : rollDice(diceKey, onRoll, opts))}
+        onClick={press}
+        disabled={disabled}
         onContextMenu={(e) => {
           e.preventDefault()
           e.stopPropagation()
@@ -60,7 +77,7 @@ export function DiceButton({
         }}
         className={className}
         style={timed && !flashing ? { ...style, ...DICE_TIMED_STYLE } : style}
-        title={`${title}\n${diceTimedNote(diceKey, morphMs)}`}
+        title={`${title}\n${diceTimedNote(diceKey, morphMs, word)}`}
         data-dice={diceKey}
         data-dice-timed={timed ? '1' : '0'}
       >
@@ -74,7 +91,7 @@ export function DiceButton({
           x={menu.x}
           y={menu.y}
           header={menuHeader}
-          items={[diceTimedItem(diceKey), ...(more.length ? [{ divider: true, label: '' }, ...more] : [])]}
+          items={[diceTimedItem(diceKey, word), ...(more.length ? [{ divider: true, label: '' }, ...more] : [])]}
           onClose={() => setMenu(null)}
         />
         </span>

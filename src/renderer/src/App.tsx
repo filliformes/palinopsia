@@ -22,7 +22,8 @@ import { setPainting } from './engine/frameWatch'
 import { pushMarkSignal } from './engine/markSignal'
 import { installOscMonitor, sendOsc as sendOscMsg } from './oscMonitor'
 import { destsFor, feedbackWanted } from './oscDests'
-import { applyMetaGlides, applyModulation, flushVaryEdges, modEngine, setVaryTrigger } from './engine/modulation'
+import { applyMetaGlides, applyModulation, flushFireEdges, modEngine, setFireTrigger } from './engine/modulation'
+import { modulatedFire } from './fireButtons'
 import { onSessionLoaded } from './sessionEvents'
 import { modPin } from './persist'
 import { visionBus } from './engine/visionIn'
@@ -1707,8 +1708,9 @@ export default function App(): JSX.Element {
         //      destinations engine-side (zero store writes per frame; the
         //      final value commits to the store on settle).
         if (metaGlides.size) applyMetaGlides(comp!, metaGlideComposition(c), inputsForShader, metaGlides)
-        // every driver of a layer's Vary has spoken : fire the crossings, once
-        flushVaryEdges(now)
+        // every driver of a layer's Vary, a dice or a Vary button has spoken :
+        // fire the crossings, once
+        flushFireEdges()
         // 2a⅝. Context's light tracing its drawn path (the Metasurface's draw
         //      sequencer over the light pad) : written engine-side each frame like
         //      a modulator; the pad's dot follows through liveLight.
@@ -2199,10 +2201,12 @@ export default function App(): JSX.Element {
       }, 150)
     }
     schedule()
-    // A modulator bound to a layer's VARY fires the variation here : the engine
-    // detects the crossing, the store makes the change. Silently, because an
-    // auto-fire every LFO cycle would bury the 100-level undo history.
-    setVaryTrigger((layer) => runSilently(() => useStore.getState().varyLayer(layer)))
+    // A modulator bound to a layer's VARY, a dice or a Vary button presses it
+    // here : the engine detects the crossing, the button's own press makes the
+    // change (timed to Morph or not, as its click). Silently, because an
+    // auto-fire every LFO cycle would bury the 100-level undo history; no
+    // faster than its floor (fireButtons.ts).
+    setFireTrigger((key, every) => void modulatedFire(key, every))
     // A session loaded (Open, New, Generate...) : every steps modulator starts a
     // new run (its first pass, its A:B count from 1) and no FILL stays on, but a
     // card the session holds Persistent carries on (its run, its FILL).
@@ -2218,7 +2222,7 @@ export default function App(): JSX.Element {
       window.clearInterval(aliveTimer)
       offGl()
       onCaptureError(null)
-      setVaryTrigger(null)
+      setFireTrigger(null)
       offSessionSteps()
       cancelAnimationFrame(raf)
       cancelAnimationFrame(probeRaf)

@@ -37,6 +37,7 @@ import { CX_MOD_RANGE } from '@shared/complexOut'
 import { cxBaseOf, cxModKey, cxMods } from '../complex/cxMods'
 import { SPACE_FIELDS, SPACE_FIELD_RANGE, SPACE_VOICES } from '@shared/spatial'
 import { layerRackOf } from '../layerRack'
+import { layerVaryKey } from '../fireKeys'
 
 const TWO_PI = Math.PI * 2
 // The 60fps reference frame time (ms). The picture / audio one-pole followers
@@ -1455,52 +1456,54 @@ export function makeDefaultModulators(): ModulatorConfig[] {
 // Live modulated value per target key : the UI's sliders read this each rAF
 // to move with the modulation (the dataFLOU behaviour). Key format matches
 // the store's modTargetKey exactly.
-// A layer's Vary is a TRIGGER. The engine writes values every frame; firing on
-// one needs an EDGE, and the variation itself is a store edit the engine must
-// not make. So the edge is detected here and handed out, exactly as a capture
-// error is : App registers a handler that runs the store action silently (an
-// auto-fire must not flood the 100-level undo history).
-let varyTrigger: ((layer: number) => void) | null = null
-export function setVaryTrigger(fn: ((layer: number) => void) | null): void {
-  varyTrigger = fn
+// A layer's Vary, every dice and every Vary button (target kind 'fire') are
+// TRIGGERS. The engine writes values every frame; firing on one needs an EDGE,
+// and the press itself is a store edit the engine must not make. So the edge is
+// detected here and handed out, exactly as a capture error is : App registers a
+// handler (autoFire.ts) that presses the button silently (an auto-fire must not
+// flood the 100-level undo history) and keeps it to its slowest rate.
+// Keyed by the button's key (a layer's Vary : `act:layer:<i>:vary`).
+let fireTrigger: ((key: string, everyMs: number | undefined) => void) | null = null
+export function setFireTrigger(fn: ((key: string, everyMs: number | undefined) => void) | null): void {
+  fireTrigger = fn
 }
-// This frame's drive per layer : the HIGHEST of all its drivers (two
+// This frame's drive per button : the HIGHEST of all its drivers (two
 // modulators, a modulator and a Meta knob, a morph's outgoing rows), tested
-// ONCE a frame by flushVaryEdges. Each driver used to test on its own against
+// ONCE a frame by flushFireEdges. Each driver used to test on its own against
 // one shared last value, so two drivers that sat either side of the middle
 // fired the layer on every frame : sixty variations a second.
-const varyFrame = new Map<number, number>()
-// Per layer : true while the drive is high (fired, waiting to fall back below
-// the re-arm level), and the time of the last fire.
-const varyHigh = new Map<number, boolean>()
-const varyAt = new Map<number, number>()
-const VARY_REARM = 0.4
-const VARY_GAP_MS = 60 // the fastest a layer re-varies (a 16th at 250 BPM)
-function varyEdge(layer: number, x: number): void {
-  varyFrame.set(layer, Math.max(varyFrame.get(layer) ?? 0, x))
+const fireFrame = new Map<string, number>()
+// the slowest re-fire its bindings ask for (ms; absent : the default)
+const fireEvery = new Map<string, number>()
+// Per button : true while the drive is high (fired, waiting to fall back below
+// the re-arm level).
+const fireHigh = new Map<string, boolean>()
+const FIRE_REARM = 0.4
+function fireEdge(key: string, x: number, every?: number): void {
+  fireFrame.set(key, Math.max(fireFrame.get(key) ?? 0, x))
+  if (typeof every === 'number' && Number.isFinite(every)) fireEvery.set(key, Math.max(fireEvery.get(key) ?? 0, every))
 }
-/** Once a frame, after every modulation path : fire each layer whose drive
- *  crossed the middle going UP. One fire per crossing, so a slow LFO fires once
+/** Once a frame, after every modulation path : press each button whose drive
+ *  crossed the middle going UP. One press per crossing, so a slow LFO fires once
  *  a cycle rather than on every frame it spends high. It re-arms only below
  *  0.4, so a drive hovering at the middle (a noisy follower) fires once rather
- *  than chattering. A layer seen for the first time (a binding just made, a
+ *  than chattering. A button seen for the first time (a binding just made, a
  *  session just loaded, a knob just grabbed) takes its state WITHOUT firing :
- *  a drive that is already high has not crossed anything. */
-export function flushVaryEdges(now: number): void {
-  for (const [layer, x] of varyFrame) {
-    const high = varyHigh.get(layer)
-    if (high === undefined) varyHigh.set(layer, x >= 0.5)
+ *  a drive that is already high has not crossed anything. How often a button
+ *  may fire is the handler's (autoFire.ts : its `every`, never under 250 ms). */
+export function flushFireEdges(): void {
+  for (const [key, x] of fireFrame) {
+    const high = fireHigh.get(key)
+    if (high === undefined) fireHigh.set(key, x >= 0.5)
     else if (!high && x >= 0.5) {
-      varyHigh.set(layer, true)
-      if (now - (varyAt.get(layer) ?? -Infinity) >= VARY_GAP_MS) {
-        varyAt.set(layer, now)
-        varyTrigger?.(layer)
-      }
-    } else if (high && x < VARY_REARM) varyHigh.set(layer, false)
+      fireHigh.set(key, true)
+      fireTrigger?.(key, fireEvery.get(key))
+    } else if (high && x < FIRE_REARM) fireHigh.set(key, false)
   }
-  // a layer nothing drives any more forgets, so its next binding seeds again
-  for (const layer of varyHigh.keys()) if (!varyFrame.has(layer)) varyHigh.delete(layer)
-  varyFrame.clear()
+  // a button nothing drives any more forgets, so its next binding seeds again
+  for (const key of fireHigh.keys()) if (!fireFrame.has(key)) fireHigh.delete(key)
+  fireFrame.clear()
+  fireEvery.clear()
 }
 
 export const liveModValues = new Map<string, number>()
@@ -1655,6 +1658,7 @@ function liveKey(t: import('@shared/types').ModTarget): string {
   if (t.kind === 'au') return t.slot ? `au:${t.slot}:${t.field}` : `au:${t.field}`
   if (t.kind === 'light') return `light:${t.fixture}:${t.field}`
   if (t.kind === 'cx') return `cx:${t.who}:${t.field}`
+  if (t.kind === 'fire') return `fire:${t.id}`
   const s = t.scope
   const scopeKey =
     s.kind === 'master' || s.kind === 'background' ? s.kind : `${s.kind}:${s.layer}`
@@ -2016,12 +2020,19 @@ export function writeModTarget(
     comp.setBgParam(t.field, value)
     return
   }
+  // A dice or a Vary button : a trigger, pressed as the drive crosses its middle.
+  if (t.kind === 'fire') {
+    const x = Math.max(0, Math.min(1, shaped01))
+    liveModValues.set(liveKey(t), x)
+    fireEdge(t.id, x)
+    return
+  }
   // Layer opacity / A-B mix / blend-index : compositor overrides, absolute 0..1.
   if (t.kind === 'layer') {
     const x = Math.max(0, Math.min(1, shaped01))
     if (t.field === 'vary') {
       liveModValues.set(liveKey(t), x)
-      varyEdge(t.layer, x)
+      fireEdge(layerVaryKey(t.layer), x)
       return
     }
     // (harmony runs -1 match … 0 untouched … 1 clash : the knob's middle leaves B alone)
@@ -2286,6 +2297,13 @@ export function applyModulation(
       comp.setBgParam(f, final)
       continue
     }
+    if (a.target.kind === 'fire') {
+      // a trigger : as a layer's Vary (depth and mode have nothing to scale)
+      const x = Math.max(0, Math.min(1, v))
+      liveModValues.set(liveKey(a.target), x)
+      fireEdge(a.target.id, x, a.every)
+      continue
+    }
     if (a.target.kind === 'layer') {
       const layer = c.layers[a.target.layer]
       if (!layer) continue
@@ -2295,7 +2313,7 @@ export function applyModulation(
         // own shape decides when it crosses, and the crossing is the event.
         const x = Math.max(0, Math.min(1, v))
         liveModValues.set(liveKey(a.target), x)
-        varyEdge(a.target.layer, x)
+        fireEdge(layerVaryKey(a.target.layer), x, a.every)
         continue
       }
       let final: number | null

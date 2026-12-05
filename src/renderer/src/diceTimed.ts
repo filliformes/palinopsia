@@ -24,6 +24,14 @@
 // (localStorage `opsia.diceTimed`) : no session carries it, so old sessions load
 // as they were. Off by default, except the Transport's Randomize, which has
 // always morphed over the Morph time (turned off, it lands at once).
+//
+// Vary timed to Morph : every Vary button is a dice of the same kind, with its
+// own switch in the same map (its own key : `fire:vary` the Transport's Vary,
+// `act:layer:<i>:vary` a layer's, `vary:assemble*` the Assemble edits'). Its
+// button, MIDI pad, OSC address, Body rule and modulator all fire through
+// rollDice, so they follow it. The Transport's Vary has always morphed over the
+// Morph time : it starts timed (turned off, it lands at once); the others start
+// off (they landed at once).
 
 import { useSyncExternalStore } from 'react'
 import { beginSceneMorph, cancelMorph } from './morph'
@@ -31,12 +39,14 @@ import { beginSonifyTween, holdSoniPush } from './audio/soniTween'
 import type { MenuItem } from './components/ContextMenu'
 import { useStore } from './store'
 import { onSessionLoaded } from './sessionEvents'
+// The buttons' keys (fireKeys.ts : no imports, the engine reads them too).
+import { TRANSPORT_DICE, TRANSPORT_VARY } from './fireKeys'
 
 const LS = 'opsia.diceTimed'
+export { ASSEMBLE_EDIT_VARY, ASSEMBLE_VARY, layerVaryKey, TRANSPORT_DICE, TRANSPORT_VARY } from './fireKeys'
 // The dice that fade unless turned off : the Transport's Randomize (its scopes,
-// the R key, MIDI and OSC) has always morphed.
-export const TRANSPORT_DICE = 'fire:randomize'
-const DEFAULT_ON = new Set<string>([TRANSPORT_DICE])
+// the R key, MIDI and OSC) and the Transport's Vary have always morphed.
+const DEFAULT_ON = new Set<string>([TRANSPORT_DICE, TRANSPORT_VARY])
 
 // key → on / off as set by hand (a key never set takes its default)
 let set: Record<string, boolean> = (() => {
@@ -81,21 +91,27 @@ export function useDiceTimed(key: string): boolean {
   return isDiceTimed(key)
 }
 
-/** The right-click menu's row for a dice. */
-export function diceTimedItem(key: string): MenuItem {
+/** What a timed button is : a dice (Randomize) or a Vary. */
+export type TimedWord = 'Randomize' | 'Vary'
+
+/** The right-click menu's row for a dice (or a Vary). */
+export function diceTimedItem(key: string, word: TimedWord = 'Randomize'): MenuItem {
   const on = isDiceTimed(key)
+  const it = word === 'Vary' ? 'this Vary fades its variant in' : 'this dice fades what it deals in'
+  const who = word === 'Vary' ? 'this Vary' : 'this dice'
+  const then = word === 'Vary' ? 'it fades its variant in' : 'it fades what it deals in'
   return {
-    label: `${on ? '✓ ' : ''}Randomize timed to Morph`,
+    label: `${on ? '✓ ' : ''}${word} timed to Morph`,
     title: on
-      ? 'On : this dice fades what it deals in over the Morph time (the transport’s MORPH). Click : it lands at once'
-      : 'Off : this dice lands at once. Click : it fades what it deals in over the Morph time (the transport’s MORPH)',
+      ? `On : ${it} over the Morph time (the transport’s MORPH). Click : it lands at once`
+      : `Off : ${who} lands at once. Click : ${then} over the Morph time (the transport’s MORPH)`,
     onClick: () => setDiceTimed(key, !on)
   }
 }
 
-/** The tooltip line a timed dice adds. */
-export function diceTimedNote(key: string, morphMs: number): string {
-  if (!isDiceTimed(key)) return 'Right-click : Randomize timed to Morph'
+/** The tooltip line a timed dice (or Vary) adds. */
+export function diceTimedNote(key: string, morphMs: number, word: TimedWord = 'Randomize'): string {
+  if (!isDiceTimed(key)) return `Right-click : ${word} timed to Morph`
   const s = morphMs <= 20 ? 'Morph is 0 : it lands at once' : `fades in over the Morph time (${(morphMs / 1000).toFixed(morphMs < 10000 ? 1 : 0)} s)`
   return `Timed to Morph : ${s}. Right-click to change`
 }
