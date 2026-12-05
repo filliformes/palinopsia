@@ -188,7 +188,7 @@ export class HyperspaceSource implements NativeGenerator {
     const fill = domeFill() > 0
     const zoom = Math.max(0.2, I('zoom', 1))
     const pulse = clamp01(I('pulse', 0))
-    const dist = (4.6 / zoom) * (fill ? 1.6 : 1)
+    const dist = (3.5 / zoom) * (fill ? 1.6 : 1)
     this.orbit = (this.orbit + I('orbit', 0) * 0.5 * dt) % (Math.PI * 2)
     const cam = orbitCam(this.orbit, Math.max(-1, Math.min(1, I('tilt', 0.25))) * 1.2, dist, 1.8, fill)
     const st = this.stage
@@ -295,11 +295,11 @@ export class HyperspaceSource implements NativeGenerator {
     // ball : its light thins with how many edges show
     let shown = 0
     for (let ei = 0; ei < P.ne; ei++) if (Math.min(pres[P.E[ei * 3]], pres[P.E[ei * 3 + 1]]) > 0.5) shown++
-    const dense = Math.min(1, Math.sqrt(160 / Math.max(1, shown)))
+    const dense = Math.min(1, Math.sqrt(320 / Math.max(1, shown)))
     const edges = Math.max(0, I('edges', 1)) * fade * dense
     const verts = e === 0 ? Math.max(0, I('vertices', 0.6)) * Math.sqrt(dense) : 0
     const faces = e === 0 ? clamp01(I('faces', 0)) : 0
-    const sub = proj === 1 ? 16 : bend > 0.01 ? 8 : 1
+    const curved = proj === 1 || bend > 0.01
     const st = this.stage
     const out: [number, number, number, number, number] = [0, 0, 0, 0, 0] // x y z, w (for color), brightness
 
@@ -313,7 +313,7 @@ export class HyperspaceSource implements NativeGenerator {
         else f = Math.min(6, D / Math.max(0.2, D - y))
         for (let m = 0; m < k; m++) p[m] *= f
         // (stereographic : the points flung far toward the pole dim as they go)
-        if (k === 3) out[4] = proj === 1 ? Math.min(1, 1.8 / f) : 1
+        if (k === 3) out[4] = proj === 1 ? Math.min(1, 2.6 / f) : 1
       }
       // the stereographic picture spreads far wider : drawn smaller, to stay in frame
       const sk = proj === 1 ? sN * 0.45 : sN
@@ -337,6 +337,14 @@ export class HyperspaceSource implements NativeGenerator {
       const br = edges * pr
       if (br < 0.004) continue
       const ra = Math.sqrt(sumSq(R, a)), rb = Math.sqrt(sumSq(R, b))
+      // a curved edge gets a step every 3 degrees of its arc (2 to 16)
+      let sub = 1
+      if (curved) {
+        let dot = 0
+        for (let k = 0; k < MAXD; k++) dot += R[a * MAXD + k] * R[b * MAXD + k]
+        const ang = Math.acos(Math.max(-1, Math.min(1, dot / Math.max(1e-9, ra * rb))))
+        sub = Math.max(2, Math.min(16, Math.ceil(ang / 0.05)))
+      }
       for (let s = 0; s <= sub; s++) {
         const t = s / sub
         let r2 = 0

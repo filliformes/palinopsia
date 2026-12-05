@@ -29,22 +29,15 @@ import { LineStage, orbitCam, projectPx, paletteAt, hueTurn, PALETTES, type Cam,
 import { domeFill } from './domeSignal'
 import { tempoBpm } from './tempoSignal'
 import { audioBus } from './audioIn'
-import { hilbert3 } from './hilbert'
+import { ChainModel, MAX_BEADS, type ChainParams, type Grab } from './chainModel'
+import type { ToChain, FromChain } from '../workers/chainWorker'
+import ChainWorker from '../workers/chainWorker?worker&inline'
 
-const MAX_BEADS = 4096
-// the half shell : a cell, then the 13 of its 26 neighbors that lie ahead of it
-const HALF: number[] = [0, 0, 0]
-for (let z = -1; z <= 1; z++)
-  for (let y = -1; y <= 1; y++)
-    for (let x = -1; x <= 1; x++) if (z > 0 || (z === 0 && (y > 0 || (y === 0 && x > 0)))) HALF.push(x, y, z)
 const SYNC_BEATS = [0, 1, 2, 4, 8, 16]
 const clamp01 = (x: number): number => Math.max(0, Math.min(1, x))
 const smooth = (x: number): number => { const t = clamp01(x); return t * t * (3 - 2 * t) }
 
-let HILBERT: Float32Array | null = null
-
 interface Window { p: number; v: number; k: number }
-interface Loop { l: number; r: number; life: number; acc: number }
 
 export class FoldingChainSource implements NativeGenerator {
   private g: EngineGL
@@ -52,15 +45,18 @@ export class FoldingChainSource implements NativeGenerator {
   private clock = new SlotClock()
   private inputs: Record<string, number | number[]> = {}
   private N = 0
-  private P = new Float32Array(MAX_BEADS * 3)
-  private V = new Float32Array(MAX_BEADS * 3)
-  private F = new Float32Array(MAX_BEADS * 3)
-  private T = new Float32Array(MAX_BEADS * 3) // the fractal globule's places
+  // the chain as last stepped : the worker's frame (or the main-thread model's)
+  private P: Float32Array = new Float32Array(MAX_BEADS * 3)
+  private spare: Float32Array | null = new Float32Array(MAX_BEADS * 3) // handed back to the worker
   private act = new Float32Array(MAX_BEADS) // how active each bead is (red)
-  private heads = new Int32Array(1 << 15)
-  private next = new Int32Array(MAX_BEADS)
-  private barrier = new Uint8Array(MAX_BEADS)
-  private loops: Loop[] = []
+  private worker: Worker | null = null
+  private inFlight = false
+  private local: ChainModel | null = null // only when no worker could start
+  private seedNo = 0
+  private reseedAsk = false
+  private cx = 0
+  private cy = 0
+  private cz = 0
   private wins: Window[] = []
   private goal = 0 // 0 unfolded .. 1 folded, eased
   private folded = true // where it is heading
@@ -71,22 +67,72 @@ export class FoldingChainSource implements NativeGenerator {
   private sweep = -1
   private level = 0
   private orbit = Math.random() * Math.PI * 2
-  private spinT = 0
   private Rs = 0
-  private acc = 0
-  private simT = 0
   private edges = { fold: new Edge(), unfold: new Edge(), reseed: new Edge(), sweep: new Edge() }
   private cam: Cam | null = null
   private grab: { bead: number; u: number; v: number } | null = null
-  private ax = [0, 0, 0] // the globule's axes, turned each new chain
-  private ay = [0, 0, 0]
-  private az = [0, 0, 0]
 
   constructor(gl: WebGL2RenderingContext, private w: number, private h: number) {
     this.g = new EngineGL(gl, 'foldchain')
     this.stage = new LineStage(this.g, w, h, 16384)
     for (let k = 0; k < 12; k++) this.wins.push({ p: Math.random(), v: (Math.random() < 0.5 ? -1 : 1) * (0.6 + Math.random()), k: 0.6 + Math.random() * 0.4 })
+    // The physics run in a worker : at 4096 beads a step costs several
+    // milliseconds, which here leave the compositor's frame alone.
+    try {
+      this.worker = new ChainWorker()
+      this.worker.onmessage = (e: MessageEvent<FromChain>): void => this.onChain(e.data)
+    } catch (e) {
+      console.warn('[foldchain] no worker, stepping here', e)
+      this.worker = null
+    }
   }
+
+  private onChain(m: FromChain): void {
+    this.inFlight = false
+    if (m.seed !== this.seedNo || m.n !== this.N) {
+      // a frame of a chain left behind : its buffer comes back for reuse
+      if (m.P.length >= MAX_BEADS * 3) this.spare = m.P
+      return
+    }
+    const old = this.P
+    this.P = m.P
+    this.spare = old
+  }
+
+  /** A new chain of `n` beads : the first frame drawn from its seeded walk at once
+   *  (the worker walks the same walk from the same seed). */
+  private seed(n: number): void {
+    this.N = n
+    this.seedNo = (Math.random() * 2 ** 31) >>> 0
+    const m = new ChainModel()
+    m.seed(n, this.seedNo)
+    this.P.set(m.P.subarray(0, n * 3))
+    if (!this.worker) this.local = m
+    this.reseedAsk = true
+    this.Rs = 0
+    this.stage.clearTrails()
+  }
+
+  /** Hand the worker this frame's settings (one frame in flight at most). */
+  private tick(dt: number, q: ChainParams): void {
+    if (!this.worker) {
+      this.local?.advance(dt, q)
+      if (this.local) this.P.set(this.local.P.subarray(0, this.N * 3))
+      return
+    }
+    if (this.inFlight && !this.reseedAsk) {
+      this.pendingDt += dt
+      return
+    }
+    const buf = this.spare && this.spare.length >= MAX_BEADS * 3 ? this.spare : new Float32Array(MAX_BEADS * 3)
+    this.spare = null
+    const msg: ToChain = { t: 'tick', dt: dt + this.pendingDt, n: this.N, seed: this.seedNo, reseed: this.reseedAsk, q, buf }
+    this.pendingDt = 0
+    this.reseedAsk = false
+    this.inFlight = true
+    this.worker.postMessage(msg, [buf.buffer])
+  }
+  private pendingDt = 0
 
   update(inputs: Record<string, number | number[]>): void {
     this.inputs = { ...inputs }
@@ -128,6 +174,24 @@ export class FoldingChainSource implements NativeGenerator {
     this.grab = null
   }
 
+  /** Where the pointer pulls its bead : on the ray under the pointer, at the
+   *  bead's own depth (relative to the chain's middle, as the camera sees it). */
+  private grabTarget(): Grab | null {
+    const gr = this.grab, cam = this.cam
+    if (!gr || !cam || gr.bead >= this.N) return null
+    const P = this.P, b3 = gr.bead * 3
+    const vx = P[b3] - this.cx - cam.eye[0], vy = P[b3 + 1] - this.cy - cam.eye[1], vz = P[b3 + 2] - this.cz - cam.eye[2]
+    const depth = -(vx * cam.b[0] + vy * cam.b[1] + vz * cam.b[2])
+    const sx = (gr.u - 0.5) * (cam.square ? 1 : this.w / this.h), sy = gr.v - 0.5
+    const X = (sx * depth) / cam.f, Y = (sy * depth) / cam.f
+    return {
+      bead: gr.bead,
+      x: cam.eye[0] + cam.r[0] * X + cam.u[0] * Y - cam.b[0] * depth,
+      y: cam.eye[1] + cam.r[1] * X + cam.u[1] * Y - cam.b[1] * depth,
+      z: cam.eye[2] + cam.r[2] * X + cam.u[2] * Y - cam.b[2] * depth
+    }
+  }
+
   pointerHint(): string {
     return 'drag : pull the chain'
   }
@@ -138,220 +202,6 @@ export class FoldingChainSource implements NativeGenerator {
 
   private I(k: string, d: number): number {
     return num(this.inputs, k, d)
-  }
-
-  /** A new chain : a random walk, its globule places turned at random. */
-  private seed(n: number): void {
-    this.N = n
-    let dx = 1, dy = 0, dz = 0
-    const P = this.P
-    P[0] = P[1] = P[2] = 0
-    for (let i = 1; i < n; i++) {
-      dx += (Math.random() - 0.5) * 1.1
-      dy += (Math.random() - 0.5) * 1.1
-      dz += (Math.random() - 0.5) * 1.1
-      const m = Math.hypot(dx, dy, dz) || 1
-      dx /= m; dy /= m; dz /= m
-      P[i * 3] = P[i * 3 - 3] + dx
-      P[i * 3 + 1] = P[i * 3 - 2] + dy
-      P[i * 3 + 2] = P[i * 3 - 1] + dz
-    }
-    this.V.fill(0)
-    // the globule's own axes : a random turn
-    const a = Math.random() * Math.PI * 2, b = Math.acos(Math.random() * 2 - 1), c = Math.random() * Math.PI * 2
-    const ca = Math.cos(a), sa = Math.sin(a), cb = Math.cos(b), sb = Math.sin(b), cc = Math.cos(c), sc = Math.sin(c)
-    this.ax = [ca * cc - sa * cb * sc, sa * cc + ca * cb * sc, sb * sc]
-    this.ay = [-ca * sc - sa * cb * cc, -sa * sc + ca * cb * cc, sb * cc]
-    this.az = [sa * sb, -ca * sb, cb]
-    this.places()
-    // barriers for the loop extruders, and no loops yet
-    this.barrier.fill(0)
-    for (let i = 0; i < n; i++) if (Math.random() < 1 / 60) this.barrier[i] = 1
-    this.loops = []
-    this.Rs = 0
-    this.stage.clearTrails()
-  }
-
-  /** The fractal globule's places : bead i at its share of the Hilbert curve, the
-   *  curve scaled so the beads sit about one unit apart and the ball is dense. */
-  private places(): void {
-    if (!HILBERT) HILBERT = hilbert3(4)
-    const H = HILBERT, M = 4096, n = this.N
-    const s = Math.cbrt(n / M) * 1.05
-    for (let i = 0; i < n; i++) {
-      const q = (i * (M - 1)) / Math.max(1, n - 1)
-      const k = Math.floor(q), f = q - k, k2 = Math.min(M - 1, k + 1)
-      const x = (H[k * 3] + (H[k2 * 3] - H[k * 3]) * f - 7.5) * s
-      const y = (H[k * 3 + 1] + (H[k2 * 3 + 1] - H[k * 3 + 1]) * f - 7.5) * s
-      const z = (H[k * 3 + 2] + (H[k2 * 3 + 2] - H[k * 3 + 2]) * f - 7.5) * s
-      // the cube's shells mapped onto spheres (a round ball, the chain's order kept),
-      // and a little unevenness : a globule, not a crystal
-      const r = Math.hypot(x, y, z), m = Math.max(Math.abs(x), Math.abs(y), Math.abs(z))
-      const sk = r > 1e-6 ? (m / r) * 1.15 : 1
-      const j = 0.18
-      const X = x * sk + (Math.random() - 0.5) * j, Y = y * sk + (Math.random() - 0.5) * j, Z = z * sk + (Math.random() - 0.5) * j
-      this.T[i * 3] = X * this.ax[0] + Y * this.ay[0] + Z * this.az[0]
-      this.T[i * 3 + 1] = X * this.ax[1] + Y * this.ay[1] + Z * this.az[1]
-      this.T[i * 3 + 2] = X * this.ax[2] + Y * this.ay[2] + Z * this.az[2]
-    }
-  }
-
-  private cx = 0
-  private cy = 0
-  private cz = 0
-
-  /** One physics step : `c` how condensed (0..1), `heat` the shaking. */
-  private step(c: number, heat: number, mode: number, stiff: number): void {
-    const n = this.N, P = this.P, V = this.V, F = this.F
-    F.fill(0, 0, n * 3)
-    // the middle
-    let cx = 0, cy = 0, cz = 0
-    for (let i = 0; i < n; i++) { cx += P[i * 3]; cy += P[i * 3 + 1]; cz += P[i * 3 + 2] }
-    cx /= n; cy /= n; cz /= n
-    this.cx = cx; this.cy = cy; this.cz = cz
-    // the hashed grid (cells of 1.5)
-    const CS = 1.5, HM = this.heads.length - 1
-    const heads = this.heads, next = this.next
-    heads.fill(-1)
-    const cellOf = (x: number, y: number, z: number): number => {
-      const a = Math.floor(x / CS), b = Math.floor(y / CS), d = Math.floor(z / CS)
-      return (Math.imul(a, 73856093) ^ Math.imul(b, 19349663) ^ Math.imul(d, 83492791)) & HM
-    }
-    for (let i = 0; i < n; i++) {
-      const k = cellOf(P[i * 3], P[i * 3 + 1], P[i * 3 + 2])
-      next[i] = heads[k]
-      heads[k] = i
-    }
-    // contact attraction (crumple; a little in loops), swelling while unfolded
-    const att = mode === 0 ? 0.0035 * c : mode === 2 ? 0.0012 * c : 0.0004 * c
-    const swell = 0.006 * (1 - c)
-    const cut2 = CS * CS
-    for (let i = 0; i < n; i++) {
-      const i3 = i * 3, ix = P[i3], iy = P[i3 + 1], iz = P[i3 + 2]
-      const a0 = Math.floor(ix / CS), b0 = Math.floor(iy / CS), d0 = Math.floor(iz / CS)
-      let fx = 0, fy = 0, fz = 0
-      // its own cell (each pair once : j above i) and the 13 cells ahead of it
-      for (let o = 0; o < 42; o += 3) {
-            const k = (Math.imul(a0 + HALF[o], 73856093) ^ Math.imul(b0 + HALF[o + 1], 19349663) ^ Math.imul(d0 + HALF[o + 2], 83492791)) & HM
-            for (let j = heads[k]; j >= 0; j = next[j]) {
-              if (o === 0 ? j <= i + 1 : j === i + 1 || j === i - 1 || j === i) continue
-              const j3 = j * 3, dx = P[j3] - ix, dy = P[j3 + 1] - iy, dz = P[j3 + 2] - iz
-              const d2 = dx * dx + dy * dy + dz * dz
-              if (d2 > cut2 || d2 < 1e-8) continue
-              const d = Math.sqrt(d2)
-              const s = d < 1 ? -0.35 * (1 - d) / d : (att - swell) / d
-              fx += dx * s; fy += dy * s; fz += dz * s
-              F[j3] -= dx * s; F[j3 + 1] -= dy * s; F[j3 + 2] -= dz * s
-            }
-      }
-      F[i3] += fx; F[i3 + 1] += fy; F[i3 + 2] += fz
-      // bending
-      if (i > 0 && i < n - 1) {
-        F[i3] += stiff * ((P[i3 - 3] + P[i3 + 3]) * 0.5 - ix)
-        F[i3 + 1] += stiff * ((P[i3 - 2] + P[i3 + 4]) * 0.5 - iy)
-        F[i3 + 2] += stiff * ((P[i3 - 1] + P[i3 + 5]) * 0.5 - iz)
-      }
-    }
-    // the fractal globule's pull, toward each bead's place round the middle
-    if (mode === 1 && c > 0.001) {
-      const k = 0.05 * c
-      for (let i = 0; i < n; i++) {
-        const i3 = i * 3
-        F[i3] += k * (this.T[i3] + cx - P[i3])
-        F[i3 + 1] += k * (this.T[i3 + 1] + cy - P[i3 + 1])
-        F[i3 + 2] += k * (this.T[i3 + 2] + cz - P[i3 + 2])
-      }
-    }
-    // loops : each extruder holds its two ends together
-    if (mode === 2) {
-      const k = 0.04 * c
-      for (const L of this.loops) {
-        const a = L.l * 3, b = L.r * 3
-        const dx = P[b] - P[a], dy = P[b + 1] - P[a + 1], dz = P[b + 2] - P[a + 2]
-        const d = Math.hypot(dx, dy, dz) || 1
-        const s = (k * (d - 1)) / d
-        F[a] += dx * s; F[a + 1] += dy * s; F[a + 2] += dz * s
-        F[b] -= dx * s; F[b + 1] -= dy * s; F[b + 2] -= dz * s
-      }
-    }
-    // a soft wall : a ball when condensed, wide open unfolded
-    const Rg = Math.cbrt(n) * 0.75, Ru = Math.sqrt(n) * 0.9
-    const Rw = Ru + (Rg - Ru) * c
-    // a slow current while it is open
-    const flow = 0.0025 * (1 - c), t = this.simT
-    // pulled by the pointer
-    let gx = 0, gy = 0, gz = 0, gb = -1
-    if (this.grab && this.cam) {
-      gb = this.grab.bead
-      const cam = this.cam
-      const b3 = gb * 3
-      const vx = P[b3] - cx - cam.eye[0], vy = P[b3 + 1] - cy - cam.eye[1], vz = P[b3 + 2] - cz - cam.eye[2]
-      const depth = -(vx * cam.b[0] + vy * cam.b[1] + vz * cam.b[2])
-      const sx = (this.grab.u - 0.5) * (cam.square ? 1 : this.w / this.h), sy = this.grab.v - 0.5
-      const X = (sx * depth) / cam.f, Y = (sy * depth) / cam.f
-      gx = cam.eye[0] + cx + cam.r[0] * X + cam.u[0] * Y - cam.b[0] * depth
-      gy = cam.eye[1] + cy + cam.r[1] * X + cam.u[1] * Y - cam.b[1] * depth
-      gz = cam.eye[2] + cz + cam.r[2] * X + cam.u[2] * Y - cam.b[2] * depth
-    }
-    const pull = clamp01(this.I('pull', 0.6)) * 0.05
-    for (let i = 0; i < n; i++) {
-      const i3 = i * 3
-      const ex = P[i3] - cx, ey = P[i3 + 1] - cy, ez = P[i3 + 2] - cz
-      const er = Math.hypot(ex, ey, ez) || 1e-6
-      const wall = er > Rw ? (0.02 * (er - Rw)) / er : 0
-      const cg = wall + 0.0006 * c
-      let vx = V[i3] * 0.6 + F[i3] - cg * ex + (Math.random() - 0.5) * heat
-      let vy = V[i3 + 1] * 0.6 + F[i3 + 1] - cg * ey + (Math.random() - 0.5) * heat
-      let vz = V[i3 + 2] * 0.6 + F[i3 + 2] - cg * ez + (Math.random() - 0.5) * heat
-      if (flow > 0) {
-        vx += flow * Math.sin(ey * 0.08 + t * 0.3)
-        vy += flow * Math.sin(ez * 0.08 + t * 0.37)
-        vz += flow * Math.sin(ex * 0.08 + t * 0.23)
-      }
-      if (gb >= 0) {
-        const d = Math.abs(i - gb)
-        if (d < 24) {
-          const wgt = pull * (1 - d / 24)
-          vx += (gx - P[i3]) * wgt; vy += (gy - P[i3 + 1]) * wgt; vz += (gz - P[i3 + 2]) * wgt
-        }
-      }
-      const m = Math.hypot(vx, vy, vz)
-      if (m > 0.25) { vx *= 0.25 / m; vy *= 0.25 / m; vz *= 0.25 / m }
-      V[i3] = vx; V[i3 + 1] = vy; V[i3 + 2] = vz
-      P[i3] += vx; P[i3 + 1] += vy; P[i3 + 2] += vz
-    }
-    // the bonds, one unit long
-    for (let it = 0; it < 3; it++)
-      for (let i = 0; i < n - 1; i++) {
-        const a = i * 3, b = a + 3
-        const dx = P[b] - P[a], dy = P[b + 1] - P[a + 1], dz = P[b + 2] - P[a + 2]
-        const l = Math.hypot(dx, dy, dz) || 1e-6
-        const k = ((l - 1) / l) * 0.5
-        P[a] += dx * k; P[a + 1] += dy * k; P[a + 2] += dz * k
-        P[b] -= dx * k; P[b + 1] -= dy * k; P[b + 2] -= dz * k
-      }
-  }
-
-  /** The loop extruders : land, reel in from both sides, stop at a barrier, leave. */
-  private extrude(dt: number, c: number, speed: number): void {
-    const n = this.N
-    const want = c > 0.05 ? Math.max(2, Math.round(n / 70)) : 0
-    while (this.loops.length < want) {
-      const s = 1 + Math.floor(Math.random() * (n - 2))
-      this.loops.push({ l: s, r: s + 1, life: 8 + Math.random() * 16, acc: 0 })
-    }
-    const rate = 9 * speed // beads a second, each side
-    this.loops = this.loops.filter((L, idx) => {
-      if (idx >= want) return false
-      L.life -= dt
-      L.acc += rate * dt
-      while (L.acc >= 1) {
-        L.acc -= 1
-        if (L.l > 0 && !this.barrier[L.l]) L.l--
-        if (L.r < n - 1 && !this.barrier[L.r]) L.r++
-      }
-      return L.life > 0
-    })
   }
 
   render(targetFbo: WebGLFramebuffer, clockSec: number): void {
@@ -402,18 +252,7 @@ export class FoldingChainSource implements NativeGenerator {
     const mode = Math.max(0, Math.min(2, Math.round(I('foldMode', 1))))
     const speed = Math.max(0, I('speed', 1))
     const stiff = 0.02 + 0.12 * clamp01(I('stiffness', 0.35))
-    if (mode === 2) this.extrude(dt * speed, c, 1)
-    else if (this.loops.length) this.loops = []
-    this.acc += dt * speed * 60
-    let steps = 0
-    while (this.acc >= 1 && steps < 2) {
-      this.step(c, heat, mode, stiff)
-      this.acc -= 1
-      steps++
-      this.simT += 1 / 60
-    }
-    if (this.acc > 2) this.acc = 0
-    if (!steps) this.step(c, 0, mode, stiff) // (the middle and the grid stay current)
+    this.tick(dt, { c, heat, mode, stiff, speed, pull: clamp01(I('pull', 0.6)), grab: this.grabTarget() })
 
     // ── the active stretches ──
     const nAct = Math.max(0, Math.min(12, Math.round(I('active', 3))))
@@ -530,6 +369,8 @@ export class FoldingChainSource implements NativeGenerator {
   }
 
   dispose(): void {
+    this.worker?.terminate()
+    this.worker = null
     this.stage.dispose()
     this.g.dispose()
   }
