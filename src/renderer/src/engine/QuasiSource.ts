@@ -176,6 +176,7 @@ export class QuasiSource implements NativeGenerator {
   private push = new Float64Array(MAX_G)
   private hist: Array<{ t: number; g: Float64Array }> = []
   private waves: Wave[] = []
+  private passed = 0
   private count = 0
   private E = new Float64Array(MAX_G * 2)
   private G = 5
@@ -264,7 +265,8 @@ export class QuasiSource implements NativeGenerator {
 
   private waveAt(X: number, Y: number): void {
     const [x, y] = this.toQ(X, Y)
-    if (this.waves.length > 3) this.waves.shift()
+    // (a full set : the new one waits; dropping a ring halfway would jump the floor)
+    if (this.waves.length >= 4) return
     this.waves.push({ x, y, t0: this.t })
     this.lastEpi = [X, Y]
     this.nextAuto = this.t + this.autoGap()
@@ -297,10 +299,13 @@ export class QuasiSource implements NativeGenerator {
 
   /** How far the passing waves have shifted every offset at grid point q, time t. */
   private delta(qx: number, qy: number, t: number, ws: number, ww: number): number {
-    let v = 0
+    // the waves gone by count whole (an even fold shifts the floor by Σ e_j each : it
+    // stays where the wave left it, never jumps back)
+    let v = this.passed
     for (const w of this.waves) {
       if (t < w.t0) continue
-      const d = Math.hypot(qx - w.x, qy - w.y) - (t - w.t0) * ws
+      const ex = qx - w.x, ey = qy - w.y
+      const d = Math.sqrt(ex * ex + ey * ey) - (t - w.t0) * ws
       if (d <= -ww) v += 1
       else if (d < ww) {
         const x = (d + ww) / (2 * ww)
@@ -324,20 +329,21 @@ export class QuasiSource implements NativeGenerator {
     const E = this.E, G = this.G
     const erx = E[2 * r], ery = E[2 * r + 1], esx = E[2 * s], esy = E[2 * s + 1]
     const det = erx * esy - ery * esx
-    let dl = hasW ? this.delta(this.camQx, this.camQy, tt, ws, ww) : 0
+    let dl = hasW ? this.delta(this.camQx, this.camQy, tt, ws, ww) : this.passed
     let qx = 0, qy = 0
     // Under a wave the lines bend (each family shifted by the wave where it runs) :
     // the crossing of two bent lines is found by iterating to its fixed point, to
     // convergence, or neighbors disagree on a face and leave holes.
-    const its = hasW ? 24 : 1
+    const its = hasW ? 16 : 1
     for (let it = 0; it < its; it++) {
       const ar = kr - gm[r] - dl, as = ks - gm[s] - dl
       qx = (ar * esy - as * ery) / det
       qy = (as * erx - ar * esx) / det
       if (!hasW) break
       const nd = this.delta(qx, qy, tt, ws, ww)
-      if (Math.abs(nd - dl) < 1e-9) break
-      dl = dl + (nd - dl) * 0.7
+      if (Math.abs(nd - dl) < 1e-6) break
+      // (damped after a few steps : on a thin rhombus the plain step can swing)
+      dl = it < 5 ? nd : dl + (nd - dl) * 0.5
     }
     let vx = (kr - 1) * erx + (ks - 1) * esx
     let vy = (kr - 1) * ery + (ks - 1) * esy
@@ -370,6 +376,7 @@ export class QuasiSource implements NativeGenerator {
     if (m !== this.m) {
       this.m = m
       this.waves.length = 0
+      this.passed = 0
       this.hist.length = 0
     }
     const G = m % 2 ? m : m / 2
@@ -422,10 +429,13 @@ export class QuasiSource implements NativeGenerator {
     const [ws, ww] = this.waveParams()
     for (let i = this.waves.length - 1; i >= 0; i--) {
       const w = this.waves[i]
-      if ((this.t - 1 - w.t0) * ws - ww > Math.hypot(w.x - pcx, w.y - pcy) + Rq + 1) this.waves.splice(i, 1)
+      if ((this.t - 1 - w.t0) * ws - ww > Math.hypot(w.x - pcx, w.y - pcy) + Rq + 1) {
+        this.waves.splice(i, 1)
+        this.passed += 1
+      }
     }
     const hasW = this.waves.length > 0
-    const dc = hasW ? this.delta(pcx, pcy, this.t, ws, ww) : 0
+    const dc = hasW ? this.delta(pcx, pcy, this.t, ws, ww) : this.passed
     // the flash : a tile whose vertex differed a moment ago just flipped (the
     // families' offsets of 0.1, 0.25 and 0.5 s ago, read at this crossing)
     const lags = flashAmt > 0 ? [0.1, 0.25, 0.5] : []
@@ -436,9 +446,10 @@ export class QuasiSource implements NativeGenerator {
     // the view in grid space : a rectangle round pc (axes a1, a2), with room for
     // how far a tile sits from the plain dual map and for the waves' shift
     const a1x = cosR, a1y = -sinR, a2x = sinR, a2y = cosR
-    const mq = 1.2
+    const mq = 0.7 + 2 / G // a tile sits within ~0.64 of the plain map, plus its own size
     const hx = (this.hw / this.size + 2) * k2 + mq, hy = (0.5 / this.size + 2) * k2 + mq
-    const slack = this.waves.length + 1
+    // (with no wave the crossings along a line are exact : no slack)
+    const slack = this.waves.length
     const out = [0, 0, 0, 0, 0]
     const E = this.E, gm = this.gamma, D = this.data, Ks = this.Ks, Xs = this.Xs
     let n = 0
@@ -484,7 +495,7 @@ export class QuasiSource implements NativeGenerator {
             let flash = 0
             for (let li = 0; li < lags.length; li++) {
               const gL = gl0[li]
-              const dlL = hasW ? this.delta(out[3], out[4], this.t - lags[li], ws, ww) : 0
+              const dlL = hasW ? this.delta(out[3], out[4], this.t - lags[li], ws, ww) : this.passed
               for (let j = 0; j < G; j++) {
                 if (j === r || j === s) continue
                 if (Math.floor(Xs[j] + gL[j] + dlL) !== Ks[j]) { flash += lagW[li]; break }
