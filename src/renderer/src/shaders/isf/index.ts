@@ -2200,6 +2200,57 @@ export const GENERATORS: IsfShader[] = [
     }
   },
   {
+    // Native (engine/OneLineSource.ts, model engine/oneLineModel.ts, run in
+    // workers/oneLineWorker.ts) : dots by the picture's tone, one tour through them.
+    id: 'gen-oneline',
+    name: 'One Line',
+    category: 'Generator',
+    native: true,
+    dice: true,
+    source: `/*${JSON.stringify({
+      DESCRIPTION:
+        "One Line : a picture redrawn as one continuous pen line that never lifts, trembling a little like a hand-drawn animation. The picture is another layer by SIDECHAIN (a film, the camera, Text, another source : a dancer becomes a live drawing), or its OWN PICTURE (a moon, a face, a dancing figure, a spiral, ripples) when there is none or that layer is dark. DOTS are placed where the picture is light (DOTS IN THE DARK : where it is dark), spread evenly through each tone (EVEN SPREAD), then one closed line visits every dot by a short way. The line is kept from update to update : the dots glide, the line is mended where the picture moved, STABILITY caps how much may change at once (low : the line reorganizes freely). LINE WEIGHT, WEIGHT BY TONE (thicker where the picture is dense), SMOOTH (straight between the dots or a curve through them), TREMBLE and BOIL RATE (how far and how often each dot shakes). DRAWN is how much of the line shows from its start, TRAVEL moves that start along the line; DRAW IT NOW (or a click on the preview, from there) plans the line anew and writes it on over DRAW TIME. The sound can tremble it, draw it (silence : the line pulls back) and redraw it on its hits.",
+      CATEGORIES: ['Generator', 'Painterly'],
+      INPUTS: [
+        { NAME: 'picture', TYPE: 'long', VALUES: [0, 1, 2, 3, 4], LABELS: ['moon', 'face', 'dancing figure', 'spiral', 'ripples'], DEFAULT: 0, LABEL: 'own picture' },
+        { NAME: 'motion', TYPE: 'float', MIN: 0, MAX: 2, DEFAULT: 0.5, LABEL: 'picture motion' },
+        { NAME: 'contrast', TYPE: 'float', MIN: 0.3, MAX: 3, DEFAULT: 1.4, LABEL: 'contrast' },
+        { NAME: 'cut', TYPE: 'float', MIN: 0, MAX: 0.8, DEFAULT: 0.04, LABEL: 'threshold' },
+        { NAME: 'invert', TYPE: 'bool', DEFAULT: false, LABEL: 'dots in the dark' },
+        { NAME: 'dots', TYPE: 'float', MIN: 200, MAX: 12000, DEFAULT: 2600, INTEGER: true, LABEL: 'dots' },
+        { NAME: 'relax', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.5, LABEL: 'even spread' },
+        { NAME: 'stability', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.6, LABEL: 'stability' },
+        { NAME: 'rate', TYPE: 'float', MIN: 2, MAX: 12, DEFAULT: 8, LABEL: 'updates / s' },
+        { NAME: 'weight', TYPE: 'float', MIN: 0.3, MAX: 8, DEFAULT: 1.4, LABEL: 'line weight' },
+        { NAME: 'byDark', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.3, LABEL: 'weight by tone' },
+        { NAME: 'smooth', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.6, LABEL: 'smooth' },
+        { NAME: 'dotSize', TYPE: 'float', MIN: 0, MAX: 8, DEFAULT: 0, LABEL: 'dot size' },
+        { NAME: 'tremble', TYPE: 'float', MIN: 0, MAX: 6, DEFAULT: 1, LABEL: 'tremble' },
+        { NAME: 'boil', TYPE: 'float', MIN: 2, MAX: 24, DEFAULT: 9, LABEL: 'boil rate' },
+        { NAME: 'amount', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 1, LABEL: 'drawn' },
+        { NAME: 'travel', TYPE: 'float', MIN: -1, MAX: 1, DEFAULT: 0, LABEL: 'travel' },
+        { NAME: 'drawTime', TYPE: 'float', MIN: 0.5, MAX: 30, DEFAULT: 6, LABEL: 'draw time' },
+        { NAME: 'redraw', TYPE: 'event', LABEL: 'draw it now ▸' },
+        { NAME: 'hits', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0, LABEL: 'redraw on hits' },
+        { NAME: 'audioTremble', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0, LABEL: 'sound trembles' },
+        { NAME: 'audioDraw', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0, LABEL: 'sound draws' },
+        { NAME: 'paper', TYPE: 'color', DEFAULT: [0.03, 0.028, 0.026, 1], LABEL: 'paper' },
+        { NAME: 'ink', TYPE: 'color', DEFAULT: [0.95, 0.92, 0.84, 0.95], LABEL: 'ink' },
+        { NAME: 'ink2', TYPE: 'color', DEFAULT: [0.92, 0.48, 0.32, 0.95], LABEL: 'second ink' },
+        { NAME: 'gradient', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0, LABEL: 'ink gradient' },
+        { NAME: 'pen', TYPE: 'color', DEFAULT: [1, 0.42, 0.33, 1], LABEL: 'pen' }
+      ]
+    })}*/`,
+    // The listening, the write-on and its travel are staging : never dealt (a dice
+    // must not hide the line). The dot size stays the line's (dots are a preset look).
+    curated: {
+      picture: [0, 4], motion: [0.3, 1], contrast: [1, 2], cut: [0, 0.1], dots: [1400, 5000], relax: [0.3, 0.8],
+      stability: [0.4, 0.9], rate: [6, 10], weight: [0.9, 2.4], byDark: [0, 0.7], smooth: [0.3, 1], dotSize: [0, 0],
+      tremble: [0.4, 2.2], boil: [6, 12], amount: [1, 1], travel: [0, 0], drawTime: [3, 10], hits: [0, 0],
+      audioTremble: [0, 0], audioDraw: [0, 0], gradient: [0, 0.6]
+    }
+  },
+  {
     // Native (engine/StampSource.ts) : one copy per note, hit, beat, click or OSC
     // message, every copy an instance of one quad drawn from its age (thousands in
     // one draw); a frozen copy's picture grabbed into a texture array as it lands.

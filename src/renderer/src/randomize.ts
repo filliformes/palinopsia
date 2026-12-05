@@ -201,6 +201,9 @@ const RANDOMIZE_SKIP: Record<string, RegExp> = {
   'gen-sandplate': /^(sand|plate)$/,
   // Automata : white ink on black paper is the look; its presets carry the other inks.
   'gen-automata': /^(ink|paper|invert)$/,
+  // One Line : warm ink on near-black paper is the look, its presets carry the
+  // others; dots in the dark flips what is drawn (a preset choice).
+  'gen-oneline': /^(ink|paper|pen|invert)$/,
   // Fur : a coat's colors go together (its presets).
   'gen-fur': /^(tip|root|skin|markColor)$/,
   // Model : the line and ground colors, the depth it hands on and hiding the far lines
