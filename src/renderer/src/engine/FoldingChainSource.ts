@@ -296,7 +296,9 @@ export class FoldingChainSource implements NativeGenerator {
     this.Rs = this.Rs ? this.Rs + (rg - this.Rs) * Math.min(1, dt * (rg > this.Rs ? 0.35 : 0.8)) : rg
     const fill = domeFill() > 0
     const zoom = Math.max(0.2, I('zoom', 1))
-    const dist = ((this.Rs * 5) / zoom) * (fill ? 1.6 : 1)
+    // (never closer than the chain's present size allows : an unfold grows past the frame's
+    // edge a little, then the camera eases back)
+    const dist = ((Math.max(this.Rs, rg * 0.8) * 5) / zoom) * (fill ? 1.6 : 1)
     this.orbit = (this.orbit + I('orbit', 0.15) * 0.5 * dt) % (Math.PI * 2)
     const cam = orbitCam(this.orbit, Math.max(-1, Math.min(1, I('tilt', 0.2))) * 1.2, dist, 1.8, fill)
     this.cam = cam

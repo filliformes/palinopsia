@@ -348,8 +348,10 @@ export class HyperspaceSource implements NativeGenerator {
       this.fit = fit0
       if (m) {
         const r = this.radii.subarray(0, m).sort()
-        const p85 = r[Math.min(m - 1, Math.floor(m * 0.85))]
-        const want = 1.15 / Math.max(0.05, p85)
+        // (stereographic : the median corner, its outer shells running off the frame
+        // round the nested inner ones)
+        const q = r[Math.min(m - 1, Math.floor(m * (proj === 1 ? 0.5 : 0.85)))]
+        const want = (proj === 1 ? 0.7 : 1.15) / Math.max(0.05, q)
         this.fit += (want - this.fit) * 0.08
       }
     }
