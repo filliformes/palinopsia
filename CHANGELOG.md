@@ -5,6 +5,25 @@ that CI builds into cross-platform releases.
 
 ## Unreleased
 
+### Added
+
+- **Vary timed to Morph, on every Vary button** (`diceTimed.ts`, `components/DiceButton.tsx`,
+  new `fireKeys.ts`, `fireButtons.ts`) : right-click the Transport's **Vary**, a layer's
+  **Vary**, the Assemble tab's **Vary** or the Inspector's Assemblage **vary** for **Vary
+  timed to Morph**, the same switch the dice have (its own key in `opsia.diceTimed` :
+  `fire:vary`, `act:layer:<i>:vary`, `vary:assemble`, `vary:assemble:edit`). On, the
+  variant fades in over the Morph time through the dice's machinery (rollDice, the scene
+  morph) and the button turns green with a tooltip line. Its MIDI pad, OSC, dataflou, Body
+  rules, Ctrl+K and a modulator on a layer's Vary follow the switch. The Transport's Vary
+  starts timed (it has always morphed; off, it now lands at once); the others start off.
+
+### Changed
+
+- **A modulator re-fires a layer's Vary at most every 500 ms when it lands at once** (250 ms
+  when timed to Morph; it was 60 ms), so a fast pattern stays under Flash safety's three
+  flashes a second. The engine's trigger path is now keyed by button (`flushFireEdges`,
+  ModTarget kind `fire`), ready for the dice and Vary buttons to take modulators.
+
 ### Docs
 
 - **The documentation caught up with v1.3.6** : README (the Architecture map names the new
