@@ -34,6 +34,7 @@ import { DiffusionSource } from './DiffusionSource'
 import { CellsSource } from './CellsSource'
 import { StampSource } from './StampSource'
 import { AutomataSource, warmAutomata } from './AutomataSource'
+import { OneLineSource, warmOneLine } from './OneLineSource'
 import type { HandGestureLog } from '@shared/types'
 
 /** A pointer on the picture (the mouse on the preview, a pinching hand), for a
@@ -127,7 +128,8 @@ const REGISTRY: Record<string, Factory> = {
   'gen-diffuse': (gl, w, h) => new DiffusionSource(gl, w, h),
   'gen-cells': (gl, w, h) => new CellsSource(gl, w, h),
   'gen-stamp': (gl, w, h) => new StampSource(gl, w, h),
-  'gen-automata': (gl, w, h) => new AutomataSource(gl, w, h)
+  'gen-automata': (gl, w, h) => new AutomataSource(gl, w, h),
+  'gen-oneline': (gl, w, h) => new OneLineSource(gl, w, h)
 }
 
 export const NATIVE_GENERATOR_IDS: readonly string[] = Object.keys(REGISTRY)
@@ -137,7 +139,8 @@ export const NATIVE_GENERATOR_IDS: readonly string[] = Object.keys(REGISTRY)
  *  the frame it appears (ANGLE compiles a program at its first draw). Each warmer
  *  makes a small engine, draws a frame or two into `fbo` and disposes it. */
 const WARMERS: Record<string, (gl: WebGL2RenderingContext, fbo: WebGLFramebuffer) => void> = {
-  'gen-automata': warmAutomata
+  'gen-automata': warmAutomata,
+  'gen-oneline': warmOneLine
 }
 
 export function nativeWarmer(id: string): ((gl: WebGL2RenderingContext, fbo: WebGLFramebuffer) => void) | null {

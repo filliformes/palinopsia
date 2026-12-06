@@ -522,6 +522,25 @@ methods are free to build on; naming them is a matter of respect.
   trail spreading and evaporating. The model behind the Slime Mould source
   (`engine/PhysarumSource.ts`), written for Palinopsia from the published method; no code
   taken.
+- **Weighted Voronoi stippling** : Adrian Secord, "Weighted Voronoi Stippling",
+  *Proceedings of the 2nd International Symposium on Non-Photorealistic Animation and
+  Rendering (NPAR 2002)*, ACM, 37–43 (2002), https://doi.org/10.1145/508530.508537 :
+  dots placed by a picture's tone, then each moved to the centroid of its Voronoi region
+  weighted by that tone, so they spread evenly through each tone; the relaxation is
+  Stuart P. Lloyd's, "Least squares quantization in PCM", *IEEE Transactions on
+  Information Theory* 28(2), 129–137 (1982), https://doi.org/10.1109/TIT.1982.1056489.
+  How the One Line source places its dots (`engine/oneLineModel.ts`), written for
+  Palinopsia from the published methods; no code taken.
+- **TSP Art** : Craig S. Kaplan and Robert Bosch, "TSP Art", *Renaissance Banff :
+  Mathematics, Music, Art, Culture (Bridges 2005)*, 301–308 (2005),
+  https://archive.bridgesmathart.org/2005/bridges2005-301.html : a picture drawn as one
+  closed line by placing points where it is dark and joining them with a short
+  travelling-salesman tour. The tour's 2-opt improvement (two crossing edges swapped for
+  two that do not cross) is G. A. Croes's, "A Method for Solving Traveling-Salesman
+  Problems", *Operations Research* 6(6), 791–812 (1958),
+  https://doi.org/10.1287/opre.6.6.791. The One Line source's single line
+  (`engine/oneLineModel.ts`, `workers/oneLineWorker.ts`), written for Palinopsia from
+  the published methods; no code taken.
 - **Fast third-order texture filtering** : Christian Sigg and Markus Hadwiger, "Fast
   Third-Order Texture Filtering", *GPU Gems 2*, chapter 20 (Addison-Wesley, 2005). The
   cubic B-spline read from four bilinear lookups, which rounds and smooths the Automata

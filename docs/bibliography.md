@@ -197,6 +197,18 @@ Jones, J. (2010). Characteristics of pattern formation and evolution in approxim
 
 ↳ The Slime Mold generator (`engine/PhysarumSource.ts`): agents that sense the trail ahead-left, ahead and ahead-right, turn, step and deposit.
 
+Secord, A. (2002). Weighted Voronoi stippling. In *Proceedings of the 2nd International Symposium on Non-Photorealistic Animation and Rendering (NPAR 2002)* (pp. 37–43). ACM. https://doi.org/10.1145/508530.508537
+↳ The One Line source (`engine/oneLineModel.ts`): dots placed by the picture's tone and moved to the tone-weighted centroids of their Voronoi regions.
+
+Lloyd, S. P. (1982). Least squares quantization in PCM. *IEEE Transactions on Information Theory, 28*(2), 129–137. https://doi.org/10.1109/TIT.1982.1056489
+↳ The relaxation step of One Line's stippling.
+
+Kaplan, C. S., & Bosch, R. (2005). TSP Art. In *Renaissance Banff: Mathematics, Music, Art, Culture (Bridges 2005)* (pp. 301–308). https://archive.bridgesmathart.org/2005/bridges2005-301.html
+↳ The One Line source: the picture drawn as one closed line, a short tour through the dots.
+
+Croes, G. A. (1958). A method for solving traveling-salesman problems. *Operations Research, 6*(6), 791–812. https://doi.org/10.1287/opre.6.6.791
+↳ The 2-opt moves that untangle One Line's tour.
+
 Kardar, M., Parisi, G., & Zhang, Y.-C. (1986). Dynamic scaling of growing interfaces. *Physical Review Letters, 56*(9), 889–892. https://doi.org/10.1103/PhysRevLett.56.889
 
 ↳ The roughness of Colony's growth fronts (lichen, mould, rust, burning paper).

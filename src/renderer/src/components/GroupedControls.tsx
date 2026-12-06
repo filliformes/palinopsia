@@ -66,6 +66,13 @@ export const CONTROL_GROUPS: Record<string, ControlGroup[]> = {
     g('body', 'symmetry', 'detail', 'density', 'birth', 'survive', 'steps', 'margin', 'split', 'round', 'weight', 'breathe', 'hits', 'audio', 'side'),
     g('traces, look, color', 'traces', 'length', 'bundle', 'turns', 'pad', 'line', 'frame', 'signal', 'look', 'dots', 'dotSize', 'ink', 'paper', 'ground', 'invert', 'hue')
   ],
+  // One Line : the picture and its dots · the line and how much of it shows ·
+  // redrawing, the sound and the colors (three columns of 9)
+  'gen-oneline': [
+    g('picture and dots', 'picture', 'motion', 'contrast', 'cut', 'invert', 'dots', 'relax', 'stability', 'rate'),
+    g('line', 'weight', 'byDark', 'smooth', 'dotSize', 'tremble', 'boil', 'amount', 'travel', 'drawTime'),
+    g('redraw, sound, color', 'redraw', 'hits', 'audioTremble', 'audioDraw', 'paper', 'ink', 'ink2', 'gradient', 'pen')
+  ],
   // Stamp : what lays a copy and where · what a copy looks like · how the pile lives
   // (three columns of 11, 13 and 11)
   'gen-stamp': [
@@ -490,6 +497,15 @@ const DIMS: Record<string, (q: Dim) => Why> = {
     if (zero('steps')) put(d, ['birth', 'survive'], 'Smoothing is at 0 : the raw noise is kept.')
     if (is('symmetry', 0)) put(d, ['split'], 'Symmetry is none : there is no mirror line to split along.')
     if (is('ground', 0)) put(d, ['paper'], 'Paper opacity is at 0.')
+    return d
+  },
+  // One Line : the boil rate needs a tremble; the second ink needs a gradient;
+  // travel moves the start of a line that is not whole
+  'gen-oneline': ({ zero, is }) => {
+    const d: Why = {}
+    if (zero('tremble') && zero('audioTremble')) put(d, ['boil'], 'Tremble is at 0 : nothing shakes.')
+    if (zero('gradient')) put(d, ['ink2'], 'Ink gradient is at 0 : the line is all the first ink.')
+    if (is('amount', 1) && zero('audioDraw')) put(d, ['travel'], 'Drawn is whole : the line has no start to move.')
     return d
   },
   'gen-stamp': ({ zero, is, isnt }) => {
