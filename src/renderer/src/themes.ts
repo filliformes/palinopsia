@@ -853,7 +853,10 @@ export const THEMES: Theme[] = [
     stack: [['gen-specimen']],
     bgSources: ['solid-color'],
     bgOpacity: 0,
-    presets: { 'gen-specimen': ['Living wall', 'Mirror cloth', 'Grain cloud', 'Eddies', 'Wood drift', 'Slow river', 'Micro loop'] },
+    presets: { 'gen-specimen': ['Living wall', 'Grain cloud', 'Eddies', 'Slow river'] },
+    // (the lit samples, woven or cut into grains : mirrored tiles read as a
+    // kaleidoscope, the dark wood magnified as a brown blur; measured 12-05)
+    pickInputs: { 'gen-specimen': { sample: [0, 1, 2, 3, 5, 7], fill: [0, 3, 3, 4], size: [0.15, 0.25, 0.35], relief: [0.2, 0.3, 0.45] } },
     layerFx: ['fx-grade'],
     blends: ['normal'], layers: [1, 1], useB: 0, feedback: 0, density: 0.5, drift: 0.2,
     vibe: { mixSrc: 1 },
@@ -862,24 +865,23 @@ export const THEMES: Theme[] = [
   }),
   mk({
     id: 'raking-light', name: 'Raking Light', family: 'Living Surfaces',
-    blurb: 'A surface laid on a table under a low lamp that turns slowly round it : every bump, weave and crack casts its own shadow, the far edge fading away.',
+    blurb: 'A surface under a low lamp that turns slowly round it : every bump, grain and crack casts its own shadow and catches the light in turn.',
     world: 'sublimated',
     palette: [K, [0.18, 0.16, 0.14, 1], [0.9, 0.84, 0.74, 1]],
     sources: ['gen-specimen'],
     stack: [['gen-specimen']],
-    stackFx: [['fx-perspective']],
     bgSources: ['solid-color'],
     bgOpacity: 0,
-    presets: { 'gen-specimen': ['Raking light', 'Wood drift', 'Hopping'] },
-    pickInputs: {
-      'gen-specimen': { relief: [0.7, 0.85, 1], lightHeight: [0.2, 0.3], orbit: [0.3, 0.5], fill: [0, 3] },
-      'fx-perspective': { tilt: [0.45, 0.6], turn: [-0.15, 0.15], roll: [0], lens: [0.5, 0.6], zoom: [1.05, 1.2], bend: [0], wave: [0], waveRate: [0], travel: [0], drift: [0, 0.04], fog: [0.3, 0.45], shade: [0.3], soften: [0.6], repeat: [1] }
-    },
+    presets: { 'gen-specimen': ['Raking light'] },
+    // (the window itself, never woven, the lamp not too low : turned patches of a lit
+    // surface became starbursts of black and white streaks, the bark under a grazing
+    // lamp black and white stripes; seen 12-05)
+    pickInputs: { 'gen-specimen': { sample: [1, 2, 5, 6], fill: [0], size: [0.3, 0.45, 0.6], relief: [0.45, 0.55, 0.65], lightHeight: [0.4, 0.5], orbit: [0.3, 0.5] } },
     layerFx: ['fx-grade'],
     blends: ['normal'], layers: [1, 1], useB: 0, feedback: 0, density: 0.5, drift: 0.2,
     vibe: { mixSrc: 1 },
     context: { trails: 0, haze: 0, bloom: 0, depth: 0, lightGlow: 0, pbrTexture: 0 },
-    motion: { ...SLOW, rate: [0.005, 0.02], skip: '^(read|sample|scan|next|every|fade|fill|seed|reshuffle|travel|sync|draw|mask|invert|undo|clear|show|tile|life|hop|loop|arrows|brush|reach|repeat|axis|bloom|lift|haze)$' }
+    motion: { ...SLOW, rate: [0.005, 0.02], skip: '^(read|sample|scan|next|every|fade|fill|seed|reshuffle|travel|sync|draw|mask|invert|undo|clear|show|tile|life|hop|loop|arrows|brush|reach|bloom|lift|haze)$' }
   }),
   mk({
     id: 'sampled-layer', name: 'Sampled Layer', family: 'Living Surfaces',
@@ -888,14 +890,15 @@ export const THEMES: Theme[] = [
     palette: [K, [0.2, 0.18, 0.2, 1], [0.84, 0.8, 0.86, 1]],
     sources: ['gen-specimen'],
     // the picture, muted : seen only through Specimen reading it (lit, textured
-    // sources : a dark one woven reads as a dark slab)
-    stack: [['cloud-study', 'dye-field', 'scan', 'organic', 'op-art'], ['gen-specimen']],
+    // sources : Organic and a Dye Field still pooling read as a dark slab, Op-Art's
+    // fine lines evened out to a flat gray; generated 3x each, 12-05)
+    stack: [['cloud-study', 'scan', 'ground'], ['gen-specimen']],
     muted: [0],
     reads: { 'gen-specimen': 0 },
     bgSources: ['solid-color'],
     bgOpacity: 0,
-    presets: { 'gen-specimen': ['Living wall', 'Mirror cloth', 'Grain cloud', 'Eddies'] },
-    pickInputs: { 'gen-specimen': { read: [1], even: [0.2, 0.4], size: [0.3, 0.5] } },
+    presets: { 'gen-specimen': ['Living wall', 'Grain cloud', 'Eddies'] },
+    pickInputs: { 'gen-specimen': { read: [1], even: [0.2, 0.4], size: [0.3, 0.5], fill: [0, 3, 4] } },
     layerFx: ['fx-grade'],
     blends: ['normal'], layers: [2, 2], useB: 0, feedback: 0, density: 0.5, drift: 0.2,
     vibe: { mixSrc: 1 },

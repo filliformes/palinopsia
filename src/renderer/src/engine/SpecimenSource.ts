@@ -348,7 +348,11 @@ vec2 flowAt(vec2 p, vec2 fuv, out float still) {
   float e = uFieldTx;
   vec2 gr = vec2(textureLod(uField, puv + vec2(e, 0.0), uFieldLod).z - textureLod(uField, puv - vec2(e, 0.0), uFieldLod).z,
                  textureLod(uField, puv + vec2(0.0, e), uFieldLod).z - textureLod(uField, puv - vec2(0.0, e), uFieldLod).z);
-  v += uDown * -gr / (length(gr) + 0.01);
+  // (as fast as the slope is steep, never a constant speed : on a field this coarse a
+  // basin pulled the whole picture toward its bottom at full speed, and the samples
+  // fanned out of one point in black and white streaks, 12-05)
+  float gl = length(gr);
+  if (gl > 1e-5) v += uDown * -gr / gl * min(1.0, gl * 6.0);
   // round slow eddies
   vec3 n = og_noised(p / uEddy + uSwirlT * vec2(0.31, 0.17));
   v += uSwirl * vec2(n.z, -n.y) * 1.4;

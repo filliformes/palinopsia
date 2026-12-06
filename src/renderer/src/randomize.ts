@@ -197,6 +197,10 @@ const RANDOMIZE_SKIP: Record<string, RegExp> = {
   // Marbling : a palette and its water are chosen together (its presets), six
   // hues rolled apart would clash.
   'gen-marble': /^(color[1-6]|water)$/,
+  // Specimen : the four corners straighten YOUR photo (a dice drew them anywhere : a
+  // wild perspective of black and white streaks in every generated scene, 12-05);
+  // what it reads and what the pointer draws are staging too.
+  'gen-specimen': /^(corner(TL|TR|BR|BL)|read|draw|mask|invert|show|scan|every)$/,
   // Sand Plate : the sand and its plate are chosen with the surface (its presets).
   'gen-sandplate': /^(sand|plate)$/,
   // Automata : white ink on black paper is the look; its presets carry the other inks.
