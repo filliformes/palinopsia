@@ -73,6 +73,21 @@ export const CONTROL_GROUPS: Record<string, ControlGroup[]> = {
     g('line', 'weight', 'byDark', 'smooth', 'dotSize', 'tremble', 'boil', 'amount', 'travel', 'drawTime'),
     g('redraw, sound, color', 'redraw', 'hits', 'audioTremble', 'audioDraw', 'paper', 'ink', 'ink2', 'gradient', 'pen')
   ],
+  // Quasicrystal Tiling : the floor and how it moves · the flip waves and the sound ·
+  // how the tiles are drawn · their colors (9, 8, 7, 8)
+  'gen-quasi': [
+    g('tiling', 'symmetry', 'size', 'wander', 'drift', 'flash', 'rotate', 'spin', 'travel', 'heading'),
+    g('waves and sound', 'wave', 'waves', 'sync', 'waveSpeed', 'waveWidth', 'hits', 'audio', 'pulse'),
+    g('look', 'draw', 'colorBy', 'line', 'gap', 'shade', 'vary', 'rings'),
+    g('colors', 'color1', 'color2', 'color3', 'color4', 'lineColor', 'flashColor', 'ground', 'groundOpacity')
+  ],
+  // Echo Lines : the curve · the stack of its copies · the look · the colors (9, 9, 5, 6)
+  'gen-echolines': [
+    g('curve', 'source', 'clear', 'speed', 'detail', 'taper', 'row', 'amp', 'relax', 'hits'),
+    g('stack', 'copies', 'delay', 'direction', 'spacing', 'tilt', 'baseline', 'width', 'shift', 'mirror'),
+    g('look', 'look', 'line', 'count', 'colorFlow', 'fog'),
+    g('colors', 'color1', 'color2', 'color3', 'lineColor', 'ground', 'groundOpacity')
+  ],
   // Stamp : what lays a copy and where · what a copy looks like · how the pile lives
   // (three columns of 11, 13 and 11)
   'gen-stamp': [
@@ -195,11 +210,13 @@ export const CONTROL_GROUPS: Record<string, ControlGroup[]> = {
     g('motion', 'rate', 'swirl', 'buoyancy', 'viscosity', 'fade', 'detail'),
     g('light', 'colorA', 'colorB', 'ground', 'glow', 'relief', 'lightAngle')
   ],
+  // Reaction : the mode, the Gray-Scott pattern and its life · the multi-scale
+  // turing scales and what they hear · the view · color and light (8, 8, 4, 7)
   reaction: [
-    g('pattern', 'feed', 'kill', 'seed', 'scale'),
-    g('growth', 'rate', 'reseed'),
+    g('pattern', 'mode', 'feed', 'kill', 'seed', 'scale', 'rate', 'reseed', 'push'),
+    g('scales', 'scales', 'spread', 'inhibit', 'step', 'symmetry', 'fineSymmetry', 'audio', 'audioBands'),
     g('view', 'zoom', 'panX', 'panY', 'rotate'),
-    g('light', 'tint', 'sharp', 'relief', 'lightAngle')
+    g('color and light', 'palette', 'tint', 'color2', 'ground', 'sharp', 'relief', 'lightAngle')
   ],
   'gen-veins': [
     g('form', 'kind', 'density', 'thickness'),
@@ -837,7 +854,45 @@ const DIMS: Record<string, (q: Dim) => Why> = {
     if (zero('relief')) put(d, ['lightAngle'], NO_RELIEF)
     return d
   },
-  reaction: ({ zero }) => one(zero('relief'), 'lightAngle', NO_RELIEF),
+  // Reaction : each mode greys the other's controls; the palettes their colors
+  reaction: ({ zero, is, isnt }) => {
+    const d: Why = {}
+    if (isnt('mode', 1)) put(d, ['scales', 'spread', 'inhibit', 'step', 'symmetry', 'fineSymmetry', 'palette', 'color2', 'ground', 'audio', 'audioBands', 'push'], 'Gray-Scott mode : this shapes the multi-scale turing mode.')
+    else {
+      put(d, ['feed', 'kill'], 'Multi-scale turing has no feed or kill : the scales make the pattern.')
+      if (is('palette', 1, 4)) put(d, ['tint', 'color2', 'ground'], 'This palette has its own colors.')
+      else if (is('palette', 2)) put(d, ['color2'], 'Two colors : only low and the tint.')
+    }
+    if (zero('relief')) put(d, ['lightAngle'], NO_RELIEF)
+    return d
+  },
+  // Quasicrystal Tiling : the lines need outlines, the fills need fills; the colors
+  // follow COLOR BY; the waves' clock is the rate or the beat
+  'gen-quasi': ({ zero, is, isnt }) => {
+    const d: Why = {}
+    if (is('draw', 0)) put(d, ['line', 'lineColor', 'pulse'], 'Draw is fills : no lines.')
+    if (is('draw', 1)) put(d, ['colorBy', 'shade', 'vary', 'rings', 'color1', 'color2', 'color3', 'color4'], 'Draw is outlines : the tiles show the ground.')
+    else {
+      if (isnt('colorBy', 2)) put(d, ['rings'], 'Only color by distance draws rings.')
+      if (is('colorBy', 3)) put(d, ['color1', 'color2', 'color3', 'color4'], 'The sidechain layer colors the tiles (its own colors when none is picked).')
+      else if (is('colorBy', 4)) put(d, ['color3', 'color4'], 'Two-tone : only the first two colors.')
+    }
+    if (zero('flash')) put(d, ['flashColor'], 'Flip flash is at 0.')
+    if (isnt('sync', 0)) put(d, ['waves'], 'Wave sync is on : the beat starts the waves.')
+    if (zero('wander')) put(d, ['drift'], 'Offset wander is at 0 : nothing drifts.')
+    if (zero('travel')) put(d, ['heading'], 'Travel is at 0.')
+    if (is('draw', 0) && zero('gap')) put(d, ['ground', 'groundOpacity'], 'Fills with no gap : the ground never shows.')
+    return d
+  },
+  // Echo Lines : ROW reads the sidechain row; the look picks which colors draw what
+  'gen-echolines': ({ zero, is, isnt }) => {
+    const d: Why = {}
+    if (isnt('source', 5)) put(d, ['row'], 'Only the sidechain row source reads a row.')
+    if (is('source', 0, 1, 5, 6)) put(d, ['speed', 'detail'], 'Only waves, pulses and noise move by themselves.')
+    if (zero('line')) put(d, ['lineColor'], 'Line weight is at 0.')
+    else if (isnt('look', 0)) put(d, ['lineColor'], 'The lines take the copies\' colors in this look.')
+    return d
+  },
   // Morphogen (engine/morphogenNode.ts) : the light only on the lit looks, the ink
   // only on ink; steering and planting each need their own switch on.
   'node-reaction': ({ zero, is, isnt }) => {

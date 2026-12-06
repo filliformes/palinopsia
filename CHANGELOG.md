@@ -35,6 +35,36 @@ that CI builds into cross-platform releases.
   Line, Printed Line, Ghost Line), the One Line, Line Dancer and Listening Line themes; credited
   in THIRD_PARTY_NOTICES Part 6 and docs/bibliography.md.
 
+### Added
+
+- **Quasicrystal Tiling, a new source** (`gen-quasi`; new `engine/QuasiSource.ts`) : an
+  endless floor of rhombi that never repeats, 5-fold, 7, 8, 12 or any fold from 3 to 18,
+  built as de Bruijn's multigrid dual (every crossing of two line families is one tile).
+  The offsets drift so patches flip while the order holds (the flips flash); flip waves
+  from a click on the preview, the beat, the sound's hits, by themselves or `wave ▸`;
+  travel, spin, tile size; fills, outlines or both, gaps, colors by tile type,
+  orientation, distance, a sidechain layer (a mosaic) or two-tone; the sound's bands push
+  the line families or thicken their edges. Eleven presets, the Tilings chains, three
+  Generate themes (Penrose Floor, Flip Lines, Quasicrystal Mosaic).
+- **Echo Lines, a new source** (`gen-echolines`; new `engine/EchoSource.ts`) : one curve
+  copied many times with a time delay and stacked in depth, the hidden lines removed : the
+  sound's waveform or spectrum, waves, pulses, noise, one row of a sidechain layer, or a
+  line you drag on the preview (the ridge you draw travels back through the stack).
+  Copies, delay, depth, perspective, width, shear; bands, lines or tinted, one to three
+  colors still or travelling with the moments, mirrored sides or a reflection, fade into
+  depth. The past is a ring on the GPU on the layer's own clock; one pass draws the stack.
+  Eleven presets, the Ridges chains, three Generate themes (Echo Ridges, Picture Ridges,
+  Line Sea).
+- **Reaction : a multi-scale turing mode** (new `engine/turingSim.ts`) : several blur
+  scales compete at every point and the one with the least variation moves the value, so
+  patterns nest inside patterns and keep morphing; scales, their ratio and reach, step,
+  a cyclic symmetry about the center (the fine scales may take their own order), palettes
+  (three colors, height, two colors, contours, molten) lit by the relief, a click or a
+  drag pushes the field, `push ▸`, the loudness or each scale's own band drive the steps.
+  Gray-Scott stays the default : older sessions and presets load unchanged (the old
+  presets now name their mode). Nine presets, the Nested chains, three Generate themes
+  (Diatoms, Molten Land, Nested Patterns).
+
 ### Docs
 
 - **The documentation caught up with v1.3.6** : README (the Architecture map names the new

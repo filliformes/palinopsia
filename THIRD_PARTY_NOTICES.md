@@ -541,6 +541,37 @@ methods are free to build on; naming them is a matter of respect.
   https://doi.org/10.1287/opre.6.6.791. The One Line source's single line
   (`engine/oneLineModel.ts`, `workers/oneLineWorker.ts`), written for Palinopsia from
   the published methods; no code taken.
+- **Multigrid dual tilings** : N. G. de Bruijn, "Algebraic theory of Penrose's
+  non-periodic tilings of the plane. I" and "... II", *Indagationes Mathematicae
+  (Proceedings)* 84(1), 39–52 and 53–66 (1981), https://doi.org/10.1016/1385-7258(81)90016-0
+  and https://doi.org/10.1016/1385-7258(81)90017-2; and N. G. de Bruijn, "Dualization of
+  multigrids", *Journal de Physique Colloques* 47(C3), C3-9–C3-18 (1986),
+  https://doi.org/10.1051/jphyscol:1986302. Families of parallel lines, one per direction,
+  each shifted by an offset : every crossing of two lines becomes one rhombus, placed by
+  counting the lines of every family below it, and the rhombi tile the plane without
+  repeating (five directions give Penrose's tiling). The method behind the Quasicrystal
+  Tiling source (`engine/QuasiSource.ts`), written for Palinopsia from the published
+  method; no code taken.
+- **Multi-scale Turing patterns** : Jonathan McCabe, "Cyclic Symmetric Multi-Scale Turing
+  Patterns", *Proceedings of Bridges 2010: Mathematics, Music, Art, Architecture,
+  Culture* (Pécs), 387–390, https://archive.bridgesmathart.org/2010/bridges2010-387.html.
+  One value per cell; at each step, for several scales, the average over a small area (the
+  activator) against the average over a larger one (the inhibitor); the scale with the
+  least variation wins and moves the value up or down by its small amount, the field
+  renormalized to -1..1 every step; a cyclic symmetry by averaging the activator and the
+  inhibitor with their counterparts turned about the center, the fine and the coarse
+  scales possibly with different orders. The Reaction source's multi-scale turing mode
+  (`engine/turingSim.ts`), written for Palinopsia from the published method (its averages
+  taken as Gaussian blurs on a pyramid); no code taken.
+- **Hidden-line stacked curves** : drawing a function of two variables as a stack of
+  curves, each hidden where the curves in front of it already stand, is a classic of
+  computer plotting; a published treatment is T. J. Wright, "A Two-Space Solution to the
+  Hidden Line Problem for Plotting Functions of Two Variables", *IEEE Transactions on
+  Computers* C-22(1), 28–33 (1973), https://doi.org/10.1109/T-C.1973.223597. Behind the
+  Echo Lines source (`engine/EchoSource.ts`), whose per-pixel walk through the copies is
+  written for Palinopsia; no code taken. The wish for Quasicrystal Tiling, Echo Lines and
+  the multi-scale Reaction came from a study of music videos made by several visual
+  artists : ideas only, nothing in the app is named after them.
 - **Fast third-order texture filtering** : Christian Sigg and Markus Hadwiger, "Fast
   Third-Order Texture Filtering", *GPU Gems 2*, chapter 20 (Addison-Wesley, 2005). The
   cubic B-spline read from four bilinear lookups, which rounds and smooths the Automata

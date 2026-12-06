@@ -296,7 +296,7 @@ export function Inspector(): JSX.Element {
           edls: slot.collageEdls ?? []
         }
       }
-      if (slot.shaderId === 'lowercase' || slot.shaderId === 'gen-lattice' || slot.shaderId === 'gen-sandplate' || slot.shaderId === 'gen-fur' || slot.shaderId === 'gen-relief' || slot.shaderId === 'gen-diffuse' || slot.shaderId === 'gen-cells' || slot.shaderId === 'gen-brushes' || slot.shaderId === 'gen-pointcloud' || slot.shaderId === 'gen-terrain' || slot.shaderId === 'gen-gridmesh' || slot.shaderId === 'gen-strata' || slot.shaderId === 'gen-stamp' || slot.shaderId === 'gen-automata' || slot.shaderId === 'gen-oneline') {
+      if (slot.shaderId === 'lowercase' || slot.shaderId === 'gen-lattice' || slot.shaderId === 'gen-sandplate' || slot.shaderId === 'gen-fur' || slot.shaderId === 'gen-relief' || slot.shaderId === 'gen-diffuse' || slot.shaderId === 'gen-cells' || slot.shaderId === 'gen-brushes' || slot.shaderId === 'gen-pointcloud' || slot.shaderId === 'gen-terrain' || slot.shaderId === 'gen-gridmesh' || slot.shaderId === 'gen-strata' || slot.shaderId === 'gen-stamp' || slot.shaderId === 'gen-automata' || slot.shaderId === 'gen-oneline' || slot.shaderId === 'gen-quasi' || slot.shaderId === 'gen-echolines') {
         sideCfg = {
           ref: slot.sidechain ?? null,
           setRef: (r) => setSourceSidechain(li, sl, r),
@@ -305,6 +305,10 @@ export function Inspector(): JSX.Element {
           hint:
             slot.shaderId === 'gen-oneline'
               ? 'The picture the line draws, by SIDECHAIN : its light parts gather the dots (DOTS IN THE DARK : its dark parts), and one line runs through them all, following it as it moves (a film, the camera, Text, another source). Mute that layer to see only the drawing. None, or a dark layer = its own picture.'
+              : slot.shaderId === 'gen-quasi'
+              ? 'A layer whose picture colors the tiles when COLOR BY is sidechain mosaic : each rhombus takes the color under its center, so the picture comes back as a quasicrystal mosaic. None = the four colors.'
+              : slot.shaderId === 'gen-echolines'
+              ? 'A layer one ROW of which becomes the curve when SOURCE is sidechain row : its brightness along that row, copied back into the stack, so the picture passes through as a landscape. None = a flat line.'
               : slot.shaderId === 'gen-automata'
               ? 'A layer whose brightness behind each glyph sets how bold it stands, by SIDECHAIN : raise the sidechain control and the page becomes that picture written in glyphs (dark : none). None = the page on its own.'
               : slot.shaderId === 'gen-stamp'
