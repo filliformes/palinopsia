@@ -5,6 +5,29 @@ that CI builds into cross-platform releases.
 
 ## Unreleased
 
+### Changed
+
+- **Echo Lines** fills the whole dome : under full-dome fill every copy reaches across the
+  frame and the stack climbs to the far rim, so no black is left in the disc.
+- **Specimen** flows more gently : smaller eddies, a slower crawl and a longer loop by
+  default, so a surface breathes instead of running like a thick liquid.
+
+### Fixed
+
+- Dividing Cells : MATERIAL (clay, wet) and RIM LIGHT had stopped acting; every cell drew
+  as wax.
+- Echo Lines : with MIRROR on sides, a stroke on the left half drew nothing.
+- Folding Chain : a modulator or fader on BEADS started a new chain every frame; a new
+  count now waits until it holds. Random modulators and Macro banks leave BEADS alone.
+- Specimen : Body Pinch strokes piled up for the whole show (kept to the last 48); the
+  dice and Generate's motion no longer move EVEN or the bank, which reload the picture.
+- Hyperspace and Folding Chain : a frozen layer no longer lets its trail fade away.
+- One Line on a sidechained layer no longer draws its built-in picture for a moment first.
+- Reaction : PUSH pressed in Gray-Scott mode no longer saves up a burst for the multi-scale
+  mode, and a push no longer moves a frozen multi-scale field.
+- Quasicrystal Tiling : the four colors stay active under sidechain mosaic while no layer
+  is picked (they color the tiles then).
+
 ### Added
 
 - **Dividing Cells**, a new source (native, `engine/CellsSource.ts`, Organic section) : a mass of

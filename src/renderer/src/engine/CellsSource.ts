@@ -917,6 +917,11 @@ function seedRing(m: number): { pos: Float32Array; ring: number[][] } {
 interface Tex { tex: WebGLTexture; fbo: WebGLFramebuffer }
 
 export class CellsSource implements NativeGenerator {
+  // (uniform scratch, reused every frame)
+  private atlU = new Int32Array(14)
+  private offU = new Int32Array(28)
+  private szU = new Int32Array(28)
+  private palU = new Float32Array(15)
   private g: EngineGL
   private hashP: Prog
   private packP: Prog
@@ -1458,7 +1463,7 @@ export class CellsSource implements NativeGenerator {
     }
     this.cumBirths += nAfter - this.nUpper
     this.nUpper = nAfter
-    const atl = new Int32Array(14), off = new Int32Array(28), sz = new Int32Array(28)
+    const atl = this.atlU.fill(0), off = this.offU.fill(0), sz = this.szU.fill(0)
     sz[0] = TW
     sz[1] = H
     lv.forEach((L, k) => {
@@ -1701,10 +1706,12 @@ export class CellsSource implements NativeGenerator {
       .f1('uSize', size * (ring ? 1.45 : 1)).f1('uThrob', throb).f1('uGenMax', genMax)
       .i1('uLook', ring ? 0 : look).i1('uColorBy', colorBy).i1('uHasSide', this.side ? 1 : 0)
       .f3('uLd', ...Ld).f3('uLu', ...Lu).f3('uLv', ...Lv).f1('uLS', light.s)
-      .f1('uShadowK', shadowK).f1('uBias', !ring && look === 1 ? 0.8 : 0) // (a flat disc sits behind the ball the light map holds : banding).f1('uRim', clamp(num(I, 'rim', 0.3), 0, 1)).i1('uMat', mat)
+      .f1('uShadowK', shadowK)// (a flat disc sits behind the ball the light map holds : banding)
+      .f1('uBias', !ring && look === 1 ? 0.8 : 0)
+      .f1('uRim', clamp(num(I, 'rim', 0.3), 0, 1)).i1('uMat', mat)
       .f3('uLightCol', 1.0, 0.97, 0.92)
       .f1('uXray', 0.22 * Math.min(1.5, Math.pow(150000 / Math.max(2000, this.nRead), 0.35)))
-    const palF = new Float32Array(15)
+    const palF = this.palU.fill(0)
     pal.forEach((c, k) => palF.set(c, k * 3))
     gl.uniform3fv(p.u('uPal'), palF)
     g.bind(0, this.P[this.ps].tex)

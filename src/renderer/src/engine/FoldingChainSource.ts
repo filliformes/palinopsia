@@ -45,6 +45,8 @@ export class FoldingChainSource implements NativeGenerator {
   private clock = new SlotClock()
   private inputs: Record<string, number | number[]> = {}
   private N = 0
+  private pendN = 0
+  private pendAt = 0
   // the chain as last stepped : the worker's frame (or the main-thread model's)
   private P: Float32Array = new Float32Array(MAX_BEADS * 3)
   private spare: Float32Array | null = new Float32Array(MAX_BEADS * 3) // handed back to the worker
@@ -217,7 +219,14 @@ export class FoldingChainSource implements NativeGenerator {
     const dt = this.clock.tick(clockSec)
     const I = (k: string, d: number): number => this.I(k, d)
     const n = Math.max(128, Math.min(MAX_BEADS, Math.round(I('beads', 1536))))
-    if (n !== this.N) this.seed(n)
+    if (n !== this.N) {
+      // (the first chain at once; a new count only once it has held a moment : each
+      // count is a whole new chain, and a modulator or fader on BEADS reseeded it,
+      // trails wiped, every frame)
+      if (this.N === 0) this.seed(n)
+      else if (n !== this.pendN) { this.pendN = n; this.pendAt = performance.now() }
+      else if (performance.now() - this.pendAt > 400) this.seed(n)
+    }
 
     // ── what folds it : the buttons, the cycle, the beat ──
     if (this.edges.fold.fired(I('fold', 0))) this.folded = true

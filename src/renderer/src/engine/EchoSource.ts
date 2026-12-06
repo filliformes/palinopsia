@@ -30,6 +30,11 @@ const S = 512 // samples along the curve
 const H = 512 // rows of past (8.5 s at 60 rows a second)
 const RATE = 60
 const MAX_COPIES = 128
+// under dome fill : copies widened to reach the frame's sides, the stack spread up
+// to the frame's top (the disc's far rim), so no part of the disc stays empty
+const DOME_W = '1.1'
+const DOME_P = '0.35'
+const DOME_SPACING = 1.55
 
 const WRITE_FS = `${FS_HEAD}
 uniform sampler2D uAudio, uSide, uGest;
@@ -97,7 +102,7 @@ void main() {
 const SHOW_FS = `${FS_HEAD}
 uniform sampler2D uHist;
 uniform float uHead, uDelay, uTilt, uSpacing, uAmp, uWidth, uShift, uLine, uFog, uHW, uFront, uGroundA, uAbs;
-uniform int uCopies, uLook, uCount, uMirror, uDir, uFlow;
+uniform int uCopies, uLook, uCount, uMirror, uDir, uFlow, uDome;
 uniform vec3 uC[3];
 uniform vec3 uLineC, uGround;
 out vec4 o;
@@ -124,7 +129,10 @@ void main() {
     float amp = uAmp * s;
     // a copy only reaches as high as its loudest point
     if (P.y > base + amp * 2.6 + uLine * 2.0 / pxH) continue;
-    float wid = uWidth * 2.0 * uHW * s;
+    // on the dome every copy reaches across the frame (the fill spreads the frame's
+    // sides round the rim : a copy narrower than the frame leaves black wedges), the
+    // depth kept by a softer narrowing
+    float wid = uWidth * 2.0 * uHW * (uDome == 1 ? ${DOME_W} * pow(s / sLast, ${DOME_P}) : s);
     float cx = uShift * z * uHW;
     float u = (P.x - cx) / wid + 0.5;
     if (u < 0.0 || u > 1.0) continue;
@@ -183,6 +191,7 @@ export class EchoSource implements NativeGenerator {
   private prevT = 0
   private last: { u: number; v: number } | null = null
   private hw = 16 / 18
+  private colsU = new Float32Array(9)
 
   constructor(gl: WebGL2RenderingContext, private w: number, private h: number) {
     this.g = new EngineGL(gl, 'echolines')
@@ -235,10 +244,12 @@ export class EchoSource implements NativeGenerator {
 
   /** The front copy's frame : where a pointer lands on the curve. */
   private front(): { base: number; amp: number; wid: number; cx: number } {
+    const sLast = 1 / (1 + Math.max(0, Math.min(1, this.I('tilt', 0.6))) * 4)
+    const domeW = domeFill() > 0 ? Number(DOME_W) * Math.pow(1 / sLast, Number(DOME_P)) : 1
     return {
       base: this.frontLine(),
       amp: Math.max(0.001, this.I('amp', 0.22)),
-      wid: Math.max(0.05, this.I('width', 0.94)) * 2 * this.hw,
+      wid: Math.max(0.05, this.I('width', 0.94)) * 2 * this.hw * domeW,
       cx: 0
     }
   }
@@ -271,7 +282,9 @@ export class EchoSource implements NativeGenerator {
     const u = (X - f.cx) / f.wid + 0.5
     const val = Math.max(-2, Math.min(2.5, (Y - f.base) / f.amp))
     if (u < -0.05 || u > 1.05) return
-    const uc = Math.max(0, Math.min(1, u))
+    let uc = Math.max(0, Math.min(1, u))
+    // mirrored sides show the right half twice : a stroke on the left draws there too
+    if (Math.round(this.I('mirror', 0)) === 1) uc = 0.5 + Math.abs(uc - 0.5)
     if (this.last && ev.phase === 'move') {
       // fill in between two pointer events : a fast drag stays one line
       const n = Math.max(1, Math.ceil(Math.abs(uc - this.last.u) * S * 0.5))
@@ -376,7 +389,7 @@ export class EchoSource implements NativeGenerator {
     // show
     const M = Math.max(2, Math.min(MAX_COPIES, Math.round(I('copies', 48))))
     const delay = Math.max(0.2, Math.min((H - 3) / Math.max(1, M - 1), I('delay', 0.06) * RATE))
-    const cols = new Float32Array(9)
+    const cols = this.colsU
     const defs: Array<[number, number, number]> = [[1, 0.35, 0.31], [0.96, 0.9, 0.78], [0.16, 0.62, 0.56]]
     for (let i = 0; i < 3; i++) cols.set(col(this.inputs, `color${i + 1}`, defs[i]), i * 3)
     const [lr, lg, lb] = col(this.inputs, 'lineColor', [0, 0, 0])
@@ -391,7 +404,7 @@ export class EchoSource implements NativeGenerator {
       .f1('uHead', headRow - 1 + this.acc).f1('uAbs', this.head - 2 + this.acc)
       .f1('uDelay', delay)
       .f1('uTilt', Math.max(0, Math.min(1, I('tilt', 0.6))))
-      .f1('uSpacing', Math.max(0, I('spacing', 0.55)))
+      .f1('uSpacing', Math.max(0, I('spacing', 0.55)) * (domeFill() > 0 ? DOME_SPACING : 1))
       .f1('uAmp', Math.max(0, I('amp', 0.22)))
       .f1('uWidth', Math.max(0.05, I('width', 0.94)))
       .f1('uShift', I('shift', 0))
@@ -406,6 +419,7 @@ export class EchoSource implements NativeGenerator {
       .i1('uMirror', Math.max(0, Math.min(2, Math.round(I('mirror', 0)))))
       .i1('uDir', Math.round(I('direction', 0)) === 1 ? 1 : 0)
       .i1('uFlow', Math.round(I('colorFlow', 0)) === 1 ? 1 : 0)
+      .i1('uDome', domeFill() > 0 ? 1 : 0)
       .f3('uLineC', lr, lg, lb).f3('uGround', gr, gg, gb)
     g.bind(0, this.hist.tex)
     g.draw(targetFbo, this.w, this.h)

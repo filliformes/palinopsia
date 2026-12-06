@@ -2615,10 +2615,10 @@ export const GENERATORS: IsfShader[] = [
         { NAME: 'drift', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.5, LABEL: 'drift' },
         { NAME: 'flow', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.5, LABEL: 'flow' },
         { NAME: 'speed', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.3, LABEL: 'flow speed' },
-        { NAME: 'loop', TYPE: 'float', MIN: 0.5, MAX: 30, DEFAULT: 4, LABEL: 'loop (s)' },
+        { NAME: 'loop', TYPE: 'float', MIN: 0.5, MAX: 30, DEFAULT: 6, LABEL: 'loop (s)' },
         { NAME: 'along', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.6, LABEL: 'along the grain' },
         { NAME: 'downhill', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.3, LABEL: 'downhill' },
-        { NAME: 'swirl', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.4, LABEL: 'swirl' },
+        { NAME: 'swirl', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.2, LABEL: 'swirl' },
         { NAME: 'eddy', TYPE: 'float', MIN: 0.03, MAX: 2, DEFAULT: 0.35, LABEL: 'eddy size' },
         { NAME: 'evolve', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.3, LABEL: 'evolve' },
         { NAME: 'draw', TYPE: 'long', VALUES: [0, 1, 2], LABELS: ['arrows', 'paint the mask', 'erase the mask'], DEFAULT: 0, LABEL: 'the pointer draws' },
@@ -2645,7 +2645,7 @@ export const GENERATORS: IsfShader[] = [
       read: [0, 0], sample: [0, 7], scan: [0, 0], every: [0, 0], fade: [1, 3], even: [0.4, 0.8],
       winX: [0.25, 0.75], winY: [0.25, 0.75], size: [0.05, 0.5], fill: [0, 4], tile: [0.2, 1.2], spread: [0.2, 1.5], turn: [0, 0.5],
       life: [2, 10], density: [0.7, 1.8], seed: [0, 9999], travel: [0, 4], pace: [0.1, 0.6], heading: [-3.1416, 3.1416], hop: [2, 10], sync: [0, 0],
-      breathe: [0, 0.4], drift: [0.3, 0.8], flow: [0.2, 0.9], speed: [0.15, 0.7], loop: [2, 8], along: [0.2, 1], downhill: [0, 0.7], swirl: [0, 0.8],
+      breathe: [0, 0.4], drift: [0.3, 0.8], flow: [0.15, 0.7], speed: [0.1, 0.5], loop: [4, 10], along: [0.2, 1], downhill: [0, 0.5], swirl: [0, 0.4],
       eddy: [0.15, 0.8], evolve: [0.1, 0.6], draw: [0, 0], brush: [0.08, 0.08], reach: [0.12, 0.12], arrows: [1, 1], mask: [0, 0],
       relief: [0, 0.7], lightAngle: [-3.1416, 3.1416], lightHeight: [0.3, 0.9], orbit: [0, 0.4], show: [0, 0], saturation: [0.7, 1.3], brightness: [0.9, 1.2], contrast: [0.9, 1.3]
     }

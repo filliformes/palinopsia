@@ -162,13 +162,13 @@ export class ReactionSource implements NativeGenerator {
   update(inputs: Record<string, number | number[]>): void {
     this.inputs = { ...inputs }
     if (this.regrow.fired(num(inputs, 'reseed', 0))) this.regrowNow()
-    if (this.pushEv.fired(num(inputs, 'push', 0))) this.pushRandom()
+    if (this.pushEv.fired(num(inputs, 'push', 0)) && this.mode() === 1) this.pushRandom()
   }
 
   setInput(name: string, value: number | number[]): void {
     this.inputs[name] = value
     if (name === 'reseed' && typeof value === 'number' && this.regrow.fired(value)) this.regrowNow()
-    if (name === 'push' && typeof value === 'number' && this.pushEv.fired(value)) this.pushRandom()
+    if (name === 'push' && typeof value === 'number' && this.pushEv.fired(value) && this.mode() === 1) this.pushRandom()
   }
 
   feed(audio: WebGLTexture | null): void {

@@ -212,6 +212,8 @@ export class OneLineSource implements NativeGenerator {
   private sentAt = -1e9 // T of the last request
   private sentWall = 0
   private started = false
+  /** when a sidechained start began waiting for the layer's first readback */
+  private holdSince = 0
   private redrawAsk: { u: number; v: number } | null = null
   private evRedraw = new Edge()
   // the dots, by id : where each glides from and to
@@ -321,7 +323,8 @@ export class OneLineSource implements NativeGenerator {
     const st = new Stipple(this.rand)
     const aw = Math.max(16, Math.round(Math.sqrt(9000 * s.aspect))), ah = Math.max(16, Math.round(9000 / aw))
     st.setGrid(aw, ah)
-    const sum = buildDensity(st.rho, aw, ah, s.aspect, s.tone, null, s.picture, this.picT)
+    const src = this.side && this.lum ? { lum: this.lum, gw: this.lumW, gh: this.lumH } : null
+    const sum = buildDensity(st.rho, aw, ah, s.aspect, s.tone, src, s.picture, this.picT)
     if (sum <= 0) st.rho.fill(1)
     st.finishDensity()
     st.resize(n0)
@@ -530,10 +533,16 @@ export class OneLineSource implements NativeGenerator {
     if (this.evRedraw.fired(num(I, 'redraw', 0))) this.redrawAsk = { u: -1, v: -1 }
 
     this.readSide(rate)
-    if (!this.started) {
+    // (a sidechained start waits up to half a second for the layer's first readback :
+    // else the built-in picture is drawn first, then the dots move over to the layer)
+    const holdForSide = !this.started && !!this.side && !this.lum &&
+      performance.now() - (this.holdSince ||= performance.now()) < 500
+    if (!this.started && !holdForSide) {
       this.started = true
       const seed = this.roughStart(s)
       this.ask(s, seed)
+    } else if (holdForSide) {
+      // the paper only, until the layer is read
     } else if (!this.waiting ? this.T - this.sentAt >= 1 / rate || (this.redrawAsk && dt > 0) : performance.now() - this.sentWall > 3000) {
       // (frozen : no new update, the picture holds; 3 s without an answer : ask again)
       if (dt > 0 || this.redrawAsk || this.waiting) this.ask(s)

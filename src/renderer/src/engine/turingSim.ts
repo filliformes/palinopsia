@@ -273,7 +273,9 @@ export class TuringSim {
     this.acc = Math.min(4, this.acc + dt * 60 * Math.max(0, rate))
     let n = Math.floor(this.acc)
     this.acc -= n
-    if (this.inj.length && n === 0) n = 1
+    // a push lands at once, but only while the slot's clock runs (frozen or at rate
+    // 0 it waits : freeze holds every generator)
+    if (this.inj.length && n === 0 && dt > 0 && rate > 0) n = 1
     for (let i = 0; i < n; i++) this.step(p, audio, blank)
   }
 

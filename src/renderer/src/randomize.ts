@@ -267,6 +267,13 @@ const RANDOMIZE_SKIP: Record<string, RegExp> = {
 // deals it : inputs that re-cut or re-wind the whole picture in one frame when
 // nudged (Break's pane and its pace, Droste's winding and the center put there by
 // hand). The themes' motion skips the same (Broken Glass, Endless Spiral).
+/** Source inputs a random modulator or Macro bank never moves : each new value
+ *  restarts the source (a new chain, the picture read again from its file). */
+const SOURCE_DICE_SKIP: Record<string, RegExp> = {
+  'gen-foldchain': /^beads$/,
+  'gen-specimen': /^(even|scan|every|fade)$/
+}
+
 const NUDGE_SKIP: Record<string, RegExp> = {
   'fx-break': /^(every|sync|after|time|shards|rings)$/,
   'fx-droste': /^(strands|arms|shape|cx|cy)$/
@@ -555,13 +562,15 @@ export function collectFloatTargets(c: CompositionState): ModTarget[] {
   }
   c.layers.forEach((l, li) => {
     if (l.sourceA.shaderId) {
+      const skip = SOURCE_DICE_SKIP[l.sourceA.shaderId]
       for (const d of inputsForShader(l.sourceA.shaderId)) {
-        if (d.type === 'float') out.push({ kind: 'source', layer: li, slot: 'A', input: d.name })
+        if (d.type === 'float' && !skip?.test(d.name)) out.push({ kind: 'source', layer: li, slot: 'A', input: d.name })
       }
     }
     if (l.sourceB?.shaderId) {
+      const skip = SOURCE_DICE_SKIP[l.sourceB.shaderId]
       for (const d of inputsForShader(l.sourceB.shaderId)) {
-        if (d.type === 'float') out.push({ kind: 'source', layer: li, slot: 'B', input: d.name })
+        if (d.type === 'float' && !skip?.test(d.name)) out.push({ kind: 'source', layer: li, slot: 'B', input: d.name })
       }
     }
     addFxTargets(l.sourceAFx, { kind: 'sourceA', layer: li })

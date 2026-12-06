@@ -56,6 +56,8 @@ const FIELD_SIDE = 512
 const FIELD_SIDE_LIVE = 256
 /** The drawn arrows and mask, in frame space : this many rows. */
 const DRAW_ROWS = 90
+/** The hand-drawn (never logged) strokes kept live at most. */
+const LIVE_MAX = 48
 /** A picture file Chromium can't decode is converted once (main : picture:playable). */
 const NEEDS_CONVERT = /\.(tiff?|heic|heif)$/i
 
@@ -355,7 +357,8 @@ vec2 flowAt(vec2 p, vec2 fuv, out float still) {
   if (gl > 1e-5) v += uDown * -gr / gl * min(1.0, gl * 6.0);
   // round slow eddies
   vec3 n = og_noised(p / uEddy + uSwirlT * vec2(0.31, 0.17));
-  v += uSwirl * vec2(n.z, -n.y) * 1.4;
+  // (gentle : strong eddies turned every surface into a slow fatty liquid, 12-06)
+  v += uSwirl * vec2(n.z, -n.y) * 0.7;
   // the arrows drawn : near them they take over
   vec4 d = texture(uDraw, fuv);
   float la = length(d.xy);
@@ -387,8 +390,8 @@ void main() {
     float f0 = fract(tt), f1 = fract(tt + 0.5);
     float k0 = mod(floor(tt), 4096.0), k1 = mod(floor(tt + 0.5), 4096.0);
     float moving = clamp(length(F) * 40.0, 0.0, 1.0);
-    vec2 j0 = (og_hash2(vec2(k0, 1.7)) - 0.5) * uEvolve * 0.6 * moving;
-    vec2 j1 = (og_hash2(vec2(k1, 5.3)) - 0.5) * uEvolve * 0.6 * moving;
+    vec2 j0 = (og_hash2(vec2(k0, 1.7)) - 0.5) * uEvolve * 0.3 * moving;
+    vec2 j1 = (og_hash2(vec2(k1, 5.3)) - 0.5) * uEvolve * 0.3 * moving;
     vec3 c0 = sampleAt(p - F * f0 * uLoop + j0);
     vec3 c1 = sampleAt(p - F * f1 * uLoop + j1);
     float w0 = 1.0 - abs(2.0 * f0 - 1.0), w1 = 1.0 - w0;
@@ -731,6 +734,13 @@ export class SpecimenSource implements NativeGenerator {
           : { kind: LOG_MASK, ev: [tool === TOOL_ERASE ? 0 : 1, clamp(num(this.inputs, 'brush', 0.08), 0.005, 0.5), ev.u, ev.v], id: 1 + Math.floor(Math.random() * 1e9) }
       this.pointers.set(ev.pid, { s, commit: ev.commit })
       this.liveStrokes.push(s)
+      // a hand's strokes (Body Pinch) stay live, never logged : keep the last 48 (a
+      // whole show of pinches piled up, redrawn on every move, the arrows taking over)
+      if (this.liveStrokes.length > LIVE_MAX) {
+        const busy = new Set([...this.pointers.values()].map((p) => p.s))
+        const k = this.liveStrokes.findIndex((x) => !busy.has(x))
+        if (k >= 0) this.liveStrokes.splice(k, 1)
+      }
       this.drawDirty = true
       return
     }
@@ -1381,8 +1391,8 @@ export class SpecimenSource implements NativeGenerator {
     p.f1('uTile', tile).f1('uSpread', clamp(num(I, 'spread', 0.6), 0, 4)).f1('uTurn', clamp(num(I, 'turn', 0.15), 0, 1))
     p.f1('uSeed', num(I, 'seed', 1) * 0.6180339 + this.seedOffset * 1.7).f1('uLife', clamp(num(I, 'life', 4), 0.2, 60)).f1('uDens', clamp(num(I, 'density', 1), 0.3, 4))
     p.f1('uT', this.t)
-    p.f1('uFlowOn', flowOn ? 1 : 0).f1('uAlong', clamp(num(I, 'along', 0.6), 0, 1) * flow).f1('uDown', clamp(num(I, 'downhill', 0.3), 0, 1) * flow).f1('uSwirl', clamp(num(I, 'swirl', 0.4), 0, 1) * flow)
-    p.f1('uEddy', clamp(num(I, 'eddy', 0.35), 0.03, 2)).f1('uSpeed', clamp(num(I, 'speed', 0.3), 0, 1) * 0.06).f1('uLoop', clamp(num(I, 'loop', 4), 0.5, 30))
+    p.f1('uFlowOn', flowOn ? 1 : 0).f1('uAlong', clamp(num(I, 'along', 0.6), 0, 1) * flow).f1('uDown', clamp(num(I, 'downhill', 0.3), 0, 1) * flow).f1('uSwirl', clamp(num(I, 'swirl', 0.2), 0, 1) * flow)
+    p.f1('uEddy', clamp(num(I, 'eddy', 0.35), 0.03, 2)).f1('uSpeed', clamp(num(I, 'speed', 0.3), 0, 1) * 0.035).f1('uLoop', clamp(num(I, 'loop', 6), 0.5, 30))
     p.f1('uEvolve', clamp(num(I, 'evolve', 0.3), 0, 1)).f1('uSwirlT', this.swirlT)
     p.f2('uHead', Math.cos(head), Math.sin(head)).f1('uArrows', arrows).f1('uHasPaint', this.hasPaint ? 1 : 0).f1('uInvert', num(I, 'invert', 0) >= 0.5 ? 1 : 0)
     p.i1('uKey', clamp(Math.round(num(I, 'mask', 0)), 0, 2))

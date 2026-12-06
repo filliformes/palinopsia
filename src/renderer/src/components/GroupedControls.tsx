@@ -929,13 +929,13 @@ const DIMS: Record<string, (q: Dim) => Why> = {
   },
   // Quasicrystal Tiling : the lines need outlines, the fills need fills; the colors
   // follow COLOR BY; the waves' clock is the rate or the beat
-  'gen-quasi': ({ zero, is, isnt }) => {
+  'gen-quasi': ({ zero, is, isnt, side }) => {
     const d: Why = {}
     if (is('draw', 0)) put(d, ['line', 'lineColor', 'pulse'], 'Draw is fills : no lines.')
     if (is('draw', 1)) put(d, ['colorBy', 'shade', 'vary', 'rings', 'color1', 'color2', 'color3', 'color4'], 'Draw is outlines : the tiles show the ground.')
     else {
       if (isnt('colorBy', 2)) put(d, ['rings'], 'Only color by distance draws rings.')
-      if (is('colorBy', 3)) put(d, ['color1', 'color2', 'color3', 'color4'], 'The sidechain layer colors the tiles (its own colors when none is picked).')
+      if (is('colorBy', 3) && side) put(d, ['color1', 'color2', 'color3', 'color4'], 'The sidechain layer colors the tiles.')
       else if (is('colorBy', 4)) put(d, ['color3', 'color4'], 'Two-tone : only the first two colors.')
     }
     if (zero('flash')) put(d, ['flashColor'], 'Flip flash is at 0.')

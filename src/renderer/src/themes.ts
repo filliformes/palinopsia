@@ -925,7 +925,7 @@ export const THEMES: Theme[] = [
     blends: ['normal'], layers: [1, 1], useB: 0, feedback: 0, density: 0.5, drift: 0.2,
     vibe: { mixSrc: 1 },
     context: { trails: 0, haze: 0, bloom: 0, depth: 0, lightGlow: 0, pbrTexture: 0 },
-    motion: { ...SLOW, rate: [0.005, 0.03], skip: '^(read|sample|scan|next|every|fade|fill|seed|reshuffle|travel|sync|draw|mask|invert|undo|clear|show|tile|life|hop|loop|arrows|brush|reach|bloom|lift|haze)$' }
+    motion: { ...SLOW, rate: [0.005, 0.03], skip: '^(read|sample|scan|next|every|fade|even|fill|seed|reshuffle|travel|sync|draw|mask|invert|undo|clear|show|tile|life|hop|loop|arrows|brush|reach|bloom|lift|haze)$' }
   }),
   mk({
     id: 'raking-light', name: 'Raking Light', family: 'Living Surfaces',
@@ -945,7 +945,7 @@ export const THEMES: Theme[] = [
     blends: ['normal'], layers: [1, 1], useB: 0, feedback: 0, density: 0.5, drift: 0.2,
     vibe: { mixSrc: 1 },
     context: { trails: 0, haze: 0, bloom: 0, depth: 0, lightGlow: 0, pbrTexture: 0 },
-    motion: { ...SLOW, rate: [0.005, 0.02], skip: '^(read|sample|scan|next|every|fade|fill|seed|reshuffle|travel|sync|draw|mask|invert|undo|clear|show|tile|life|hop|loop|arrows|brush|reach|bloom|lift|haze)$' }
+    motion: { ...SLOW, rate: [0.005, 0.02], skip: '^(read|sample|scan|next|every|fade|even|fill|seed|reshuffle|travel|sync|draw|mask|invert|undo|clear|show|tile|life|hop|loop|arrows|brush|reach|bloom|lift|haze)$' }
   }),
   mk({
     id: 'sampled-layer', name: 'Sampled Layer', family: 'Living Surfaces',
@@ -968,7 +968,7 @@ export const THEMES: Theme[] = [
     blends: ['normal'], layers: [2, 2], useB: 0, feedback: 0, density: 0.5, drift: 0.2,
     vibe: { mixSrc: 1 },
     context: { trails: 0, haze: 0, bloom: 0, depth: 0, lightGlow: 0, pbrTexture: 0 },
-    motion: { ...SLOW, rate: [0.005, 0.03], skip: '^(read|sample|scan|next|every|fade|fill|seed|reshuffle|travel|sync|draw|mask|invert|undo|clear|show|tile|life|hop|loop|arrows|brush|reach|bloom|lift|haze)$' }
+    motion: { ...SLOW, rate: [0.005, 0.03], skip: '^(read|sample|scan|next|every|fade|even|fill|seed|reshuffle|travel|sync|draw|mask|invert|undo|clear|show|tile|life|hop|loop|arrows|brush|reach|bloom|lift|haze)$' }
   }),
   mk({
     id: 'cross-loop', name: 'Cross Loop', family: 'Feedback / Afterimage',

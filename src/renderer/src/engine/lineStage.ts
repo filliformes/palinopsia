@@ -555,13 +555,17 @@ export class LineStage {
         this.memLive = false
       }
       // the memory keeps `trail` of itself over a 60th of a second, whatever the rate
-      const keep = this.memLive ? Math.pow(Math.min(0.985, look.trail), Math.max(0, dt) * 60) : 0
-      this.trailP.use().i1('uOld', 0).i1('uNew', 1).f1('uKeep', keep)
-      g.bind(0, this.mem[0].tex)
-      g.bind(1, this.line.tex)
-      g.draw(this.mem[1].fbo, w, h)
-      this.mem = [this.mem[1], this.mem[0]]
-      this.memLive = true
+      // (frozen : the memory holds as it is : the pass would still take its last half
+      // level off every frame and the trail would fade away under the freeze)
+      if (!(this.memLive && dt <= 0)) {
+        const keep = this.memLive ? Math.pow(Math.min(0.985, look.trail), Math.max(0, dt) * 60) : 0
+        this.trailP.use().i1('uOld', 0).i1('uNew', 1).f1('uKeep', keep)
+        g.bind(0, this.mem[0].tex)
+        g.bind(1, this.line.tex)
+        g.draw(this.mem[1].fbo, w, h)
+        this.mem = [this.mem[1], this.mem[0]]
+        this.memLive = true
+      }
       shown = this.mem[0]
     } else if (this.mem) {
       g.freeTarget(this.mem[0])
