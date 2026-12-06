@@ -33,6 +33,7 @@ import { StrataSource } from './StrataSource'
 import { DiffusionSource } from './DiffusionSource'
 import { CellsSource } from './CellsSource'
 import { StampSource } from './StampSource'
+import { SpecimenSource } from './SpecimenSource'
 import { AutomataSource, warmAutomata } from './AutomataSource'
 import { OneLineSource, warmOneLine } from './OneLineSource'
 import { QuasiSource } from './QuasiSource'
@@ -130,6 +131,7 @@ const REGISTRY: Record<string, Factory> = {
   'gen-diffuse': (gl, w, h) => new DiffusionSource(gl, w, h),
   'gen-cells': (gl, w, h) => new CellsSource(gl, w, h),
   'gen-stamp': (gl, w, h) => new StampSource(gl, w, h),
+  'gen-specimen': (gl, w, h) => new SpecimenSource(gl, w, h),
   'gen-automata': (gl, w, h) => new AutomataSource(gl, w, h),
   'gen-oneline': (gl, w, h) => new OneLineSource(gl, w, h),
   'gen-quasi': (gl, w, h) => new QuasiSource(gl, w, h),

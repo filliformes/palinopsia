@@ -164,7 +164,7 @@ const api: ExposedApi = {
   videoProbe: (path: string) => ipcRenderer.invoke('video:probe', path),
   videoConvert: (path: string) => ipcRenderer.invoke('video:convert', path),
   videoCacheDir: () => ipcRenderer.invoke('video:cacheDir') as Promise<string>,
-  videoListFolder: (dir: string, kind?: 'audio') => ipcRenderer.invoke('video:listFolder', dir, kind),
+  videoListFolder: (dir: string, kind?: 'audio' | 'picture') => ipcRenderer.invoke('video:listFolder', dir, kind),
   videoKeyframes: (path: string) => ipcRenderer.invoke('video:keyframes', path),
   onVideoConvertProgress: (cb: (p: { path: string; pct: number }) => void) => {
     const h = (_e: Electron.IpcRendererEvent, p: { path: string; pct: number }): void => cb(p)
@@ -196,6 +196,8 @@ const api: ExposedApi = {
   collageAudio: (path: string) => ipcRenderer.invoke('collage:audio', path),
   audioAnalysis: (path: string) => ipcRenderer.invoke('audio:analysis', path),
   audioPlayable: (path: string, force?: boolean) => ipcRenderer.invoke('audio:playable', path, force),
+  // Specimen : a picture the renderer can decode (the file, or a PNG copy of a TIFF / HEIC)
+  picturePlayable: (path: string) => ipcRenderer.invoke('picture:playable', path),
   onCollageProgress: (cb: (p: { done: number; total: number; file: string }) => void) => {
     const h = (_e: Electron.IpcRendererEvent, p: { done: number; total: number; file: string }): void => cb(p)
     ipcRenderer.on('collage:progress', h)
