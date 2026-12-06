@@ -177,6 +177,8 @@ export class QuasiSource implements NativeGenerator {
   private hist: Array<{ t: number; g: Float64Array }> = []
   private waves: Wave[] = []
   private passed = 0
+  private Sx = 0
+  private Sy = 0
   private count = 0
   private E = new Float64Array(MAX_G * 2)
   private G = 5
@@ -284,8 +286,10 @@ export class QuasiSource implements NativeGenerator {
   /** The constant part of the dual map : V(q) ≈ (G/2) q + c. */
   private offsetC(): [number, number] {
     let cx = 0, cy = 0
+    // (a wave gone by adds one to every count : an even fold's floor has moved by
+    // S = Σ e_j under it, one band at a time, and the view's window follows)
     for (let j = 0; j < this.G; j++) {
-      const v = this.gamma[j] - 0.5
+      const v = this.gamma[j] + this.passed - 0.5
       cx += v * this.E[2 * j]
       cy += v * this.E[2 * j + 1]
     }
@@ -311,7 +315,8 @@ export class QuasiSource implements NativeGenerator {
     for (const w of this.waves) {
       if (t < w.t0) continue
       const ex = qx - w.x, ey = qy - w.y
-      const d = Math.sqrt(ex * ex + ey * ey) - (t - w.t0) * ws
+      // (the band starts just outside its center : a new wave grows from nothing)
+      const d = Math.sqrt(ex * ex + ey * ey) - (t - w.t0) * ws + ww
       if (d <= -ww) v += 1
       else if (d < ww) {
         const x = (d + ww) / (2 * ww)
@@ -419,6 +424,9 @@ export class QuasiSource implements NativeGenerator {
       this.E[2 * j] = Math.cos((TAU * j) / m)
       this.E[2 * j + 1] = Math.sin((TAU * j) / m)
     }
+    this.Sx = 0
+    this.Sy = 0
+    if (m % 2 === 0) for (let j = 0; j < G; j++) { this.Sx += this.E[2 * j]; this.Sy += this.E[2 * j + 1] }
     // the offsets : a fixed generic set, wandering on the drift clock, pushed by the bands
     this.gt += dt * Math.max(0, I('drift', 0.6))
     const wander = Math.max(0, I('wander', 0.5))
@@ -463,7 +471,7 @@ export class QuasiSource implements NativeGenerator {
     const [ws, ww] = this.waveParams()
     for (let i = this.waves.length - 1; i >= 0; i--) {
       const w = this.waves[i]
-      if ((this.t - 1 - w.t0) * ws - ww > Math.hypot(w.x - pcx, w.y - pcy) + Rq + 1) {
+      if ((this.t - 1 - w.t0) * ws - 2 * ww > Math.hypot(w.x - pcx, w.y - pcy) + Rq + 1) {
         this.waves.splice(i, 1)
         this.passed += 1
       }
@@ -482,7 +490,9 @@ export class QuasiSource implements NativeGenerator {
     // the view in grid space : a rectangle round pc (axes a1, a2), with room for
     // how far a tile sits from the plain dual map and for the waves' shift
     const a1x = cosR, a1y = -sinR, a2x = sinR, a2y = cosR
-    const mq = 0.7 + 2 / G // a tile sits within ~0.64 of the plain map, plus its own size
+    // a tile sits within ~0.64 of the plain map, plus its own size; a wave on its way
+    // moves an even fold's floor by up to S under it
+    const mq = 0.7 + 2 / G + this.waves.length * Math.hypot(this.Sx, this.Sy) * k2
     const hx = (this.hw / this.size + 2) * k2 + mq, hy = (0.5 / this.size + 2) * k2 + mq
     // (with no wave the crossings along a line are exact : no slack)
     const slack = this.waves.length
