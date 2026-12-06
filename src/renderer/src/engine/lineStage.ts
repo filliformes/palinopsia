@@ -103,6 +103,7 @@ uniform float uHaloK;    // the near glow's reach, in half-widths (0 : none)
 uniform float uFade;     // the far side dims (0 : none)
 uniform float uNear, uFar;
 uniform float uOutline;  // the tube's ink outline, pixels
+uniform highp int uTube;       // 1 : lit tubes (their joints tucked), 0 : lines
 out vec2 vL;
 out float vLen, vRad;
 flat out int vCaps;
@@ -126,6 +127,10 @@ void main() {
   vec2 p0 = toPx(v0), p1 = toPx(v1);
   float dm = 0.5 * (d0 + d1);
   float rad = uW * aC.w * mix(1.0, clamp(uRefD / dm, 0.25, 4.0), uPersp);
+  // never wider than 3 % of the frame's height : a tube seen from close up keeps the
+  // fill (and the GPU) in bounds (the chain's knot at zoom 3 filled the dome with
+  // tubes 200 px wide, every layer of them shaded)
+  rad = min(rad, uRes.y * 0.03 * max(1.0, aC.w));
   float b0 = aA.w, b1 = aB.w;
   if (rad < 0.5) { b0 *= rad / 0.5; b1 *= rad / 0.5; rad = 0.5; }
   // the far side dims : by depth past the reference
@@ -136,8 +141,16 @@ void main() {
   vec2 dir = L > 1e-3 ? sg / L : vec2(1.0, 0.0);
   vec2 nrm = vec2(-dir.y, dir.x);
   float ex = rad * max(1.0, uHaloK) + uOutline + 1.0;
+  // along the segment the quad reaches past an end only as far as that end needs :
+  // a round end its whole reach, a joint inside a curve a pixel (a line) or 0.4 of
+  // the radius (a tube, its flat-cut end tucked into the next one). Reaching the
+  // full radius at every joint drew each short piece of a fat tube 16 times over
+  // (the Folding Chain at zoom 3 fell to 26 fps on the dome).
+  int caps = int(aD.w + 0.5);
+  float joint = uTube == 1 ? 0.4 * rad + 1.0 : 1.0;
+  float e0 = (caps & 1) == 1 ? ex : joint, e1 = (caps & 2) == 2 ? ex : joint;
   int vid = gl_VertexID;
-  float a = (vid & 1) == 0 ? -ex : L + ex;
+  float a = (vid & 1) == 0 ? -e0 : L + e1;
   float b = (vid & 2) == 0 ? -ex : ex;
   vec2 px = p0 + dir * a + nrm * b;
   vL = vec2(a, b);
@@ -160,7 +173,7 @@ flat in int vCaps;
 in vec3 vC0, vC1;
 in float vB0, vB1;
 in float vZ;
-uniform int uTube;
+uniform highp int uTube;
 uniform float uHalo;     // the near glow's strength
 uniform float uHaloK;
 uniform float uOutline;
@@ -174,12 +187,15 @@ void main() {
   float x = vL.x, y = vL.y;
   float t = clamp(x / max(vLen, 1e-4), 0.0, 1.0);
   // (a tube is round at every joint : the depth test hides the overlap)
-  bool r0 = uTube == 1 || (vCaps & 1) == 1, r1 = uTube == 1 || (vCaps & 2) == 2;
+  bool r0 = (vCaps & 1) == 1, r1 = (vCaps & 2) == 2;
   // distance : across inside the segment; past a round end, to the end point;
   // past a flat end, across only, cut off at the end (a joint)
   float along = 0.0, cut = 1.0;
-  if (x < 0.0) { if (r0) along = -x; else cut = clamp(x + 0.5, 0.0, 1.0); }
-  else if (x > vLen) { if (r1) along = x - vLen; else cut = clamp(vLen - x + 0.5, 0.0, 1.0); }
+  // (a tube's joint : the cylinder runs on 0.4 of its radius past the end, flat cut,
+  // the depth test sorting it out with the next piece)
+  float tuck = uTube == 1 ? 0.4 * vRad : 0.0;
+  if (x < 0.0) { if (r0) along = -x; else cut = clamp(x + tuck + 0.5, 0.0, 1.0); }
+  else if (x > vLen) { if (r1) along = x - vLen; else cut = clamp(vLen + tuck - x + 0.5, 0.0, 1.0); }
   float d = length(vec2(along, y));
   vec3 col = mix(vC0, vC1, t) * mix(vB0, vB1, t);
   if (uSide > 0.0) {
