@@ -217,10 +217,13 @@ vec2 hexPos(vec2 v) { return vec2(v.x + 0.5 * v.y, 0.8660254 * v.y) / 3.4641016;
 // The relief light on one sample : its brightness is its height.
 float shade(vec2 uv, float a) {
   if (uRelief <= 0.0) return 1.0;
-  float e = exp2(uLod) / float(textureSize(uPic, 0).y) * 1.5;
-  float h = lum(pic(uv));
-  float gx = lum(pic(uv + vec2(e / uUnits.x * uUnits.y, 0.0))) - h;
-  float gy = lum(pic(uv + vec2(0.0, e))) - h;
+  // (read one level coarser, over two of its texels : a magnified picture's 8 x 8
+  // JPEG blocks and its sensor noise lit as relief made a checkerboard, 12-05)
+  float sl = uLod + 1.0;
+  float e = exp2(sl) / float(textureSize(uPic, 0).y) * 2.0;
+  float h = lum(textureLod(uPic, mirror2(uv), sl).rgb);
+  float gx = (lum(textureLod(uPic, mirror2(uv + vec2(e / uUnits.x * uUnits.y, 0.0)), sl).rgb) - h) * 0.75;
+  float gy = (lum(textureLod(uPic, mirror2(uv + vec2(0.0, e)), sl).rgb) - h) * 0.75;
   vec3 n = normalize(vec3(-rot(-a) * vec2(gx, gy) * 8.0 * uRelief, 1.0));
   float k = dot(n, uLight) / max(uLight.z, 0.08);
   return clamp(mix(1.0, k, min(1.0, uRelief * 1.4)), 0.0, 2.2);
@@ -821,13 +824,18 @@ export class SpecimenSource implements NativeGenerator {
         paint = true
         const add = s.ev[0] >= 0.5
         const r = clamp(s.ev[1], 0.005, 0.5)
+        // (each step a capsule from the point before : a quick drag spaced its dabs
+        // wide apart and the mask's edge came out scalloped)
         for (let k = 2; k + 1 < s.ev.length; k += 2) {
           const cx = (s.ev[k] - 0.5) * fa, cy = s.ev[k + 1] - 0.5
-          const i0 = Math.max(0, Math.floor(((cx - r) / fa + 0.5) * W)), i1 = Math.min(W - 1, Math.ceil(((cx + r) / fa + 0.5) * W))
-          const j0 = Math.max(0, Math.floor((cy - r + 0.5) * H)), j1 = Math.min(H - 1, Math.ceil((cy + r + 0.5) * H))
+          const px0 = k >= 4 ? (s.ev[k - 2] - 0.5) * fa : cx, py0 = k >= 4 ? s.ev[k - 1] - 0.5 : cy
+          const sx = cx - px0, sy = cy - py0, sl2 = sx * sx + sy * sy
+          const i0 = Math.max(0, Math.floor(((Math.min(cx, px0) - r) / fa + 0.5) * W)), i1 = Math.min(W - 1, Math.ceil(((Math.max(cx, px0) + r) / fa + 0.5) * W))
+          const j0 = Math.max(0, Math.floor((Math.min(cy, py0) - r + 0.5) * H)), j1 = Math.min(H - 1, Math.ceil((Math.max(cy, py0) + r + 0.5) * H))
           for (let j = j0; j <= j1; j++) {
             for (let i = i0; i <= i1; i++) {
-              const d = Math.hypot(tx(i) - cx, ty(j) - cy)
+              const t = sl2 > 1e-12 ? clamp(((tx(i) - px0) * sx + (ty(j) - py0) * sy) / sl2, 0, 1) : 1
+              const d = Math.hypot(tx(i) - (px0 + sx * t), ty(j) - (py0 + sy * t))
               if (d >= r) continue
               const x = clamp((r - d) / (r * 0.5), 0, 1)
               const kk = x * x * (3 - 2 * x)
@@ -1091,12 +1099,15 @@ export class SpecimenSource implements NativeGenerator {
     if (u.fresh) { u.fresh = false; return }
     const gl = this.g.gl
     if (u.next >= u.bands.length) {
-      this.upload = null
       if (u.mips) {
+        // (its mipmaps a frame of their own, the picture made the next)
         gl.bindTexture(gl.TEXTURE_2D, u.raw)
         gl.generateMipmap(gl.TEXTURE_2D)
         gl.bindTexture(gl.TEXTURE_2D, null)
+        u.mips = false
+        return
       }
+      this.upload = null
       const made = this.build(u.raw, u.w, u.h, true, null, u.key, FIELD_SIDE)
       gl.deleteTexture(u.raw)
       if (made) this.adopt(made)
