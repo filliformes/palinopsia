@@ -890,9 +890,10 @@ export const THEMES: Theme[] = [
     palette: [K, [0.2, 0.18, 0.2, 1], [0.84, 0.8, 0.86, 1]],
     sources: ['gen-specimen'],
     // the picture, muted : seen only through Specimen reading it (lit, textured
-    // sources : Organic and a Dye Field still pooling read as a dark slab, Op-Art's
-    // fine lines evened out to a flat gray; generated 3x each, 12-05)
-    stack: [['cloud-study', 'scan', 'ground'], ['gen-specimen']],
+    // sources : Organic, a Dye Field still pooling and Cloud Study's night skies read
+    // as dark slabs, Op-Art's fine lines evened out to a flat gray; 17 generations
+    // measured, 12-05)
+    stack: [['scan', 'ground'], ['gen-specimen']],
     muted: [0],
     reads: { 'gen-specimen': 0 },
     bgSources: ['solid-color'],
