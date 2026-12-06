@@ -142,13 +142,12 @@ void main() {
   vec2 nrm = vec2(-dir.y, dir.x);
   float ex = rad * max(1.0, uHaloK) + uOutline + 1.0;
   // along the segment the quad reaches past an end only as far as that end needs :
-  // a round end its whole reach, a joint inside a curve a pixel (a line) or 0.4 of
-  // the radius (a tube, its flat-cut end tucked into the next one). Reaching the
-  // full radius at every joint drew each short piece of a fat tube 16 times over
-  // (the Folding Chain at zoom 3 fell to 26 fps on the dome).
+  // a round end (and every joint of a tube : round, the depth test sorting the
+  // overlap) its whole reach, a joint inside a line a pixel (lines meet flat, so an
+  // added glow never piles up at a joint). Callers keep tube pieces long next to
+  // their width (the Folding Chain thins its curve's steps for fat tubes).
   int caps = int(aD.w + 0.5);
-  float joint = uTube == 1 ? 0.4 * rad + 1.0 : 1.0;
-  float e0 = (caps & 1) == 1 ? ex : joint, e1 = (caps & 2) == 2 ? ex : joint;
+  float e0 = uTube == 1 || (caps & 1) == 1 ? ex : 1.0, e1 = uTube == 1 || (caps & 2) == 2 ? ex : 1.0;
   int vid = gl_VertexID;
   float a = (vid & 1) == 0 ? -e0 : L + e1;
   float b = (vid & 2) == 0 ? -ex : ex;
@@ -187,15 +186,12 @@ void main() {
   float x = vL.x, y = vL.y;
   float t = clamp(x / max(vLen, 1e-4), 0.0, 1.0);
   // (a tube is round at every joint : the depth test hides the overlap)
-  bool r0 = (vCaps & 1) == 1, r1 = (vCaps & 2) == 2;
+  bool r0 = uTube == 1 || (vCaps & 1) == 1, r1 = uTube == 1 || (vCaps & 2) == 2;
   // distance : across inside the segment; past a round end, to the end point;
   // past a flat end, across only, cut off at the end (a joint)
   float along = 0.0, cut = 1.0;
-  // (a tube's joint : the cylinder runs on 0.4 of its radius past the end, flat cut,
-  // the depth test sorting it out with the next piece)
-  float tuck = uTube == 1 ? 0.4 * vRad : 0.0;
-  if (x < 0.0) { if (r0) along = -x; else cut = clamp(x + tuck + 0.5, 0.0, 1.0); }
-  else if (x > vLen) { if (r1) along = x - vLen; else cut = clamp(vLen + tuck - x + 0.5, 0.0, 1.0); }
+  if (x < 0.0) { if (r0) along = -x; else cut = clamp(x + 0.5, 0.0, 1.0); }
+  else if (x > vLen) { if (r1) along = x - vLen; else cut = clamp(vLen - x + 0.5, 0.0, 1.0); }
   float d = length(vec2(along, y));
   vec3 col = mix(vC0, vC1, t) * mix(vB0, vB1, t);
   if (uSide > 0.0) {

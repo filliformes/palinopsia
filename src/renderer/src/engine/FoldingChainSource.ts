@@ -305,7 +305,10 @@ export class FoldingChainSource implements NativeGenerator {
 
     // ── the curve through the beads ──
     const tube = Math.round(I('look', 1)) === 1
-    const sub = Math.max(1, Math.min(4, Math.round(I('smooth', 3))))
+    let sub = Math.max(1, Math.min(4, Math.round(I('smooth', 3))))
+    // a fat tube needs fewer steps (it rounds itself) and every step's round ends
+    // overlap : pieces kept about as long as the tube is wide
+    if (tube) sub = Math.max(1, Math.min(sub, Math.round(4 / Math.max(0.5, Math.max(0.2, I('width', 2.4))))))
     const pal = PALETTES[Math.max(0, Math.min(PALETTES.length - 1, Math.round(I('palette', 7))))]
     const hue = I('hue', 0)
     const palT = pal.map((q) => hueTurn([q[0], q[1], q[2]], hue))
