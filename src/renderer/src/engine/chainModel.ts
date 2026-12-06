@@ -61,13 +61,16 @@ export class ChainModel {
     else if (this.loops.length) this.loops = []
     this.acc += dt * q.speed * 60
     let steps = 0
-    while (this.acc >= 1 && steps < 3) {
+    // (and at most ~8 ms of steps a frame : 4096 beads at SPEED 2 asked more than a
+    // frame's worth, and the chain moved 20 times a second instead of 60)
+    const t0 = performance.now()
+    while (this.acc >= 1 && steps < 3 && (steps === 0 || performance.now() - t0 < 8)) {
       this.step(q.c, q.goal, q.heat, q.mode, q.stiff, q.pull, q.grab)
       this.acc -= 1
       steps++
       this.simT += 1 / 60
     }
-    if (this.acc > 3) this.acc = 0
+    if (this.acc > 3 || (steps && this.acc >= 1 && performance.now() - t0 >= 8)) this.acc = 0
   }
 
   /** A new chain : a random walk, its globule places turned at random. */
