@@ -49,6 +49,8 @@ export const SPECIMEN_SAMPLE_LABELS = ['bark', 'gravel', 'rock', 'fabric', 'wood
 
 /** The longest side a picture is kept at (a 600 dpi A4 scan is about 7000). */
 const MAX_SIDE = 5120
+/** The longest side a picture goes up to the graphics card at (then scaled to MAX_SIDE there). */
+const RAW_SIDE = 8192
 /** The flow field's longest side (a picture) and a live layer's. */
 const FIELD_SIDE = 512
 const FIELD_SIDE_LIVE = 256
@@ -426,6 +428,55 @@ interface Decoded {
   key: string
   tok: number
   keep?: boolean
+  /** A big picture cut in bands of rows (made off the render thread), uploaded a few a frame. */
+  bands?: ImageBitmap[]
+}
+
+/** A big picture going up to the GL band by band (one frame cost about 140 ms
+ *  for a 5120 x 3413 picture uploaded whole : measured 12-05). */
+interface Upload {
+  raw: WebGLTexture
+  w: number
+  h: number
+  bands: ImageBitmap[]
+  next: number
+  y: number
+  key: string
+  tok: number
+  mips: boolean
+  /** made this frame : its first band waits for the next (the storage alone is a cost) */
+  fresh: boolean
+}
+/** Pixels a band holds (about 4 MB) and the upload time a frame may spend. */
+const BAND_PIXELS = 1 << 20
+const UPLOAD_MS = 5
+
+// The first band ever sent up (a picture's rows into a texture's storage) cost one
+// frame 140 ms in the graphics driver on a fresh launch, and never again (12-05) :
+// the launch warm-up's Specimen sends up a tiny one, the same way, once per context.
+const bandWarmed = new WeakMap<WebGL2RenderingContext, number>()
+function warmBandUpload(gl: WebGL2RenderingContext): void {
+  if (bandWarmed.get(gl) === glGeneration()) return
+  bandWarmed.set(gl, glGeneration())
+  try {
+    const oc = new OffscreenCanvas(16, 16)
+    const x = oc.getContext('2d', { willReadFrequently: true })
+    if (!x) return
+    x.fillStyle = '#777'
+    x.fillRect(0, 0, 16, 16)
+    const b = oc.transferToImageBitmap()
+    const t = gl.createTexture()
+    gl.bindTexture(gl.TEXTURE_2D, t)
+    gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, 16, 32)
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false)
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false)
+    gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 16, 16, 16, gl.RGBA, gl.UNSIGNED_BYTE, b)
+    gl.bindTexture(gl.TEXTURE_2D, null)
+    gl.deleteTexture(t)
+    b.close()
+  } catch {
+    /* best effort */
+  }
 }
 
 const fract = (x: number): number => x - Math.floor(x)
@@ -553,6 +604,7 @@ export class SpecimenSource implements NativeGenerator {
   private wantKey = ''
   private loadTok = 0
   private decoded: Decoded | null = null
+  private upload: Upload | null = null
   private failed = new Set<string>()
   // the bank (the slot's file and the files beside it)
   private path: string | null = null
@@ -615,6 +667,7 @@ export class SpecimenSource implements NativeGenerator {
     // (all eight samples decoded in the background, once : any preset's sample is
     // ready by the time a scene or a dice brings it)
     for (const id of SPECIMEN_SAMPLES) sampleBitmap(id)
+    warmBandUpload(gl)
   }
 
   // ── inputs, events ──────────────────────────────────────────────────────────
@@ -851,7 +904,7 @@ export class SpecimenSource implements NativeGenerator {
           const b = await sampleBitmap(sample).p
           if (tok !== this.loadTok || this.gone) return
           if (!b) { this.failed.add(key); return }
-          if (this.decoded && !this.decoded.keep) this.decoded.bmp.close()
+          this.dropDecoded()
           this.decoded = { bmp: b, key, tok, keep: true }
           return
         }
@@ -866,17 +919,30 @@ export class SpecimenSource implements NativeGenerator {
         // (EXIF orientation applied : a phone photo stands the way it was held)
         let bmp = await createImageBitmap(blob)
         const gl = this.g.gl
-        const cap = Math.min(MAX_SIDE, (gl.getParameter(gl.MAX_TEXTURE_SIZE) as number) || 4096)
+        // Up to RAW_SIDE it goes up as decoded and the graphics card scales it to
+        // MAX_SIDE (build) : a decoded picture scaled by the browser was scaled only at
+        // its first upload, in the driver, 125-147 ms of one frame (12-05). Past that (a
+        // huge scan) the browser scales it to RAW_SIDE, that one frame paid.
+        const cap = Math.min(RAW_SIDE, (gl.getParameter(gl.MAX_TEXTURE_SIZE) as number) || 4096)
         const long = Math.max(bmp.width, bmp.height)
         if (long > cap) {
           const k = cap / long
-          const small = await createImageBitmap(bmp, { resizeWidth: Math.max(1, Math.round(bmp.width * k)), resizeHeight: Math.max(1, Math.round(bmp.height * k)), resizeQuality: 'high' })
+          const small = await createImageBitmap(blob, { resizeWidth: Math.max(1, Math.round(bmp.width * k)), resizeHeight: Math.max(1, Math.round(bmp.height * k)), resizeQuality: 'high' })
           bmp.close()
           bmp = small
         }
         if (tok !== this.loadTok || this.gone) { bmp.close(); return }
-        if (this.decoded && !this.decoded.keep) this.decoded.bmp.close()
-        this.decoded = { bmp, key, tok }
+        // a big one in bands of rows, cut off the render thread (uploaded a few a frame)
+        let bands: ImageBitmap[] | undefined
+        if (bmp.width * bmp.height > BAND_PIXELS * 2) {
+          const bh = Math.max(16, Math.floor(BAND_PIXELS / bmp.width))
+          const ys: number[] = []
+          for (let y = 0; y < bmp.height; y += bh) ys.push(y)
+          bands = await Promise.all(ys.map((y) => createImageBitmap(bmp, 0, y, bmp.width, Math.min(bh, bmp.height - y))))
+          if (tok !== this.loadTok || this.gone) { for (const b of bands) b.close(); bmp.close(); return }
+        }
+        this.dropDecoded()
+        this.decoded = { bmp, key, tok, bands }
       } catch (e) {
         if (tok === this.loadTok) {
           this.failed.add(key)
@@ -906,7 +972,7 @@ export class SpecimenSource implements NativeGenerator {
     if (!this.pLight.ok || !this.pEven.ok || !this.pGrad.ok || !this.pTensor.ok) return into
     const q = this.corners()
     const H = squareToQuad(q)
-    const [fw, fh] = this.straightSize(sw, sh, q, Math.max(sw, sh))
+    const [fw, fh] = this.straightSize(sw, sh, q, Math.min(MAX_SIDE, Math.max(sw, sh)))
     // the light : about 64 texels on the long side
     const lk = 64 / Math.max(fw, fh)
     const lw = Math.max(2, Math.round(fw * lk)), lh = Math.max(2, Math.round(fh * lk))
@@ -990,12 +1056,82 @@ export class SpecimenSource implements NativeGenerator {
     const d = this.decoded
     if (!d || !this.pLight.ok || !this.pEven.ok || !this.pGrad.ok || !this.pTensor.ok) return
     this.decoded = null
-    if (d.tok !== this.loadTok) { if (!d.keep) d.bmp.close(); return }
+    if (d.tok !== this.loadTok) { this.closeDecoded(d); return }
     const sw = d.bmp.width, sh = d.bmp.height
+    if (d.bands) {
+      // a big one : its texture made now, the rows sent up a few bands a frame
+      this.dropUpload()
+      const gl = this.g.gl
+      const raw = gl.createTexture()!
+      gl.bindTexture(gl.TEXTURE_2D, raw)
+      // (larger than it is kept at : mipmapped, so the scaling down reads it smoothly)
+      const levels = Math.max(sw, sh) > MAX_SIDE ? Math.floor(Math.log2(Math.max(sw, sh))) + 1 : 1
+      gl.texStorage2D(gl.TEXTURE_2D, levels, gl.RGBA8, sw, sh)
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, levels > 1 ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR)
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR)
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
+      gl.bindTexture(gl.TEXTURE_2D, null)
+      d.bmp.close()
+      this.upload = { raw, w: sw, h: sh, bands: d.bands, next: 0, y: 0, key: d.key, tok: d.tok, mips: levels > 1, fresh: true }
+      return
+    }
     const made = this.makeFrom(d.bmp, sw, sh, d.key)
     if (!d.keep) d.bmp.close()
     if (!made) return
     this.adopt(made)
+  }
+
+  /** A big picture's next bands up (UPLOAD_MS a frame, one band at least); the
+   *  picture made from it the frame after its last band. */
+  private stepUpload(): void {
+    const u = this.upload
+    if (!u) return
+    if (u.tok !== this.loadTok) { this.dropUpload(); return }
+    if (u.fresh) { u.fresh = false; return }
+    const gl = this.g.gl
+    if (u.next >= u.bands.length) {
+      this.upload = null
+      if (u.mips) {
+        gl.bindTexture(gl.TEXTURE_2D, u.raw)
+        gl.generateMipmap(gl.TEXTURE_2D)
+        gl.bindTexture(gl.TEXTURE_2D, null)
+      }
+      const made = this.build(u.raw, u.w, u.h, true, null, u.key, FIELD_SIDE)
+      gl.deleteTexture(u.raw)
+      if (made) this.adopt(made)
+      return
+    }
+    const t0 = performance.now()
+    gl.bindTexture(gl.TEXTURE_2D, u.raw)
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false)
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false)
+    while (u.next < u.bands.length) {
+      const b = u.bands[u.next++]
+      gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, u.y, b.width, b.height, gl.RGBA, gl.UNSIGNED_BYTE, b)
+      u.y += b.height
+      b.close()
+      if (performance.now() - t0 > UPLOAD_MS) break
+    }
+    gl.bindTexture(gl.TEXTURE_2D, null)
+  }
+
+  private dropUpload(): void {
+    const u = this.upload
+    if (!u) return
+    this.upload = null
+    for (let i = u.next; i < u.bands.length; i++) u.bands[i].close()
+    if (glGeneration() === this.gen) this.g.gl.deleteTexture(u.raw)
+  }
+
+  private closeDecoded(d: Decoded): void {
+    if (!d.keep) d.bmp.close()
+    for (const b of d.bands ?? []) b.close()
+  }
+
+  private dropDecoded(): void {
+    if (this.decoded) this.closeDecoded(this.decoded)
+    this.decoded = null
   }
 
   /** A picture made from pixels (a decoded file, or the made-up surface). */
@@ -1031,8 +1167,8 @@ export class SpecimenSource implements NativeGenerator {
       if (made && want.key === key) {
         // it IS the picture wanted : the load under way is not needed
         this.loadTok++
-        if (this.decoded && !this.decoded.keep) this.decoded.bmp.close()
-        this.decoded = null
+        this.dropDecoded()
+        this.dropUpload()
         this.wantKey = key
       }
     } else {
@@ -1080,6 +1216,7 @@ export class SpecimenSource implements NativeGenerator {
       const want = this.wanted()
       if (want.key !== this.wantKey && !this.failed.has(want.key)) this.requestLoad(want.key, want.url, want.sample)
       this.takeDecoded()
+      this.stepUpload()
       this.placeholder(want)
       // EVEN or the corners changed : the picture is made again from its file,
       // once they have held still for a moment (not on every step of a drag)
@@ -1265,7 +1402,8 @@ export class SpecimenSource implements NativeGenerator {
     if (this.gone) return
     this.gone = true
     this.loadTok++
-    if (this.decoded) { if (!this.decoded.keep) this.decoded.bmp.close(); this.decoded = null }
+    this.dropDecoded()
+    this.dropUpload()
     if (glGeneration() === this.gen) {
       this.freePic(this.cur)
       this.freePic(this.prev)
