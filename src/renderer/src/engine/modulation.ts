@@ -2298,7 +2298,12 @@ export function applyModulation(
       continue
     }
     if (a.target.kind === 'fire') {
-      // a trigger : as a layer's Vary (depth and mode have nothing to scale)
+      // a trigger : as a layer's Vary (depth and mode have nothing to scale).
+      // A morph's outgoing row (a ghost, slots 8..15) never presses it : a Vary
+      // that nudged its own modulator left the old one running beside the new,
+      // the two out of phase held the drive high, and a timed Vary bound to a
+      // 4 Hz LFO fired every 1.1-1.9 s instead of every 0.5 s.
+      if (a.mod >= 8) continue
       const x = Math.max(0, Math.min(1, v))
       liveModValues.set(liveKey(a.target), x)
       fireEdge(a.target.id, x, a.every)
@@ -2310,7 +2315,9 @@ export function applyModulation(
       const f = a.target.field
       if (f === 'vary') {
         // A trigger, so depth and mode have nothing to scale : the modulator's
-        // own shape decides when it crosses, and the crossing is the event.
+        // own shape decides when it crosses, and the crossing is the event (a
+        // morph's outgoing ghost row never fires it, as for a dice).
+        if (a.mod >= 8) continue
         const x = Math.max(0, Math.min(1, v))
         liveModValues.set(liveKey(a.target), x)
         fireEdge(layerVaryKey(a.target.layer), x, a.every)

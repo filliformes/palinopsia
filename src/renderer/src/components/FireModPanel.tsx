@@ -62,7 +62,7 @@ export function FireModPanel({ target, buttonKey, word }: { target: ModTarget; b
   }
   const secs = (morphMs / 1000).toFixed(morphMs < 10000 ? 1 : 0)
   return (
-    <div className="flex w-[318px] flex-col gap-1.5 px-2 pb-1 pt-1.5 text-[11px]" data-fire-mod={buttonKey}>
+    <div className="flex w-[344px] flex-col gap-1.5 px-2 pb-1 pt-1.5 text-[11px]" data-fire-mod={buttonKey}>
       <div className="flex min-w-0 items-center gap-1.5">
         <span className="w-8 shrink-0 font-mono text-[9px] uppercase text-muted">drive</span>
         <div className="relative h-2.5 min-w-0 flex-1 overflow-hidden rounded bg-bg" title="What drives it now : it presses the button as this crosses the line going up (and waits for it to fall under 0.4)">
