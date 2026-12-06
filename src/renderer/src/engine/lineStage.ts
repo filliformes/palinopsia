@@ -205,7 +205,9 @@ void main() {
     vec3 N = vec3(0.0, s, n);
     float diff = 0.28 + 0.72 * max(0.0, dot(N, normalize(vec3(-0.3, 0.55, 0.78))));
     float spec = pow(max(0.0, dot(N, normalize(vec3(-0.2, 0.45, 0.87)))), 24.0);
-    vec3 c = col * diff * 0.85 + vec3(spec) * 0.4 * mix(vB0, vB1, t);
+    // (a tube's own color brightened at most 1.4 times : past that it reads as white)
+    float bt = mix(vB0, vB1, t);
+    vec3 c = col * (min(bt, 1.4) / max(bt, 1e-4)) * diff * 0.85 + vec3(spec) * 0.4 * min(bt, 1.4);
     // the outline runs along the sides only : no ring at every joint of the curve
     float rim = smoothstep(vRad - 0.25, vRad + 0.75, abs(y));
     c = mix(c, uInk, rim);
@@ -298,8 +300,10 @@ vec3 soft(vec3 c) {
 void main() {
   vec4 L = texelFetch(uLine, ivec2(gl_FragCoord.xy), 0);
   vec3 c = L.rgb * uGain;
-  if (uHasBloom == 1) c += texture(uBloom, vUV).rgb * uGlow * 1.6;
   c = soft(max(c, vec3(0.0)));
+  // the wide glow lights the dark round the lines, never pushes a lit field to white
+  // (screened over it : a knot that fills the frame keeps its shapes)
+  if (uHasBloom == 1) c += texture(uBloom, vUV).rgb * uGlow * 1.6 * (1.0 - min(c, vec3(1.0)));
   float a = clamp(max(L.a, max(c.r, max(c.g, c.b))), 0.0, 1.0);
   // straight alpha : the light over the ground, divided back out (no dark fringe
   // on a transparent ground)
