@@ -298,7 +298,7 @@ export class FoldingChainSource implements NativeGenerator {
     const zoom = Math.max(0.2, I('zoom', 1))
     // (never closer than the chain's present size allows : an unfold grows past the frame's
     // edge a little, then the camera eases back)
-    const dist = ((Math.max(this.Rs, rg * 0.8) * 5) / zoom) * (fill ? 1.6 : 1)
+    const dist = Math.max(this.Rs * 2.4, (Math.max(this.Rs, rg * 0.8) * 5) / zoom) * (fill ? 1.6 : 1)
     this.orbit = (this.orbit + I('orbit', 0.15) * 0.5 * dt) % (Math.PI * 2)
     const cam = orbitCam(this.orbit, Math.max(-1, Math.min(1, I('tilt', 0.2))) * 1.2, dist, 1.8, fill)
     this.cam = cam
@@ -337,12 +337,13 @@ export class FoldingChainSource implements NativeGenerator {
         const z = h0 * P[i0 + 2] + h1 * P[i1 + 2] + h2 * P[i2 + 2] + h3 * P[i3 + 2] - cz
         const u = (i + t) / (n - 1)
         const base = paletteAt(palT, u * bands, true)
-        const a = Math.min(2.5, act[i] + (act[i + 1] - act[i]) * t)
+        // (a flare brightens the red to 1.5 times at most : past that the knot washed white)
+        const a = Math.min(1.5, act[i] + (act[i + 1] - act[i]) * t)
         const am = Math.min(1, a)
-        const r = base[0] + (ac[0] * (1 + a * 0.6) - base[0]) * am
-        const gg = base[1] + (ac[1] * (1 + a * 0.6) - base[1]) * am
-        const b = base[2] + (ac[2] * (1 + a * 0.6) - base[2]) * am
-        const br = bright * (1 + a * 0.8)
+        const r = base[0] + (ac[0] * (1 + a * 0.35) - base[0]) * am
+        const gg = base[1] + (ac[1] * (1 + a * 0.35) - base[1]) * am
+        const b = base[2] + (ac[2] * (1 + a * 0.35) - base[2]) * am
+        const br = bright * (1 + a * 0.5)
         if (s > 0 || i > 0) {
           const caps = (i === 0 && s === 1 ? 1 : 0) | (i === n - 2 && s === sub ? 2 : 0)
           st.push(px, py, pz, pbr, x, y, z, br, pr, pg, pb, 1, r, gg, b, caps)
