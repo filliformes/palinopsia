@@ -9,7 +9,7 @@ that CI builds into cross-platform releases.
 
 - **Echo Lines** fills the whole dome : under full-dome fill every copy reaches across the
   frame and the stack climbs to the far rim, so no black is left in the disc.
-- **Specimen** flows more gently : smaller eddies, a slower crawl and a longer loop by
+- **Specimen** flows more gently : smaller eddies and half the crawl by
   default, so a surface breathes instead of running like a thick liquid.
 
 ### Fixed

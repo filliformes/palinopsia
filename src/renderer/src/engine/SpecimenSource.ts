@@ -1392,7 +1392,7 @@ export class SpecimenSource implements NativeGenerator {
     p.f1('uSeed', num(I, 'seed', 1) * 0.6180339 + this.seedOffset * 1.7).f1('uLife', clamp(num(I, 'life', 4), 0.2, 60)).f1('uDens', clamp(num(I, 'density', 1), 0.3, 4))
     p.f1('uT', this.t)
     p.f1('uFlowOn', flowOn ? 1 : 0).f1('uAlong', clamp(num(I, 'along', 0.6), 0, 1) * flow).f1('uDown', clamp(num(I, 'downhill', 0.3), 0, 1) * flow).f1('uSwirl', clamp(num(I, 'swirl', 0.2), 0, 1) * flow)
-    p.f1('uEddy', clamp(num(I, 'eddy', 0.35), 0.03, 2)).f1('uSpeed', clamp(num(I, 'speed', 0.3), 0, 1) * 0.035).f1('uLoop', clamp(num(I, 'loop', 6), 0.5, 30))
+    p.f1('uEddy', clamp(num(I, 'eddy', 0.35), 0.03, 2)).f1('uSpeed', clamp(num(I, 'speed', 0.3), 0, 1) * 0.03).f1('uLoop', clamp(num(I, 'loop', 4), 0.5, 30))
     p.f1('uEvolve', clamp(num(I, 'evolve', 0.3), 0, 1)).f1('uSwirlT', this.swirlT)
     p.f2('uHead', Math.cos(head), Math.sin(head)).f1('uArrows', arrows).f1('uHasPaint', this.hasPaint ? 1 : 0).f1('uInvert', num(I, 'invert', 0) >= 0.5 ? 1 : 0)
     p.i1('uKey', clamp(Math.round(num(I, 'mask', 0)), 0, 2))
