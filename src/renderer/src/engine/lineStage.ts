@@ -276,8 +276,11 @@ void main() {
   ivec2 p = ivec2(gl_FragCoord.xy);
   vec4 a = texelFetch(uOld, p, 0) * uKeep;
   vec4 b = texelFetch(uNew, p, 0);
-  // (the last eighth of a level goes : no ghost that never leaves the 8-bit picture)
-  o.rgb = max(a.rgb - vec3(0.5 / 255.0), vec3(0.0)) + b.rgb;
+  // the brighter of the fading memory and the new lines, never their sum : a trail
+  // like a phosphor's, that cannot pile up into a white screen however long it is
+  // (summed, a trail of 0.98 held 50 copies : the dome gate's heaviest settings went
+  // white). The last half level goes : no ghost that never leaves the 8-bit picture.
+  o.rgb = max(max(a.rgb - vec3(0.5 / 255.0), vec3(0.0)), b.rgb);
   o.a = max(a.a - 0.5 / 255.0, b.a);
 }`
 const SHOW_FS = `#version 300 es
