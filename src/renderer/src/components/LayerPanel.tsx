@@ -42,7 +42,7 @@ import { SearchSelect, type SearchOption } from './SearchSelect'
 import { ConfirmModal, PromptModal } from './PromptModal'
 import { useFlash } from './useFlash'
 import { DiceButton } from './DiceButton'
-import { diceTimedItem, rollDice } from '../diceTimed'
+import { diceTimedItem, layerVaryKey, rollDice } from '../diceTimed'
 import { Blink } from './Blink'
 import { PinZone, usePinItems } from './Pin'
 import { layerPin, layerSpeedPin, PIN_WORDS, slotPin } from '../persist'
@@ -193,7 +193,7 @@ export function LayerPanel({ index }: { index: number }): JSX.Element {
   const modAssign = (field: LayerField): JSX.Element | null =>
     openMod === field ? (
       <div className="px-1 pb-0.5">
-        <AssignRow target={layerTarget(field)} bound={boundFor(field)} />
+        <AssignRow target={layerTarget(field)} bound={boundFor(field)} trigger={field === 'vary'} />
       </div>
     ) : null
 
@@ -708,14 +708,20 @@ export function LayerPanel({ index }: { index: number }): JSX.Element {
             </PinZone>
             {/* VARY : the global Vary, aimed at this layer alone; a modulation
                 target like the other layer fields, so a modulator can fire it. */}
-            <button
-              onClick={() => varyLayer(index)}
+            {/* (a DiceButton : right-click, Vary timed to Morph; the layer's
+                menu follows under it) */}
+            <DiceButton
+              diceKey={layerVaryKey(index)}
+              word="Vary"
+              modTarget={layerTarget('vary')}
+              onRoll={() => varyLayer(index)}
+              menuItems={menuItems}
               className={`relative ${TBTN} ${varyBound ? TBTN_MOD : TBTN_IDLE}`}
               title="Nudge THIS layer around where it already sits : its sources, its racks and their parameters move by the amount beside this, and nothing else in the composition changes. Bind the M to fire it from a modulator."
             >
               Vary
               <Blink n={varyPulse} color="accent2" />
-            </button>
+            </DiceButton>
             <MeshBadge dest={`layer/${index + 1}/vary`} />
             {modChip('vary', 'Vary (a modulator fires it)')}
             <input

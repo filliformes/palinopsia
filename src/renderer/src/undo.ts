@@ -485,6 +485,10 @@ export function redo(): void {
   if (onlyTempo(next, cur)) tempoEdited(next.composition.bpm)
 }
 
+/** How many steps the history holds (a test probe : modulated presses add none). */
+export function undoDepth(): number {
+  return past.length
+}
 export function canUndo(): boolean {
   return past.length > 0 || quietTimer !== null
 }

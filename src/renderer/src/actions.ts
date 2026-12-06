@@ -62,7 +62,7 @@ import { runSilently } from './undo'
 import { showToast } from './components/Toast'
 import { isLayerRackKind, LAYER_RACK_SHORT, layerRackOf, type LayerRackKind } from './layerRack'
 import { favoriteSessions } from './favoriteSessions'
-import { fireOpenSessionPath } from './commands'
+import { fireLayerVary, fireOpenSessionPath } from './commands'
 import { launchOnBeat, launching } from './launch'
 
 type St = ReturnType<typeof useStore.getState>
@@ -260,7 +260,7 @@ function fireLayer(i: number, v: LayerVerb): void {
   const st = get()
   const l = st.composition.layers[i]
   if (!l) return
-  if (v === 'vary') { st.varyLayer(i); return } // (it keeps its own pins)
+  if (v === 'vary') { fireLayerVary(i); return } // (it keeps its own pins; timed to Morph or not, as its button)
   if (held(st, layerPins(i, v, l), `L${i + 1}${v === 'next' || v === 'prev' || v === 'rand' ? ` ${onAir(l)}` : isOp(v) ? ' opacity' : ''}`)) return
   switch (v) {
     case 'mute': st.toggleMute(i); return

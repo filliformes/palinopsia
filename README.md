@@ -471,7 +471,7 @@ typical layer takes about a third less height than before. Each of the **4 layer
 | **Mask** | A per-layer spatial mask beyond blend modes: **luma** (keyed off the layer's own brightness, lo/hi + soft knee), **gradient** (a directional wipe at any angle/position), or **shape** (a soft rect/ellipse window : its place on an **X/Y pad**, size, aspect, roundness), each invertible. Multiplies into the layer's alpha before the blend. In the Out stage's **mask** tab. |
 | **Opacity** | Header slider (0–1; double-click → 1). |
 | **Speed** (`SPEED`) | The layer's own clock multiplier (0–20×) over global speed (double-click → 1). |
-| **Vary** | The global [Vary](#randomize--vary) aimed at this layer alone : its sources, its racks and their parameters nudge around where they already sit, by the amount beside the button (0.15 by default; double-click resets). The button is a modulation target that fires as its modulator crosses the middle going up, so a Euclid or a Spastic re-varies the layer on a pattern, and an auto-fire stays out of the undo history. It blinks each time it fires, however it was fired. |
+| **Vary** | The global [Vary](#randomize--vary) aimed at this layer alone : its sources, its racks and their parameters nudge around where they already sit, by the amount beside the button (0.15 by default; double-click resets). The button is a modulation target that fires as its modulator crosses the middle going up, so a Euclid or a Spastic re-varies the layer on a pattern, and an auto-fire stays out of the undo history. It blinks each time it fires, however it was fired. Right-click : **Vary timed to Morph** (green : the variant fades in over the Morph time), then the layer's menu. A modulator fires it at most every 500 ms when it lands at once, every 250 ms when timed. |
 | **Feedback** (`TRAIL`) | Samples the layer's own previous frame (ping-pong FBO decay-feedback) : the Out stage's **feedback** tab, its on/off and its trail (the tab reads `fb off` or its trail, `fb 0.85`, with a `↻` when effects run inside the loop). |
 | **Loop** (`LOOP`) | Under the trail, the layer's **Loop rack** : effects that run on the **returning picture** (the last frame) on every pass, before it meets the new frame, so they **compound**, like a camera pointed at its own monitor with a mixer in between. A 1% zoom becomes a tunnel, a small turn a spiral, a hue nudge a slow drift of color. Any effect goes in (the sidechain nodes too); one put in by hand starts gentle (Transform at a 1% zoom and a small turn, Hue Rotate at 0.01 : the layer's defaults would do nothing or strobe). The **loop blend** says how the return meets the new frame : **mix** (the plain trail, as before), **add**, **screen**, **lighten** (bright parts linger), **darken**, **multiply** (the loop burns darker), **difference**, **XOR** (digital, stepped edges), **key** (the loop shows only through the new picture's dark and transparent parts : the studio feedback key). Difference and XOR settle over two frames, so a still picture never strobes. **Recipes** : ready loops, each with its blend and amount (feedback turns on), in three groups in the menu. **feedback** : Spiral, Tunnel, Echo key, Hue drift, Melt, Swirl, Drip, Rise, Chroma trail, XOR bloom, Burn; the turning ones sit off center (never a mandala). **glitch** : the damage runs inside the loop, so every pass remembers it and smears it further : **Bit rot** (values crushed and channels scrambled in blocks, piling up into tinted bricks), **Recompress** (saved again as a cheap compressed file on every pass, the color draining toward gray), **Tear drift** (bands that go on tearing sideways), **Band slip** (bands of the stream slip and stick), **Sort drip** (pixel sort run again and again, the middle tones running down), **Freeze bands** (a slow spiral whose bands freeze at random), **Tape rot** (a tape dubbed again every 90 ms), **Scan relief** (scan lines lifted by brightness into a ridged relief), **Slice drag** (slices that jump and smear), **Ink latch** (what passes the level stays inked until the picture darkens it), **Crawl stain** (the trail stained by how long ago each place changed). **echoes and beats** : Beat echo, Slow echo, **Torn echo** (an echo every eighth note, its slices torn), **Bar grab** (every bar a still held in scattered cells), **Beat stutter** (echoes a sixteenth apart, bands of them freezing) and **Step spiral** (the loop moves only on the eighth note : a stop-motion spiral). Each glitch and beat loop was soaked a minute on a film and on a generator : none goes black, white, flat or still, and none flashes 3 times a second. Bit rot, Recompress, Ink latch and Crawl stain wreck the picture furthest, and Tape rot rings the dome's rim : the menu has these five, the dice and Generate leave them alone. Where the loop's effects leave the picture empty (a zoom out), the empty part is the dark room around the monitor, not a hole in the layer. The trail's amount is how much of each pass comes back. **DELAY** sets when it comes back : 0 is the last frame, else up to 4000 ms later, or in beats on the tempo (`1/16`, `1/8`, `1/4`, `1/2`, `1 bar`; Link included) : the loop's effects then compound once per echo, so a zoom that shrinks makes copies falling away on the beat (**Beat echo**, **Slow echo**). The past frames wait in a ring kept small (about half the layer's size, within ~64 MB a layer, freed when the delay goes back to 0), so each echo softens a little, like tape. With a delay, **lighten**, **screen** or **key** keep the present whole and add the echoes; **mix** fades the present under them. The loop sleeps while feedback is off; Vary leaves it alone (a jittered zoom empties the layer in a second). Copy an effect into a layer's loop from its right-click menu; `Ctrl+K` lists the recipes (**loops**, onto the selected layer); the Agent addresses it `L1.loop` / `L1.loop.fx.1`; the Generate themes **Monitor Loop** and **Glitch Loop** (every layer through a glitch loop) and sixteen others deal loops, the layer dice a third of the time it turns feedback on. |
 | **Solo / Mute** (`S` / `⊘`) | Per-layer isolation; per-layer dice `⚄`. (Mute moved off the letter `M` so it never reads as the Modulate **M** chips. The same `S` / `⊘` chips now also ride each column of the **Mixer** view.) |
@@ -1364,6 +1364,7 @@ loop / grain / the film's volume), the compositor-level **layer** controls (opac
 blend-mode, from the M chips on the layer strip, the A/B **hue** harmony from the
 [Mixer](#the-mixer) (−1 match … 1 clash, the middle leaves B untouched), and the layer's
 **Vary**, a trigger that fires as the modulator crosses its middle going up),
+every **dice and Vary button** (a trigger too : see [Modulate a dice or a Vary](#randomize--vary)),
 per-**FX dry/wet opacity**, every **color** by its parts (hue, saturation, brightness, alpha :
 see [Colors, by their parts](#colors-by-their-parts)), the **Background**'s opacity, speed and contact shadow, every
 **Fulldome** mapping slider (rotate, spin, feather, the panorama's and the screen's own; see
@@ -3892,6 +3893,38 @@ time. Off by default, except the Transport's **Randomize**, which has always mor
 starts on (green), and turned off it lands at once. A timed dice moves slower than an
 untimed one, and Flash safety still sits last on the picture. With MORPH at 0, every dice
 lands at once.
+
+**Vary timed to Morph.** Every **Vary** button has the same switch : right-click the
+Transport's **Vary**, a layer's **Vary** (the layer's own menu follows under the row), the
+Assemble tab's **Vary** or the Inspector's **vary** of an Assemblage for **Vary timed to
+Morph**. On, the variant fades in over the **MORPH** time the way a timed dice's deal does
+(numbers ease, switches land at the middle; a new Assemble edit crosses over to the old
+one's slot), and the button turns green with the same tooltip line. Each Vary keeps its own
+switch on this computer. Its MIDI pad, OSC address (`/opsia/vary`, `/opsia/layer1/vary` …),
+dataflou destination, Body rule, Ctrl+K command and a modulator bound to a layer's Vary all
+fire it the same way, one undo step as before (a modulator's fires stay out of the history).
+The Transport's **Vary** has always morphed over the Morph time : it starts on (green), and
+turned off it lands at once. The others start off, as they always landed.
+
+**Modulate a dice or a Vary.** Right-click any dice or Vary button → **Modulate…** : a
+popover opens against the button. A modulator or a Macro knob bound there **presses the
+button each time it rises past its middle** (and re-arms once it falls under 0.4), so an
+LFO, a Steps pattern, a Euclid, an audio hit or a Body feature re-rolls a layer, re-deals
+the Master FX or varies the scene on its own rhythm. The popover shows the **drive** against
+the firing line (it lights on each press), the button's **timed to Morph** state (click to
+switch it), the modulators **M1 to M8** with, per binding, **every** (the fastest it may
+press : **auto** = the Morph time for a button timed to Morph, at least 0.5 s; or 0.25 to
+16 s) and its shaping (⌇ : combine, threshold, integrate), the **Macro knobs**, and
+**remove**. Each press follows the button's own timed-to-Morph switch. A dice, or any press
+that lands at once, is never pressed more often than every 0.5 s (two changes a second stay
+under Flash safety's three, so the limiter never has to hold the picture because of it); a
+Vary timed to Morph may go down to 0.25 s. Modulated presses make no undo step (the
+history is not buried by an LFO running all night). Bound, the button wears a small badge
+with its modulators (**M2**, **K3**) and blinks on each press; nothing new shows until a
+binding exists. The bindings are saved with the session like every other (old sessions
+open as they were) and count toward the 32 the matrix holds. A layer's Vary keeps its own
+target (its **M** chip shows the same **every** in place of a depth). A button whose page is
+closed (Sonify, Resolume, Finishing) is pressed through its MIDI Learn id when it has one.
 
 ## Undo
 

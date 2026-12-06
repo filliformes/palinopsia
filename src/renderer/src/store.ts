@@ -1394,6 +1394,11 @@ export function normalizeComposition(c: CompositionState): CompositionState {
     })(),
     // a binding's shaping, checked (a hand-edited file, an older or newer one)
     modMatrix: (c.modMatrix ?? []).map((a) => {
+      // a trigger's re-fire floor : a number of ms (250..60000), or none
+      if (a.every !== undefined && !(typeof a.every === 'number' && Number.isFinite(a.every))) {
+        const { every: _bad, ...ok } = a
+        a = ok
+      } else if (a.every !== undefined) a = { ...a, every: Math.max(250, Math.min(60000, a.every)) }
       if (!a.shape) return a
       const shape = sanitizeModShape(a.shape, a.mod)
       const { shape: _old, ...rest } = a
@@ -2041,6 +2046,8 @@ interface StoreState {
   randomizeModulation: (candidates: ModTarget[], addNew: boolean) => boolean
   removeAssignment: (id: string) => void
   setAssignmentDepth: (id: string, depth: number) => void
+  /** A trigger binding's re-fire floor in ms (a dice, a Vary); undefined : the default. */
+  setAssignmentEvery: (id: string, ms: number | undefined) => void
   toggleAssignmentMuted: (id: string) => void
   setAssignmentMode: (id: string, mode: ModMode) => void
   // The binding's shaping (combine, threshold, integrate) : a patch over what it
@@ -4937,6 +4944,20 @@ export const useStore = create<StoreState>((set, get) => ({
         modMatrix: s.composition.modMatrix.map((a) =>
           a.id === id ? { ...a, depth: Math.max(-10, Math.min(10, depth)) } : a
         )
+      }
+    })),
+  setAssignmentEvery: (id, ms) =>
+    set((s) => ({
+      composition: {
+        ...s.composition,
+        modMatrix: s.composition.modMatrix.map((a) => {
+          if (a.id !== id) return a
+          if (ms === undefined || !Number.isFinite(ms)) {
+            const { every: _e, ...rest } = a
+            return rest
+          }
+          return { ...a, every: Math.max(250, Math.min(60000, Math.round(ms))) }
+        })
       }
     })),
   setAssignmentMode: (id, mode) =>

@@ -677,6 +677,7 @@ function targetKey(t: ModTarget): string {
   if (t.kind === 'au') return t.slot ? `au:${t.slot}:${t.field}` : `au:${t.field}`
   if (t.kind === 'light') return `light:${t.fixture}:${t.field}`
   if (t.kind === 'cx') return `cx:${t.who}:${t.field}`
+  if (t.kind === 'fire') return `fire:${t.id}`
   const s = t.scope
   return `fx:${s.kind === 'master' || s.kind === 'background' ? s.kind : `${s.kind}:${s.layer}`}:${t.instId}:${t.input}`
 }
@@ -851,7 +852,7 @@ const LIT_GROUND = new Set<string>([
   'gen-marble', 'gen-physarum', 'dye-field', 'gen-veins', 'scan', 'ground', 'solid-color',
   'gen-fur', 'mycelium', 'rgb-osc', 'gen-fluid', 'membrane', 'noise',
   'gen-terrain', // (its land under a sky : median 0.37 over eight dice, 11-18)
-  'gen-quasi' // (colored tiles edge to edge : the dice keeps fills on)
+  'gen-quasi', // (colored tiles edge to edge : the dice keeps fills on)
   'gen-specimen' // (a photographed surface fills the whole frame)
 ])
 // ... and these a mid one (0.15 to 0.3).

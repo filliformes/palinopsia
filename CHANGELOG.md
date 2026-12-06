@@ -88,6 +88,31 @@ that CI builds into cross-platform releases.
   deal it too (its sample surfaces, never your corners or what it reads). 60 fps at 1080p
   with every preset and its heaviest settings; a 24-megapixel photo comes into the bank
   band by band, its worst frame about 50 ms.
+- **Vary timed to Morph, on every Vary button** (`diceTimed.ts`, `components/DiceButton.tsx`,
+  new `fireKeys.ts`, `fireButtons.ts`) : right-click the Transport's **Vary**, a layer's
+  **Vary**, the Assemble tab's **Vary** or the Inspector's Assemblage **vary** for **Vary
+  timed to Morph**, the same switch the dice have (its own key in `opsia.diceTimed` :
+  `fire:vary`, `act:layer:<i>:vary`, `vary:assemble`, `vary:assemble:edit`). On, the
+  variant fades in over the Morph time through the dice's machinery (rollDice, the scene
+  morph) and the button turns green with a tooltip line. Its MIDI pad, OSC, dataflou, Body
+  rules, Ctrl+K and a modulator on a layer's Vary follow the switch. The Transport's Vary
+  starts timed (it has always morphed; off, it now lands at once); the others start off.
+- **Modulate a dice or a Vary** (new `components/FireModPanel.tsx`, ModTarget kind `fire`,
+  `ModAssignment.every`) : right-click any dice or Vary → **Modulate…**, a popover against
+  the button : the drive against its firing line, the timed-to-Morph state, M1 to M8 with
+  each binding's **every** (auto = the Morph time for a timed button, at least 0.5 s;
+  0.25 to 16 s) and shaping, the Macro knobs, remove. The button is pressed on each rise,
+  its own way (timed or not), silently (no undo step), never more often than every 0.5 s
+  for a dice or a press that lands at once (0.25 s for a timed Vary), so Flash safety never
+  has to hold the picture. Bound, it wears a badge (M2, K3) and blinks on each press. Saved
+  with the session; old sessions unchanged.
+
+### Changed
+
+- **A modulator re-fires a layer's Vary at most every 500 ms when it lands at once** (250 ms
+  when timed to Morph; it was 60 ms), so a fast pattern stays under Flash safety's three
+  flashes a second. The engine's trigger path is now keyed by button (`flushFireEdges`,
+  ModTarget kind `fire`), which every dice and Vary button now shares.
 
 ### Docs
 

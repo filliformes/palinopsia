@@ -7,7 +7,7 @@ import { keepSonifyPins } from './persist'
 import { randomizeMetaKnobs } from './metaSmooth'
 import type { RandomizeScope } from './randomize'
 import { useStore } from './store'
-import { rollDice, TRANSPORT_DICE } from './diceTimed'
+import { layerVaryKey, rollDice, TRANSPORT_DICE, TRANSPORT_VARY } from './diceTimed'
 
 /** Fire the Randomize mode the Transport's chevron currently points at
  *  (persisted in localStorage) at the persisted intensity. */
@@ -38,10 +38,21 @@ export function fireRandomizeScope(scope: RandomizeScope, intensity: number): vo
   )
 }
 
-/** Fire a Variation at the Transport's persisted spread (the Vary button). */
+/** Fire a Variation at the Transport's persisted spread (the Vary button, its
+ *  MIDI pad, OSC, Ctrl+K, a Body rule). It has always morphed over the Morph
+ *  time : timed to Morph (its default) it still does; turned off, it lands at
+ *  once (diceTimed.ts). */
 export function fireVariation(): void {
-  const st = useStore.getState()
-  st.applyVariation(st.varyAmt)
+  rollDice(TRANSPORT_VARY, () => {
+    const st = useStore.getState()
+    st.applyVariation(st.varyAmt)
+  }, { morphs: true })
+}
+
+/** Fire one layer's Vary (its button, OSC, a Body rule or MIDI pad, a modulator
+ *  bound to it) : timed to Morph, the variant fades in over the Morph time. */
+export function fireLayerVary(layer: number): void {
+  rollDice(layerVaryKey(layer), () => useStore.getState().varyLayer(layer))
 }
 
 // Panic flush needs the live Compositor (which isn't in the store), so App

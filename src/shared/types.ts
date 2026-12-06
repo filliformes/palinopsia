@@ -983,6 +983,12 @@ export type ModTarget =
   // (shared/complexOut.ts CX_MOD_RANGE) : `who` is the screen's or the slice's id. A
   // final override on the screens' drawing.
   | { kind: 'cx'; who: string; field: import('./complexOut').CxModField }
+  // A dice or a Vary button (its key : `fire:randomize`, `fire:vary`,
+  // `rand:layer:0`, `dice:sonify:Orbit` ...) : a TRIGGER like a layer's Vary.
+  // The modulation path edge-detects it and presses the button once each time
+  // the modulator crosses its middle going up (renderer autoFire.ts gates how
+  // often : at most every `ModAssignment.every` ms, never under 250).
+  | { kind: 'fire'; id: string }
 
 // The Background's clock : grounds move slowly by default, up to 4× (every
 // path : the slider, the store, OSC, modulation, the Meta knobs).
@@ -1020,6 +1026,9 @@ export interface ModAssignment {
   // before depth and mode : combined with other modulators, thresholded,
   // integrated. Absent : the modulator as it is (every older session).
   shape?: ModShape
+  // A trigger target (a dice, a Vary) : the fastest it re-fires, in ms. Absent :
+  // the Morph time for a button timed to Morph, at least 500 ms (autoFire.ts).
+  every?: number
 }
 
 // The shaping stage of one binding, in this order : COMBINE (this binding's
