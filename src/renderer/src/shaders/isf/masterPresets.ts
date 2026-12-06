@@ -1876,6 +1876,25 @@ export const MASTER_PRESETS: MasterPreset[] = [
     context: { depth: 0, bloom: 0.2 }
   },
   {
+    // Hyperspace / Folding Chain : the lines leave an afterimage and a soft streak
+    name: 'Line Afterimage', group: 'Space',
+    fx: [
+      { shaderId: 'fx-phosphene', inputs: { sensitivity: 0.5, persistence: 0.55, strength: 0.45, complement: 0, threshold: 0.5 } },
+      { shaderId: 'fx-streak', inputs: { reach: 0.015, angle: 0, smoothing: 0.5 } }
+    ],
+    vibe: { mixSrc: 1, contrast: 1.04, saturation: 1.05, gamma: 1, autoLevel: 0, splitTone: 0 },
+    context: { depth: 0, bloom: 0.15 }
+  },
+  {
+    name: 'Prism Lines', group: 'Space',
+    fx: [
+      { shaderId: 'fx-chroma-shift', inputs: { amount: 0.006, angle: 0 } },
+      { shaderId: 'fx-grain', inputs: { character: 1, amount: 0.05, size: 1.2, chroma: 0, parasites: 0 } }
+    ],
+    vibe: { mixSrc: 1, contrast: 1.03, saturation: 1, gamma: 1, autoLevel: 0, splitTone: 0 },
+    context: { depth: 0, bloom: 0.2 }
+  },
+  {
     name: 'Droste Spiral', group: 'Space',
     fx: [
       { shaderId: 'fx-droste', inputs: { scale: 5, strands: 1, arms: 1, zoom: 0.1, spin: 0, twist: 0, depth: 0, shape: 0, edge: 0, cx: 0.5, cy: 0.5, amount: 1 } },

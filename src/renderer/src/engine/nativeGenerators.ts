@@ -38,6 +38,8 @@ import { AutomataSource, warmAutomata } from './AutomataSource'
 import { OneLineSource, warmOneLine } from './OneLineSource'
 import { QuasiSource } from './QuasiSource'
 import { EchoSource } from './EchoSource'
+import { HyperspaceSource } from './HyperspaceSource'
+import { FoldingChainSource } from './FoldingChainSource'
 import type { HandGestureLog } from '@shared/types'
 
 /** A pointer on the picture (the mouse on the preview, a pinching hand), for a
@@ -135,7 +137,9 @@ const REGISTRY: Record<string, Factory> = {
   'gen-automata': (gl, w, h) => new AutomataSource(gl, w, h),
   'gen-oneline': (gl, w, h) => new OneLineSource(gl, w, h),
   'gen-quasi': (gl, w, h) => new QuasiSource(gl, w, h),
-  'gen-echolines': (gl, w, h) => new EchoSource(gl, w, h)
+  'gen-echolines': (gl, w, h) => new EchoSource(gl, w, h),
+  'gen-hyperspace': (gl, w, h) => new HyperspaceSource(gl, w, h),
+  'gen-foldchain': (gl, w, h) => new FoldingChainSource(gl, w, h)
 }
 
 export const NATIVE_GENERATOR_IDS: readonly string[] = Object.keys(REGISTRY)

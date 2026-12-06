@@ -572,6 +572,34 @@ methods are free to build on; naming them is a matter of respect.
   written for Palinopsia; no code taken. The wish for Quasicrystal Tiling, Echo Lines and
   the multi-scale Reaction came from a study of music videos made by several visual
   artists : ideas only, nothing in the app is named after them.
+- **Regular Polytopes** : H. S. M. Coxeter, *Regular Polytopes*, third edition (Dover
+  Publications, New York, 1973; ISBN 0-486-61480-8; first published by Methuen, 1947).
+  The regular polytopes of four and more dimensions and their coordinates : the n-cube,
+  the n-simplex and the cross-polytope in any dimension, the 24-cell, the 600-cell (120
+  vertices, 720 edges) and the 120-cell (600 vertices, 1200 edges) with their golden-ratio
+  coordinates. Behind the Hyperspace source (`engine/polytopes.ts`,
+  `engine/HyperspaceSource.ts`), built for Palinopsia from the published coordinates (the
+  edge counts checked); no code taken. The Clifford torus (the flat torus on the
+  3-sphere) and the stereographic projection are classical geometry.
+- **Fractal globule** : Erez Lieberman-Aiden, Nynke L. van Berkum, Louise Williams, Maxim
+  Imakaev, Tobias Ragoczy, Agnes Telling, Ido Amit, Bryan R. Lajoie, Peter J. Sabo, Michael
+  O. Dorschner, Richard Sandstrom, Bradley Bernstein, M. A. Bender, Mark Groudine, Andreas
+  Gnirke, John Stamatoyannopoulos, Leonid A. Mirny, Eric S. Lander and Job Dekker,
+  "Comprehensive Mapping of Long-Range Interactions Reveals Folding Principles of the Human
+  Genome", *Science* 326(5950), 289-293 (2009), https://doi.org/10.1126/science.1181369.
+  The paper finds the genome's chromatin, at the megabase scale, consistent with a fractal
+  globule : a knot-free, compact polymer state in which nearby stretches of the chain stay
+  near one another in space, unlike the equilibrium globule. The idea behind the Folding
+  Chain source's FRACTAL GLOBULE fold (each bead drawn toward its place on a 3D Hilbert
+  curve, so each stretch of the chain keeps its own territory; `engine/FoldingChainSource.ts`),
+  written for Palinopsia; no code or data taken. The bead-spring chain itself (bonds,
+  bending stiffness, excluded volume, a short-range attraction) is the textbook polymer model.
+- **Hilbert curve by transpose** : John Skilling, "Programming the Hilbert curve", *AIP
+  Conference Proceedings* 707, 381-387 (2004), https://doi.org/10.1063/1.1751381. The
+  Hilbert curve's index read as a "transpose" (its bits dealt round the axes), Gray
+  decoded, then the excess work undone level by level. The 3D curve the Folding Chain's
+  fractal globule follows (`engine/hilbert.ts`), written for Palinopsia from the published
+  method; no code taken.
 - **Fast third-order texture filtering** : Christian Sigg and Markus Hadwiger, "Fast
   Third-Order Texture Filtering", *GPU Gems 2*, chapter 20 (Addison-Wesley, 2005). The
   cubic B-spline read from four bilinear lookups, which rounds and smooths the Automata

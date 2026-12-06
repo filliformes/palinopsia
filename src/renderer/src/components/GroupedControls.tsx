@@ -99,6 +99,22 @@ export const CONTROL_GROUPS: Record<string, ControlGroup[]> = {
   ],
   // Stamp : what lays a copy and where · what a copy looks like · how the pile lives
   // (three columns of 11, 13 and 11)
+  // Hyperspace : the object · its turning planes · the quarter turn, the sound, the
+  // camera · color and light (four columns of 11, 12, 10 and 10)
+  'gen-hyperspace': [
+    g('the object', 'shape', 'dimension', 'project', 'lens', 'bend', 'edges', 'vertices', 'faces', 'look', 'width', 'dot'),
+    g('turning', 'spin', 'xy', 'xz', 'yz', 'xw', 'yw', 'zw', 'xv', 'yv', 'zv', 'wv', 'sixth'),
+    g('turn inside out, sound, view', 'turn', 'turnPlane', 'turnTime', 'turnSync', 'hits', 'audio', 'pulse', 'zoom', 'tilt', 'orbit'),
+    g('color and light', 'glow', 'colorBy', 'palette', 'hue', 'fade', 'trail', 'echo', 'echoGap', 'side', 'ground')
+  ],
+  // Folding Chain : the chain and its fold · its body and the view · the active
+  // stretches · the look (four columns of 9, 10, 8 and 10)
+  'gen-foldchain': [
+    g('the chain and its fold', 'beads', 'foldMode', 'condense', 'cycle', 'beatFold', 'ease', 'fold', 'unfold', 'reseed'),
+    g('body and view', 'stiffness', 'heat', 'audioHeat', 'speed', 'pull', 'zoom', 'tilt', 'orbit', 'fade', 'trail'),
+    g('active stretches', 'active', 'activeLen', 'activeSpeed', 'flare', 'audio', 'hits', 'sweep', 'activeColor'),
+    g('look', 'look', 'width', 'smooth', 'glow', 'brightness', 'palette', 'bands', 'hue', 'side', 'ground')
+  ],
   'gen-stamp': [
     g('what stamps, where', 'stamp', 'clear', 'notes', 'channel', 'hits', 'auto', 'sync', 'trail', 'place', 'scatter', 'grid'),
     g('the copy', 'picture', 'shape', 'size', 'sizeVary', 'rotate', 'rotVary', 'soft', 'pop', 'color', 'hueVary', 'tint', 'pitchTo', 'velTo'),
@@ -551,6 +567,23 @@ const DIMS: Record<string, (q: Dim) => Why> = {
     // (reach still shapes the arrows already drawn : never grayed for the mask tool)
     if (is('draw', 0)) put(d, ['brush'], 'The pointer draws arrows, not the mask.')
     if (zero('relief')) put(d, ['lightAngle', 'lightHeight', 'orbit'], 'Relief is at 0 : the surface is not lit.')
+    return d
+  },
+  // Hyperspace : SPIN scales every plane; a 4D object has no v or sixth axis
+  'gen-hyperspace': ({ zero, is }) => {
+    const d: Why = {}
+    if (zero('spin')) put(d, ['xy', 'xz', 'yz', 'xw', 'yw', 'zw', 'xv', 'yv', 'zv', 'wv', 'sixth', 'audio'], 'Spin is at 0 : no plane turns.')
+    else if (is('shape', 3) || is('shape', 4) || is('shape', 5) || is('shape', 6)) put(d, ['xv', 'yv', 'zv', 'wv', 'sixth'], 'A four-dimensional object : it has no v or sixth axis to turn through.')
+    if (zero('vertices')) put(d, ['dot'], 'Vertices is at 0.')
+    if (zero('echo')) put(d, ['echoGap'], 'Echoes is at 0.')
+    if (is('project', 2)) put(d, ['lens'], 'The flat projection has no lens.')
+    return d
+  },
+  // Folding Chain : the stretches' settings need stretches
+  'gen-foldchain': ({ zero }) => {
+    const d: Why = {}
+    if (zero('active')) put(d, ['activeLen', 'activeSpeed', 'audio'], 'Active stretches is at 0 (a flare sweep still runs).')
+    if (zero('speed')) put(d, ['heat', 'audioHeat', 'stiffness', 'pull'], 'Speed is at 0 : the chain is still.')
     return d
   },
   'gen-stamp': ({ zero, is, isnt }) => {

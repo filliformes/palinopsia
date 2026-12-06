@@ -1994,6 +1994,68 @@ export const THEMES: Theme[] = [
     context: { trails: 0, haze: 0, bloom: 0, depth: 0, lightGlow: 0, pbrTexture: 0 },
     motion: { ...SLOW, rate: [0.005, 0.03], skip: '^(grains|grainSize|sync|surface|shape|rotate|every|audio|side|ground|bloom|lift|haze)$' }
   }),
+  // ── Hyperspace : objects of four, five and six dimensions ──
+  mk({
+    id: 'tesseract-room', name: 'Tesseract Room', family: 'Space',
+    blurb: 'A hypercube turning through the fourth dimension, its inner cube coming out on the bar.',
+    world: 'synthetic',
+    context: { haze: 0, bloom: 0.08, trails: 0, depth: 0, lightGlow: 0, pbrTexture: 0 },
+    palette: [K, [0.18, 0.2, 0.26, 1], [0.94, 0.95, 0.97, 1]],
+    sources: ['gen-hyperspace'],
+    stack: [['gen-hyperspace']],
+    bgSources: ['solid-color'], bgOpacity: 0,
+    presets: { 'gen-hyperspace': ['Tesseract', 'Inside out on the bar', 'Between dimensions', 'Five-cube cathedral', 'Six-cube', 'Shadow of a hypercube'] },
+    layerFx: [],
+    blends: ['normal'], layers: [1, 1], useB: 0, feedback: 0, density: 0.45,
+    vibe: { mixSrc: 1 },
+    motion: { ...SLOW, rate: [0.005, 0.02], skip: '^(shape|project|look|colorBy|palette|turnPlane|turnSync|echo|hits|audio|pulse|side|ground|dimension)$' }
+  }),
+  mk({
+    id: 'polytope-shells', name: 'Polytope Shells', family: 'Space',
+    blurb: 'The 120-cell, the 600-cell and a Clifford torus seen from the sphere : nested shells of circles, turning through one another.',
+    world: 'synthetic',
+    context: { haze: 0, bloom: 0.1, trails: 0, depth: 0, lightGlow: 0, pbrTexture: 0 },
+    palette: [K, [0.18, 0.2, 0.26, 1], [0.94, 0.95, 0.97, 1]],
+    sources: ['gen-hyperspace'],
+    stack: [['gen-hyperspace']],
+    bgSources: ['solid-color'], bgOpacity: 0,
+    presets: { 'gen-hyperspace': ['Stereographic 120-cell', '600-cell bloom', 'Clifford torus', 'Tubes of the 24-cell', 'Cross-polytope prism', 'Simplex echoes'] },
+    layerFx: [],
+    blends: ['normal'], layers: [1, 1], useB: 0, feedback: 0, density: 0.45,
+    vibe: { mixSrc: 1 },
+    motion: { ...SLOW, rate: [0.005, 0.02], skip: '^(shape|project|look|colorBy|palette|turnPlane|turnSync|echo|hits|audio|pulse|side|ground|dimension)$' }
+  }),
+  // ── Folding Chain : one thread condensing into a knot ──
+  mk({
+    id: 'folding-genome', name: 'Folding Genome', family: 'Space',
+    blurb: 'One long thread condensing into a dense ball where every stretch keeps its own territory, red stretches flaring, then unfolding again.',
+    world: 'synthetic',
+    context: { haze: 0, bloom: 0.06, trails: 0, depth: 0, lightGlow: 0, pbrTexture: 0 },
+    palette: [K, [0.18, 0.2, 0.26, 1], [0.94, 0.95, 0.97, 1]],
+    sources: ['gen-foldchain'],
+    stack: [['gen-foldchain']],
+    bgSources: ['solid-color'], bgOpacity: 0,
+    presets: { 'gen-foldchain': ['Fractal globule', 'Territories', 'Loop rosettes', 'Breathing on two bars', 'Slow unfolding', 'Dense knot'] },
+    layerFx: [],
+    blends: ['normal'], layers: [1, 1], useB: 0, feedback: 0, density: 0.45,
+    vibe: { mixSrc: 1 },
+    motion: { ...SLOW, rate: [0.005, 0.02], skip: '^(beads|foldMode|look|palette|beatFold|cycle|smooth|active|hits|audio|audioHeat|side|ground|speed|ease)$' }
+  }),
+  mk({
+    id: 'living-thread', name: 'Living Thread', family: 'Space',
+    blurb: 'A glowing thread crumpling and loosening in the dark, its active stretches flaring like signals running along it.',
+    world: 'synthetic',
+    context: { haze: 0, bloom: 0.1, trails: 0, depth: 0, lightGlow: 0, pbrTexture: 0 },
+    palette: [K, [0.18, 0.2, 0.26, 1], [0.94, 0.95, 0.97, 1]],
+    sources: ['gen-foldchain'],
+    stack: [['gen-foldchain']],
+    bgSources: ['solid-color'], bgOpacity: 0,
+    presets: { 'gen-foldchain': ['Glowing thread', 'Crumpled ember', 'White thread', 'Phosphor coil', 'Neon wire', 'Listening chain'] },
+    layerFx: [],
+    blends: ['normal'], layers: [1, 1], useB: 0, feedback: 0, density: 0.45,
+    vibe: { mixSrc: 1 },
+    motion: { ...SLOW, rate: [0.005, 0.02], skip: '^(beads|foldMode|look|palette|beatFold|cycle|smooth|active|hits|audio|audioHeat|side|ground|speed|ease)$' }
+  }),
   // ── Automata : a page of an unknown script ──
   mk({
     id: 'alien-script', name: 'Alien Script', family: 'Minimal / Structural',
