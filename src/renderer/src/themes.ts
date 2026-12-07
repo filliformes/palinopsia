@@ -463,7 +463,7 @@ export const THEMES: Theme[] = [
     nativeNodes: ['node-toile', 'node-lookup']
   }),
   mk({
-    id: 'painted-film', name: 'Painted Film', family: 'Cameraless / Direct Film',
+    id: 'dyed-film', name: 'Dyed Film', family: 'Cameraless / Direct Film',
     blurb: 'A new painting on every frame : pools of dye with dried rims and dust, shimmering over the picture.',
     world: 'peint',
     palette: [K, [0.55, 0.12, 0.08, 1], [0.85, 0.6, 0.2, 1], [0.15, 0.3, 0.5, 1]],
@@ -489,7 +489,7 @@ export const THEMES: Theme[] = [
     motion: { skip: '^(paints|format|light|seed|magnify|strokes)$' }
   }),
   mk({
-    id: 'raking-light', name: 'Raking Light', family: 'Cameraless / Direct Film',
+    id: 'paint-in-light', name: 'Paint in the Light', family: 'Cameraless / Direct Film',
     blurb: 'The same thick paint lit from the side : ridges, bristle grooves and wet gloss, the light wandering over them.',
     world: 'peint',
     palette: [K, [0.25, 0.05, 0.18, 1], [0.15, 0.32, 0.85, 1], [0.92, 0.95, 1, 1]],
@@ -3863,3 +3863,9 @@ export const THEME_FAMILIES: Array<{ family: string; themes: Theme[] }> = (() =>
 })()
 
 export const THEME_BY_ID: Record<string, Theme> = Object.fromEntries(THEMES.map((t) => [t.id, t]))
+// Two themes with one id : the later one shadows the earlier in Generate (it
+// happened 12-06, Painted Film and Raking Light twice over). Said loudly in dev.
+if (import.meta.env?.DEV && Object.keys(THEME_BY_ID).length !== THEMES.length) {
+  const seen = new Set<string>()
+  console.error('[themes] duplicate ids :', THEMES.map((t) => t.id).filter((id) => seen.has(id) || !seen.add(id)))
+}

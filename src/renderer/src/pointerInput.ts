@@ -116,10 +116,10 @@ export function hintStatus(): string {
 /** What takes the pointer at a target now (an effect unit or a slot's engine). */
 function takerOf(comp: Compositor, t: Target): Taker | null {
   if (isFx(t)) return fxTaker(comp, t.fx, t.instId)
-  return comp.pointerEngine(t)
+  return engineAt(comp, t)?.eng ?? null
 }
 
-// ── ISF effects that take the pointer (Break, Droste, Painted Frames) ───────────────────
+// ── ISF effects that take the pointer (Break, Droste, Painted Frames) ───
 // Their registry entry names two inputs the click sets (the frame's u, v) and,
 // for Break, an event it fires : written through the store like a slider (a
 // mouse click is an edit you can undo, a pinch is live : writeLive, which never

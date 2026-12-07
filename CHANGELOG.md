@@ -43,7 +43,7 @@ that CI builds into cross-platform releases.
   kept in another, a quarter-size blur of it under), then lit every frame from its height :
   through (a filter : thick is deep), off the surface (diffuse + gloss) or both. Strokes,
   bristles, knife, wet mixing, five palettes + one color, swirl, stars, glyphs, melt, magnify,
-  three formats, sound. Twelve presets, themes Thick Paint and Raking Light.
+  three formats, sound. Twelve presets, themes Thick Paint and Paint in the Light.
 - **ISF sources take the pointer** (`pointerInput.ts` `isfSourceTaker`) : a generator's
   registry `pointer` entry works like an effect's (Thick Paint : a drag moves the light).
 - **Painted Frames, a new effect** (`fx-painted-frames`, Film; `fx/PaintedFrames.fs`) : dye
@@ -53,7 +53,7 @@ that CI builds into cross-platform releases.
   roll, closed-eye field, pressed leaves, step print (a persistent pass holds the picture
   per drawing), rests on leader, sound adds paint. Click or drag on the preview paints (a
   two-texel latch keeps the brush wet while it moves). Ten presets, five Painted film
-  chains, the Generate theme Painted Film; also dealt into Hand-Painted.
+  chains, the Generate theme Dyed Film; also dealt into Hand-Painted.
 - **Fulldome on / off from the Output button's right-click menu** (`Transport.tsx`) :
   **Toggle Fulldome output ON**, or **OFF** while it is on, the same as key `F`.
 
