@@ -56,15 +56,20 @@ racks, palette, World and macro biases : in one click.
 | ![Painted Film](docs/images/shot-painted-film.jpg)<br>**Painted Film** : brush strokes that keep replaying the gesture that drew them, in the colors of the picture under them | ![Hatched Paper](docs/images/shot-hatched-paper.jpg)<br>**Hatched Paper** : crosshatched strokes that keep drawing themselves on paper | ![Gradient Wake](docs/images/shot-gradient-wake.jpg)<br>**Gradient Wake** : colors carried on curves, spread into a soft gradient that keeps moving |
 | ![Frozen Moments](docs/images/shot-frozen-moments.jpg)<br>**Frozen Moments** : an unseen moving picture kept only as copies frozen where they landed | ![Taken Apart](docs/images/shot-taken-apart.jpg)<br>**Taken Apart** : a scanned ruin as a cloud of points, cut apart and put back together on the beat | ![Three Views](docs/images/shot-three-views.jpg)<br>**Three Views** : a scanned place seen in panels, sections sweeping through it |
 | ![Iridescent Bands](docs/images/shot-iridescent-bands.jpg)<br>**Iridescent Bands** : a table of sixteen colors whose channel sums wrap over smooth gradients | ![Color Cycling](docs/images/shot-color-cycling.jpg)<br>**Color Cycling** : the table turning on its own, the bands flowing through the tones | ![A wipe](docs/images/shot-wipe.jpg)<br>**A wipe** : one scene handing over to the next, caught halfway, its torn edge crossing the frame |
+| ![Thick Paint](docs/images/shot-thick-paint.jpg)<br>**Thick Paint** : paint laid thick on the film, a new painting on every drawing, then lit | ![Paint in the Light](docs/images/shot-paint-in-light.jpg)<br>**Paint in the Light** : paint on a film strip with the light shining through it, as a projector would | ![Scratched Stock](docs/images/shot-scratched-stock.jpg)<br>**Scratched Stock** : marks gouged with a fingernail down through the colored layers of the stock |
+| ![Scratched Words](docs/images/shot-scratched-words.jpg)<br>**Scratched Words** : words scratched into black leader with a pin, written again on every drawing so the letters boil | ![Dots of Light](docs/images/shot-dots-of-light.jpg)<br>**Dots of Light** : dots of light out of focus, swelling and shrinking toward the edges of the frame | ![Penrose Floor](docs/images/shot-penrose-floor.jpg)<br>**Penrose Floor** : a floor of rhombi that never repeats, its patches flipping in waves |
+| ![Budding Mass](docs/images/shot-budding-mass.jpg)<br>**Budding Mass** : a mass of cells that feeds, divides and buds toward the light | ![Folding Genome](docs/images/shot-folding-genome.jpg)<br>**Folding Genome** : one long thread folded into colored territories, the way the genome is folded | ![Diatoms](docs/images/shot-diatoms.jpg)<br>**Diatoms** : patterns at several scales competing, nested inside each other like the shells of diatoms |
 
 *(The first two rows are from v1.0.0, the third from v1.2.6 (Lattice, Perspective and
 Lowercase's slant, each straight from its Space theme), the fourth from v1.3.0 : the
 **Oil Cloud** and **Cloud Study** generators and Lattice's new forms; the fifth from v1.3.1
 (Marbling), the next two from v1.3.2 (the surfaces, Glass and Print), the next two from
 v1.3.3 (Ripple, Time Glitch, Break, Morphogen, Droste and Noise) and the last two from
-v1.3.5 (the Model, the Grid Mesh, the Terrain and the Point Cloud), the last four from
+v1.3.5 (the Model, the Grid Mesh, the Terrain and the Point Cloud), the next four from
 v1.3.6 (Automata, Fluctuations, Living Brushes, Diffusion, Stamp, Strata, Colorize's Early
-Digital looks, and a wipe from Iridescent Bands into Hatched Paper caught halfway), each
+Digital looks, and a wipe from Iridescent Bands into Hatched Paper caught halfway), the last
+three from v1.3.7 (Thick Paint, Fingernail, Scratched Words, Light Dots, Quasicrystal Tiling,
+Dividing Cells, Folding Chain and Reaction's multi-scale mode), each
 straight from its Generate theme; the Slick frame is Marbled Paper with a Slick added on the Master FX. The
 older shots stay in `docs/images/`.)*
 

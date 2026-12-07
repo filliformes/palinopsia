@@ -9,24 +9,12 @@
 // since the last tag, to check this list against.
 
 /** The release these pieces arrive in (the tooltip says so). */
-export const NEW_IN = 'v1.3.7'
+export const NEW_IN = 'v1.3.8'
 
 /** Sources and effects (shader / node ids) added since the last published release. */
-export const NEW_IDS: ReadonlySet<string> = new Set([
+export const NEW_IDS: ReadonlySet<string> = new Set<string>([
   // sources
-  'gen-cells',
-  'gen-oneline',
-  'gen-quasi',
-  'gen-echolines',
-  'gen-specimen',
-  'gen-hyperspace',
-  'gen-foldchain',
-  'thick-paint',
-  'fingernail',
-  'gen-scratchwords',
-  'light-dots',
   // effects
-  'fx-painted-frames'
 ])
 
 export const isNew = (id: string | null | undefined): boolean => !!id && NEW_IDS.has(id)

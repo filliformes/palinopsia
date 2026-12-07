@@ -3,6 +3,19 @@
 All notable changes to Palinopsia. Dates are ISO. Versions follow the `v*` tags
 that CI builds into cross-platform releases.
 
+## Unreleased
+
+### Changed
+
+- **The NEW mark passes on** : the pieces of v1.3.7 lose it (`NEW_IN` is now v1.3.8, `NEW_IDS`
+  starts empty); what is added from here on carries it.
+
+### Docs
+
+- Gallery : nine frames of v1.3.7 on the site and in the README (Thick Paint, Paint in the
+  Light, Scratched Stock, Scratched Words, Dots of Light, Penrose Floor, Budding Mass,
+  Folding Genome, Diatoms), each straight from its Generate theme; the site's New in 1.3.7.
+
 ## v1.3.7 — 2026-12-07
 
 **Made by hand.** Five pieces after the cameraless filmmakers (Thick Paint, Painted Frames,
