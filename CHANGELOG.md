@@ -38,6 +38,14 @@ that CI builds into cross-platform releases.
 
 ### Added
 
+- **Thick Paint, a new source** (`thick-paint`, Painterly; `ThickPaint.fs`) : paint laid thick
+  on the film, one painting per drawing (painted once into a persistent pass, the one before
+  kept in another, a quarter-size blur of it under), then lit every frame from its height :
+  through (a filter : thick is deep), off the surface (diffuse + gloss) or both. Strokes,
+  bristles, knife, wet mixing, five palettes + one color, swirl, stars, glyphs, melt, magnify,
+  three formats, sound. Twelve presets, themes Thick Paint and Raking Light.
+- **ISF sources take the pointer** (`pointerInput.ts` `isfSourceTaker`) : a generator's
+  registry `pointer` entry works like an effect's (Thick Paint : a drag moves the light).
 - **Painted Frames, a new effect** (`fx-painted-frames`, Film; `fx/PaintedFrames.fs`) : dye
   painted straight onto the film, a new painting on every drawing (1 to 24 a second, on an
   integrated clock), pools with dried rims, smears, pigment grain and dust; clear or

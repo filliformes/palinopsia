@@ -15,6 +15,7 @@ import { TEXT_FONTS } from '../../textFonts'
 import slabs from './Slabs.fs?raw'
 import contour from './Contour.fs?raw'
 import cloudStudy from './CloudStudy.fs?raw'
+import thickPaint from './ThickPaint.fs?raw'
 import oilCloud from './OilCloud.fs?raw'
 import fluctuations from './Fluctuations.fs?raw'
 import gridDrift from './GridDrift.fs?raw'
@@ -1348,6 +1349,20 @@ export const GENERATORS: IsfShader[] = [
       coverage: [0.4, 0.7], scale: [0.6, 1.6], detail: [0.3, 0.8], drift: [-0.25, 0.25], evolve: [0.05, 0.35],
       horizon: [0.3, 0.9], sun: [-0.8, 0.8], sunHeight: [0.1, 0.6], glow: [0.2, 0.8], shadow: [0.4, 0.9],
       brush: [0.3, 0.8], mixing: [0.2, 0.7], impasto: [0.3, 0.8], canvas: [0.1, 0.45], audio: [0, 0]
+    }
+  },
+  {
+    // Paint laid thick on the film, a new painting per drawing, then lit
+    // through or off its surface; a drag moves the light.
+    id: 'thick-paint',
+    name: 'Thick Paint',
+    category: 'Generator',
+    source: thickPaint,
+    pointer: { x: 'lightX', y: 'lightY', drag: true, hint: 'click or drag : move the light' },
+    curated: {
+      rate: [3, 10], melt: [0, 0.6], strokes: [4, 10], size: [0.3, 0.8], thickness: [0.4, 0.9], bristles: [0.3, 0.9],
+      knife: [0, 0.6], mixing: [0.1, 0.6], swirl: [0, 0.4], stars: [0, 0.3], glyphs: [0, 0], lightX: [0.2, 0.8], lightY: [0.4, 0.9],
+      wander: [0, 0.5], gloss: [0.2, 0.8], under: [0.1, 0.6], magnify: [1, 1.5], flicker: [0.1, 0.5], audio: [0, 0], seed: [0, 1]
     }
   },
   {

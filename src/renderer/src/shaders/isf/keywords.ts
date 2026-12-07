@@ -126,6 +126,7 @@ export const SHADER_KEYWORDS: Record<string, string[]> = {
   congeal: ['feedback', 'flow', 'organic', 'warp', 'field', 'audio', 'trails'],
   'gen-fluctuations': ['quantum', 'vacuum', 'fluctuations', 'physics', 'particles', 'foam', 'casimir', 'uncertainty', 'field', 'waves', 'interference', 'space', 'sparks', 'science', 'iridescent'],
   'oil-cloud': ['cloud', 'volumetric', 'volume', 'raymarch', 'ray tracing', 'oil', 'paint', 'painting', 'painterly', 'impasto', 'billow', 'smoke', 'explosion', 'nebula', 'blob', '3d'],
+  'thick-paint': ['thick', 'paint', 'impasto', 'oil', 'film', 'painted film', 'direct film', 'cameraless', 'brush', 'knife', 'ridges', 'gloss', 'light', 'galaxy', 'projector', 'microscope', 'experimental film'],
   'cloud-study': ['cloud', 'study', 'clouds', 'sky', 'oil', 'paint', 'painting', 'painterly', 'impasto', 'volumetric', 'raymarch', 'ray tracing', 'brush', 'canvas', 'sunset'],
   contour: ['contour', 'topographic', 'lines', 'noise', 'matte', 'map', 'audio'],
   differential: ['polyrhythm', 'oscillator', 'waves', 'harmonograph', 'geometry', 'contour'],

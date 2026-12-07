@@ -476,6 +476,32 @@ export const THEMES: Theme[] = [
     motion: { skip: '^(dyes|leader|stepPrint|seed|brushX|brushY)$' }
   }),
   mk({
+    id: 'thick-paint', name: 'Thick Paint', family: 'Cameraless / Direct Film',
+    blurb: 'Paint laid thick on the film, a new painting each drawing, the projector light glowing through it.',
+    world: 'peint',
+    palette: [K, [0.78, 0.08, 0.04, 1], [0.96, 0.45, 0.06, 1], [0.98, 0.82, 0.25, 1]],
+    sources: ['thick-paint'],
+    stack: [['thick-paint'], ['thick-paint', 'dye-field']],
+    presets: { 'thick-paint': ['Fire through the film', 'Galaxy', 'Night glaze', 'Body glyphs', 'Scope, squeezed', 'One color, wet', 'Under the microscope'] },
+    layerFx: ['fx-grain', 'fx-grade'],
+    blends: ['normal', 'screen'], layers: [1, 2], useB: 0.2, feedback: 0,
+    finalizer: { grain: 0.14, character: 1 },
+    motion: { skip: '^(paints|format|light|seed|magnify|strokes)$' }
+  }),
+  mk({
+    id: 'raking-light', name: 'Raking Light', family: 'Cameraless / Direct Film',
+    blurb: 'The same thick paint lit from the side : ridges, bristle grooves and wet gloss, the light wandering over them.',
+    world: 'peint',
+    palette: [K, [0.25, 0.05, 0.18, 1], [0.15, 0.32, 0.85, 1], [0.92, 0.95, 1, 1]],
+    sources: ['thick-paint'],
+    stack: [['thick-paint']],
+    presets: { 'thick-paint': ['Raking light', 'Knife work', 'Large film, rephotographed', 'Galaxy', 'Sounding'] },
+    layerFx: ['fx-grade', 'fx-grain'],
+    blends: ['normal', 'screen', 'lighten'], layers: [1, 2], useB: 0.15, feedback: 0,
+    finalizer: { grain: 0.1, character: 1 },
+    motion: { skip: '^(paints|format|light|seed|magnify|strokes)$' }
+  }),
+  mk({
     id: 'scratch-film', name: 'Scratch Film', family: 'Cameraless / Direct Film',
     blurb: 'Ink and scratches on black leader : hard-edged marks on the beat.',
     world: 'griffe',

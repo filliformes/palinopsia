@@ -54,6 +54,14 @@ export const CONTROL_GROUPS: Record<string, ControlGroup[]> = {
     g('view', 'rotation', 'zoom', 'light', 'lit', 'warm', 'cool', 'ground'),
     g('paint', 'brush', 'mixing', 'impasto')
   ],
+  // Thick Paint : the drawing · the paint · the marks · the light · the film
+  'thick-paint': [
+    g('drawing', 'rate', 'melt', 'under', 'flicker', 'seed'),
+    g('paint', 'strokes', 'size', 'thickness', 'bristles', 'knife', 'mixing', 'paints', 'color'),
+    g('marks', 'swirl', 'stars', 'glyphs', 'audio'),
+    g('light', 'light', 'gloss', 'wander', 'lightX', 'lightY'),
+    g('film', 'magnify', 'format')
+  ],
   'cloud-study': [
     g('cloud', 'coverage', 'scale', 'detail', 'drift', 'evolve', 'horizon', 'audio'),
     g('light', 'sun', 'sunHeight', 'glow', 'shadow', 'sky', 'light', 'shade'),
@@ -498,6 +506,13 @@ const DIMS: Record<string, (q: Dim) => Why> = {
     const d: Why = {}
     if (zero('gradient')) put(d, ['colA', 'colB', 'colC', 'angle', 'midpoint', 'dither', 'rampSpace'], 'Gradient is off : the one flat color (color) fills the frame.')
     else if (is('gradient', 1)) put(d, ['color'], 'Gradient is on : colA, colB and colC paint it.')
+    return d
+  },
+  // Thick Paint : the one color only on one color; gloss is a surface light's
+  'thick-paint': ({ isnt, is }) => {
+    const d: Why = {}
+    if (isnt('paints', 5)) d.color = 'PAINTS is not on one color : the colors come from the set picked.'
+    if (is('light', 0)) d.gloss = 'The light is through the film : gloss shows only with a light on the surface.'
     return d
   },
   // Painted Frames : the one dye only paints on one dye

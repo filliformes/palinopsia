@@ -201,8 +201,47 @@ function engineAt(comp: Compositor, t: SrcTarget): { eng: Taker; shaderId: strin
   const c = useStore.getState().composition
   const src = t === 'bg' ? c.background?.source : t.slot === 'A' ? c.layers[t.layer]?.sourceA : c.layers[t.layer]?.sourceB
   if (!src || src.kind !== 'generator' || !src.shaderId) return null
-  const eng = comp.pointerEngine(t)
+  const eng = comp.pointerEngine(t) ?? isfSourceTaker(t, src.shaderId)
   return eng && eng.pointer ? { eng, shaderId: src.shaderId } : null
+}
+
+// ── ISF sources that take the pointer (Thick Paint, Fingernail …) ────────
+// The same registry entry as an effect's (two inputs the click sets, an event it
+// may fire), written to the slot : a mouse click is an undoable edit, a pinch is
+// live. One taker per slot, kept while it plays the same shader.
+const srcWord = (t: SrcTarget): string => (t === 'bg' ? 'bg' : `${t.layer}${t.slot}`)
+const isfSrcTakers = new Map<string, { sid: string; taker: Taker }>()
+function isfSourceTaker(t: SrcTarget, sid: string): Taker | null {
+  const spec = SHADER_BY_ID[sid]?.pointer
+  if (!spec) return null
+  const key = srcWord(t)
+  const had = isfSrcTakers.get(key)
+  if (had && had.sid === sid) return had.taker
+  const fire = (name: string): void => {
+    const k = `src:${key}:${name}`
+    const was = firePulses.get(k)
+    if (was != null) window.clearTimeout(was)
+    runSilently(() => setSlotInput(t, name, 1))
+    firePulses.set(k, window.setTimeout(() => {
+      firePulses.delete(k)
+      runSilently(() => setSlotInput(t, name, 0))
+    }, 140))
+  }
+  const taker: Taker = {
+    pointer: (ev) => {
+      if (ev.phase === 'up' || ev.phase === 'cancel') return
+      if (ev.phase === 'move' && !spec.drag) return
+      const u01 = Math.max(0, Math.min(1, ev.u))
+      const v01 = Math.max(0, Math.min(1, ev.v))
+      if (ev.pid !== MOUSE_PID) writeLive((c) => withSlotInputs(c, t, { [spec.x]: u01, [spec.y]: v01 }))
+      else { setSlotInput(t, spec.x, u01); setSlotInput(t, spec.y, v01) }
+      if (ev.phase === 'down' && spec.fire) fire(spec.fire)
+    },
+    pointerHint: () => spec.hint
+  }
+  if (isfSrcTakers.size > 32) isfSrcTakers.clear()
+  isfSrcTakers.set(key, { sid, taker })
+  return taker
 }
 
 function findTarget(): { t: Target; eng: Taker; shaderId: string } | null {

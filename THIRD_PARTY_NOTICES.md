@@ -1133,6 +1133,18 @@ methods are free to build on; naming them is a matter of respect.
   The effect is written for Palinopsia from these descriptions: a new painting on every
   drawing, dried rims, black leader, pressed leaves, step printing, rests. No code or
   footage taken, and the name stays out of the app.
+- **Thick paint on film** (Thick Paint, `src/renderer/src/shaders/isf/ThickPaint.fs`) :
+  Stan Brakhage's later painted films, from the filmmaker's own notes in the Canyon Cinema
+  catalogue : *The Dante Quartet* (1987, painted on IMAX, Scope 70 mm and 35 mm film and
+  rephotographed, https://canyoncinema.com/catalog/film/?i=335), *Stellar* (1993, painted,
+  step-printed, frames rephotographed under a microscope, dark blue galaxy forms,
+  https://canyoncinema.com/catalog/film/?i=474) and *Lovesong* (2001, light shone through
+  the painted frames combined with light bounced off their surface, outlined body glyphs,
+  https://canyoncinema.com/catalog/film/?i=3585); Fred Camper, "Scenes From the Afterlife",
+  *Chicago Reader*, 2003, https://www.fredcamper.com/Film/Brakhage3.html (sharp paintings
+  printed over blurred ones). Written for Palinopsia from these descriptions: the light
+  through or off the paint, the old painting under the new, the glyphs, the microscope, the
+  squeezed and large formats. No code or footage taken, and the name stays out of the app.
 - **The research behind the instrument**: every paper, book, thesis and talk Palinopsia
   draws on is listed, with what it shaped, in [docs/bibliography.md](docs/bibliography.md).
   That includes the theses of Corbeil-Perron, Boucher and Basanta, whose ideas the
