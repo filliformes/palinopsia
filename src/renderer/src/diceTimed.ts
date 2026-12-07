@@ -39,6 +39,7 @@ import { beginSonifyTween, holdSoniPush } from './audio/soniTween'
 import type { MenuItem } from './components/ContextMenu'
 import { useStore } from './store'
 import { onSessionLoaded } from './sessionEvents'
+import { clearMorphSweeps, cutMorphSweeps, noteMorphSweep } from './morphSweep'
 // The buttons' keys (fireKeys.ts : no imports, the engine reads them too).
 import { TRANSPORT_DICE, TRANSPORT_VARY } from './fireKeys'
 
@@ -143,6 +144,7 @@ const pendingSteps = new Map<string, ReturnType<typeof setTimeout>>()
 onSessionLoaded(() => {
   for (const t of pendingSteps.values()) clearTimeout(t)
   pendingSteps.clear()
+  clearMorphSweeps() // (and the lines of what was moving on the old one)
 })
 
 /** Fire a dice. `roll` gets the Morph time when timed (a dice with a glide of its
@@ -154,7 +156,10 @@ export function rollDice(key: string, roll: (timedMs: number | null) => void, op
   if (!timed) {
     const before = st0.composition
     roll(null)
-    if (opts.morphs && useStore.getState().composition !== before) cancelMorph()
+    if (opts.morphs && useStore.getState().composition !== before) {
+      cancelMorph()
+      cutMorphSweeps() // (the picture lands at once : no line runs on)
+    }
     return
   }
   if (opts.steps) {
@@ -165,6 +170,8 @@ export function rollDice(key: string, roll: (timedMs: number | null) => void, op
       pendingSteps.delete(key)
       roll(ms)
     }, ms / 2))
+    // its button draws the time until it lands (the middle of the Morph time)
+    noteMorphSweep(key, ms / 2)
     return
   }
   const before = st0.composition
@@ -173,4 +180,7 @@ export function rollDice(key: string, roll: (timedMs: number | null) => void, op
   const st = useStore.getState()
   if (!opts.morphs && !opts.glides && st.composition !== before) beginSceneMorph(before, st.composition, ms, performance.now(), { dice: true })
   if (st.sonify !== beforeSound) beginSonifyTween(beforeSound, st.sonify, ms)
+  // its button draws the Morph time (MorphSweep.tsx); a move of the picture
+  // takes the picture's lane (a newer one ends the line it took over from)
+  noteMorphSweep(key, ms, st.composition !== before && !opts.glides ? 'picture' : key)
 }

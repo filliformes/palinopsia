@@ -3906,6 +3906,18 @@ fire it the same way, one undo step as before (a modulator's fires stay out of t
 The Transport's **Vary** has always morphed over the Morph time : it starts on (green), and
 turned off it lands at once. The others start off, as they always landed.
 
+**The Morph time on the button.** Every press that moves the show over the Morph time draws
+that time on the button that fired it, as **■ Black** does. A small dice (`⚄`, `🎲`) gets a
+**hand** that turns once clockwise from its center, starting at twelve, the face it has
+swept faintly lit behind it; a wide button (the Transport's **Randomize** and **Vary**, a
+layer's **Vary**, a **scene** chip, **New**, **Generate**) gets a **line** that runs
+clockwise round its edge from the middle of its top. Either is gone when the move has
+landed (a dice that deals steps : at the middle of the Morph time, when they land). A press
+that moves the picture ends the line of the one it took over from; a dice that moves only
+the sound or the Macro knobs keeps its own. A press that lands at once (MORPH at 0, a dice
+not timed) draws nothing, and its MIDI pad, OSC address or modulator draw the same line as
+a click.
+
 **Modulate a dice or a Vary.** Right-click any dice or Vary button → **Modulate…** : a
 popover opens against the button. A modulator or a Macro knob bound there **presses the
 button each time it rises past its middle** (and re-arms once it falls under 0.4), so an

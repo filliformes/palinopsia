@@ -14,6 +14,7 @@ import { ContextMenu } from './ContextMenu'
 import { MidiLearnOverlay } from './MidiLearnOverlay'
 import { describePin } from '../persist'
 import { LaunchRing } from './LaunchRing'
+import { MorphSweep } from './MorphSweep'
 import { CueStrip } from './CueStrip'
 
 const STILLS_KEY = 'opsia.sceneStills'
@@ -243,6 +244,8 @@ export function SceneBank(): JSX.Element {
           }`}
         >
           <LaunchRing k="scene" tag={scene.id} />
+          {/* recalled : the Morph time, a line round the chip (MorphSweep.tsx) */}
+          <MorphSweep k={`scene:${scene.id}`} shape="edge" />
           {stills && (
             <button
               onClick={(e) => clickChip(e, scene.id)}

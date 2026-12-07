@@ -74,6 +74,8 @@ import { FeelPanel } from './components/FeelPanel'
 import { MetaBar } from './components/MetaBar'
 import { MidiLearnOverlay } from './components/MidiLearnOverlay'
 import { BlackButton } from './components/BlackButton'
+import { MorphSweep } from './components/MorphSweep'
+import { noteMorphSweep } from './morphSweep'
 import { SupportButton } from './components/SupportButton'
 import { ModulationPanel } from './components/ModulationPanel'
 import { OscPanel } from './components/OscPanel'
@@ -2383,6 +2385,7 @@ export default function App(): JSX.Element {
   async function doNewSession(interactive = true): Promise<void> {
     if (!(await leaveSession('starting a new session', interactive))) return
     useStore.getState().newSession()
+    noteMorphSweep('session:new', useStore.getState().morphMs, 'picture') // (the button draws the Morph time)
     markClean()
     showToast('New session')
   }
@@ -2467,11 +2470,12 @@ export default function App(): JSX.Element {
           <span className="relative inline-flex">
             <MidiLearnOverlay id="session:new" />
             <button
-              className="btn text-[12px]"
+              className="btn relative text-[12px]"
               onClick={() => void doNewSession()}
               title="New blank session (undoable; the current session is saved first) · MIDI-learnable"
             >
               New
+              <MorphSweep k="session:new" shape="edge" />
             </button>
           </span>
           <span className="relative inline-flex">

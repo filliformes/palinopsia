@@ -113,6 +113,7 @@ import { autoSurfacePos } from './surface'
 import { defaultSoniConfig, sessionSonify, sonifyEngine, type SoniConfig } from './audio/sonify'
 import { audioLayer, defaultAudioLayer, NOT_ARMED, sanitizeAudioLayer, type AudioLayerArmed } from './audio/audioLayer'
 import { emitSessionLoaded } from './sessionEvents'
+import { noteMorphSweep } from './morphSweep'
 import { tempoEdited } from './tempoEvents'
 import { playEdited } from './playEvents'
 import { fadeBlack } from './black'
@@ -6811,6 +6812,7 @@ export const useStore = create<StoreState>((set, get) => ({
       // (through the scene's own transition, else the global one : morph.ts; the cue's
       // commit passes ms 0, a cut; TAKE passes the blend on screen as `from`)
       sceneMorphWith(sanitizeTransition(scene.transition) ?? s.transition, opts?.from ?? s.composition, composition, opts?.ms ?? s.morphMs, performance.now())
+      noteMorphSweep(`scene:${id}`, opts?.ms ?? s.morphMs, 'picture') // (its chip draws the Morph time)
       notePatterns(s.composition.modulators, composition.modulators)
       resetCouplingState(true) // a stale cut mustn't seed the recalled scene (a drift keeps its momentum : the recall eases)
       // Restore the scene's World for the selector label (composition already

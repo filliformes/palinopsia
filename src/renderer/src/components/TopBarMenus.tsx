@@ -16,6 +16,8 @@ import { recentSessions } from '../recentSessions'
 import { addSessionAsScenes } from '../sessionScenes'
 import { launchOnBeat } from '../launch'
 import { LaunchRing } from './LaunchRing'
+import { MorphSweep } from './MorphSweep'
+import { noteMorphSweep } from '../morphSweep'
 
 type SessionEntry = { name: string; path: string; mtime: number; group?: string }
 
@@ -215,6 +217,7 @@ export async function generateFromTheme(id: string): Promise<boolean> {
   if (id === GEN_INIT.id) {
     if (!(await leaveSession('starting a blank Init session'))) return false
     useStore.getState().generateInit()
+    noteMorphSweep('gen', useStore.getState().morphMs, 'picture') // (the button draws the Morph time)
     markClean()
     showToast('Init · a blank session : pick a source on layer 1')
     return true
@@ -226,6 +229,7 @@ export async function generateFromTheme(id: string): Promise<boolean> {
   // launch on the beat : the Generate waits for the beat / bar (launch.ts)
   launchOnBeat(useStore.getState().launchQ, 'gen', id, `Generate “${current?.name ?? 'a theme'}”`, () => {
     useStore.getState().generateTheme(id)
+    noteMorphSweep('gen', useStore.getState().morphMs, 'picture')
     markClean()
     if (standIn)
       showToast(
@@ -271,6 +275,7 @@ export function GenerateMenu(): JSX.Element {
       >
         Generate
         <LaunchRing k="gen" />
+        <MorphSweep k="gen" shape="edge" />
       </button>
     </div>
   )

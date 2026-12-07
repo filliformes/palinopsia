@@ -7,6 +7,16 @@ that CI builds into cross-platform releases.
 
 ### Added
 
+- **The Morph time on the button** (`morphSweep.ts`, `components/MorphSweep.tsx`) : every
+  press that moves the show over the Morph time draws it on the button that fired it, as
+  Black's line does. `rollDice` notes every timed dice and Vary (a steps dice : half the
+  Morph time), `recallScene` its chip, New and Generate their buttons. A small button
+  (width at most 1.6 x its height) gets a hand turning once clockwise from its center over
+  a faint swept face; a wide one a line round its edge (per-corner radii, so a button
+  joined to its chevron keeps its square side). Picture moves share one lane (a newer one
+  ends the older line); sound-only and Macro-knob dice keep their own; a session loaded
+  clears them all.
+
 - **Gooey : melt where it is warm** (`node-gooey`, `engine/convNodes.ts` F_GOO_HEAT /
   F_GOOEY_HEAT). A `mode` (everywhere | where it is warm); in heat mode the hand (the
   preview's pointer and Body pinches, an OSC finger : `engine/touchInput.ts`, shared with

@@ -563,6 +563,11 @@ html[data-show-mode='true'] [data-hide-in-show='true'] {
   from { stroke-dashoffset: 1; }
   to { stroke-dashoffset: 0; }
 }
+/* A small button's Morph hand (MorphSweep.tsx) : one clockwise turn from twelve */
+@keyframes morph-hand {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
 @keyframes fire-blink {
   0% { background: rgb(var(--blink-c) / 0.85); }
   100% { background: rgb(var(--blink-c) / 0); }

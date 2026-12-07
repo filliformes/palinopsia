@@ -12,6 +12,10 @@
 // modulators and Macro knobs that press it on each rise. Bound, the button wears
 // a small badge (M2, K3 ...) and blinks each time a modulator presses it;
 // nothing shows until a binding exists.
+//
+// A press timed to Morph draws its time on the button (MorphSweep.tsx, as
+// Black's line) : a small dice a hand turning once clockwise from its center, a
+// wide button (Randomize, Vary) a line round its edge.
 
 import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react'
 import { fireCount, registerFireButton, subscribeFires } from '../fireButtons'
@@ -20,6 +24,7 @@ import { DICE_TIMED_STYLE, diceTimedItem, diceTimedNote, rollDice, useDiceTimed,
 import { useStore } from '../store'
 import { FireModPanel } from './FireModPanel'
 import { Blink } from './Blink'
+import { MorphSweep } from './MorphSweep'
 import { modTargetKey } from '../modKey'
 import { fireLabel } from '../fireKeys'
 import type { ModTarget } from '@shared/types'
@@ -106,7 +111,8 @@ export function DiceButton({
           setMenu({ x: e.clientX, y: e.clientY })
         }}
         className={className}
-        style={{ ...(timed && !flashing ? { ...style, ...DICE_TIMED_STYLE } : style), ...(badge ? { position: 'relative' } : {}) }}
+        // (positioned : the badge and the Morph line sit on it)
+        style={{ ...(timed && !flashing ? { ...style, ...DICE_TIMED_STYLE } : style), ...(style?.position || /(^|\s)(absolute|fixed|sticky)(\s|$)/.test(className) ? {} : { position: 'relative' }) }}
         title={`${title}\n${diceTimedNote(diceKey, morphMs, word)}${badge ? `\nModulated (${badge}) : pressed on each rise. Right-click : Modulate…` : ''}`}
         data-dice={diceKey}
         data-dice-timed={timed ? '1' : '0'}
@@ -119,6 +125,8 @@ export function DiceButton({
           </span>
         )}
         {badge && <Blink n={fires} color="accent2" />}
+        {/* a press timed to Morph : its time, a hand turning (a dice) or a line round the edge */}
+        <MorphSweep k={diceKey} />
       </button>
       {menu && (
         // (React events bubble out of the menu to where it was opened : a click
