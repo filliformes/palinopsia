@@ -1154,6 +1154,23 @@ methods are free to build on; naming them is a matter of respect.
   core, ridge and spit smear of each mark, printed once or twice, the strip worked again.
   The clear-film and color-stock modes are Palinopsia's own. No code or footage taken, and the
   name stays out of the app.
+- **Words scratched into the film** (Scratched Words, `src/renderer/src/engine/ScratchWordsSource.ts`) :
+  Stan Brakhage's *Untitled (For Marilyn)* (1992, 16 mm, color, silent), per the Canyon
+  Cinema catalogue : a hand-painted film interwoven with scratched words
+  (https://canyoncinema.com/catalog/film/?i=491). Written for Palinopsia from that
+  description: the words scratched again on every drawing, the depth through the stock's
+  layers, the grounds. The ways the words come (a line, a word, letter by letter, scattered)
+  are Palinopsia's own. No code or footage taken, and the name stays out of the app.
+- **Dots of light that swell and shrink** (Light Dots, `src/renderer/src/shaders/isf/LightDots.fs`) :
+  Stan Brakhage's *Arabics* series (1980-82, 16 mm, color, silent); Fred Camper, "Notes on
+  Brakhage's Arabics" (program notes for the L.A. Filmforum, 1997),
+  https://fredcamper.com/Film/Brakhage.html (tiny dots that expand to fill space, then
+  shrink), and the filmmaker's note in the Canyon Cinema catalogue (the Arabics projected at
+  24 or 18 frames a second), https://canyoncinema.com/catalog/film/?i=295. Written for
+  Palinopsia from these descriptions: the swelling dots and the two projection speeds. The
+  gathering toward the edges, the lens look (rim, colored edge, blades, cat's eye, onion
+  rings) and the picture's lights are Palinopsia's own. No code or footage taken, and the
+  name stays out of the app.
 - **The research behind the instrument**: every paper, book, thesis and talk Palinopsia
   draws on is listed, with what it shaped, in [docs/bibliography.md](docs/bibliography.md).
   That includes the theses of Corbeil-Perron, Boucher and Basanta, whose ideas the

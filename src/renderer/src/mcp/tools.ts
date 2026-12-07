@@ -498,7 +498,7 @@ function setText(args: Record<string, unknown>): McpResult {
   const words = String(args.text ?? '')
   const src = st().composition.layers[layer]?.[slot === 'A' ? 'sourceA' : 'sourceB']
   if (!src) fail(`L${layer + 1} is not in this session.`)
-  if (src?.shaderId !== 'gen-text') fail(`L${layer + 1}.${slot} does not play the Text source : put it there first (set_source, "Text").`)
+  if (src?.shaderId !== 'gen-text' && src?.shaderId !== 'gen-scratchwords') fail(`L${layer + 1}.${slot} does not play the Text or Scratched Words source : put one there first (set_source, "Text").`)
   st().setSourceText(layer, slot, words)
   return { content: [text(`L${layer + 1}.${slot} now reads "${words.length > 80 ? words.slice(0, 80) + '…' : words}".`)] }
 }

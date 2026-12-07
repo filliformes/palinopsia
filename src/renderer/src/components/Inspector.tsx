@@ -235,6 +235,9 @@ export function Inspector(): JSX.Element {
     ref: SidechainRef | null
     setRef: (r: SidechainRef | null) => void
     hostLayer: number
+    /** (Scratched Words : no fill picker; its picture comes by the SIDECHAIN row) */
+    noFill?: boolean
+    tip?: string
   } | null = null
   let collageCfg: {
     target: { kind: 'layer'; layer: number; slot: 'A' | 'B' } | { kind: 'background' }
@@ -301,14 +304,18 @@ export function Inspector(): JSX.Element {
           edls: slot.collageEdls ?? []
         }
       }
-      if (slot.shaderId === 'lowercase' || slot.shaderId === 'gen-lattice' || slot.shaderId === 'gen-sandplate' || slot.shaderId === 'gen-fur' || slot.shaderId === 'gen-relief' || slot.shaderId === 'gen-diffuse' || slot.shaderId === 'gen-cells' || slot.shaderId === 'gen-brushes' || slot.shaderId === 'gen-pointcloud' || slot.shaderId === 'gen-terrain' || slot.shaderId === 'gen-gridmesh' || slot.shaderId === 'gen-strata' || slot.shaderId === 'gen-stamp' || slot.shaderId === 'gen-automata' || slot.shaderId === 'gen-oneline' || slot.shaderId === 'gen-quasi' || slot.shaderId === 'gen-echolines' || slot.shaderId === 'gen-specimen' || slot.shaderId === 'gen-hyperspace' || slot.shaderId === 'gen-foldchain') {
+      if (slot.shaderId === 'lowercase' || slot.shaderId === 'gen-lattice' || slot.shaderId === 'gen-sandplate' || slot.shaderId === 'gen-fur' || slot.shaderId === 'gen-relief' || slot.shaderId === 'gen-diffuse' || slot.shaderId === 'gen-cells' || slot.shaderId === 'gen-brushes' || slot.shaderId === 'gen-pointcloud' || slot.shaderId === 'gen-terrain' || slot.shaderId === 'gen-gridmesh' || slot.shaderId === 'gen-strata' || slot.shaderId === 'gen-stamp' || slot.shaderId === 'gen-automata' || slot.shaderId === 'gen-oneline' || slot.shaderId === 'gen-quasi' || slot.shaderId === 'gen-echolines' || slot.shaderId === 'gen-specimen' || slot.shaderId === 'gen-hyperspace' || slot.shaderId === 'gen-foldchain' || slot.shaderId === 'gen-scratchwords' || slot.shaderId === 'light-dots') {
         sideCfg = {
           ref: slot.sidechain ?? null,
           setRef: (r) => setSourceSidechain(li, sl, r),
           hostLayer: li,
           note: slot.shaderId === 'gen-pointcloud' ? pointCloudDepthWord(slot, composition, depthMode) : null,
           hint:
-            slot.shaderId === 'gen-oneline'
+            slot.shaderId === 'light-dots'
+              ? "The layer whose lights the dots take on COLORS : THE PICTURE'S LIGHTS (each dot its color, lit only where it is bright), and that shows dimly behind them by PICTURE BEHIND. Mute that layer to see it only here. None = warm dots."
+              : slot.shaderId === 'gen-scratchwords'
+              ? 'The picture the words are scratched into when GROUND is the picture : the layer shows darkened like an emulsion and the letters cut through it. Mute that layer to see it only here. None = dark film.'
+              : slot.shaderId === 'gen-oneline'
               ? 'The picture the line draws, by SIDECHAIN : its light parts gather the dots (DOTS IN THE DARK : its dark parts), and one line runs through them all, following it as it moves (a film, the camera, Text, another source). Mute that layer to see only the drawing. None, or a dark layer = its own picture.'
               : slot.shaderId === 'gen-quasi'
               ? 'A layer whose picture colors the tiles when COLOR BY is sidechain mosaic : each rhombus takes the color under its center, so the picture comes back as a quasicrystal mosaic. None = the four colors.'
@@ -362,6 +369,17 @@ export function Inspector(): JSX.Element {
           ref: slot.sidechain ?? null,
           setRef: (r) => setSourceSidechain(li, sl, r),
           hostLayer: li
+        }
+      }
+      if (slot.shaderId === 'gen-scratchwords') {
+        textCfg = {
+          text: slot.text ?? '',
+          setText: (t) => setSourceText(li, sl, t),
+          ref: null,
+          setRef: () => {},
+          hostLayer: li,
+          noFill: true,
+          tip: 'The words scratched into the film. Type \\n for a new line. SHOW picks how they come : all at once, a line, a word, or letter by letter. Empty = LOOK AGAIN.'
         }
       }
     } else if (
@@ -850,9 +868,10 @@ export function Inspector(): JSX.Element {
             value={textCfg.text}
             onChange={(e) => textCfg!.setText(e.target.value)}
             placeholder={'Your text : \\n for a new line'}
-            title={'Type \\n for a new line. With lines = one at a time, each line is a cue that NEXT LINE ▸ steps through.'}
+            title={textCfg.tip ?? 'Type \\n for a new line. With lines = one at a time, each line is a cue that NEXT LINE ▸ steps through.'}
             spellCheck={false}
           />
+          {!textCfg.noFill && (<>
           <span
             className="shrink-0 font-mono text-[9px] uppercase tracking-wide text-accent2"
             title="A layer whose picture FILLS the letters (they become a matte over it, fixed to the screen). Solid color = no layer."
@@ -875,6 +894,7 @@ export function Inspector(): JSX.Element {
               </option>
             ))}
           </select>
+          </>)}
         </div>
       )}
       {specimenCfg && <SpecimenStrip target={specimenCfg.target} path={specimenCfg.slot.modelPath} name={specimenCfg.slot.modelName} files={specimenCfg.slot.modelFiles} />}

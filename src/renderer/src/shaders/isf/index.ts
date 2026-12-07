@@ -17,6 +17,7 @@ import contour from './Contour.fs?raw'
 import cloudStudy from './CloudStudy.fs?raw'
 import thickPaint from './ThickPaint.fs?raw'
 import fingernail from './Fingernail.fs?raw'
+import lightDots from './LightDots.fs?raw'
 import oilCloud from './OilCloud.fs?raw'
 import fluctuations from './Fluctuations.fs?raw'
 import gridDrift from './GridDrift.fs?raw'
@@ -1378,6 +1379,61 @@ export const GENERATORS: IsfShader[] = [
       rate: [6, 18], marks: [5, 16], span: [0.25, 0.7], width: [0.25, 0.75], curve: [0.2, 0.7], spread: [0.3, 0.8],
       direction: [0, 0.6], wet: [0.2, 0.8], chips: [0.1, 0.6], keep: [0, 0.5], grain: [0.2, 0.6], drift: [0.1, 0.6],
       handX: [0.3, 0.7], handY: [0.3, 0.7], audio: [0, 0], seed: [0, 1]
+    }
+  },
+  {
+    // Out-of-focus dots of light swelling and shrinking toward the frame's edges;
+    // they can take the colors of a SIDECHAIN layer's highlights.
+    id: 'light-dots',
+    name: 'Light Dots',
+    category: 'Generator',
+    source: lightDots,
+    curated: {
+      dots: [0.3, 0.8], edge: [0.4, 0.9], size: [0.1, 0.24], sizes: [0.3, 0.9], swell: [0.4, 0.9], life: [0.3, 0.8], drift: [0, 0.4],
+      speed: [0.5, 1.5], focus: [0.6, 1], rim: [0.3, 0.9], fringe: [0.2, 0.8], rings: [0, 0.5], glow: [0.1, 0.5], brightness: [0.8, 1.2],
+      behind: [0, 0], audio: [0, 0], seed: [0, 1]
+    }
+  },
+  {
+    // Native (engine/ScratchWordsSource.ts) : the slot's words laid out on a 2D
+    // canvas once a drawing, every letter a little off its place, then scratched
+    // into the film by one pass. Its words ride on the slot's text, like Text's.
+    id: 'gen-scratchwords',
+    name: 'Scratched Words',
+    category: 'Generator',
+    native: true,
+    dice: true,
+    source: `/*${JSON.stringify({
+      DESCRIPTION:
+        'Scratched Words : your words scratched into the film with a pin, written again on every drawing so the letters boil. Type them in the text box (\n for a new line). SHOW : all at once, a line, a word, or written letter by letter. PLACE : in the middle, scattered, or down the strip. The scratch goes through the stock\'s colored layers as deep as DEPTH says (yellow, cyan, then clear light), with a soft halo, and breaks where the pin skipped. GROUND : black leader, clear film (the letters print dark), dye painted on the film, or a SIDECHAIN layer\'s picture.',
+      CATEGORIES: ['Generator', 'Painterly'],
+      INPUTS: [
+        { NAME: 'rate', TYPE: 'float', MIN: 0.25, MAX: 24, DEFAULT: 8, LABEL: 'drawings / s' },
+        { NAME: 'show', TYPE: 'long', VALUES: [0, 1, 2, 3], LABELS: ['all', 'a line', 'a word', 'letter by letter'], DEFAULT: 0, LABEL: 'show' },
+        { NAME: 'place', TYPE: 'long', VALUES: [0, 1, 2], LABELS: ['middle', 'scattered', 'down the strip'], DEFAULT: 0, LABEL: 'place' },
+        { NAME: 'size', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.5, LABEL: 'size' },
+        { NAME: 'hand', TYPE: 'long', VALUES: [0, 1], LABELS: ['plain', 'serif'], DEFAULT: 0, LABEL: 'letters' },
+        { NAME: 'nail', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.15, LABEL: 'pin width' },
+        { NAME: 'jitter', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.35, LABEL: 'boil' },
+        { NAME: 'lean', TYPE: 'float', MIN: -1, MAX: 1, DEFAULT: 0.15, LABEL: 'lean' },
+        { NAME: 'tremble', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.3, LABEL: 'hand shake' },
+        { NAME: 'breaks', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.35, LABEL: 'breaks' },
+        { NAME: 'depth', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.8, LABEL: 'depth' },
+        { NAME: 'glow', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.5, LABEL: 'halo' },
+        { NAME: 'ground', TYPE: 'long', VALUES: [0, 1, 2, 3], LABELS: ['black leader', 'clear film', 'painted dye', 'the picture'], DEFAULT: 0, LABEL: 'ground' },
+        { NAME: 'cover', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.5, LABEL: 'dye / darkening' },
+        { NAME: 'dye', TYPE: 'color', DEFAULT: [0.75, 0.2, 0.12, 1], LABEL: 'dye color' },
+        { NAME: 'light', TYPE: 'color', DEFAULT: [0.95, 0.93, 0.88, 1], LABEL: 'light' },
+        { NAME: 'flicker', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.4, LABEL: 'flicker' },
+        { NAME: 'grain', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.4, LABEL: 'grain' },
+        { NAME: 'audio', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0, LABEL: 'sound redraws' },
+        { NAME: 'seed', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0, LABEL: 'seed' }
+      ]
+    })}*/`,
+    // The words, how they come and the ground are the player's : never dealt.
+    curated: {
+      rate: [4, 14], size: [0.3, 0.7], nail: [0.05, 0.45], jitter: [0.15, 0.6], lean: [-0.3, 0.4], tremble: [0.1, 0.5],
+      breaks: [0.1, 0.6], depth: [0.3, 1], glow: [0.2, 0.8], cover: [0.3, 0.8], flicker: [0.1, 0.6], grain: [0.2, 0.6], audio: [0, 0], seed: [0, 1]
     }
   },
   {

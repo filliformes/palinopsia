@@ -109,7 +109,7 @@ export const MCP_TOOLS: McpToolDef[] = [
   {
     name: 'set_text',
     title: "Write the Text source's words",
-    description: "Change the words a Text source shows, on a layer's slot A or B (put the Text source there first with set_source). New lines are kept.",
+    description: "Change the words a Text or Scratched Words source shows, on a layer's slot A or B (put the source there first with set_source). New lines are kept.",
     inputSchema: {
       type: 'object',
       properties: {

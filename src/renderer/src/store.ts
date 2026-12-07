@@ -1565,6 +1565,8 @@ function buildThemeComposition(theme: Theme, clips: CollageClips | null): Compos
       const j = otherLayer(i)
       if (j !== null && R() < 0.5) slot.sidechain = { kind: 'layer', layer: j }
     }
+    // (Scratched Words scratches the theme's words too)
+    if (id === 'gen-scratchwords') slot.text = pickLines(theme.words)
     // a source a theme says reads a layer (the fur growing on the letters below it)
     const reads = theme.reads?.[id]
     if (reads !== undefined && reads !== i) slot.sidechain = { kind: 'layer', layer: reads }
@@ -1632,6 +1634,8 @@ function buildThemeComposition(theme: Theme, clips: CollageClips | null): Compos
     depth: rr(0, 0.35),
     blendMode: 'isolate'
   }
+  // (a Scratched Words ground scratches the theme's words too, not its default)
+  if (bgId === 'gen-scratchwords') background.source.text = pickLines(theme.words)
 
   // Vibe palette carries the theme's colours (the strongest theme signal).
   // BRIGHTNESS SAFETY : force a near-black darkest stop AND a legible brightest
@@ -3774,7 +3778,7 @@ export const useStore = create<StoreState>((set, get) => ({
         ...s.composition,
         layers: updateLayer(s.composition.layers, layer, (l) => {
           const cur = slot === 'A' ? l.sourceA : l.sourceB
-          if (!cur || cur.shaderId !== 'gen-text') return l
+          if (!cur || (cur.shaderId !== 'gen-text' && cur.shaderId !== 'gen-scratchwords')) return l
           const next = { ...cur, text }
           return slot === 'A' ? { ...l, sourceA: next } : { ...l, sourceB: next }
         })

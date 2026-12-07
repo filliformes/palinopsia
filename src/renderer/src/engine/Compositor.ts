@@ -1657,13 +1657,13 @@ export class ISFLayer {
   }
 
   /** Activate/swap/refresh/clear a registry engine (engine/nativeGenerators.ts). */
-  setNative(slot: 'A' | 'B', id: string | null, inputs: Record<string, number | number[]> | null, ops?: import('@shared/types').HandGestureLog[], src?: { modelPath?: string; modelFiles?: string[] } | null): void {
+  setNative(slot: 'A' | 'B', id: string | null, inputs: Record<string, number | number[]> | null, ops?: import('@shared/types').HandGestureLog[], src?: { modelPath?: string; modelFiles?: string[]; text?: string } | null): void {
     // A new native source links its programs as it is made : not while ISF
     // shaders compile in the background (it would wait behind them, isfAsync.ts).
     // The slot plays on what it has meanwhile.
     const cur = slot === 'A' ? this.natA : this.natB;
     if (id && cur?.id !== id && nativeGeneratorFactory(id) && !hasPrepared(this.shared.gl, id) && nativeWaits(this.shared)) return;
-    const next = syncNativeSlot(slot === 'A' ? this.natA : this.natB, this.shared.gl, this.w, this.h, id, inputs, ops, src ? { path: src.modelPath, files: src.modelFiles } : undefined);
+    const next = syncNativeSlot(slot === 'A' ? this.natA : this.natB, this.shared.gl, this.w, this.h, id, inputs, ops, src ? { path: src.modelPath, files: src.modelFiles, text: src.text } : undefined);
     if (slot === 'A') this.natA = next; else this.natB = next;
     if (nativePending(next)) this.shared.budget.deferred++; // (its programs still link : a morph waits for it)
   }
@@ -4173,7 +4173,7 @@ export class Compositor {
       this.bgParam = null;
     }
     const bgNatId = bg && nativeGeneratorFactory(bgId) ? bgId : null;
-    this.bgNat = syncNativeSlot(this.bgNat, this.shared.gl, this.w, this.h, bgNatId, bgNatId && bg ? bg.source.inputs : null, bg?.source.handOps, bg ? { path: bg.source.modelPath, files: bg.source.modelFiles } : undefined);
+    this.bgNat = syncNativeSlot(this.bgNat, this.shared.gl, this.w, this.h, bgNatId, bgNatId && bg ? bg.source.inputs : null, bg?.source.handOps, bg ? { path: bg.source.modelPath, files: bg.source.modelFiles, text: bg.source.text } : undefined);
     if (nativePending(this.bgNat)) this.shared.budget.deferred++;
     // 'gen-text' is native (kept out of loadIsf) but has no background handler :
     // TextSource.render needs a sidechain texture the background path never wires,

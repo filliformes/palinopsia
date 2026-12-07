@@ -126,6 +126,8 @@ export const SHADER_KEYWORDS: Record<string, string[]> = {
   congeal: ['feedback', 'flow', 'organic', 'warp', 'field', 'audio', 'trails'],
   'gen-fluctuations': ['quantum', 'vacuum', 'fluctuations', 'physics', 'particles', 'foam', 'casimir', 'uncertainty', 'field', 'waves', 'interference', 'space', 'sparks', 'science', 'iridescent'],
   'oil-cloud': ['cloud', 'volumetric', 'volume', 'raymarch', 'ray tracing', 'oil', 'paint', 'painting', 'painterly', 'impasto', 'billow', 'smoke', 'explosion', 'nebula', 'blob', '3d'],
+  'light-dots': ['bokeh', 'dots', 'lights', 'out of focus', 'blur', 'lens', 'aperture', 'circles', 'glow', 'night', 'highlights', 'film', 'swell'],
+  'gen-scratchwords': ['scratch', 'scratched', 'words', 'text', 'letters', 'writing', 'handwriting', 'pin', 'emulsion', 'black leader', 'film', 'direct film', 'cameraless', 'boil', 'title', 'typography'],
   'fingernail': ['fingernail', 'nail', 'scratch', 'scratched', 'gouge', 'emulsion', 'spit', 'black leader', 'film', 'direct film', 'cameraless', 'marks', 'hand', 'experimental film'],
   'thick-paint': ['thick', 'paint', 'impasto', 'oil', 'film', 'painted film', 'direct film', 'cameraless', 'brush', 'knife', 'ridges', 'gloss', 'light', 'galaxy', 'projector', 'microscope', 'experimental film'],
   'cloud-study': ['cloud', 'study', 'clouds', 'sky', 'oil', 'paint', 'painting', 'painterly', 'impasto', 'volumetric', 'raymarch', 'ray tracing', 'brush', 'canvas', 'sunset'],

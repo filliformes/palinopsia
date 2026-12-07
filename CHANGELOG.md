@@ -38,6 +38,20 @@ that CI builds into cross-platform releases.
 
 ### Added
 
+- **Light Dots, a new source** (`light-dots`, Painterly; `LightDots.fs`) : out-of-focus dots
+  found by a 5x5 cell search, weighted toward the frame's edges, swelling, fading in and out
+  and drifting on an integrated clock stepped to 18 / 24 fps or smooth. Per-channel radii for
+  the colored edge, a rim, onion rings, glow; round, 5 / 6 blades or cat's eye; focus from
+  pin-points to discs. THE PICTURE'S LIGHTS reads `sideTex` through an eighth-size blurred
+  pass. Sixteen presets, themes Dots of Light and The Picture's Lights.
+- **Scratched Words, a new source** (`gen-scratchwords`, Painterly, native;
+  `ScratchWordsSource.ts`) : the slot's words laid out on a canvas once a drawing, every letter
+  jittered, turned and scaled, then scratched into the film in one pass : shake, breaks, depth
+  through the stock's layers, a halo from a blurred mip level. Show all / a line / a word /
+  letter by letter; middle, scattered or down the strip; black, clear, painted dye or a
+  SIDECHAIN picture. Native generators take the slot's text (`NativeGenerator.text`);
+  `setSourceText`, OSC and the Agent's `set_text` reach it. Sixteen presets, themes Scratched
+  Words and Words in the Picture.
 - **Fingernail, a new source** (`fingernail`, Painterly; `Fingernail.fs`) : marks gouged into
   the emulsion, spit-softened : clear core, ridge, gray smear, chips; jabs, drags and arcs
   round a hand the preview drag moves (the new ISF source pointer); printed once / twice /

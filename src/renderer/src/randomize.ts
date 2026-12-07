@@ -278,7 +278,9 @@ const SOURCE_DICE_SKIP: Record<string, RegExp> = {
   'gen-foldchain': /^beads$/,
   'gen-specimen': /^(even|scan|every|fade)$/,
   'thick-paint': /^(paints|format|light|seed|magnify)$/,
-  'fingernail': /^(printed|emulsion|seed)$/
+  'fingernail': /^(printed|emulsion|seed)$/,
+  'gen-scratchwords': /^(show|place|ground|hand|seed)$/,
+  'light-dots': /^(frames|aperture|colors|seed)$/
 }
 
 const NUDGE_SKIP: Record<string, RegExp> = {

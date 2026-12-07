@@ -499,7 +499,7 @@ function route(address: string, args: Args, host = ''): void {
         if (input === 'text' && segs[6] === undefined) {
           const words = firstStr(args)
           const cur = st.composition.layers[li]?.[slot === 'A' ? 'sourceA' : 'sourceB']
-          if (words !== null && sid === 'gen-text' && cur?.text !== words) st.setSourceText(li, slot, words)
+          if (words !== null && (sid === 'gen-text' || sid === 'gen-scratchwords') && cur?.text !== words) st.setSourceText(li, slot, words)
           return
         }
         // Marbling : a drop at a place (two numbers or more; one number is the plain trigger)

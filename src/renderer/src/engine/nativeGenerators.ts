@@ -40,6 +40,7 @@ import { QuasiSource } from './QuasiSource'
 import { EchoSource } from './EchoSource'
 import { HyperspaceSource } from './HyperspaceSource'
 import { FoldingChainSource } from './FoldingChainSource'
+import { ScratchWordsSource } from './ScratchWordsSource'
 import type { HandGestureLog } from '@shared/types'
 
 /** A pointer on the picture (the mouse on the preview, a pinching hand), for a
@@ -91,6 +92,9 @@ export interface NativeGenerator {
   /** Optional : the file the slot plays (the Model's model), and the files beside it
    *  the session carries for it; every sync, the same values until they change. */
   file?(path: string | null, files?: readonly string[]): void
+  /** Optional : the slot's words (its text field), every sync, the same string
+   *  until it changes (Scratched Words). */
+  text?(s: string): void
   /** Optional : a real depth map of what it drew (nearest white), for the depth
    *  readers in place of the depth AI; null while it has none. */
   depthTexture?(): WebGLTexture | null
@@ -139,7 +143,8 @@ const REGISTRY: Record<string, Factory> = {
   'gen-quasi': (gl, w, h) => new QuasiSource(gl, w, h),
   'gen-echolines': (gl, w, h) => new EchoSource(gl, w, h),
   'gen-hyperspace': (gl, w, h) => new HyperspaceSource(gl, w, h),
-  'gen-foldchain': (gl, w, h) => new FoldingChainSource(gl, w, h)
+  'gen-foldchain': (gl, w, h) => new FoldingChainSource(gl, w, h),
+  'gen-scratchwords': (gl, w, h) => new ScratchWordsSource(gl, w, h)
 }
 
 export const NATIVE_GENERATOR_IDS: readonly string[] = Object.keys(REGISTRY)
@@ -257,7 +262,7 @@ export function syncNativeSlot(
   id: string | null,
   inputs: Record<string, number | number[]> | null,
   ops?: readonly HandGestureLog[],
-  file?: { path?: string; files?: readonly string[] }
+  file?: { path?: string; files?: readonly string[]; text?: string }
 ): NativeSlot | null {
   const make = nativeGeneratorFactory(id)
   if (!make || !id) {
@@ -298,6 +303,7 @@ export function syncNativeSlot(
         next.src.update(inputs)
         next.src.handOps?.(ops)
         next.src.file?.(file?.path ?? null, file?.files ?? [])
+        next.src.text?.(file?.text ?? '')
       }
       return slot // (the old engine keeps its own inputs meanwhile)
     }
@@ -306,6 +312,7 @@ export function syncNativeSlot(
     slot.src.update(inputs)
     slot.src.handOps?.(ops)
     slot.src.file?.(file?.path ?? null, file?.files ?? [])
+    slot.src.text?.(file?.text ?? '')
   }
   return slot
 }

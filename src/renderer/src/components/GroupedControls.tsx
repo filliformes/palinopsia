@@ -54,6 +54,20 @@ export const CONTROL_GROUPS: Record<string, ControlGroup[]> = {
     g('view', 'rotation', 'zoom', 'light', 'lit', 'warm', 'cool', 'ground'),
     g('paint', 'brush', 'mixing', 'impasto')
   ],
+  // Light Dots : the dots · their motion · the lens · the color
+  'light-dots': [
+    g('dots', 'dots', 'edge', 'size', 'sizes', 'seed'),
+    g('motion', 'swell', 'life', 'drift', 'speed', 'frames', 'audio'),
+    g('lens', 'aperture', 'focus', 'rim', 'fringe', 'rings', 'glow'),
+    g('color', 'colors', 'tint', 'brightness', 'behind')
+  ],
+  // Scratched Words : the drawing · the letters · the scratch · the film
+  'gen-scratchwords': [
+    g('drawing', 'rate', 'show', 'place', 'audio', 'seed'),
+    g('letters', 'size', 'hand', 'nail', 'jitter', 'lean'),
+    g('scratch', 'tremble', 'breaks', 'depth', 'glow'),
+    g('film', 'ground', 'cover', 'dye', 'light', 'flicker', 'grain')
+  ],
   // Fingernail : the drawing · the marks · the hand · the film
   'fingernail': [
     g('drawing', 'rate', 'printed', 'keep', 'audio', 'seed'),
@@ -513,6 +527,19 @@ const DIMS: Record<string, (q: Dim) => Why> = {
     const d: Why = {}
     if (zero('gradient')) put(d, ['colA', 'colB', 'colC', 'angle', 'midpoint', 'dither', 'rampSpace'], 'Gradient is off : the one flat color (color) fills the frame.')
     else if (is('gradient', 1)) put(d, ['color'], 'Gradient is on : colA, colB and colC paint it.')
+    return d
+  },
+  // Light Dots : the one color only on one color
+  'light-dots': ({ isnt }) => {
+    const d: Why = {}
+    if (isnt('colors', 3)) d.tint = 'COLORS is not on one color.'
+    return d
+  },
+  // Scratched Words : the dye only on painted dye; cover on dye or the picture
+  'gen-scratchwords': ({ is, isnt }) => {
+    const d: Why = {}
+    if (is('ground', 0) || is('ground', 1)) d.cover = 'GROUND is film : COVER works on painted dye or the picture.'
+    if (isnt('ground', 2)) d.dye = 'GROUND is not painted dye.'
     return d
   },
   // Fingernail : the angle only counts when the marks go one way
