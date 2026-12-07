@@ -14,7 +14,7 @@ import { onSessionLoaded, sessionSerial } from './sessionEvents'
 import { showToast } from './components/Toast'
 import { playableVideoUrl } from './components/videoImport'
 import { modelLoader } from './engine/modelLoad'
-import { takesSourceFile } from './modelSources'
+import { PICTURE_FILE_SOURCES, takesSourceFile } from './modelSources'
 
 const URL_PREFIX = 'opsia-media://local/'
 
@@ -61,12 +61,14 @@ function gather(obj: unknown, out = new Map<string, string>(), skip?: string): M
 }
 
 /** Every Model (and Strata) file in the session, with the files the session carries for it. */
-function sessionModels(): Map<string, { path: string; files: string[] }> {
-  const out = new Map<string, { path: string; files: string[] }>()
+function sessionModels(): Map<string, { path: string; files: string[]; picture?: boolean }> {
+  const out = new Map<string, { path: string; files: string[]; picture?: boolean }>()
   eachObject(mediaState(), (o) => {
     const mp = takesSourceFile(str(o.shaderId)) ? str(o.modelPath) : null
     if (!mp) return
     const cur = out.get(norm(mp)) ?? { path: mp, files: [] }
+    // (a picture source's files are pictures it shows as they are : Specimen's bank)
+    if (PICTURE_FILE_SOURCES.includes(str(o.shaderId) ?? '')) cur.picture = true
     if (Array.isArray(o.modelFiles)) for (const f of o.modelFiles) if (typeof f === 'string' && !cur.files.some((x) => norm(x) === norm(f))) cur.files.push(f)
     out.set(norm(mp), cur)
   })
@@ -502,6 +504,9 @@ async function collect(onProgress?: (done: number, total: number) => void): Prom
   for (const [k, m] of models) {
     if (!known.has(k) && !m.files.some((f) => known.has(norm(f)))) continue
     if (stale(ser, 'Collect')) return false
+    // (a picture source reads exactly its files : no model reader to ask; asked of it,
+    // Specimen's bank came back empty and the collect dropped it)
+    if (m.picture) { readOf.set(k, [...m.files]); continue }
     const st = await modelLoader.whenRead(m.path, m.files)
     readOf.set(k, st.state === 'ready' ? st.read : [])
   }
@@ -604,7 +609,7 @@ async function collect(onProgress?: (done: number, total: number) => void): Prom
     const gb = res.bytes / 1e9
 
     const size = gb >= 1 ? gb.toFixed(1) + ' GB' : Math.round(res.bytes / 1e6) + ' MB'
-    const skipped = res.refused ? ` · ${res.refused} skipped (not a film, a sound or a model file)` : ''
+    const skipped = res.refused ? ` · ${res.refused} skipped (not a film, a sound, a picture or a model file)` : ''
     if (!res.ok) showToast(`Collected ${copied} of ${items.length} files, then : ${res.error}${skipped}`, 'warn', 8000)
     else showToast(`Collected ${copied} file${copied === 1 ? '' : 's'} (${size}) into "${name} media"${skipped} · save to keep the new paths`, res.refused ? 'warn' : 'ok', 7000)
     return res.ok && !res.refused

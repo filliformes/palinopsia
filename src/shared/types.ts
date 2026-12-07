@@ -994,6 +994,12 @@ export type ModTarget =
   // (shared/complexOut.ts CX_MOD_RANGE) : `who` is the screen's or the slice's id. A
   // final override on the screens' drawing.
   | { kind: 'cx'; who: string; field: import('./complexOut').CxModField }
+  // A dice or a Vary button (its key : `fire:randomize`, `fire:vary`,
+  // `rand:layer:0`, `dice:sonify:Orbit` ...) : a TRIGGER like a layer's Vary.
+  // The modulation path edge-detects it and presses the button once each time
+  // the modulator crosses its middle going up (renderer autoFire.ts gates how
+  // often : at most every `ModAssignment.every` ms, never under 250).
+  | { kind: 'fire'; id: string }
 
 // The Background's clock : grounds move slowly by default, up to 4× (every
 // path : the slider, the store, OSC, modulation, the Meta knobs).
@@ -1031,6 +1037,9 @@ export interface ModAssignment {
   // before depth and mode : combined with other modulators, thresholded,
   // integrated. Absent : the modulator as it is (every older session).
   shape?: ModShape
+  // A trigger target (a dice, a Vary) : the fastest it re-fires, in ms. Absent :
+  // the Morph time for a button timed to Morph, at least 500 ms (autoFire.ts).
+  every?: number
 }
 
 // The shaping stage of one binding, in this order : COMBINE (this binding's
@@ -1722,6 +1731,18 @@ export interface AutostartStatus {
   why?: string // why it can't be turned on here
 }
 
+/** Faster shader loading (main/gpuSandbox.ts, gpu.json in userData) : the GPU
+ *  sandbox off from the next launch. Per computer, never in a session. */
+export interface GpuPrefs {
+  fastShaders: boolean
+}
+/** The setting as saved, what this launch runs with, and whether the app can
+ *  restart itself (not under `npm run dev`, whose dev server goes with it). */
+export interface GpuPrefsStatus extends GpuPrefs {
+  active: boolean
+  canRelaunch: boolean
+}
+
 /** The persisted "Installation mode" launch file (kiosk.json). */
 export interface KioskLaunchConfig {
   enabled?: boolean
@@ -1864,7 +1885,7 @@ export interface ExposedApi {
   /** The all-intra cache directory — a clip whose path is under it already scrubs smoothly. */
   videoCacheDir: () => Promise<string>
   /** The videos in a folder (natural order), for switching a video slot to its neighbours. */
-  videoListFolder: (dir: string, kind?: 'audio') => Promise<{ ok: boolean; files: Array<{ name: string; path: string }>; error?: string }>
+  videoListFolder: (dir: string, kind?: 'audio' | 'picture') => Promise<{ ok: boolean; files: Array<{ name: string; path: string }>; error?: string }>
   /** A clip's keyframe times (s, sorted), or null : lets the player seek keyframe to keyframe. */
   videoKeyframes: (path: string) => Promise<number[] | null>
   // Collage : pick a folder, then reduce it to a pool of playable clips (one
@@ -1907,6 +1928,8 @@ export interface ExposedApi {
   // The Import Audio source : the file to play (the original, or for a format the
   // player can't decode, AIFF / WMA / CAF, its audio-only copy, made once).
   audioPlayable: (path: string, force?: boolean) => Promise<{ ok: boolean; path?: string; error?: string }>
+  /** Specimen : a picture the renderer can decode (the file, or a PNG copy of a TIFF / HEIC made once). */
+  picturePlayable: (path: string) => Promise<{ ok: boolean; path?: string; error?: string }>
   // A sound's analysis (a film's soundtrack or an audio file) : 60 feature frames
   // a second (level, flux, centroid, six bands, pitch, noisiness; bytes) then the
   // waveform's min / max (int8) at 400 a second. Made once, cached.
@@ -2041,6 +2064,11 @@ export interface ExposedApi {
   // Start with the computer (and again after a crash) : status and switch.
   kioskAutostart: () => Promise<AutostartStatus>
   kioskSetAutostart: (on: boolean) => Promise<AutostartStatus>
+  // Faster shader loading (the GPU sandbox off, from the next launch) : status,
+  // switch (main takes a boolean only, from the control window only), restart.
+  gpuPrefs: () => Promise<GpuPrefsStatus>
+  gpuSetFastShaders: (on: boolean) => Promise<GpuPrefsStatus>
+  appRelaunch: () => Promise<boolean>
   // No WebGL at all in this window : an installation relaunches.
   kioskGlFailed: (where: string) => void
   // The control window's frame count, every few seconds (the installation

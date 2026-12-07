@@ -29,6 +29,7 @@ import { DomeViewer, domeSeatChanged, takeDomeSeat, useDomeSeat } from './DomeVi
 import { domeCam, DOME_EYES, type DomePosture } from '../engine/domeView'
 import { DOME_RES, defaultDomeConfig, domeRoom, type DomeConfig, type DomeMode, type DomeModField } from '@shared/dome'
 import { OUT_EDGES, type OutXformField } from '@shared/outXform'
+import { GpuSandboxToggle } from './GpuSandboxToggle'
 import { NDI_FPS, NDI_MAX_EDGE, NDI_REDIST_URL, NDI_LINUX_SDK_URL, type NdiConfig, type NdiInstallProgress } from '@shared/ndi'
 
 const CORNER_LABELS = ['TL', 'TR', 'BR', 'BL']
@@ -990,6 +991,7 @@ export function OutputPage({
                 use current session ({sessionName || 'unsaved'})
               </button>
             )}
+            <GpuSandboxToggle installation />
             <p className="mt-1 font-mono text-[10px] leading-snug text-muted">
               To exit a running install : hold{' '}
               <span className="text-text">Esc</span> or <span className="text-text">O</span> on the

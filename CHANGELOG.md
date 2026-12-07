@@ -3,7 +3,32 @@
 All notable changes to Palinopsia. Dates are ISO. Versions follow the `v*` tags
 that CI builds into cross-platform releases.
 
-## Next (v1.3.7)
+## Unreleased
+
+### Changed
+
+- **A blend, an area's kind or its invert switches at most three times a second** in the
+  engine (`UNIT_SWITCH_MS`), whatever drives it, so a modulated difference blend cannot strobe.
+- **Echo Lines** fills the whole dome : under full-dome fill every copy reaches across the
+  frame and the stack climbs to the far rim, so no black is left in the disc.
+- **Specimen** flows more gently : smaller eddies and half the crawl by
+  default, so a surface breathes instead of running like a thick liquid.
+
+### Fixed
+
+- Dividing Cells : MATERIAL (clay, wet) and RIM LIGHT had stopped acting; every cell drew
+  as wax.
+- Echo Lines : with MIRROR on sides, a stroke on the left half drew nothing.
+- Folding Chain : a modulator or fader on BEADS started a new chain every frame; a new
+  count now waits until it holds. Random modulators and Macro banks leave BEADS alone.
+- Specimen : Body Pinch strokes piled up for the whole show (kept to the last 48); the
+  dice and Generate's motion no longer move EVEN or the bank, which reload the picture.
+- Hyperspace and Folding Chain : a frozen layer no longer lets its trail fade away.
+- One Line on a sidechained layer no longer draws its built-in picture for a moment first.
+- Reaction : PUSH pressed in Gray-Scott mode no longer saves up a burst for the multi-scale
+  mode, and a push no longer moves a frozen multi-scale field.
+- Quasicrystal Tiling : the four colors stay active under sidechain mosaic while no layer
+  is picked (they color the tiles then).
 
 ### Added
 
@@ -33,15 +58,166 @@ that CI builds into cross-platform releases.
   in every rack (and `/opsia/master/{vibe|context|finalizer}/unit/…`). A repeatable test,
   `tools/fxblend-sweep.cjs`, runs every effect on a layer rack and the Master FX through every
   blend and area (see the commit for its numbers).
+- **Dividing Cells**, a new source (native, `engine/CellsSource.ts`, Organic section) : a mass of
+  cells that feeds, splits and folds into coral, gut and brain forms, after Andy Lomas's
+  published model (Cellular Forms, AISB-50, 2014; credited in THIRD_PARTY_NOTICES part 6 and the
+  bibliography). Cells linked into a sheet (MASS) or a closed line (MEMBRANE), spring / planar /
+  bulge forces and a repulsion, food by chance, from the light that reaches them, from the sound or
+  from a sidechain layer, a split past a threshold; grown entirely on the graphics card (a voxel
+  table by depth peeling, a reduction pyramid that places the daughters, ring surgery by gather).
+  Fed by the light it buds toward it, and a drag on the preview moves the light; the hits feed it
+  in spurts. Balls or a sheet in wax, clay, wet or x-ray, seven palettes; holds or starts again when
+  full (up to 500,000 cells). 12 presets, the Cells chain group, four Generate themes. Measured on
+  the RTX 4070 laptop at 1080p : 60 fps through every preset; the source takes 7.4 ms of GPU a
+  frame growing at 330K cells, 9.2 ms held at 473K; its first frame on a fresh launch 33 ms. Fulldome gate : 60 fps flat and on the dome (p95
+  17.5 ms, 59.7 updates a second), the same at its heaviest settings; kept round in the middle (its
+  one WARN : a click moves the light over the whole mass, not the picture under the cursor).
+- **One Line, a new source** (`gen-oneline`; new `engine/OneLineSource.ts`,
+  `engine/oneLineModel.ts`, `workers/oneLineWorker.ts`) : a picture redrawn as one continuous
+  pen line that never lifts and trembles like a hand-drawn animation. It draws another layer by
+  sidechain (a dancer on film or the camera becomes a live single-line drawing) or its own moon,
+  face, dancing figure, spiral or ripples, never nothing. Dots by tone (weighted Voronoi
+  stippling, Secord 2002), one closed tour through them (nearest neighbour + 2-opt, after
+  Kaplan and Bosch's TSP Art, 2005), worked out in a worker a few times a second and KEPT from
+  update to update (each dot glides, the tour is mended, stability caps how much changes), drawn
+  on the GPU as round-jointed capsules along a straight or curved path. Write-on reveal, travel,
+  draw it now (or a click, from there), the sound trembling it, drawing it and redrawing it on
+  hits, paper / ink / second ink / pen colors. Twelve presets, the Line drawing chains (Afterglow
+  Line, Printed Line, Ghost Line), the One Line, Line Dancer and Listening Line themes; credited
+  in THIRD_PARTY_NOTICES Part 6 and docs/bibliography.md.
 
-## Unreleased
+### Added
 
-Proposed title : **on the bar**. Scenes land on the beat or the bar, wait on a cue fader
+- **Quasicrystal Tiling, a new source** (`gen-quasi`; new `engine/QuasiSource.ts`) : an
+  endless floor of rhombi that never repeats, 5-fold, 7, 8, 12 or any fold from 3 to 18,
+  built as de Bruijn's multigrid dual (every crossing of two line families is one tile).
+  The offsets drift so patches flip while the order holds (the flips flash); flip waves
+  from a click on the preview, the beat, the sound's hits, by themselves or `wave ▸`;
+  travel, spin, tile size; fills, outlines or both, gaps, colors by tile type,
+  orientation, distance, a sidechain layer (a mosaic) or two-tone; the sound's bands push
+  the line families or thicken their edges. Eleven presets, the Tilings chains, three
+  Generate themes (Penrose Floor, Flip Lines, Quasicrystal Mosaic).
+- **Echo Lines, a new source** (`gen-echolines`; new `engine/EchoSource.ts`) : one curve
+  copied many times with a time delay and stacked in depth, the hidden lines removed : the
+  sound's waveform or spectrum, waves, pulses, noise, one row of a sidechain layer, or a
+  line you drag on the preview (the ridge you draw travels back through the stack).
+  Copies, delay, depth, perspective, width, shear; bands, lines or tinted, one to three
+  colors still or travelling with the moments, mirrored sides or a reflection, fade into
+  depth. The past is a ring on the GPU on the layer's own clock; one pass draws the stack.
+  Eleven presets, the Ridges chains, three Generate themes (Echo Ridges, Picture Ridges,
+  Line Sea).
+- **Reaction : a multi-scale turing mode** (new `engine/turingSim.ts`) : several blur
+  scales compete at every point and the one with the least variation moves the value, so
+  patterns nest inside patterns and keep morphing; scales, their ratio and reach, step,
+  a cyclic symmetry about the center (the fine scales may take their own order), palettes
+  (three colors, height, two colors, contours, molten) lit by the relief, a click or a
+  drag pushes the field, `push ▸`, the loudness or each scale's own band drive the steps.
+  Gray-Scott stays the default : older sessions and presets load unchanged (the old
+  presets now name their mode). Nine presets, the Nested chains, three Generate themes
+  (Diatoms, Molten Land, Nested Patterns).
+
+### Added
+
+- **Specimen, a surface sampler** (new native source `gen-specimen`,
+  `engine/SpecimenSource.ts`, `components/SpecimenStrip.tsx`) : a scan or a phone photo
+  of a surface (a wall, bark, cloth, paper; a folder of them as a bank; TIFF and HEIC
+  converted once to a PNG copy), or another layer read live, played like a sample : a
+  window of it is the loop, shown as it is, tiled, mirrored, woven into soft hex patches or
+  cut into grains (blended keeping the contrast), travelling across the picture (drift,
+  wander, sweep, hop on the beat); inside, it flows along its own grain, down its relief,
+  round slow eddies and along arrows drawn on the preview, looped without smearing; a
+  painted mask keeps the rest still (a cinemagraph from a still). Even the light, four
+  corners to straighten a photo taken at an angle, relief lighting with a turning light,
+  DRIFT scaling every automatic movement. With no picture, eight sample surfaces; a new
+  Specimen shows its sample on its very first frame (decoded once at launch) and a picture
+  still loading fades in over it. A picture dropped on a layer row makes a Specimen of it,
+  several pictures or a folder of pictures a bank; sessions carry the files, and Session
+  media's relink and collect keep the whole bank (they now take BMP, GIF, TIFF and HEIC
+  too). Eleven presets, the **Surfaces** master chains (Specimen Table, Under Glass,
+  Surface Memory, Field Print) and three Generate themes in Living Surfaces (Field
+  Specimens, Raking Light, Sampled Layer). In the source picker with Scan and Ground; the dice
+  deal it too (its sample surfaces, never your corners or what it reads). 60 fps at 1080p
+  with every preset and its heaviest settings; a 24-megapixel photo comes into the bank
+  band by band, its worst frame about 50 ms.
+- **Vary timed to Morph, on every Vary button** (`diceTimed.ts`, `components/DiceButton.tsx`,
+  new `fireKeys.ts`, `fireButtons.ts`) : right-click the Transport's **Vary**, a layer's
+  **Vary**, the Assemble tab's **Vary** or the Inspector's Assemblage **vary** for **Vary
+  timed to Morph**, the same switch the dice have (its own key in `opsia.diceTimed` :
+  `fire:vary`, `act:layer:<i>:vary`, `vary:assemble`, `vary:assemble:edit`). On, the
+  variant fades in over the Morph time through the dice's machinery (rollDice, the scene
+  morph) and the button turns green with a tooltip line. Its MIDI pad, OSC, dataflou, Body
+  rules, Ctrl+K and a modulator on a layer's Vary follow the switch. The Transport's Vary
+  starts timed (it has always morphed; off, it now lands at once); the others start off.
+- **Modulate a dice or a Vary** (new `components/FireModPanel.tsx`, ModTarget kind `fire`,
+  `ModAssignment.every`) : right-click any dice or Vary → **Modulate…**, a popover against
+  the button : the drive against its firing line, the timed-to-Morph state, M1 to M8 with
+  each binding's **every** (auto = the Morph time for a timed button, at least 0.5 s;
+  0.25 to 16 s) and shaping, the Macro knobs, remove. The button is pressed on each rise,
+  its own way (timed or not), silently (no undo step), never more often than every 0.5 s
+  for a dice or a press that lands at once (0.25 s for a timed Vary), so Flash safety never
+  has to hold the picture. Bound, it wears a badge (M2, K3) and blinks on each press. Saved
+  with the session; old sessions unchanged.
+
+### Changed
+
+- **A modulator re-fires a layer's Vary at most every 500 ms when it lands at once** (250 ms
+  when timed to Morph; it was 60 ms), so a fast pattern stays under Flash safety's three
+  flashes a second. The engine's trigger path is now keyed by button (`flushFireEdges`,
+  ModTarget kind `fire`), which every dice and Vary button now shares.
+
+### Added
+
+- **Hyperspace** (`gen-hyperspace`, native) : objects of four, five and six dimensions
+  turning in every plane at once (the n-cube, n-simplex and cross-polytope up to 6D, the
+  24-, 120- and 600-cell, a Clifford torus), a dimension dial growing the cube from a
+  segment to the 6-cube, a quarter turn through w that turns it inside out (button, beat,
+  hits), a drag on the preview turning it through the fourth dimension, perspective /
+  stereographic / flat projection with edges bent into circles, glowing lines or lit
+  tubes, faces, echoes, trails, sound on the rotation planes, sidechain colors. Thirteen
+  presets, two themes, two Space chains. Credited : Coxeter, *Regular Polytopes*.
+- **Folding Chain** (`gen-foldchain`, native) : one luminous bead-spring chain stepped in
+  a worker (up to 4096 beads), condensing into a crumpled globule, a fractal globule with
+  a territory per stretch (after Lieberman-Aiden et al. 2009, a 3D Hilbert curve after
+  Skilling 2004) or rosettes of loops, and unspooling territory by territory; a cycle, the
+  beat or buttons fold it; red active stretches flare with the sound; a drag pulls it;
+  glowing line or lit tube. Twelve presets, two themes. Both share a new 3D line stage
+  (`engine/lineStage.ts` : orbit camera, anti-aliased capsules, glow, trails).
+
+### Docs
+
+- **The documentation caught up with v1.3.6** : README (the Architecture map names the new
+  files and `native/dataflou`, the master chains count 239 in twenty-six groups with Vacuum,
+  a doubled line gone, scene transitions and session loads described as live handovers,
+  Automata and a Point Cloud of a file in Clicking the preview), the site (FAQ : painting
+  sources, point-cloud files, transitions and the cue, the dome viewer and NDI, dataflou
+  9.x, a new Complex Output answer; the Sequencer, Modulation and Output cards), the
+  cheat-sheet (the preview's new click sources and a scene chip's right-click), twelve new
+  gallery frames from the v1.3.6 Generate themes and a wipe caught halfway, and the
+  compositor and Output stills retaken.
+
+## v1.3.6 — 2026-11-29
+
+**On the bar.** Scenes land on the beat or the bar, wait on a cue fader
 between two decks and take the screen through a transition; four sources made to be played
 by hand (Living Brushes, Diffusion, Stamp, Strata), the Colorize effect and its Early Digital
 looks, the sound as a ring and as land, Complex Output, and the dome over NDI at 4096², 60 fps.
 
 ### Added
+
+- **Faster shader loading, an opt-in setting** (new `main/gpuSandbox.ts`,
+  `components/GpuSandboxToggle.tsx`) : **faster shader loading (turns off the GPU sandbox)**
+  at the foot of the performance tab and in Installation mode (the same setting, "recommended
+  on your own show machines"). Off by default; read from `gpu.json` in userData before the app
+  is ready (bad JSON or anything but `true` = off) and applied as `--disable-gpu-sandbox` at the
+  next launch; the log says which mode a launch runs in. **restart to apply** + **Restart**
+  (quits through the Save prompt, then starts again; not under `npm run dev`). Why : inside
+  Chromium's GPU sandbox the NVIDIA driver builds each shader slowly even from its cache (the
+  same program relinked 1985 ms sandboxed vs 6 ms unsandboxed), the last source of hitches in
+  the first minutes after a launch. Measured on fresh launches of the test copy, RTX 4070,
+  `tools/transition-probe.cjs --mix 40` : sandbox on 5 and 7 of 40 over 50 ms (worst 1387 /
+  618 ms), off 0 and 1 of 40 (worst 40 / 82 ms). The cost, said in its tooltip : a crafted file hitting a
+  graphics-driver bug would no longer be contained. IPC takes a boolean only and only from the
+  control window; never in a session, never over OSC, MCP or dataflou.
 
 - **Automata, a new source** (`gen-automata`; new `engine/AutomataSource.ts`,
   `engine/automataGlyph.ts`). A page of an unknown script : a grid of glyphs (1 × 1 to 12 × 8),
@@ -505,6 +681,18 @@ looks, the sound as a ring and as land, Complex Output, and the dome over NDI at
 
 ### Fixed
 
+- **Fewer stalls in the first minutes after a launch** (`engine/drawWarm.ts`, `App.tsx`) : on a
+  fresh launch, 5 to 8 of the first 40 Randomize / dice deals still froze the picture for 0.2 to 2.4 s
+  (every launch, not only the first after an update). The launch warm-up drew every shader of the
+  registry but not the programs the engine makes beside them (the layer A/B mix, the Reagent pass,
+  the loop delay ring, Parametric, the node passes, a native's other looks), so the graphics driver
+  finished them on a deal's frame. The engine now counts what it links and draws, and the end of the
+  warm-up draws each program never drawn once, off screen : 2 of the first 40 over 50 ms on two
+  quiet launches. What is left is the interface's own drawing (Chromium's raster programs) and the
+  programs still made mid-show, which the graphics driver builds slowly inside Chromium's GPU sandbox
+  (measured : with the sandbox off, 0 of 40 on two launches : now the opt-in **faster shader loading**
+  setting, see Added).
+
 - **No more freeze before a scene change** (`engine/isfAsync.ts`, `morph.ts`, `organicGL.ts`,
   `frameCapture.ts`, `launch.ts`) : recalling a scene, Randomize, a dice or a launch on the beat
   froze the picture for 0.4 to 1.7 s just before the new state came in (measured on a real
@@ -541,10 +729,12 @@ looks, the sound as a ring and as land, Complex Output, and the dome over NDI at
 - **A scene pressed right on the bar** (`launch.ts`) : with Launch on the beat set, a press
   inside the grace just after a beat or bar (or before the beat clock had moved) called itself
   again until the stack ran out, and the scene never came. It lands at once now, as meant.
-- **Sonify switched off during a timed dice** (`store.ts setSonify`) : the dice's sound tween
-  kept feeding the engine its target patch, Sonify on, until the Morph time was over (the
-  voices played on while the Audio Layer kept the engine running). Any other change to the
-  sound, the switch included, ends the tween.
+- **Sonify switched on or off during a timed dice** (`store.ts setSonify`, `audio/soniTween.ts`) :
+  the dice's sound tween kept feeding the engine its target patch until the Morph time was over.
+  Switched off, the voices played on while the Audio Layer kept the engine running; switched on
+  after a dice rolled while the sound was off, it kept the patch "off" and landed there : every
+  voice silent under a page that said on. Turning Sonify on or off now ends the tween, like any
+  other change to the sound.
 - **OSC indexes advertised as ints** (`oscInput.ts`) : `/opsia/launch/quantize`,
   `/opsia/cue/scene` and `/opsia/transition/preset` are read raw but were advertised and fed
   back as floats : a controller echoing the feedback set the quantize to 2 bars.
@@ -552,11 +742,6 @@ looks, the sound as a ring and as land, Complex Output, and the dome over NDI at
   stills are kept only when they are JPEG data URLs of a still's size (`thumbs.ts validThumb`).
 - **Undo keeps the idle return** (`undo.ts`) : undoing New brought the session back without
   its idle return.
-- **Sonify turned on during a timed dice** (`store.ts` setSonify, `audio/soniTween.ts`) : a
-  Sonify dice timed to Morph, rolled while the sound was off, kept feeding the engine its patch
-  ("off") for the rest of the Morph time once Sonify was turned on, and landed there : every voice
-  silent under a page that said on. Turning Sonify on or off now ends the tween, like any other
-  change to the sound.
 - **A dataflou universe or name with accents** (`main/dataflou/index.ts`) : the universe was cut at
   32 characters but the core takes 32 bytes, so a long name with accents (each two bytes) was
   refused and the node never joined the mesh ("its name, universe or folder was refused"). Both

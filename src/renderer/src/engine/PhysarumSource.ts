@@ -1,3 +1,4 @@
+// third-party: Physarum transport networks
 // PhysarumSource : the native Slime Mould generator (id 'gen-physarum'). The
 // agent model of Physarum polycephalum (Jones, "Characteristics of pattern
 // formation and evolution in approximations of Physarum transport networks",

@@ -22,6 +22,8 @@ import { assemblageOfSlot, NEW_EDIT_NAME, sameFolder } from '../assemble/place'
 import { useStore } from '../store'
 import { ConfirmModal } from './PromptModal'
 import { showToast } from './Toast'
+import { DiceButton } from './DiceButton'
+import { ASSEMBLE_VARY } from '../fireKeys'
 
 const fmt = (s: number): string =>
   s >= 60 ? `${Math.floor(s / 60)}m ${Math.round(s % 60)}s` : `${s.toFixed(1)}s`
@@ -389,14 +391,17 @@ export function AssemblePanel(): JSX.Element {
           >
             Generate
           </button>
-          <button
+          {/* (right-click : Vary timed to Morph, the new edit crossing over) */}
+          <DiceButton
+            diceKey={ASSEMBLE_VARY}
+            word="Vary"
             className="shrink-0 rounded border border-accent2/60 bg-accent2/10 px-2.5 py-1 text-[11.5px] font-semibold text-accent2 transition-colors hover:bg-accent2/20 disabled:opacity-40"
-            onClick={doVary}
+            onRoll={() => doVary()}
             disabled={!units || !!busy}
             title="The recipe above, new dice : a sibling of this edit (the Inspector's vary keeps the edit's own recipe)"
           >
             Vary
-          </button>
+          </DiceButton>
           <span className="min-w-0 flex-1 truncate text-right font-mono text-[9px] text-muted">
             {draft
               ? `${draft.clips.length} clips · ${fmt(edlDuration(draft.clips))} → L${target.layer + 1}${target.slot}`

@@ -66,8 +66,55 @@ export const CONTROL_GROUPS: Record<string, ControlGroup[]> = {
     g('body', 'symmetry', 'detail', 'density', 'birth', 'survive', 'steps', 'margin', 'split', 'round', 'weight', 'breathe', 'hits', 'audio', 'side'),
     g('traces, look, color', 'traces', 'length', 'bundle', 'turns', 'pad', 'line', 'frame', 'signal', 'look', 'dots', 'dotSize', 'ink', 'paper', 'ground', 'invert', 'hue')
   ],
+  // One Line : the picture and its dots · the line and how much of it shows ·
+  // redrawing, the sound and the colors (three columns of 9)
+  'gen-oneline': [
+    g('picture and dots', 'picture', 'motion', 'contrast', 'cut', 'invert', 'dots', 'relax', 'stability', 'rate'),
+    g('line', 'weight', 'byDark', 'smooth', 'dotSize', 'tremble', 'boil', 'amount', 'travel', 'drawTime'),
+    g('redraw, sound, color', 'redraw', 'hits', 'audioTremble', 'audioDraw', 'paper', 'ink', 'ink2', 'gradient', 'pen')
+  ],
+  // Quasicrystal Tiling : the floor and how it moves · the flip waves and the sound ·
+  // how the tiles are drawn · their colors (9, 8, 7, 8)
+  'gen-quasi': [
+    g('tiling', 'symmetry', 'size', 'wander', 'drift', 'flash', 'rotate', 'spin', 'travel', 'heading'),
+    g('waves and sound', 'wave', 'waves', 'sync', 'waveSpeed', 'waveWidth', 'hits', 'audio', 'pulse'),
+    g('look', 'draw', 'colorBy', 'line', 'gap', 'shade', 'vary', 'rings'),
+    g('colors', 'color1', 'color2', 'color3', 'color4', 'lineColor', 'flashColor', 'ground', 'groundOpacity')
+  ],
+  // Echo Lines : the curve · the stack of its copies · the look · the colors (9, 9, 5, 6)
+  'gen-echolines': [
+    g('curve', 'source', 'clear', 'speed', 'detail', 'taper', 'row', 'amp', 'relax', 'hits'),
+    g('stack', 'copies', 'delay', 'direction', 'spacing', 'tilt', 'baseline', 'width', 'shift', 'mirror'),
+    g('look', 'look', 'line', 'count', 'colorFlow', 'fog'),
+    g('colors', 'color1', 'color2', 'color3', 'lineColor', 'ground', 'groundOpacity')
+  ],
+  // Specimen : the picture and the window · its patches and its travel · the flow ·
+  // the drawing, the light and the look (four columns of 12, 13, 12 and 12; the four
+  // corners are XY pads, at the right)
+  'gen-specimen': [
+    g('picture and window', 'read', 'sample', 'scan', 'next', 'every', 'fade', 'even', 'winX', 'winY', 'size', 'fill', 'tile'),
+    g('patches and travel', 'spread', 'turn', 'life', 'density', 'seed', 'reshuffle', 'travel', 'pace', 'heading', 'hop', 'sync', 'breathe', 'drift'),
+    g('flow', 'flow', 'speed', 'loop', 'along', 'downhill', 'swirl', 'eddy', 'evolve', 'arrows', 'reach', 'mask', 'invert'),
+    g('drawing, light, look', 'draw', 'brush', 'undo', 'clear', 'relief', 'lightAngle', 'lightHeight', 'orbit', 'show', 'saturation', 'brightness', 'contrast')
+  ],
   // Stamp : what lays a copy and where · what a copy looks like · how the pile lives
   // (three columns of 11, 13 and 11)
+  // Hyperspace : the object · its turning planes · the quarter turn, the sound, the
+  // camera · color and light (four columns of 11, 12, 10 and 10)
+  'gen-hyperspace': [
+    g('the object', 'shape', 'dimension', 'project', 'lens', 'bend', 'edges', 'vertices', 'faces', 'look', 'width', 'dot'),
+    g('turning', 'spin', 'xy', 'xz', 'yz', 'xw', 'yw', 'zw', 'xv', 'yv', 'zv', 'wv', 'sixth'),
+    g('turn inside out, sound, view', 'turn', 'turnPlane', 'turnTime', 'turnSync', 'hits', 'audio', 'pulse', 'zoom', 'tilt', 'orbit'),
+    g('color and light', 'glow', 'colorBy', 'palette', 'hue', 'fade', 'trail', 'echo', 'echoGap', 'side', 'ground')
+  ],
+  // Folding Chain : the chain and its fold · its body and the view · the active
+  // stretches · the look (four columns of 9, 10, 8 and 10)
+  'gen-foldchain': [
+    g('the chain and its fold', 'beads', 'foldMode', 'condense', 'cycle', 'beatFold', 'ease', 'fold', 'unfold', 'reseed'),
+    g('body and view', 'stiffness', 'heat', 'audioHeat', 'speed', 'pull', 'zoom', 'tilt', 'orbit', 'fade', 'trail'),
+    g('active stretches', 'active', 'activeLen', 'activeSpeed', 'flare', 'audio', 'hits', 'sweep', 'activeColor'),
+    g('look', 'look', 'width', 'smooth', 'glow', 'brightness', 'palette', 'bands', 'hue', 'side', 'ground')
+  ],
   'gen-stamp': [
     g('what stamps, where', 'stamp', 'clear', 'notes', 'channel', 'hits', 'auto', 'sync', 'trail', 'place', 'scatter', 'grid'),
     g('the copy', 'picture', 'shape', 'size', 'sizeVary', 'rotate', 'rotVary', 'soft', 'pop', 'color', 'hueVary', 'tint', 'pitchTo', 'velTo'),
@@ -89,6 +136,12 @@ export const CONTROL_GROUPS: Record<string, ControlGroup[]> = {
     g('who draws', 'draw', 'rate', 'pace', 'curve', 'length', 'sens', 'pen', 'penX', 'penY', 'stroke', 'undo', 'clear'),
     g('loop and brush', 'replay', 'speed', 'tail', 'hold', 'rest', 'sync', 'count', 'freeze', 'brush', 'size', 'density', 'dry', 'sway'),
     g('strokes and paint', 'spread', 'hatch', 'angle', 'paint', 'colorPick', 'color1', 'color2', 'color3', 'color4', 'color5', 'opacity', 'ground', 'groundOp')
+  ],
+  'gen-cells': [
+    // (three columns of 11, 12 and 10; the light's pad stands at the right)
+    g('growth', 'form', 'feed', 'growth', 'split', 'share', 'hits', 'maxCells', 'cycle', 'hold', 'freeze', 'reseed'),
+    g('forces and camera', 'spring', 'planar', 'bulge', 'repel', 'reach', 'jitter', 'flat', 'turn', 'tilt', 'zoom', 'spin', 'sway'),
+    g('look', 'look', 'material', 'palette', 'colorBy', 'size', 'shadow', 'rim', 'throb', 'glow', 'ground')
   ],
   'gen-diffuse': [
     g('curves', 'curves', 'count', 'speed', 'drift', 'people', 'sens', 'trail', 'levels', 'picture', 'reseed'),
@@ -182,11 +235,13 @@ export const CONTROL_GROUPS: Record<string, ControlGroup[]> = {
     g('motion', 'rate', 'swirl', 'buoyancy', 'viscosity', 'fade', 'detail'),
     g('light', 'colorA', 'colorB', 'ground', 'glow', 'relief', 'lightAngle')
   ],
+  // Reaction : the mode, the Gray-Scott pattern and its life · the multi-scale
+  // turing scales and what they hear · the view · color and light (8, 8, 4, 7)
   reaction: [
-    g('pattern', 'feed', 'kill', 'seed', 'scale'),
-    g('growth', 'rate', 'reseed'),
+    g('pattern', 'mode', 'feed', 'kill', 'seed', 'scale', 'rate', 'reseed', 'push'),
+    g('scales', 'scales', 'spread', 'inhibit', 'step', 'symmetry', 'fineSymmetry', 'audio', 'audioBands'),
     g('view', 'zoom', 'panX', 'panY', 'rotate'),
-    g('light', 'tint', 'sharp', 'relief', 'lightAngle')
+    g('color and light', 'palette', 'tint', 'color2', 'ground', 'sharp', 'relief', 'lightAngle')
   ],
   'gen-veins': [
     g('form', 'kind', 'density', 'thickness'),
@@ -486,6 +541,51 @@ const DIMS: Record<string, (q: Dim) => Why> = {
     if (is('ground', 0)) put(d, ['paper'], 'Paper opacity is at 0.')
     return d
   },
+  // One Line : the boil rate needs a tremble; the second ink needs a gradient;
+  // travel moves the start of a line that is not whole
+  'gen-oneline': ({ zero, is }) => {
+    const d: Why = {}
+    if (zero('tremble') && zero('audioTremble')) put(d, ['boil'], 'Tremble is at 0 : nothing shakes.')
+    if (zero('gradient')) put(d, ['ink2'], 'Ink gradient is at 0 : the line is all the first ink.')
+    if (is('amount', 1) && zero('audioDraw')) put(d, ['travel'], 'Drawn is whole : the line has no start to move.')
+    return d
+  },
+  'gen-specimen': ({ zero, is, isnt }) => {
+    const d: Why = {}
+    if (is('read', 1)) put(d, ['sample', 'scan', 'next', 'every', 'fade'], 'Read is another layer : the bank is set aside.')
+    if (is('fill', 0)) put(d, ['tile', 'spread', 'turn', 'life', 'density', 'seed', 'reshuffle'], 'Fill is the window itself : no tiles, patches or grains.')
+    else {
+      if (is('fill', 1) || is('fill', 2)) put(d, ['spread', 'turn', 'seed', 'reshuffle'], 'Tiles repeat the window as it is.')
+      if (isnt('fill', 4)) put(d, ['life', 'density'], 'Fill is not grains.')
+    }
+    if (is('travel', 0)) put(d, ['pace', 'hop', 'sync'], 'Travel is still : the window stays where it is put.')
+    else if (isnt('travel', 4)) put(d, ['hop', 'sync'], 'Travel is not hop.')
+    else if (isnt('sync', 0)) put(d, ['hop'], 'Hops follow the beat (hop sync).')
+    if (zero('flow')) put(d, ['along', 'downhill', 'swirl', 'eddy'], 'Flow is at 0 : only the arrows drawn move the surface.')
+    else if (zero('swirl')) put(d, ['eddy'], 'Swirl is at 0.')
+    if (zero('speed')) put(d, ['loop', 'evolve'], 'Flow speed is at 0 : nothing flows.')
+    // (reach still shapes the arrows already drawn : never grayed for the mask tool)
+    if (is('draw', 0)) put(d, ['brush'], 'The pointer draws arrows, not the mask.')
+    if (zero('relief')) put(d, ['lightAngle', 'lightHeight', 'orbit'], 'Relief is at 0 : the surface is not lit.')
+    return d
+  },
+  // Hyperspace : SPIN scales every plane; a 4D object has no v or sixth axis
+  'gen-hyperspace': ({ zero, is }) => {
+    const d: Why = {}
+    if (zero('spin')) put(d, ['xy', 'xz', 'yz', 'xw', 'yw', 'zw', 'xv', 'yv', 'zv', 'wv', 'sixth', 'audio'], 'Spin is at 0 : no plane turns.')
+    else if (is('shape', 3) || is('shape', 4) || is('shape', 5) || is('shape', 6)) put(d, ['xv', 'yv', 'zv', 'wv', 'sixth'], 'A four-dimensional object : it has no v or sixth axis to turn through.')
+    if (zero('vertices')) put(d, ['dot'], 'Vertices is at 0.')
+    if (zero('echo')) put(d, ['echoGap'], 'Echoes is at 0.')
+    if (is('project', 2)) put(d, ['lens'], 'The flat projection has no lens.')
+    return d
+  },
+  // Folding Chain : the stretches' settings need stretches
+  'gen-foldchain': ({ zero }) => {
+    const d: Why = {}
+    if (zero('active')) put(d, ['activeLen', 'activeSpeed', 'audio'], 'Active stretches is at 0 (a flare sweep still runs).')
+    if (zero('speed')) put(d, ['heat', 'audioHeat', 'stiffness', 'pull'], 'Speed is at 0 : the chain is still.')
+    return d
+  },
   'gen-stamp': ({ zero, is, isnt }) => {
     const d: Why = {}
     if (zero('notes')) put(d, ['channel'], 'MIDI notes is off.')
@@ -523,6 +623,15 @@ const DIMS: Record<string, (q: Dim) => Why> = {
     if (zero('side')) put(d, ['sideUse'], 'Sidechain is at 0.')
     if (zero('groundOp')) put(d, ['ground'], 'Ground opacity is at 0.')
     if (zero('flow')) put(d, ['flowSpeed', 'bands', 'split', 'ripple'], 'Flowing is at 0.')
+    return d
+  },
+  // Dividing Cells (engine/CellsSource.ts) : the line has no sheet to draw, x-ray no light
+  'gen-cells': ({ is, isnt }) => {
+    const d: Why = {}
+    if (isnt('form', 1)) put(d, ['flat'], 'Only the membrane (a line) is kept flat.')
+    if (is('form', 1)) put(d, ['look'], 'The membrane is always drawn as a tube of balls.')
+    if (is('cycle', 1)) put(d, ['hold'], 'When full it holds for good.')
+    if (is('material', 3)) put(d, ['shadow', 'rim', 'look'], 'X-ray adds up the cells : no light, no shadow.')
     return d
   },
   // Diffusion (engine/DiffusionSource.ts) : each source of curves reads its own controls
@@ -806,7 +915,45 @@ const DIMS: Record<string, (q: Dim) => Why> = {
     if (zero('relief')) put(d, ['lightAngle'], NO_RELIEF)
     return d
   },
-  reaction: ({ zero }) => one(zero('relief'), 'lightAngle', NO_RELIEF),
+  // Reaction : each mode greys the other's controls; the palettes their colors
+  reaction: ({ zero, is, isnt }) => {
+    const d: Why = {}
+    if (isnt('mode', 1)) put(d, ['scales', 'spread', 'inhibit', 'step', 'symmetry', 'fineSymmetry', 'palette', 'color2', 'ground', 'audio', 'audioBands', 'push'], 'Gray-Scott mode : this shapes the multi-scale turing mode.')
+    else {
+      put(d, ['feed', 'kill'], 'Multi-scale turing has no feed or kill : the scales make the pattern.')
+      if (is('palette', 1, 4)) put(d, ['tint', 'color2', 'ground'], 'This palette has its own colors.')
+      else if (is('palette', 2)) put(d, ['color2'], 'Two colors : only low and the tint.')
+    }
+    if (zero('relief')) put(d, ['lightAngle'], NO_RELIEF)
+    return d
+  },
+  // Quasicrystal Tiling : the lines need outlines, the fills need fills; the colors
+  // follow COLOR BY; the waves' clock is the rate or the beat
+  'gen-quasi': ({ zero, is, isnt, side }) => {
+    const d: Why = {}
+    if (is('draw', 0)) put(d, ['line', 'lineColor', 'pulse'], 'Draw is fills : no lines.')
+    if (is('draw', 1)) put(d, ['colorBy', 'shade', 'vary', 'rings', 'color1', 'color2', 'color3', 'color4'], 'Draw is outlines : the tiles show the ground.')
+    else {
+      if (isnt('colorBy', 2)) put(d, ['rings'], 'Only color by distance draws rings.')
+      if (is('colorBy', 3) && side) put(d, ['color1', 'color2', 'color3', 'color4'], 'The sidechain layer colors the tiles.')
+      else if (is('colorBy', 4)) put(d, ['color3', 'color4'], 'Two-tone : only the first two colors.')
+    }
+    if (zero('flash')) put(d, ['flashColor'], 'Flip flash is at 0.')
+    if (isnt('sync', 0)) put(d, ['waves'], 'Wave sync is on : the beat starts the waves.')
+    if (zero('wander')) put(d, ['drift'], 'Offset wander is at 0 : nothing drifts.')
+    if (zero('travel')) put(d, ['heading'], 'Travel is at 0.')
+    if (is('draw', 0) && zero('gap')) put(d, ['ground', 'groundOpacity'], 'Fills with no gap : the ground never shows.')
+    return d
+  },
+  // Echo Lines : ROW reads the sidechain row; the look picks which colors draw what
+  'gen-echolines': ({ zero, is, isnt }) => {
+    const d: Why = {}
+    if (isnt('source', 5)) put(d, ['row'], 'Only the sidechain row source reads a row.')
+    if (is('source', 0, 1, 5, 6)) put(d, ['speed', 'detail'], 'Only waves, pulses and noise move by themselves.')
+    if (zero('line')) put(d, ['lineColor'], 'Line weight is at 0.')
+    else if (isnt('look', 0)) put(d, ['lineColor'], 'The lines take the copies\' colors in this look.')
+    return d
+  },
   // Morphogen (engine/morphogenNode.ts) : the light only on the lit looks, the ink
   // only on ink; steering and planting each need their own switch on.
   'node-reaction': ({ zero, is, isnt }) => {

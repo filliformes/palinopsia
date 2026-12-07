@@ -439,7 +439,7 @@
     </div>
     <p class="blurb">A control or a layer made <b>Persistent</b> (right-click → Persistent) keeps playing through
       a scene recall, a vary, or <code>/opsia/randomize</code> and its Transport scopes, fired from here as from
-      the page. Pins have no address of their own; a message sent straight to a persistent control still moves it.</p>
+      the page. Pins answer under <code>/opsia/pin/…</code> (below); a message sent straight to a persistent control still moves it.</p>
     <div class="rows">
       <div class="row"><div class="ad"><code class="addr"><span class="lit">/opsia/<wbr>scene/<wbr></span><span class="v">{n}</span></code> <span class="args"><span class="tag trig">trigger</span></span></div><p class="desc">Recall <b>scene</b> <code>n</code> (1-based) : full-instrument state.</p></div>
       <div class="row"><div class="ad"><code class="addr"><span class="lit">/opsia/<wbr></span>scene <span class="v">n</span></code> <span class="args"><span class="a">i</span><span class="sep"> · </span><span class="a">f</span></span></div><p class="desc">Recall the scene whose number (1-based, rounded) is the argument. Not edge-tracked : every message recalls, so send it once (the dataflou mesh's scene destination plays this one).</p></div>

@@ -150,6 +150,11 @@ export class ReactionSim {
     this.advectP = steered ? g.prog(ADVECT_FS) : null
   }
 
+  /** Its programs compiled and linked (never waits). */
+  get ok(): boolean {
+    return this.step.ok && this.resample.ok && this.extractP.ok && (!this.advectP || this.advectP.ok)
+  }
+
   /** Start over : the empty ground and a fresh scatter, on the next run. */
   regrow(): void {
     this.pendingClear = true

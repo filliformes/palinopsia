@@ -672,6 +672,70 @@ export const THEMES: Theme[] = [
     motion: { skip: '^(detail)$' }
   }),
 
+  // Dividing Cells (engine/CellsSource.ts) : one mass alone on its dark ground (the Vibe at
+  // source mix 1 keeps its palette; no haze : it veils the cells). The motion breathes the
+  // forces and the light, never what re-seeds or re-deals the mass.
+  mk({
+    id: 'budding-mass', name: 'Budding Mass', family: 'Organic / Reaction-Diffusion',
+    blurb: 'A ball of cells feeds on the light and buds toward it, splitting and folding until it is full, then starts again from a small seed.',
+    world: 'parametric',
+    palette: [K, [0.36, 0.12, 0.18, 1], [0.95, 0.75, 0.6, 1]],
+    sources: ['gen-cells'],
+    presets: { 'gen-cells': ['Budding toward the light', 'Moss bud', 'Bone sponge'] },
+    pickInputs: { 'fx-grain': { character: [1], amount: [0.05, 0.08, 0.11], parasites: [0], chroma: [0] } },
+    layerFx: ['fx-grain'],
+    blends: ['normal'], layers: [1, 1], useB: 0, feedback: 0, density: 0.5, drift: 0.1,
+    bgOpacity: 0,
+    vibe: { mixSrc: 1 },
+    context: { trails: 0, haze: 0, bloom: 0.12, depth: 0, lightGlow: 0, pbrTexture: 0 },
+    motion: { ...SLOW, skip: '^(form|feed|maxCells|cycle|hold|freeze|look|material|palette|colorBy|split|share|reach|jitter|flat|size|turn|zoom|hits|growth|bloom|haze|lift|brightness|contrast|gamma)$' }
+  }),
+  mk({
+    id: 'coral-membrane', name: 'Coral Membrane', family: 'Organic / Reaction-Diffusion',
+    blurb: 'One closed line of cells grows longer than its room and folds on itself like coral, flat as a drawing or ruffled into the depth.',
+    world: 'parametric',
+    palette: [K, [0.06, 0.3, 0.3, 1], [0.7, 0.92, 0.86, 1]],
+    sources: ['gen-cells'],
+    presets: { 'gen-cells': ['Coral membrane', 'Ruffled coral', 'Lilac x-ray line'] },
+    pickInputs: { 'fx-grain': { character: [1], amount: [0.05, 0.08, 0.11], parasites: [0], chroma: [0] } },
+    layerFx: ['fx-grain'],
+    blends: ['normal'], layers: [1, 1], useB: 0, feedback: 0, density: 0.5, drift: 0.1,
+    bgOpacity: 0,
+    vibe: { mixSrc: 1 },
+    context: { trails: 0, haze: 0, bloom: 0.12, depth: 0, lightGlow: 0, pbrTexture: 0 },
+    motion: { ...SLOW, skip: '^(form|feed|maxCells|cycle|hold|freeze|look|material|palette|colorBy|split|share|reach|jitter|flat|size|turn|zoom|hits|growth|bloom|haze|lift|brightness|contrast|gamma)$' }
+  }),
+  mk({
+    id: 'brain-folds', name: 'Brain Folds', family: 'Organic / Reaction-Diffusion',
+    blurb: 'Every cell fed alike : the growing sheet has nowhere to go but inward, and folds into a brain, a gut, an x-ray of tissue.',
+    world: 'parametric',
+    palette: [K, [0.3, 0.27, 0.24, 1], [0.95, 0.92, 0.86, 1]],
+    sources: ['gen-cells'],
+    presets: { 'gen-cells': ['Brain folds', 'Gut', 'X-ray tissue'] },
+    pickInputs: { 'fx-grain': { character: [1], amount: [0.05, 0.08, 0.11], parasites: [0], chroma: [0] } },
+    layerFx: ['fx-grain'],
+    blends: ['normal'], layers: [1, 1], useB: 0, feedback: 0, density: 0.5, drift: 0.1,
+    bgOpacity: 0,
+    vibe: { mixSrc: 1 },
+    context: { trails: 0, haze: 0, bloom: 0.12, depth: 0, lightGlow: 0, pbrTexture: 0 },
+    motion: { ...SLOW, skip: '^(form|feed|maxCells|cycle|hold|freeze|look|material|palette|colorBy|split|share|reach|jitter|flat|size|turn|zoom|hits|growth|bloom|haze|lift|brightness|contrast|gamma)$' }
+  }),
+  mk({
+    id: 'grown-on-the-beat', name: 'Grown on the Beat', family: 'Organic / Reaction-Diffusion',
+    blurb: 'A mass of cells that grows only while the sound plays : each hit feeds every cell at once and the mass throbs and buds in spurts.',
+    world: 'parametric',
+    palette: [K, [0.4, 0.1, 0.05, 1], [1, 0.8, 0.45, 1]],
+    sources: ['gen-cells'],
+    presets: { 'gen-cells': ['Ember on the beat'] },
+    pickInputs: { 'fx-grain': { character: [1], amount: [0.05, 0.08, 0.11], parasites: [0], chroma: [0] }, 'gen-cells': { hits: [0.7, 0.9, 1], throb: [0.5, 0.7] } },
+    layerFx: ['fx-grain'],
+    blends: ['normal'], layers: [1, 1], useB: 0, feedback: 0, density: 0.5, drift: 0.1,
+    bgOpacity: 0,
+    vibe: { mixSrc: 1 },
+    context: { trails: 0, haze: 0, bloom: 0.12, depth: 0, lightGlow: 0, pbrTexture: 0 },
+    motion: { ...SLOW, skip: '^(form|feed|maxCells|cycle|hold|freeze|look|material|palette|colorBy|split|share|reach|jitter|flat|size|turn|zoom|hits|growth|bloom|haze|lift|brightness|contrast|gamma)$' }
+  }),
+
   // ── Data / Parametric ─────────────────────────────────────────────────
   mk({
     id: 'datastream', name: 'Datastream', family: 'Data / Parametric',
@@ -838,6 +902,73 @@ export const THEMES: Theme[] = [
     pickInputs: { 'node-touch': { wander: [0.5, 0.7, 0.9], people: [0], audio: [0] } },
     layerFx: ['fx-grade'],
     blends: ['screen', 'lighten'], useB: 0.25, feedback: 0, layers: [1, 1], drift: 0.25, coalesce: 0.5, bgOpacity: 0.6
+  }),
+  // Specimen : a sampled surface (its sample surfaces until you open your own scans).
+  // Its picture fills the frame, so one layer, no Background (in group mode it would
+  // tint the surface), the picture's own colors (mixSrc 1), no vignette (EVEN took
+  // the dark corners out). The motion never sweeps what re-deals the patches or
+  // jumps the window (fill, seed, travel, the picture, the drawing).
+  mk({
+    id: 'field-specimens', name: 'Field Specimens', family: 'Living Surfaces',
+    blurb: 'Surfaces gathered outside, bark, gravel, cloth, wood, lava, played like samples : a window of each woven into soft patches or cut into grains, slowly flowing along its own grain. Open your own scans or photos in its row.',
+    world: 'sublimated',
+    palette: [K, [0.24, 0.2, 0.16, 1], [0.86, 0.8, 0.7, 1]],
+    sources: ['gen-specimen'],
+    stack: [['gen-specimen']],
+    bgSources: ['solid-color'],
+    bgOpacity: 0,
+    presets: { 'gen-specimen': ['Living wall', 'Grain cloud', 'Eddies', 'Slow river'] },
+    // (the lit samples, woven or cut into grains : mirrored tiles read as a
+    // kaleidoscope, the dark wood magnified as a brown blur; measured 12-05)
+    pickInputs: { 'gen-specimen': { sample: [0, 1, 2, 3, 5, 7], fill: [0, 3, 3, 4], size: [0.15, 0.25, 0.35], relief: [0.2, 0.3, 0.45] } },
+    layerFx: ['fx-grade'],
+    blends: ['normal'], layers: [1, 1], useB: 0, feedback: 0, density: 0.5, drift: 0.2,
+    vibe: { mixSrc: 1 },
+    context: { trails: 0, haze: 0, bloom: 0, depth: 0, lightGlow: 0, pbrTexture: 0 },
+    motion: { ...SLOW, rate: [0.005, 0.03], skip: '^(read|sample|scan|next|every|fade|even|fill|seed|reshuffle|travel|sync|draw|mask|invert|undo|clear|show|tile|life|hop|loop|arrows|brush|reach|bloom|lift|haze)$' }
+  }),
+  mk({
+    id: 'raking-light', name: 'Raking Light', family: 'Living Surfaces',
+    blurb: 'A surface under a low lamp that turns slowly round it : every bump, grain and crack casts its own shadow and catches the light in turn.',
+    world: 'sublimated',
+    palette: [K, [0.18, 0.16, 0.14, 1], [0.9, 0.84, 0.74, 1]],
+    sources: ['gen-specimen'],
+    stack: [['gen-specimen']],
+    bgSources: ['solid-color'],
+    bgOpacity: 0,
+    presets: { 'gen-specimen': ['Raking light'] },
+    // (the window itself, never woven, the lamp not too low : turned patches of a lit
+    // surface became starbursts of black and white streaks, the bark under a grazing
+    // lamp black and white stripes; seen 12-05)
+    pickInputs: { 'gen-specimen': { sample: [1, 2, 5, 6], fill: [0], size: [0.3, 0.45, 0.6], relief: [0.45, 0.55, 0.65], lightHeight: [0.4, 0.5], orbit: [0.3, 0.5] } },
+    layerFx: ['fx-grade'],
+    blends: ['normal'], layers: [1, 1], useB: 0, feedback: 0, density: 0.5, drift: 0.2,
+    vibe: { mixSrc: 1 },
+    context: { trails: 0, haze: 0, bloom: 0, depth: 0, lightGlow: 0, pbrTexture: 0 },
+    motion: { ...SLOW, rate: [0.005, 0.02], skip: '^(read|sample|scan|next|every|fade|even|fill|seed|reshuffle|travel|sync|draw|mask|invert|undo|clear|show|tile|life|hop|loop|arrows|brush|reach|bloom|lift|haze)$' }
+  }),
+  mk({
+    id: 'sampled-layer', name: 'Sampled Layer', family: 'Living Surfaces',
+    blurb: 'A moving picture below, unseen, read by a surface sampler as if it were a scan : a window of it tiled, woven or cut into grains that drift and flow.',
+    world: 'parametric',
+    palette: [K, [0.2, 0.18, 0.2, 1], [0.84, 0.8, 0.86, 1]],
+    sources: ['gen-specimen'],
+    // the picture, muted : seen only through Specimen reading it (lit, textured
+    // sources : Organic, a Dye Field still pooling and Cloud Study's night skies read
+    // as dark slabs, Op-Art's fine lines evened out to a flat gray; 17 generations
+    // measured, 12-05)
+    stack: [['scan', 'ground'], ['gen-specimen']],
+    muted: [0],
+    reads: { 'gen-specimen': 0 },
+    bgSources: ['solid-color'],
+    bgOpacity: 0,
+    presets: { 'gen-specimen': ['Living wall', 'Grain cloud', 'Eddies'] },
+    pickInputs: { 'gen-specimen': { read: [1], even: [0.2, 0.4], size: [0.3, 0.5], fill: [0, 3, 4] } },
+    layerFx: ['fx-grade'],
+    blends: ['normal'], layers: [2, 2], useB: 0, feedback: 0, density: 0.5, drift: 0.2,
+    vibe: { mixSrc: 1 },
+    context: { trails: 0, haze: 0, bloom: 0, depth: 0, lightGlow: 0, pbrTexture: 0 },
+    motion: { ...SLOW, rate: [0.005, 0.03], skip: '^(read|sample|scan|next|every|fade|even|fill|seed|reshuffle|travel|sync|draw|mask|invert|undo|clear|show|tile|life|hop|loop|arrows|brush|reach|bloom|lift|haze)$' }
   }),
   mk({
     id: 'cross-loop', name: 'Cross Loop', family: 'Feedback / Afterimage',
@@ -1863,6 +1994,68 @@ export const THEMES: Theme[] = [
     context: { trails: 0, haze: 0, bloom: 0, depth: 0, lightGlow: 0, pbrTexture: 0 },
     motion: { ...SLOW, rate: [0.005, 0.03], skip: '^(grains|grainSize|sync|surface|shape|rotate|every|audio|side|ground|bloom|lift|haze)$' }
   }),
+  // ── Hyperspace : objects of four, five and six dimensions ──
+  mk({
+    id: 'tesseract-room', name: 'Tesseract Room', family: 'Space',
+    blurb: 'A hypercube turning through the fourth dimension, its inner cube coming out on the bar.',
+    world: 'synthetic',
+    context: { haze: 0, bloom: 0.08, trails: 0, depth: 0, lightGlow: 0, pbrTexture: 0 },
+    palette: [K, [0.18, 0.2, 0.26, 1], [0.94, 0.95, 0.97, 1]],
+    sources: ['gen-hyperspace'],
+    stack: [['gen-hyperspace']],
+    bgSources: ['solid-color'], bgOpacity: 0,
+    presets: { 'gen-hyperspace': ['Tesseract', 'Inside out on the bar', 'Between dimensions', 'Five-cube cathedral', 'Six-cube', 'Shadow of a hypercube'] },
+    layerFx: [],
+    blends: ['normal'], layers: [1, 1], useB: 0, feedback: 0, density: 0.45,
+    vibe: { mixSrc: 1 },
+    motion: { ...SLOW, rate: [0.005, 0.02], skip: '^(shape|project|look|colorBy|palette|turnPlane|turnSync|echo|hits|audio|pulse|side|ground|dimension)$' }
+  }),
+  mk({
+    id: 'polytope-shells', name: 'Polytope Shells', family: 'Space',
+    blurb: 'The 120-cell, the 600-cell and a Clifford torus seen from the sphere : nested shells of circles, turning through one another.',
+    world: 'synthetic',
+    context: { haze: 0, bloom: 0.1, trails: 0, depth: 0, lightGlow: 0, pbrTexture: 0 },
+    palette: [K, [0.18, 0.2, 0.26, 1], [0.94, 0.95, 0.97, 1]],
+    sources: ['gen-hyperspace'],
+    stack: [['gen-hyperspace']],
+    bgSources: ['solid-color'], bgOpacity: 0,
+    presets: { 'gen-hyperspace': ['Stereographic 120-cell', '600-cell bloom', 'Clifford torus', 'Tubes of the 24-cell', 'Cross-polytope prism', 'Simplex echoes'] },
+    layerFx: [],
+    blends: ['normal'], layers: [1, 1], useB: 0, feedback: 0, density: 0.45,
+    vibe: { mixSrc: 1 },
+    motion: { ...SLOW, rate: [0.005, 0.02], skip: '^(shape|project|look|colorBy|palette|turnPlane|turnSync|echo|hits|audio|pulse|side|ground|dimension)$' }
+  }),
+  // ── Folding Chain : one thread condensing into a knot ──
+  mk({
+    id: 'folding-genome', name: 'Folding Genome', family: 'Space',
+    blurb: 'One long thread condensing into a dense ball where every stretch keeps its own territory, red stretches flaring, then unfolding again.',
+    world: 'synthetic',
+    context: { haze: 0, bloom: 0.06, trails: 0, depth: 0, lightGlow: 0, pbrTexture: 0 },
+    palette: [K, [0.18, 0.2, 0.26, 1], [0.94, 0.95, 0.97, 1]],
+    sources: ['gen-foldchain'],
+    stack: [['gen-foldchain']],
+    bgSources: ['solid-color'], bgOpacity: 0,
+    presets: { 'gen-foldchain': ['Fractal globule', 'Territories', 'Loop rosettes', 'Breathing on two bars', 'Slow unfolding', 'Dense knot'] },
+    layerFx: [],
+    blends: ['normal'], layers: [1, 1], useB: 0, feedback: 0, density: 0.45,
+    vibe: { mixSrc: 1 },
+    motion: { ...SLOW, rate: [0.005, 0.02], skip: '^(beads|foldMode|look|palette|beatFold|cycle|smooth|active|hits|audio|audioHeat|side|ground|speed|ease)$' }
+  }),
+  mk({
+    id: 'living-thread', name: 'Living Thread', family: 'Space',
+    blurb: 'A glowing thread crumpling and loosening in the dark, its active stretches flaring like signals running along it.',
+    world: 'synthetic',
+    context: { haze: 0, bloom: 0.1, trails: 0, depth: 0, lightGlow: 0, pbrTexture: 0 },
+    palette: [K, [0.18, 0.2, 0.26, 1], [0.94, 0.95, 0.97, 1]],
+    sources: ['gen-foldchain'],
+    stack: [['gen-foldchain']],
+    bgSources: ['solid-color'], bgOpacity: 0,
+    presets: { 'gen-foldchain': ['Glowing thread', 'Crumpled ember', 'White thread', 'Phosphor coil', 'Neon wire', 'Listening chain'] },
+    layerFx: [],
+    blends: ['normal'], layers: [1, 1], useB: 0, feedback: 0, density: 0.45,
+    vibe: { mixSrc: 1 },
+    motion: { ...SLOW, rate: [0.005, 0.02], skip: '^(beads|foldMode|look|palette|beatFold|cycle|smooth|active|hits|audio|audioHeat|side|ground|speed|ease)$' }
+  }),
   // ── Automata : a page of an unknown script ──
   mk({
     id: 'alien-script', name: 'Alien Script', family: 'Minimal / Structural',
@@ -1918,6 +2111,224 @@ export const THEMES: Theme[] = [
     vibe: { mixSrc: 1 },
     context: { trails: 0, haze: 0, bloom: 0, depth: 0, lightGlow: 0, pbrTexture: 0 },
     motion: { ...SLOW, rate: [0.005, 0.02], skip: '^(cols|rows|layout|detail|seed|sync|order|morph|look|symmetry|varyBy|hits|audio|side|ground|invert|stretch|bloom|lift|haze)$' }
+  }),
+  // ── One Line : a picture as one continuous pen line ──
+  mk({
+    id: 'one-line', name: 'One Line', family: 'Minimal / Structural',
+    blurb: 'A picture drawn as one pen line that never lifts and trembles like a hand-drawn film : a moon whose light turns, a face, a dancing figure, a spiral, ripples.',
+    world: 'parametric',
+    palette: [K, [0.3, 0.3, 0.32, 1], [0.95, 0.92, 0.84, 1]],
+    sources: ['gen-oneline'],
+    stack: [['gen-oneline']],
+    bgSources: ['solid-color'],
+    bgOpacity: 0,
+    presets: { 'gen-oneline': ['Moonline', 'Pen portrait', 'Dancing line', 'Plotter', 'Chalk spiral', 'Neon ripples', 'Fine thread', 'Stipple and thread'] },
+    layerFx: ['fx-grade'],
+    blends: ['normal'], layers: [1, 1], useB: 0, feedback: 0, density: 0.5, drift: 0.1,
+    // (no dither : it breaks a thin line into dashes)
+    vibe: { mixSrc: 1, dither: 0 },
+    context: { trails: 0, haze: 0, bloom: 0.04, depth: 0, lightGlow: 0, pbrTexture: 0 },
+    motion: { ...SLOW, rate: [0.005, 0.03], skip: '^(picture|dots|invert|rate|hits|audioTremble|audioDraw|amount|travel|drawTime|cut|stability|contrast|dotSize|bloom|lift|haze)$' }
+  }),
+  mk({
+    id: 'line-dancer', name: 'Line Dancer', family: 'Feedback / Afterimage',
+    blurb: 'A moving picture below, unseen, redrawn live as one trembling pen line : drifting shapes, a billowing cloud, followed as they move.',
+    world: 'parametric',
+    palette: [K, [0.3, 0.3, 0.32, 1], [0.95, 0.92, 0.84, 1]],
+    sources: ['gen-oneline'],
+    // the picture, muted : seen only through the line (lit pictures with form)
+    // (subjects on a dark ground : a full-frame texture would spread the line evenly)
+    stack: [['shapes', 'oil-cloud'], ['gen-oneline']],
+    muted: [0],
+    reads: { 'gen-oneline': 0 },
+    bgSources: ['solid-color'],
+    bgOpacity: 0,
+    presets: { 'gen-oneline': ['Moonline', 'Dancing line', 'Fine thread', 'Neon ripples', 'Scribble storm'] },
+    // more dots : a moving picture needs them to read
+    pickInputs: { 'gen-oneline': { dots: [3200, 4500, 6000], stability: [0.5, 0.7], cut: [0.15, 0.25] } },
+    layerFx: ['fx-grade'],
+    blends: ['normal'], layers: [2, 2], useB: 0, feedback: 0, density: 0.5, drift: 0.1,
+    // (no dither : it breaks a thin line into dashes)
+    vibe: { mixSrc: 1, dither: 0 },
+    context: { trails: 0.12, haze: 0, bloom: 0.04, depth: 0, lightGlow: 0, pbrTexture: 0 },
+    motion: { ...SLOW, rate: [0.005, 0.02], skip: '^(picture|dots|invert|rate|hits|audioTremble|audioDraw|amount|travel|drawTime|cut|stability|contrast|dotSize|bloom|lift|haze)$' }
+  }),
+  mk({
+    id: 'listening-line', name: 'Listening Line', family: 'Minimal / Structural',
+    blurb: 'One pen line that listens : the sound draws it out and pulls it back, shakes it, and on a hit plans it anew and writes it on again.',
+    world: 'parametric',
+    palette: [K, [0.3, 0.3, 0.32, 1], [0.95, 0.92, 0.84, 1]],
+    sources: ['gen-oneline'],
+    stack: [['gen-oneline']],
+    bgSources: ['solid-color'],
+    bgOpacity: 0,
+    presets: { 'gen-oneline': ['Listening line', 'Crawling pen', 'Heavy ink', 'Pen portrait'] },
+    pickInputs: { 'gen-oneline': { audioTremble: [0.3, 0.6], hits: [0.2, 0.4], audioDraw: [0.35, 0.5] } },
+    layerFx: ['fx-grade'],
+    blends: ['normal'], layers: [1, 1], useB: 0, feedback: 0, density: 0.5, drift: 0.1,
+    // (no dither : it breaks a thin line into dashes)
+    vibe: { mixSrc: 1, dither: 0 },
+    context: { trails: 0.1, haze: 0, bloom: 0.04, depth: 0, lightGlow: 0, pbrTexture: 0 },
+    motion: { ...SLOW, rate: [0.005, 0.02], skip: '^(picture|dots|invert|rate|hits|audioTremble|audioDraw|amount|travel|drawTime|cut|stability|contrast|dotSize|bloom|lift|haze)$' }
+  }),
+  // ── Quasicrystal Tiling : the endless rhombus floor ──
+  mk({
+    id: 'penrose-floor', name: 'Penrose Floor', family: 'Optical / Op-Art',
+    blurb: 'An endless floor of colored rhombi that never repeats : patches flip while the order holds, and now and then a wave of flips crosses it.',
+    world: 'parametric',
+    palette: [K, [0.3, 0.3, 0.32, 1], [0.95, 0.95, 0.95, 1]],
+    sources: ['gen-quasi'],
+    stack: [['gen-quasi']],
+    bgSources: ['solid-color'],
+    bgOpacity: 0,
+    presets: { 'gen-quasi': ['Penrose floor', 'Eightfold tiles', 'Twelvefold mosaic', 'Ceramic gaps', 'Drifting crystal', 'Rings of flips'] },
+    layerFx: ['fx-grade'],
+    blends: ['normal'], layers: [1, 1], useB: 0, feedback: 0, density: 0.5, drift: 0.1,
+    vibe: { mixSrc: 1 },
+    context: { trails: 0, haze: 0, bloom: 0.04, depth: 0, lightGlow: 0, pbrTexture: 0 },
+    motion: { mods: [1, 2], rate: [0.01, 0.05], skip: '^(symmetry|draw|colorBy|sync|hits|audio|pulse|groundOpacity|gap|bloom|lift|haze)$' }
+  }),
+  mk({
+    id: 'flip-lines', name: 'Flip Lines', family: 'Minimal / Structural',
+    blurb: 'A quasicrystal drawn in lines only, on a dark ground : the tiles that flip light up as the order shifts.',
+    world: 'parametric',
+    palette: [K, [0.3, 0.3, 0.32, 1], [0.95, 0.95, 0.95, 1]],
+    sources: ['gen-quasi'],
+    stack: [['gen-quasi']],
+    bgSources: ['solid-color'],
+    bgOpacity: 0,
+    presets: { 'gen-quasi': ['Blueprint', 'Gold leaf lines', 'Seventeen'] },
+    layerFx: ['fx-grade'],
+    blends: ['normal'], layers: [1, 1], useB: 0, feedback: 0, density: 0.5, drift: 0.1,
+    vibe: { mixSrc: 1 },
+    context: { trails: 0.1, haze: 0, bloom: 0.08, depth: 0, lightGlow: 0, pbrTexture: 0 },
+    motion: { mods: [1, 2], rate: [0.01, 0.05], skip: '^(symmetry|draw|colorBy|sync|hits|audio|pulse|groundOpacity|gap|bloom|lift|haze)$' }
+  }),
+  mk({
+    id: 'quasi-mosaic', name: 'Quasicrystal Mosaic', family: 'Feedback / Afterimage',
+    blurb: 'A moving picture below, unseen, read back as a mosaic of rhombi that never repeats : each tile takes the color under it.',
+    world: 'parametric',
+    palette: [K, [0.3, 0.3, 0.32, 1], [0.95, 0.95, 0.95, 1]],
+    sources: ['gen-quasi'],
+    // the picture, muted : seen only through the tiles
+    // (lit, colored pictures : a dark one leaves a dark mosaic)
+    stack: [['cloud-study', 'op-art', 'solid-color'], ['gen-quasi']],
+    muted: [0],
+    reads: { 'gen-quasi': 0 },
+    bgSources: ['solid-color'],
+    bgOpacity: 0,
+    presets: { 'gen-quasi': ['Mosaic window'] },
+    pickInputs: { 'gen-quasi': { colorBy: [3], size: [0.018, 0.025, 0.035] } },
+    layerFx: ['fx-grade'],
+    blends: ['normal'], layers: [2, 2], useB: 0, feedback: 0, density: 0.5, drift: 0.1,
+    vibe: { mixSrc: 1 },
+    context: { trails: 0, haze: 0, bloom: 0, depth: 0, lightGlow: 0, pbrTexture: 0 },
+    motion: { mods: [1, 2], rate: [0.01, 0.05], skip: '^(symmetry|draw|colorBy|sync|hits|audio|pulse|groundOpacity|gap|bloom|lift|haze)$' }
+  }),
+  // ── Echo Lines : one curve stacked into a landscape ──
+  mk({
+    id: 'echo-ridges', name: 'Echo Ridges', family: 'Data / Parametric',
+    blurb: 'One moving curve copied back into the distance with a time delay, the hidden lines removed : ridges of flat color or white lines on black.',
+    world: 'parametric',
+    palette: [K, [0.3, 0.3, 0.32, 1], [0.95, 0.95, 0.95, 1]],
+    sources: ['gen-echolines'],
+    stack: [['gen-echolines']],
+    bgSources: ['solid-color'],
+    bgOpacity: 0,
+    presets: { 'gen-echolines': ['Three bands', 'Pulse ridges', 'Noise mountains', 'Sideways drift', 'Flowing colors', 'Butterfly'] },
+    layerFx: ['fx-grade'],
+    blends: ['normal'], layers: [1, 1], useB: 0, feedback: 0, density: 0.5, drift: 0.1,
+    vibe: { mixSrc: 1 },
+    context: { trails: 0, haze: 0, bloom: 0.04, depth: 0, lightGlow: 0, pbrTexture: 0 },
+    motion: { mods: [1, 2], rate: [0.01, 0.06], skip: '^(source|copies|look|count|colorFlow|mirror|direction|hits|row|groundOpacity|bloom|lift|haze)$' }
+  }),
+  mk({
+    id: 'picture-ridges', name: 'Picture Ridges', family: 'Feedback / Afterimage',
+    blurb: 'One row of a moving picture, unseen, becomes a line that travels back into a landscape : the picture passes through as ridges.',
+    world: 'parametric',
+    palette: [K, [0.3, 0.3, 0.32, 1], [0.95, 0.95, 0.95, 1]],
+    sources: ['gen-echolines'],
+    // (pictures lit across the frame : a dark row is a flat line)
+    stack: [['cloud-study', 'op-art', 'noise'], ['gen-echolines']],
+    muted: [0],
+    reads: { 'gen-echolines': 0 },
+    bgSources: ['solid-color'],
+    bgOpacity: 0,
+    presets: { 'gen-echolines': ['Picture rows'] },
+    pickInputs: { 'gen-echolines': { source: [5], row: [0.35, 0.5, 0.65], look: [0, 1] } },
+    layerFx: ['fx-grade'],
+    blends: ['normal'], layers: [2, 2], useB: 0, feedback: 0, density: 0.5, drift: 0.1,
+    vibe: { mixSrc: 1 },
+    context: { trails: 0, haze: 0, bloom: 0.03, depth: 0, lightGlow: 0, pbrTexture: 0 },
+    motion: { mods: [1, 2], rate: [0.01, 0.05], skip: '^(source|copies|look|count|colorFlow|mirror|direction|hits|row|groundOpacity|bloom|lift|haze)$' }
+  }),
+  mk({
+    id: 'line-sea', name: 'Line Sea', family: 'Cinematic / Atmospheric',
+    blurb: 'Waves of copied lines fading into the distance, reflected under a horizon or mirrored like wings.',
+    world: 'sublimated',
+    palette: [K, [0.1, 0.14, 0.22, 1], [0.85, 0.9, 0.95, 1]],
+    sources: ['gen-echolines'],
+    stack: [['gen-echolines']],
+    bgSources: ['solid-color'],
+    bgOpacity: 0,
+    presets: { 'gen-echolines': ['Mirror sea', 'Butterfly', 'Noise mountains'] },
+    layerFx: ['fx-grade'],
+    blends: ['normal'], layers: [1, 1], useB: 0, feedback: 0, density: 0.5, drift: 0.1,
+    vibe: { mixSrc: 1 },
+    context: { trails: 0.1, haze: 0.05, bloom: 0.06, depth: 0, lightGlow: 0, pbrTexture: 0 },
+    motion: { mods: [1, 2], rate: [0.008, 0.04], skip: '^(source|copies|look|count|colorFlow|mirror|direction|hits|row|groundOpacity|bloom|lift|haze)$' }
+  }),
+  // ── Reaction, multi-scale turing : patterns inside patterns ──
+  mk({
+    id: 'diatoms', name: 'Diatoms', family: 'Organic / Reaction-Diffusion',
+    blurb: 'Several scales of pattern competing at every point, turned about the center : shells and snowflakes like tiny algae under a microscope.',
+    world: 'sublimated',
+    palette: [K, [0.2, 0.12, 0.16, 1], [0.95, 0.85, 0.7, 1]],
+    sources: ['reaction'],
+    stack: [['reaction']],
+    bgSources: ['solid-color'],
+    bgOpacity: 0,
+    presets: { reaction: ['Diatom', 'Ninefold shell', 'Snowflake'] },
+    pickInputs: { reaction: { mode: [1] } },
+    layerFx: ['fx-grade'],
+    blends: ['normal'], layers: [1, 1], useB: 0, feedback: 0, density: 0.5, drift: 0.1,
+    vibe: { mixSrc: 1 },
+    context: { trails: 0, haze: 0, bloom: 0.04, depth: 0.1, lightGlow: 0, pbrTexture: 0 },
+    motion: { skip: '^(mode|scales|symmetry|fineSymmetry|palette|feed|kill|audio|audioBands|bloom|lift|haze)$' }
+  }),
+  mk({
+    id: 'molten-land', name: 'Molten Land', family: 'Organic / Reaction-Diffusion',
+    blurb: 'Patterns nested in patterns, lit as land : a crust cooling in the hollows and white heat on the ridges, always on the move.',
+    world: 'sublimated',
+    palette: [K, [0.3, 0.08, 0.02, 1], [1, 0.85, 0.5, 1]],
+    sources: ['reaction'],
+    stack: [['reaction']],
+    bgSources: ['solid-color'],
+    bgOpacity: 0,
+    presets: { reaction: ['Molten ground', 'Boiling'] },
+    pickInputs: { reaction: { mode: [1] } },
+    layerFx: ['fx-grade'],
+    blends: ['normal'], layers: [1, 1], useB: 0, feedback: 0, density: 0.5, drift: 0.1,
+    vibe: { mixSrc: 1 },
+    context: { trails: 0, haze: 0, bloom: 0.12, depth: 0, lightGlow: 0, pbrTexture: 0 },
+    motion: { skip: '^(mode|scales|symmetry|fineSymmetry|palette|feed|kill|audio|audioBands|bloom|lift|haze)$' }
+  }),
+  mk({
+    id: 'nested-patterns', name: 'Nested Patterns', family: 'Organic / Reaction-Diffusion',
+    blurb: 'A field where every scale has its say : big forms carrying a finer lace, read as a microscope image, a contour map or a two-color lace.',
+    world: 'sublimated',
+    palette: [K, [0.2, 0.2, 0.22, 1], [0.95, 0.95, 0.93, 1]],
+    sources: ['reaction'],
+    stack: [['reaction']],
+    bgSources: ['solid-color'],
+    bgOpacity: 0,
+    presets: { reaction: ['Microscope', 'Contour map', 'Two-color lace', 'Listening lace'] },
+    pickInputs: { reaction: { mode: [1] } },
+    layerFx: ['fx-grade'],
+    blends: ['normal'], layers: [1, 1], useB: 0, feedback: 0, density: 0.5, drift: 0.1,
+    vibe: { mixSrc: 1 },
+    context: { trails: 0, haze: 0, bloom: 0.03, depth: 0, lightGlow: 0, pbrTexture: 0 },
+    motion: { skip: '^(mode|scales|symmetry|fineSymmetry|palette|feed|kill|audio|audioBands|bloom|lift|haze)$' }
   }),
   // ── Stamp : one copy a note, piling up ──
   mk({

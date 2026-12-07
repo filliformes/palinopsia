@@ -90,6 +90,7 @@ import { GridReadback } from './gridReadback';
 import { BLEND_MODES, LOOP_BLENDS } from '@shared/types';
 import type { CxSource } from '@shared/complexOut';
 import { LOOP_DELAY_MAX_MS, LoopDelayRing } from './loopDelay';
+import { drawUndrawn, trackDraws } from './drawWarm';
 export type { BlendMode };
 
 // Each layer's Import Audio file and where it was, as the last frame left it :
@@ -2443,6 +2444,8 @@ export class Compositor {
       console.error('[Compositor] EXT_color_buffer_float unavailable : float render targets will fail (black output)');
     }
     this.gl = gl;
+    // (before anything links on it : the launch draws every program once, drawWarm.ts)
+    trackDraws(gl);
     const wrapped = makeRedirectableGL(gl);
     this.shared = { gl, rgl: wrapped.gl, redirect: wrapped.state, budget: { n: 0, until: 0, deferred: 0 } };
     this.shared.isf = IsfLoader.forGL(wrapped.gl); // (kept across an engine rebuild : its warm programs too)
@@ -3368,6 +3371,13 @@ export class Compositor {
     } catch (e) {
       console.warn('[prewarm] transition', e);
     }
+  }
+
+  /** The launch warm-up's last step : every program linked on the engine's
+   *  context and never drawn, drawn once (drawWarm.ts), up to `budgetMs` a call.
+   *  How many are left (still linking or past the budget). */
+  prewarmDraws(budgetMs: number): number {
+    try { return drawUndrawn(this.gl, budgetMs); } catch (e) { console.warn('[prewarm] draws', e); return 0; }
   }
 
   private warmPending: { id: string; node: ConvNode | null; engines: EngineGL[] } | null = null;

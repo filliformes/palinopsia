@@ -151,10 +151,10 @@ functions (https://iquilezles.org/articles/distfunctions2d). Copyright © Inigo 
 License: his site states that his code which implements an algorithm is under the MIT
 license.
 
-### Mikkelsen hex tiling (`src/renderer/src/shaders/isf/Scan.fs`)
+### Mikkelsen hex tiling (`src/renderer/src/shaders/isf/Scan.fs`, `src/renderer/src/engine/SpecimenSource.ts`)
 
 The hex-tiling lattice in `hexTri` (its skewed triangle grid, vertex positions and blend
-weights) follows Morten S. Mikkelsen's reference implementation, hextile-demo
+weights; Specimen's WEAVE uses the same lattice) follows Morten S. Mikkelsen's reference implementation, hextile-demo
 (https://github.com/mmikk/hextile-demo). The paper behind it is "Practical Real-Time
 Hex-Tiling", *Journal of Computer Graphics Techniques* 11(2), 2022. Copyright (c) 2022
 mmikk (Morten S. Mikkelsen), MIT License.
@@ -501,6 +501,105 @@ methods are free to build on; naming them is a matter of respect.
   code taken. The idea of a page of mirrored automaton glyphs grown with circuit traces
   came from a generative tool by a living artist, seen in phone photos of its screen : idea
   only, no code, asset or name taken, and nothing in the app is named after it or its author.
+- **Cellular Forms** : Andy Lomas, "Cellular Forms: an Artistic Exploration of
+  Morphogenesis", a paper at AISB-50, the 50th Annual Convention of the Society for the
+  Study of Artificial Intelligence and the Simulation of Behaviour, Goldsmiths, University
+  of London (2014), https://andylomas.com/extra/andylomas_paper_cellular_forms_aisb50.pdf
+  (Goldsmiths record : https://research.gold.ac.uk/id/eprint/24732). Cells as particles
+  linked into a closed sheet, each moving part of the way toward a spring, a planar and a
+  bulge target with no momentum, pushed off by nearby cells it is not linked to; food from
+  random amounts or from light reaching it, shared along the links; past a threshold a
+  cell splits along a plane of cleavage, the daughter taking the links on one side. The
+  model behind the Dividing Cells source (`engine/CellsSource.ts`), written for
+  Palinopsia from the published method; no code taken (the paper's text and figures,
+  CC BY-NC at the Goldsmiths repository, are not used). Its MEMBRANE mode runs the same
+  rules on a closed line instead of a sheet, Palinopsia's own reduction. Nothing in the app
+  is named after the work or its author.
+- **Physarum transport networks** : Jeff Jones, "Characteristics of pattern formation and
+  evolution in approximations of Physarum transport networks", *Artificial Life* 16(2),
+  127–153 (2010), https://doi.org/10.1162/artl.2010.16.2.16202. Agents that sense a chemical
+  trail ahead-left, ahead and ahead-right, turn toward the strongest, step and deposit, the
+  trail spreading and evaporating. The model behind the Slime Mould source
+  (`engine/PhysarumSource.ts`), written for Palinopsia from the published method; no code
+  taken.
+- **Weighted Voronoi stippling** : Adrian Secord, "Weighted Voronoi Stippling",
+  *Proceedings of the 2nd International Symposium on Non-Photorealistic Animation and
+  Rendering (NPAR 2002)*, ACM, 37–43 (2002), https://doi.org/10.1145/508530.508537 :
+  dots placed by a picture's tone, then each moved to the centroid of its Voronoi region
+  weighted by that tone, so they spread evenly through each tone; the relaxation is
+  Stuart P. Lloyd's, "Least squares quantization in PCM", *IEEE Transactions on
+  Information Theory* 28(2), 129–137 (1982), https://doi.org/10.1109/TIT.1982.1056489.
+  How the One Line source places its dots (`engine/oneLineModel.ts`), written for
+  Palinopsia from the published methods; no code taken.
+- **TSP Art** : Craig S. Kaplan and Robert Bosch, "TSP Art", *Renaissance Banff :
+  Mathematics, Music, Art, Culture (Bridges 2005)*, 301–308 (2005),
+  https://archive.bridgesmathart.org/2005/bridges2005-301.html : a picture drawn as one
+  closed line by placing points where it is dark and joining them with a short
+  travelling-salesman tour. The tour's 2-opt improvement (two crossing edges swapped for
+  two that do not cross) is G. A. Croes's, "A Method for Solving Traveling-Salesman
+  Problems", *Operations Research* 6(6), 791–812 (1958),
+  https://doi.org/10.1287/opre.6.6.791. The One Line source's single line
+  (`engine/oneLineModel.ts`, `workers/oneLineWorker.ts`), written for Palinopsia from
+  the published methods; no code taken.
+- **Multigrid dual tilings** : N. G. de Bruijn, "Algebraic theory of Penrose's
+  non-periodic tilings of the plane. I" and "... II", *Indagationes Mathematicae
+  (Proceedings)* 84(1), 39–52 and 53–66 (1981), https://doi.org/10.1016/1385-7258(81)90016-0
+  and https://doi.org/10.1016/1385-7258(81)90017-2; and N. G. de Bruijn, "Dualization of
+  multigrids", *Journal de Physique Colloques* 47(C3), C3-9–C3-18 (1986),
+  https://doi.org/10.1051/jphyscol:1986302. Families of parallel lines, one per direction,
+  each shifted by an offset : every crossing of two lines becomes one rhombus, placed by
+  counting the lines of every family below it, and the rhombi tile the plane without
+  repeating (five directions give Penrose's tiling). The method behind the Quasicrystal
+  Tiling source (`engine/QuasiSource.ts`), written for Palinopsia from the published
+  method; no code taken.
+- **Multi-scale Turing patterns** : Jonathan McCabe, "Cyclic Symmetric Multi-Scale Turing
+  Patterns", *Proceedings of Bridges 2010: Mathematics, Music, Art, Architecture,
+  Culture* (Pécs), 387–390, https://archive.bridgesmathart.org/2010/bridges2010-387.html.
+  One value per cell; at each step, for several scales, the average over a small area (the
+  activator) against the average over a larger one (the inhibitor); the scale with the
+  least variation wins and moves the value up or down by its small amount, the field
+  renormalized to -1..1 every step; a cyclic symmetry by averaging the activator and the
+  inhibitor with their counterparts turned about the center, the fine and the coarse
+  scales possibly with different orders. The Reaction source's multi-scale turing mode
+  (`engine/turingSim.ts`), written for Palinopsia from the published method (its averages
+  taken as Gaussian blurs on a pyramid); no code taken.
+- **Hidden-line stacked curves** : drawing a function of two variables as a stack of
+  curves, each hidden where the curves in front of it already stand, is a classic of
+  computer plotting; a published treatment is T. J. Wright, "A Two-Space Solution to the
+  Hidden Line Problem for Plotting Functions of Two Variables", *IEEE Transactions on
+  Computers* C-22(1), 28–33 (1973), https://doi.org/10.1109/T-C.1973.223597. Behind the
+  Echo Lines source (`engine/EchoSource.ts`), whose per-pixel walk through the copies is
+  written for Palinopsia; no code taken. The wish for Quasicrystal Tiling, Echo Lines and
+  the multi-scale Reaction came from a study of music videos made by several visual
+  artists : ideas only, nothing in the app is named after them.
+- **Regular Polytopes** : H. S. M. Coxeter, *Regular Polytopes*, third edition (Dover
+  Publications, New York, 1973; ISBN 0-486-61480-8; first published by Methuen, 1947).
+  The regular polytopes of four and more dimensions and their coordinates : the n-cube,
+  the n-simplex and the cross-polytope in any dimension, the 24-cell, the 600-cell (120
+  vertices, 720 edges) and the 120-cell (600 vertices, 1200 edges) with their golden-ratio
+  coordinates. Behind the Hyperspace source (`engine/polytopes.ts`,
+  `engine/HyperspaceSource.ts`), built for Palinopsia from the published coordinates (the
+  edge counts checked); no code taken. The Clifford torus (the flat torus on the
+  3-sphere) and the stereographic projection are classical geometry.
+- **Fractal globule** : Erez Lieberman-Aiden, Nynke L. van Berkum, Louise Williams, Maxim
+  Imakaev, Tobias Ragoczy, Agnes Telling, Ido Amit, Bryan R. Lajoie, Peter J. Sabo, Michael
+  O. Dorschner, Richard Sandstrom, Bradley Bernstein, M. A. Bender, Mark Groudine, Andreas
+  Gnirke, John Stamatoyannopoulos, Leonid A. Mirny, Eric S. Lander and Job Dekker,
+  "Comprehensive Mapping of Long-Range Interactions Reveals Folding Principles of the Human
+  Genome", *Science* 326(5950), 289-293 (2009), https://doi.org/10.1126/science.1181369.
+  The paper finds the genome's chromatin, at the megabase scale, consistent with a fractal
+  globule : a knot-free, compact polymer state in which nearby stretches of the chain stay
+  near one another in space, unlike the equilibrium globule. The idea behind the Folding
+  Chain source's FRACTAL GLOBULE fold (each bead drawn toward its place on a 3D Hilbert
+  curve, so each stretch of the chain keeps its own territory; `engine/FoldingChainSource.ts`),
+  written for Palinopsia; no code or data taken. The bead-spring chain itself (bonds,
+  bending stiffness, excluded volume, a short-range attraction) is the textbook polymer model.
+- **Hilbert curve by transpose** : John Skilling, "Programming the Hilbert curve", *AIP
+  Conference Proceedings* 707, 381-387 (2004), https://doi.org/10.1063/1.1751381. The
+  Hilbert curve's index read as a "transpose" (its bits dealt round the axes), Gray
+  decoded, then the excess work undone level by level. The 3D curve the Folding Chain's
+  fractal globule follows (`engine/hilbert.ts`), written for Palinopsia from the published
+  method; no code taken.
 - **Fast third-order texture filtering** : Christian Sigg and Markus Hadwiger, "Fast
   Third-Order Texture Filtering", *GPU Gems 2*, chapter 20 (Addison-Wesley, 2005). The
   cubic B-spline read from four bilinear lookups, which rounds and smooths the Automata
@@ -960,6 +1059,39 @@ methods are free to build on; naming them is a matter of respect.
     pictures of the vacuum's action density as lumps that come and go. Idea only, the
     vacuum drawn by where its energy gathers (the foam's brightness is the field's
     energy density); none of its images, animations or color maps were taken.
+- **Specimen** (`engine/SpecimenSource.ts`), the surface sampler, rests on these published
+  methods, written for Palinopsia from the papers; no code taken. The links Vincent
+  looked at while it was designed (3d-ken-burns, 3d-cinemagraphy, cinegraphr) were read
+  for their ideas only: none of their code, weights or data is in Palinopsia.
+  - **Histogram-preserving blending** : Eric Heitz and Fabrice Neyret, "High-Performance
+    By-Example Noise using a Histogram-Preserving Blending Operator", *Proceedings of the
+    ACM on Computer Graphics and Interactive Techniques* 1(2) (HPG 2018),
+    https://doi.org/10.1145/3233304. Overlapping patches of a texture blended so they keep
+    its contrast: the mean plus the weighted deviations over the root of the summed
+    squared weights. Specimen's weave, grains, flow phases and hop crossfades blend this
+    way (the variance-preserving part only, not the paper's histogram transform).
+  - **Advected textures** : Fabrice Neyret, "Advected Textures", ACM SIGGRAPH /
+    Eurographics Symposium on Computer Animation (SCA), 2003, and the game form of it in
+    Alex Vlachos, "Water Flow in Portal 2", SIGGRAPH 2010 course *Advances in Real-Time
+    Rendering in 3D Graphics and Games*. A texture moved along a still velocity field by
+    two layers half a period apart, each starting again while it is faded out, so it
+    flows forever without stretching away: Specimen's FLOW and LOOP.
+  - **Eulerian motion fields** : Aleksander Holynski, Brian Curless, Steven M. Seitz and
+    Richard Szeliski, "Animating Pictures with Eulerian Motion Fields", IEEE/CVF
+    Conference on Computer Vision and Pattern Recognition (CVPR), 2021. A still picture
+    made to flow by one velocity field that does not change in time. Specimen takes the
+    idea only (its field comes from the picture's grain and shading, the eddies and the
+    arrows drawn, not from the paper's learned model).
+  - **Curl-noise** : Robert Bridson, Jim Hourihan and Marcus Nordenstam, "Curl-Noise for
+    Procedural Fluid Flow", ACM Transactions on Graphics 26(3), article 46 (SIGGRAPH
+    2007), https://doi.org/10.1145/1276377.1276435. A swirling velocity field without
+    sources or sinks, the perpendicular of a noise's gradient: Specimen's SWIRL.
+  - **Structure tensor** : Josef Bigün and Gösta H. Granlund, "Optimal Orientation
+    Detection of Linear Symmetry", First International Conference on Computer Vision
+    (ICCV), London, 1987, and Michael Kass and Andrew Witkin, "Analyzing Oriented
+    Patterns", *Computer Vision, Graphics, and Image Processing* 37(3), 1987. The
+    smoothed outer product of the picture's gradient gives the direction its fibres,
+    scratches and cracks run and how clearly: Specimen's flow ALONG THE GRAIN.
 - **The research behind the instrument**: every paper, book, thesis and talk Palinopsia
   draws on is listed, with what it shaped, in [docs/bibliography.md](docs/bibliography.md).
   That includes the theses of Corbeil-Perron, Boucher and Basanta, whose ideas the

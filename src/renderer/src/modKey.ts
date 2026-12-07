@@ -17,6 +17,7 @@ export function modTargetKey(t: ModTarget): string {
   if (t.kind === 'au') return t.slot ? `au:${t.slot}:${t.field}` : `au:${t.field}`
   if (t.kind === 'light') return `light:${t.fixture}:${t.field}`
   if (t.kind === 'cx') return `cx:${t.who}:${t.field}`
+  if (t.kind === 'fire') return `fire:${t.id}`
   const s = t.scope
   const scopeKey =
     s.kind === 'master' || s.kind === 'background' ? s.kind : `${s.kind}:${s.layer}`

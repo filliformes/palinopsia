@@ -39,6 +39,7 @@ import { modulatorBlurb } from '../shaders/isf/sourceBlurbs'
 import { usePin } from './Pin'
 import { modPin, PIN_WORDS } from '../persist'
 import { layerRackOf } from '../layerRack'
+import { fireLabel } from '../fireKeys'
 
 // The type menu, in families (a new type goes in the one it belongs to) :
 // shapes in time, patterns on a clock, chance, gestures with a body of their
@@ -2226,6 +2227,7 @@ export function describeModTarget(t: ModTarget, composition: CompositionState): 
     return `L${t.layer + 1} ${f}`
   }
   if (t.kind === 'bg') return `BG ${t.field === 'depth' ? 'shadow' : t.field}`
+  if (t.kind === 'fire') return `${fireLabel(t.id)} ▸`
   if (t.kind === 'dome') return `Dome ${DOME_MOD_RANGE[t.field].label}`
   if (t.kind === 'outx') return `Output ${OUTX_MOD_RANGE[t.field].label}`
   if (t.kind === 'world') return 'World amount'

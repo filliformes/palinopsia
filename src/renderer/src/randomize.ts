@@ -197,10 +197,27 @@ const RANDOMIZE_SKIP: Record<string, RegExp> = {
   // Marbling : a palette and its water are chosen together (its presets), six
   // hues rolled apart would clash.
   'gen-marble': /^(color[1-6]|water)$/,
+  // Specimen : the four corners straighten YOUR photo (a dice drew them anywhere : a
+  // wild perspective of black and white streaks in every generated scene, 12-05);
+  // what it reads and what the pointer draws are staging too.
+  'gen-specimen': /^(corner(TL|TR|BR|BL)|read|draw|mask|invert|show|scan|every)$/,
   // Sand Plate : the sand and its plate are chosen with the surface (its presets).
   'gen-sandplate': /^(sand|plate)$/,
+  // Quasicrystal Tiling, Echo Lines : a palette is chosen whole (their presets).
+  'gen-quasi': /^(color[1-4]|lineColor|flashColor|ground)$/,
+  'gen-echolines': /^(color[1-3]|lineColor|ground)$/,
+  // Reaction : the multi-scale mode's low and middle colors go with its palette (its
+  // presets); the tint still rolls.
+  reaction: /^(color2|ground)$/,
   // Automata : white ink on black paper is the look; its presets carry the other inks.
   'gen-automata': /^(ink|paper|invert)$/,
+  // One Line : warm ink on near-black paper is the look, its presets carry the
+  // others; dots in the dark flips what is drawn (a preset choice).
+  'gen-oneline': /^(ink|paper|pen|invert)$/,
+  // Hyperspace and Folding Chain : light on a near-black ground (the dice leave the
+  // ground; the Folding Chain's red active color is its signature, its presets carry others).
+  'gen-hyperspace': /^ground$/,
+  'gen-foldchain': /^(ground|activeColor)$/,
   // Fur : a coat's colors go together (its presets).
   'gen-fur': /^(tip|root|skin|markColor)$/,
   // Model : the line and ground colors, the depth it hands on and hiding the far lines
@@ -211,6 +228,8 @@ const RANDOMIZE_SKIP: Record<string, RegExp> = {
   'gen-gridmesh': /^(light1Color|light2Color|emission|ambientColor)$/,
   // Relief : its colors and ground go together (its presets).
   'gen-diffuse': /^(color[1-4]|ground)$/,
+  // Dividing Cells : its ground stays dark (the glow tints it); its palette rolls.
+  'gen-cells': /^ground$/,
   'gen-relief': /^(color[1-5]|ground|edgeColor)$/,
   // Living Brushes : its paints and ground go together (its presets).
   'gen-brushes': /^(color[1-5]|ground)$/,
@@ -248,6 +267,13 @@ const RANDOMIZE_SKIP: Record<string, RegExp> = {
 // deals it : inputs that re-cut or re-wind the whole picture in one frame when
 // nudged (Break's pane and its pace, Droste's winding and the center put there by
 // hand). The themes' motion skips the same (Broken Glass, Endless Spiral).
+/** Source inputs a random modulator or Macro bank never moves : each new value
+ *  restarts the source (a new chain, the picture read again from its file). */
+const SOURCE_DICE_SKIP: Record<string, RegExp> = {
+  'gen-foldchain': /^beads$/,
+  'gen-specimen': /^(even|scan|every|fade)$/
+}
+
 const NUDGE_SKIP: Record<string, RegExp> = {
   'fx-break': /^(every|sync|after|time|shards|rings)$/,
   'fx-droste': /^(strands|arms|shape|cx|cy)$/
@@ -536,13 +562,15 @@ export function collectFloatTargets(c: CompositionState): ModTarget[] {
   }
   c.layers.forEach((l, li) => {
     if (l.sourceA.shaderId) {
+      const skip = SOURCE_DICE_SKIP[l.sourceA.shaderId]
       for (const d of inputsForShader(l.sourceA.shaderId)) {
-        if (d.type === 'float') out.push({ kind: 'source', layer: li, slot: 'A', input: d.name })
+        if (d.type === 'float' && !skip?.test(d.name)) out.push({ kind: 'source', layer: li, slot: 'A', input: d.name })
       }
     }
     if (l.sourceB?.shaderId) {
+      const skip = SOURCE_DICE_SKIP[l.sourceB.shaderId]
       for (const d of inputsForShader(l.sourceB.shaderId)) {
-        if (d.type === 'float') out.push({ kind: 'source', layer: li, slot: 'B', input: d.name })
+        if (d.type === 'float' && !skip?.test(d.name)) out.push({ kind: 'source', layer: li, slot: 'B', input: d.name })
       }
     }
     addFxTargets(l.sourceAFx, { kind: 'sourceA', layer: li })
@@ -662,6 +690,7 @@ function targetKey(t: ModTarget): string {
   if (t.kind === 'au') return t.slot ? `au:${t.slot}:${t.field}` : `au:${t.field}`
   if (t.kind === 'light') return `light:${t.fixture}:${t.field}`
   if (t.kind === 'cx') return `cx:${t.who}:${t.field}`
+  if (t.kind === 'fire') return `fire:${t.id}`
   const s = t.scope
   return `fx:${s.kind === 'master' || s.kind === 'background' ? s.kind : `${s.kind}:${s.layer}`}:${t.instId}:${t.input}`
 }
@@ -835,7 +864,9 @@ type Blend = (typeof MIX_BLENDS)[number]
 const LIT_GROUND = new Set<string>([
   'gen-marble', 'gen-physarum', 'dye-field', 'gen-veins', 'scan', 'ground', 'solid-color',
   'gen-fur', 'mycelium', 'rgb-osc', 'gen-fluid', 'membrane', 'noise',
-  'gen-terrain' // (its land under a sky : median 0.37 over eight dice, 11-18)
+  'gen-terrain', // (its land under a sky : median 0.37 over eight dice, 11-18)
+  'gen-quasi', // (colored tiles edge to edge : the dice keeps fills on)
+  'gen-specimen' // (a photographed surface fills the whole frame)
 ])
 // ... and these a mid one (0.15 to 0.3).
 const MID_GROUND = new Set<string>([

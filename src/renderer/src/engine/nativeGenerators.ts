@@ -31,8 +31,15 @@ import { GridMeshSource } from './GridMeshSource'
 import { TerrainSource } from './TerrainSource'
 import { StrataSource } from './StrataSource'
 import { DiffusionSource } from './DiffusionSource'
+import { CellsSource } from './CellsSource'
 import { StampSource } from './StampSource'
+import { SpecimenSource } from './SpecimenSource'
 import { AutomataSource, warmAutomata } from './AutomataSource'
+import { OneLineSource, warmOneLine } from './OneLineSource'
+import { QuasiSource } from './QuasiSource'
+import { EchoSource } from './EchoSource'
+import { HyperspaceSource } from './HyperspaceSource'
+import { FoldingChainSource } from './FoldingChainSource'
 import type { HandGestureLog } from '@shared/types'
 
 /** A pointer on the picture (the mouse on the preview, a pinching hand), for a
@@ -124,8 +131,15 @@ const REGISTRY: Record<string, Factory> = {
   'gen-gridmesh': (gl, w, h) => new GridMeshSource(gl, w, h),
   'gen-strata': (gl, w, h) => new StrataSource(gl, w, h),
   'gen-diffuse': (gl, w, h) => new DiffusionSource(gl, w, h),
+  'gen-cells': (gl, w, h) => new CellsSource(gl, w, h),
   'gen-stamp': (gl, w, h) => new StampSource(gl, w, h),
-  'gen-automata': (gl, w, h) => new AutomataSource(gl, w, h)
+  'gen-specimen': (gl, w, h) => new SpecimenSource(gl, w, h),
+  'gen-automata': (gl, w, h) => new AutomataSource(gl, w, h),
+  'gen-oneline': (gl, w, h) => new OneLineSource(gl, w, h),
+  'gen-quasi': (gl, w, h) => new QuasiSource(gl, w, h),
+  'gen-echolines': (gl, w, h) => new EchoSource(gl, w, h),
+  'gen-hyperspace': (gl, w, h) => new HyperspaceSource(gl, w, h),
+  'gen-foldchain': (gl, w, h) => new FoldingChainSource(gl, w, h)
 }
 
 export const NATIVE_GENERATOR_IDS: readonly string[] = Object.keys(REGISTRY)
@@ -135,7 +149,8 @@ export const NATIVE_GENERATOR_IDS: readonly string[] = Object.keys(REGISTRY)
  *  the frame it appears (ANGLE compiles a program at its first draw). Each warmer
  *  makes a small engine, draws a frame or two into `fbo` and disposes it. */
 const WARMERS: Record<string, (gl: WebGL2RenderingContext, fbo: WebGLFramebuffer) => void> = {
-  'gen-automata': warmAutomata
+  'gen-automata': warmAutomata,
+  'gen-oneline': warmOneLine
 }
 
 export function nativeWarmer(id: string): ((gl: WebGL2RenderingContext, fbo: WebGLFramebuffer) => void) | null {

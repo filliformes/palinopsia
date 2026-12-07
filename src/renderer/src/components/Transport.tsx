@@ -11,7 +11,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { SONIFY_PIN } from '../persist'
 import { sonifyPinItems } from './sonifyPin'
-import { fireFreeze, fireRandomizeScope, isFrozen, subscribeFrozen } from '../commands'
+import { fireFreeze, fireRandomizeScope, fireVariation, isFrozen, subscribeFrozen } from '../commands'
 import { useSyncExternalStore } from 'react'
 import type { RandomizeScope } from '../randomize'
 import { useStore } from '../store'
@@ -25,7 +25,7 @@ import { TBTN, TBTN_IDLE_ON, TBTN_LIT } from './buttonStyles'
 import { TransitionButton } from './TransitionPicker'
 import { Blink } from './Blink'
 import { DiceButton } from './DiceButton'
-import { DICE_TIMED_STYLE, TRANSPORT_DICE, useDiceTimed } from '../diceTimed'
+import { DICE_TIMED_STYLE, TRANSPORT_DICE, TRANSPORT_VARY, useDiceTimed } from '../diceTimed'
 import { ContextMenu, type MenuItem } from './ContextMenu'
 import { showToast } from './Toast'
 import { SOURCE_EDITOR_KEY } from '../shaders/userShaders'
@@ -193,7 +193,6 @@ export function Transport(): JSX.Element {
     return !!w && worldFilmOff(w, s.composition)
   })
   const setComposition = useStore.setState
-  const applyVariation = useStore((s) => s.applyVariation)
   const globalVaryPulse = useStore((s) => s.varyPulse[4] ?? 0)
   const randPulse = useStore((s) => s.randPulse)
   const [menuOpen, setMenuOpen] = useState(false)
@@ -444,14 +443,19 @@ export function Transport(): JSX.Element {
             (structure fixed, continuous values nudged). */}
         <span className="relative flex shrink-0">
           <MidiLearnOverlay id="fire:vary" />
-          <button
-            onClick={() => applyVariation(varAmt)}
+          {/* (every path fires through fireVariation : timed to Morph, its
+              default, the variant fades in; off, it lands at once) */}
+          <DiceButton
+            diceKey={TRANSPORT_VARY}
+            word="Vary"
+            selfRolled
+            onRoll={() => fireVariation()}
             className={`relative ${TBTN} border-accent2/60 bg-accent2/10 text-accent2 hover:bg-accent2/20`}
             title={`Variation ${pct(varAmt)} : a fresh variant of the current scene (same structure, values nudged). First press sets the baseline; each press is a new sibling at this spread.`}
           >
             Vary
             <Blink n={globalVaryPulse} color="accent2" />
-          </button>
+          </DiceButton>
         </span>
         <span className="relative flex w-14 min-w-0 shrink">
           <MidiLearnOverlay id="transport:varyAmount" />

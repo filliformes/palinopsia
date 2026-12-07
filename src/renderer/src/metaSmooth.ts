@@ -95,6 +95,9 @@ function applyDest(target: ModTarget, shaped: number): void {
     else st.setSonify(withSonifyParam(st.sonify, target.param, v))
     return
   }
+  // A dice or a Vary button : a trigger, pressed by the per-frame path : nothing
+  // to commit.
+  if (target.kind === 'fire') return
   // Layer opacity / A-B mix / blend : commit into the store (compositor reads it).
   if (target.kind === 'layer') {
     // Vary is a trigger, fired by the per-frame path as the knob crosses its

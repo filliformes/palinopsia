@@ -857,6 +857,71 @@ export const MASTER_PRESETS: MasterPreset[] = [
     ],
     vibe: { mixSrc: 1, contrast: 1.03, saturation: 1, gamma: 1, autoLevel: 0, splitTone: 0 }
   },
+  // ── Line drawing : chains for the One Line source's pen line (they keep its
+  // ink : mixSrc 1). ──
+  {
+    name: 'Afterglow Line', group: 'Line drawing',
+    fx: [
+      { shaderId: 'fx-phosphene', inputs: { sensitivity: 0.5, persistence: 0.6, strength: 0.5, complement: 0, threshold: 0.45 } },
+      { shaderId: 'fx-grade', inputs: { brightness: 0, contrast: 1.05, saturation: 1, lift: 0, gamma: 1 } }
+    ],
+    vibe: { mixSrc: 1, contrast: 1.02, saturation: 1, gamma: 1, autoLevel: 0, splitTone: 0 }
+  },
+  {
+    name: 'Printed Line', group: 'Line drawing',
+    fx: [
+      { shaderId: 'fx-riso', inputs: { inks: 1, screen: 0, cell: 2, contrast: 1.15, misreg: 0.3, drift: 0.05, starve: 0.25, tooth: 0.45, amount: 0.55 } },
+      { shaderId: 'fx-grain', inputs: { character: 1, amount: 0.05, size: 1.5, chroma: 0, parasites: 0 } }
+    ],
+    vibe: { mixSrc: 1, contrast: 1.02, saturation: 1, gamma: 1, autoLevel: 0, splitTone: 0 }
+  },
+  {
+    name: 'Ghost Line', group: 'Line drawing',
+    fx: [
+      { shaderId: 'fx-grade', inputs: { brightness: 0, contrast: 1.08, saturation: 1, lift: 0, gamma: 0.95 } }
+    ],
+    context: { trails: 0.45, haze: 0, bloom: 0.08, depth: 0, lightGlow: 0, pbrTexture: 0 },
+    vibe: { mixSrc: 1, contrast: 1.02, saturation: 1, gamma: 1, autoLevel: 0, splitTone: 0 }
+  },
+  // ── Surfaces : chains for Specimen's sampled surfaces (they keep the picture's own
+  // colors : mixSrc 1, no palette map; the depth vignette off, it would read as the
+  // dark corners Specimen's EVEN took out). ──
+  {
+    name: 'Specimen Table', group: 'Surfaces',
+    fx: [
+      { shaderId: 'fx-perspective', inputs: { tilt: 0.55, turn: 0.12, roll: 0, lens: 0.55, zoom: 1.1, posX: 0, posY: 0, bend: 0, wave: 0, waves: 1.5, waveRate: 0, travel: 0, drift: 0.03, fog: 0.35, shade: 0.35, soften: 0.6, axis: 0, repeat: 1 } },
+      { shaderId: 'fx-grade', inputs: { brightness: 0, contrast: 1.06, saturation: 1, lift: 0.01, gamma: 1 } }
+    ],
+    vibe: { mixSrc: 1, contrast: 1.02, saturation: 1, gamma: 1, autoLevel: 0, splitTone: 0 },
+    context: { depth: 0 }
+  },
+  {
+    name: 'Under Glass', group: 'Surfaces',
+    fx: [
+      { shaderId: 'fx-glass', inputs: { pattern: 1, scale: 26, angle: 0, depth: 0.22, dispersion: 0.25, frost: 0.05, shine: 0.3, seams: 0.15, lightAngle: 2.36, drift: 0, evolve: 0, tint: [0.96, 0.98, 1, 1] } },
+      { shaderId: 'fx-grade', inputs: { brightness: 0, contrast: 1.04, saturation: 0.95, lift: 0, gamma: 1 } }
+    ],
+    vibe: { mixSrc: 1, contrast: 1.02, saturation: 1, gamma: 1, autoLevel: 0, splitTone: 0 },
+    context: { depth: 0 }
+  },
+  {
+    name: 'Surface Memory', group: 'Surfaces',
+    fx: [
+      { shaderId: 'node-sediment', inputs: { deposit: 0.45, decay: 0.55, resurface: 0.4, age: 0.35, interval: 5, stir: 0.15, mix: 0.8 } },
+      { shaderId: 'fx-grade', inputs: { brightness: 0, contrast: 1.08, saturation: 0.9, lift: 0, gamma: 1 } }
+    ],
+    vibe: { mixSrc: 1, contrast: 1.02, saturation: 1, gamma: 1, autoLevel: 0, splitTone: 0 },
+    context: { depth: 0 }
+  },
+  {
+    name: 'Field Print', group: 'Surfaces',
+    fx: [
+      { shaderId: 'fx-riso', inputs: { inks: 2, screen: 0, cell: 2.5, contrast: 1.15, misreg: 0.25, drift: 0.08, seed: 7, starve: 0.25, tooth: 0.4, amount: 0.55, paper: [0.95, 0.93, 0.88, 1] } },
+      { shaderId: 'fx-grain', inputs: { character: 1, amount: 0.05, size: 1.5, chroma: 0, parasites: 0 } }
+    ],
+    vibe: { mixSrc: 1, contrast: 1.02, saturation: 1, gamma: 1, autoLevel: 0, splitTone: 0 },
+    context: { depth: 0 }
+  },
   // ── Marbled paper : chains for Marbling's flat paint (they keep its palette :
   // mixSrc 1, no palette map). ──
   {
@@ -1011,6 +1076,33 @@ export const MASTER_PRESETS: MasterPreset[] = [
     name: 'Half Poster', group: 'Blend and area',
     fx: [{ shaderId: 'fx-posterize', inputs: { levels: 4, gamma: 1 }, blendArea: { area: 2, angle: 0, pos: 0.5, soft: 0.35 } }],
     vibe: {}
+  },
+  // ── Cells : chains for Dividing Cells (a specimen under glass, an afterglow of growth, a print) ──
+  {
+    name: 'Specimen', group: 'Cells',
+    fx: [{ shaderId: 'fx-grain', inputs: { character: 1, amount: 0.14, size: 1.4, chroma: 0, parasites: 0 } }],
+    vibe: { mixSrc: 1, contrast: 1.06, saturation: 0.95, gamma: 1, autoLevel: 0, splitTone: 0.08 },
+    context: { bloom: 0.22, depth: 0.3 }
+  },
+  {
+    name: 'Afterglow Growth', group: 'Cells',
+    fx: [
+      { shaderId: 'fx-phosphene', inputs: { sensitivity: 0.45, persistence: 0.8, strength: 0.3, complement: 0, threshold: 0.5 } },
+      { shaderId: 'fx-grain', inputs: { character: 1, amount: 0.1, size: 1.4, chroma: 0, parasites: 0 } }
+    ],
+    vibe: { mixSrc: 1, contrast: 1.04, saturation: 1, gamma: 1, autoLevel: 0, splitTone: 0.05 },
+    context: { bloom: 0.3 }
+  },
+  {
+    name: 'Cell Print', group: 'Cells',
+    fx: [{ shaderId: 'fx-riso', inputs: {inks: 2, ink1: [0.78, 0.3, 0.34, 1], ink2: [0.12, 0.32, 0.4, 1], ink3: [1, 0.91, 0, 1], screen: 0, cell: 3, contrast: 1.12, misreg: 0.25, drift: 0.1, seed: 5, starve: 0.25, paper: [0.93, 0.9, 0.84, 1], tooth: 0.3, amount: 1} }],
+    vibe: { mixSrc: 1, contrast: 1.02, saturation: 1, gamma: 1, autoLevel: 0, splitTone: 0 }
+  },
+  {
+    name: 'Wet Tissue', group: 'Cells',
+    fx: [{ shaderId: 'fx-grade', inputs: { contrast: 1.18, saturation: 1.1, brightness: 0, lift: 0.01 } }],
+    vibe: { mixSrc: 1, contrast: 1.05, saturation: 1.05, gamma: 0.95, autoLevel: 0, splitTone: 0.12 },
+    context: { bloom: 0.35, haze: 0.08 }
   },
   // ── Landscape : chains for a Terrain (a land seen across, a map from above) ──
   {
@@ -1817,6 +1909,25 @@ export const MASTER_PRESETS: MasterPreset[] = [
     context: { depth: 0, bloom: 0.2 }
   },
   {
+    // Hyperspace / Folding Chain : the lines leave an afterimage and a soft streak
+    name: 'Line Afterimage', group: 'Space',
+    fx: [
+      { shaderId: 'fx-phosphene', inputs: { sensitivity: 0.5, persistence: 0.55, strength: 0.45, complement: 0, threshold: 0.5 } },
+      { shaderId: 'fx-streak', inputs: { reach: 0.015, angle: 0, smoothing: 0.5 } }
+    ],
+    vibe: { mixSrc: 1, contrast: 1.04, saturation: 1.05, gamma: 1, autoLevel: 0, splitTone: 0 },
+    context: { depth: 0, bloom: 0.15 }
+  },
+  {
+    name: 'Prism Lines', group: 'Space',
+    fx: [
+      { shaderId: 'fx-chroma-shift', inputs: { amount: 0.006, angle: 0 } },
+      { shaderId: 'fx-grain', inputs: { character: 1, amount: 0.05, size: 1.2, chroma: 0, parasites: 0 } }
+    ],
+    vibe: { mixSrc: 1, contrast: 1.03, saturation: 1, gamma: 1, autoLevel: 0, splitTone: 0 },
+    context: { depth: 0, bloom: 0.2 }
+  },
+  {
     name: 'Droste Spiral', group: 'Space',
     fx: [
       { shaderId: 'fx-droste', inputs: { scale: 5, strands: 1, arms: 1, zoom: 0.1, spin: 0, twist: 0, depth: 0, shape: 0, edge: 0, cx: 0.5, cy: 0.5, amount: 1 } },
@@ -2040,5 +2151,95 @@ export const MASTER_PRESETS: MasterPreset[] = [
       { shaderId: 'fx-grain', inputs: { character: 1, amount: 0.035, size: 1.3, chroma: 0, parasites: 0 } }
     ],
     vibe: { mixSrc: 1, contrast: 1.02, saturation: 1, gamma: 1, autoLevel: 0, splitTone: 0.25, shadowTint: [0.16, 0.22, 0.42, 1], highTint: [0.62, 0.56, 0.48, 1] }
+  },
+  // ── Tilings : chains for Quasicrystal Tiling (they keep its colors : mixSrc 1). ──
+  {
+    // the floor laid on a plane going away, fog at its far edge
+    name: 'Tiled Floor', group: 'Tilings',
+    fx: [
+      { shaderId: 'fx-perspective', inputs: { tilt: 0.62, turn: 0, roll: 0, lens: 0.6, zoom: 1.15, posX: 0, posY: 0, axis: 0, bend: 0, wave: 0, waves: 1.5, waveRate: 0, repeat: 1, travel: 0, drift: 0, fog: 0.45, shade: 0.2, soften: 0.6 } },
+      { shaderId: 'fx-grade', inputs: { brightness: 0, contrast: 1.05, saturation: 1, lift: 0, gamma: 1 } }
+    ],
+    vibe: { mixSrc: 1, contrast: 1.02, saturation: 1, gamma: 1, autoLevel: 0, splitTone: 0 }
+  },
+  {
+    // every tile a glazed ceramic, the light raking across the floor
+    name: 'Glazed Tiles', group: 'Tilings',
+    fx: [
+      { shaderId: 'node-inflate', inputs: { from: 1, threshold: 0.2, puff: 0.35, round: 0.7, volume: 0.35, material: 0, keep: 1, tint: [0.9, 0.9, 0.88, 1], gloss: 0.75, film: 0, filmThick: 0.3, shadow: 0.45, lightAngle: 2.36, lightHeight: 0.55, orbit: 0.2, flow: 0, flowSpeed: 0.3, bands: 3, split: 0.35, ripple: 0.3, rainbow: 0.4, flakes: 180, glint: 0.6, cavity: 0.3, mix: 1 } }
+    ],
+    vibe: { mixSrc: 1, contrast: 1.02, saturation: 1, gamma: 1, autoLevel: 0, splitTone: 0 }
+  },
+  {
+    // a two-ink print of the floor, a little off register
+    name: 'Printed Tiles', group: 'Tilings',
+    fx: [
+      { shaderId: 'fx-riso', inputs: { inks: 2, screen: 0, cell: 2.5, contrast: 1.1, misreg: 0.3, drift: 0.1, starve: 0.25, tooth: 0.35, amount: 0.6 } },
+      { shaderId: 'fx-grain', inputs: { character: 1, amount: 0.05, size: 1.5, chroma: 0, parasites: 0 } }
+    ],
+    vibe: { mixSrc: 1, contrast: 1.02, saturation: 1, gamma: 1, autoLevel: 0, splitTone: 0 }
+  },
+  {
+    // the flips burn their complement into the eye a moment after
+    name: 'Flip Afterglow', group: 'Tilings',
+    fx: [
+      { shaderId: 'fx-phosphene', inputs: { sensitivity: 0.55, persistence: 0.6, strength: 0.4, complement: 1, threshold: 0.5 } },
+      { shaderId: 'fx-grade', inputs: { brightness: 0, contrast: 1.05, saturation: 1.05, lift: 0, gamma: 1 } }
+    ],
+    vibe: { mixSrc: 1, contrast: 1.02, saturation: 1, gamma: 1, autoLevel: 0, splitTone: 0 }
+  },
+  // ── Ridges : chains for Echo Lines (they keep its flat colors : mixSrc 1). ──
+  {
+    // the lines glow a little on a black screen, the far ones softer
+    name: 'Ridge Glow', group: 'Ridges',
+    fx: [
+      { shaderId: 'fx-light-trails', inputs: { decay: 0.8, drift: 0.002, angle: 1.5708 } },
+      { shaderId: 'fx-grade', inputs: { brightness: 0, contrast: 1.08, saturation: 1, lift: 0, gamma: 1 } }
+    ],
+    vibe: { mixSrc: 1, contrast: 1.02, saturation: 1, gamma: 1, autoLevel: 0, splitTone: 0 }
+  },
+  {
+    // the stack on a tube : scanlines, a curved glass
+    name: 'Ridge Monitor', group: 'Ridges',
+    fx: [
+      { shaderId: 'fx-crt-screen', inputs: { curve: 0.12, aberration: 0.004, scanline: 0.3, vignette: 0.4, corner: 0.05, lines: 540, moire: 0.4 } }
+    ],
+    vibe: { mixSrc: 1, contrast: 1.02, saturation: 1, gamma: 1, autoLevel: 0, splitTone: 0 }
+  },
+  {
+    // the bands as a screen print
+    name: 'Printed Ridges', group: 'Ridges',
+    fx: [
+      { shaderId: 'fx-riso', inputs: { inks: 2, screen: 0, cell: 2, contrast: 1.15, misreg: 0.25, drift: 0.05, starve: 0.3, tooth: 0.4, amount: 0.55 } },
+      { shaderId: 'fx-grain', inputs: { character: 1, amount: 0.05, size: 1.5, chroma: 0, parasites: 0 } }
+    ],
+    vibe: { mixSrc: 1, contrast: 1.02, saturation: 1, gamma: 1, autoLevel: 0, splitTone: 0 }
+  },
+  // ── Nested : chains for the Reaction's multi-scale turing mode. ──
+  {
+    // the pattern as a shell under oil-slick light
+    name: 'Iridescent Shell', group: 'Nested',
+    fx: [
+      { shaderId: 'fx-thinfilm', inputs: { thickness: 0.32, follow: 0.6, swirl: 0.4, scale: 2.5, rate: 0.12, lean: 0.3, ior: 1.45, keep: 0.75, amount: 0.7 } },
+      { shaderId: 'fx-grade', inputs: { brightness: 0, contrast: 1.04, saturation: 1, lift: 0, gamma: 1 } }
+    ],
+    vibe: { mixSrc: 1, contrast: 1.02, saturation: 1, gamma: 1, autoLevel: 0, splitTone: 0 }
+  },
+  {
+    // the lace inflated into soft metal
+    name: 'Cast Lace', group: 'Nested',
+    fx: [
+      { shaderId: 'node-inflate', inputs: { from: 1, threshold: 0.4, puff: 0.5, round: 0.9, volume: 0.5, material: 6, keep: 1, tint: [0.8, 0.82, 0.86, 1], gloss: 0.6, film: 0, filmThick: 0.3, shadow: 0.5, lightAngle: 2.36, lightHeight: 0.55, orbit: 0.3, flow: 0, flowSpeed: 0.3, bands: 3, split: 0.35, ripple: 0.3, rainbow: 0.4, flakes: 180, glint: 0.6, cavity: 0.35, mix: 1 } }
+    ],
+    vibe: { mixSrc: 1, contrast: 1.02, saturation: 1, gamma: 1, autoLevel: 0, splitTone: 0 }
+  },
+  {
+    // the field read as a map : posterized steps, a fine grain
+    name: 'Survey Map', group: 'Nested',
+    fx: [
+      { shaderId: 'fx-posterize', inputs: { levels: 7, gamma: 1 } },
+      { shaderId: 'fx-grain', inputs: { character: 1, amount: 0.04, size: 1.2, chroma: 0, parasites: 0 } }
+    ],
+    vibe: { mixSrc: 1, contrast: 1.02, saturation: 1, gamma: 1, autoLevel: 0, splitTone: 0 }
   }
 ]

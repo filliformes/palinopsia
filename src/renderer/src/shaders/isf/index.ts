@@ -1647,9 +1647,10 @@ export const GENERATORS: IsfShader[] = [
     dice: true,
     source: `/*${JSON.stringify({
       DESCRIPTION:
-        "Reaction : a Gray-Scott reaction-diffusion field. Two virtual chemicals react and diffuse, self-organizing into drifting spots, stripes, labyrinths and splitting 'critters'. FEED and KILL are the two exciters (small moves change the species), SEEDING keeps it alive with sparse new critters, SCALE sets the size of the pattern in the frame (the same at 1080p, 4K and on the dome), RATE how fast it lives (the same at any frame rate). Full-precision state on a seamless torus : zoom out and it tiles without a seam. RELIEF lights it as a surface (coral, brain coral, skin) under one low raking light at LIGHT ANGLE; 0 = the flat print. REGROW ▸ starts over from a fresh scatter.",
+        "Reaction : a Gray-Scott reaction-diffusion field. Two virtual chemicals react and diffuse, self-organizing into drifting spots, stripes, labyrinths and splitting 'critters'. FEED and KILL are the two exciters (small moves change the species), SEEDING keeps it alive with sparse new critters, SCALE sets the size of the pattern in the frame (the same at 1080p, 4K and on the dome), RATE how fast it lives (the same at any frame rate). Full-precision state on a seamless torus : zoom out and it tiles without a seam. RELIEF lights it as a surface (coral, brain coral, skin) under one low raking light at LIGHT ANGLE; 0 = the flat print. REGROW ▸ starts over from a fresh scatter. MODE multi-scale turing runs another simulation instead : several blur SCALES compete at every point (each a short-reach activator against a longer-reach inhibitor, INHIBITOR REACH times wider; SCALE RATIO apart; PATTERN SIZE is the largest), the one whose two averages differ least moves the value by its STEP, so patterns nest inside patterns and keep morphing (SEEDING keeps a whisper of noise in it). SYMMETRY turns it about the center (1 = none; FINE SYMMETRY gives the fine scales their own order); PALETTE : three colors (LOW, MIDDLE, the tint on top), height (gray, to feed a relief), two colors, contours, molten. A click or a drag pushes it up there (Shift : down), PUSH ▸ somewhere; AUDIO makes every step bigger with the loudness, BANDS TO SCALES lets each scale follow its band (lows the big ones).",
       CATEGORIES: ['Generator', 'Organic'],
       INPUTS: [
+        { NAME: 'mode', TYPE: 'long', VALUES: [0, 1], LABELS: ['gray-scott', 'multi-scale turing'], DEFAULT: 0, LABEL: 'mode' },
         { NAME: 'feed', TYPE: 'float', MIN: 0.008, MAX: 0.09, DEFAULT: 0.037, LABEL: 'feed' },
         { NAME: 'kill', TYPE: 'float', MIN: 0.03, MAX: 0.07, DEFAULT: 0.06, LABEL: 'kill' },
         { NAME: 'rate', TYPE: 'float', MIN: 0.0, MAX: 3.0, DEFAULT: 1.0, LABEL: 'rate' },
@@ -1663,10 +1664,27 @@ export const GENERATORS: IsfShader[] = [
         { NAME: 'tint', TYPE: 'color', DEFAULT: [0.75, 0.78, 0.72, 1.0] },
         { NAME: 'relief', TYPE: 'float', MIN: 0.0, MAX: 1.0, DEFAULT: 0.5, LABEL: 'relief' },
         { NAME: 'lightAngle', TYPE: 'float', MIN: 0.0, MAX: 6.2832, DEFAULT: 2.36, LABEL: 'light angle' },
-        { NAME: 'reseed', TYPE: 'event', LABEL: 'regrow ▸' }
+        { NAME: 'scales', TYPE: 'float', MIN: 2, MAX: 6, DEFAULT: 5, INTEGER: true, LABEL: 'scales' },
+        { NAME: 'spread', TYPE: 'float', MIN: 1.3, MAX: 3, DEFAULT: 2, LABEL: 'scale ratio' },
+        { NAME: 'inhibit', TYPE: 'float', MIN: 1.2, MAX: 4, DEFAULT: 2, LABEL: 'inhibitor reach' },
+        { NAME: 'step', TYPE: 'float', MIN: 0.005, MAX: 0.12, DEFAULT: 0.04, LABEL: 'step' },
+        { NAME: 'symmetry', TYPE: 'float', MIN: 1, MAX: 12, DEFAULT: 1, INTEGER: true, LABEL: 'symmetry' },
+        { NAME: 'fineSymmetry', TYPE: 'float', MIN: 0, MAX: 12, DEFAULT: 0, INTEGER: true, LABEL: 'fine symmetry' },
+        { NAME: 'palette', TYPE: 'long', VALUES: [0, 1, 2, 3, 4], LABELS: ['three colors', 'height', 'two colors', 'contours', 'molten'], DEFAULT: 0, LABEL: 'palette' },
+        { NAME: 'color2', TYPE: 'color', DEFAULT: [0.77, 0.25, 0.35, 1.0], LABEL: 'middle' },
+        { NAME: 'ground', TYPE: 'color', DEFAULT: [0.055, 0.08, 0.17, 1.0], LABEL: 'low' },
+        { NAME: 'audio', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0, LABEL: 'audio' },
+        { NAME: 'audioBands', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0, LABEL: 'bands to scales' },
+        { NAME: 'reseed', TYPE: 'event', LABEL: 'regrow ▸' },
+        { NAME: 'push', TYPE: 'event', LABEL: 'push ▸' }
       ]
     })}*/`,
-    curated: { feed: [0.02, 0.06], kill: [0.045, 0.065], rate: [0.6, 1.2], scale: [0.2, 0.8], seed: [0.15, 0.6], sharp: [0.2, 0.8], zoom: [0.6, 2.2], panX: [-0.5, 0.5], panY: [-0.5, 0.5], rotate: [-0.5, 0.5], ...RELIEF_CURATED }
+    // The multi-scale mode is dealt too (its scales, symmetry and palette); its
+    // listening is staging.
+    curated: {
+      mode: [0, 1], feed: [0.02, 0.06], kill: [0.045, 0.065], rate: [0.6, 1.2], scale: [0.2, 0.8], seed: [0.15, 0.6], sharp: [0.2, 0.8], zoom: [0.6, 2.2], panX: [-0.5, 0.5], panY: [-0.5, 0.5], rotate: [-0.5, 0.5], ...RELIEF_CURATED,
+      scales: [3, 6], spread: [1.6, 2.6], inhibit: [1.6, 2.8], step: [0.02, 0.07], symmetry: [1, 9], fineSymmetry: [0, 6], palette: [0, 4], audio: [0, 0], audioBands: [0, 0]
+    }
   },
   {
     id: 'colony',
@@ -2200,6 +2218,297 @@ export const GENERATORS: IsfShader[] = [
     }
   },
   {
+    // Native (engine/OneLineSource.ts, model engine/oneLineModel.ts, run in
+    // workers/oneLineWorker.ts) : dots by the picture's tone, one tour through them.
+    id: 'gen-oneline',
+    name: 'One Line',
+    category: 'Generator',
+    native: true,
+    dice: true,
+    source: `/*${JSON.stringify({
+      DESCRIPTION:
+        "One Line : a picture redrawn as one continuous pen line that never lifts, trembling a little like a hand-drawn animation. The picture is another layer by SIDECHAIN (a film, the camera, Text, another source : a dancer becomes a live drawing), or its OWN PICTURE (a moon, a face, a dancing figure, a spiral, ripples) when there is none or that layer is dark. DOTS are placed where the picture is light (DOTS IN THE DARK : where it is dark), spread evenly through each tone (EVEN SPREAD), then one closed line visits every dot by a short way. The line is kept from update to update : the dots glide, the line is mended where the picture moved, STABILITY caps how much may change at once (low : the line reorganizes freely). LINE WEIGHT, WEIGHT BY TONE (thicker where the picture is dense), SMOOTH (straight between the dots or a curve through them), TREMBLE and BOIL RATE (how far and how often each dot shakes). DRAWN is how much of the line shows from its start, TRAVEL moves that start along the line; DRAW IT NOW (or a click on the preview, from there) plans the line anew and writes it on over DRAW TIME. The sound can tremble it, draw it (silence : the line pulls back) and redraw it on its hits.",
+      CATEGORIES: ['Generator', 'Painterly'],
+      INPUTS: [
+        { NAME: 'picture', TYPE: 'long', VALUES: [0, 1, 2, 3, 4], LABELS: ['moon', 'face', 'dancing figure', 'spiral', 'ripples'], DEFAULT: 0, LABEL: 'own picture' },
+        { NAME: 'motion', TYPE: 'float', MIN: 0, MAX: 2, DEFAULT: 0.5, LABEL: 'picture motion' },
+        { NAME: 'contrast', TYPE: 'float', MIN: 0.3, MAX: 3, DEFAULT: 1.4, LABEL: 'contrast' },
+        { NAME: 'cut', TYPE: 'float', MIN: 0, MAX: 0.8, DEFAULT: 0.04, LABEL: 'threshold' },
+        { NAME: 'invert', TYPE: 'bool', DEFAULT: false, LABEL: 'dots in the dark' },
+        { NAME: 'dots', TYPE: 'float', MIN: 200, MAX: 12000, DEFAULT: 2600, INTEGER: true, LABEL: 'dots' },
+        { NAME: 'relax', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.5, LABEL: 'even spread' },
+        { NAME: 'stability', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.6, LABEL: 'stability' },
+        { NAME: 'rate', TYPE: 'float', MIN: 2, MAX: 12, DEFAULT: 8, LABEL: 'updates / s' },
+        { NAME: 'weight', TYPE: 'float', MIN: 0.3, MAX: 8, DEFAULT: 1.4, LABEL: 'line weight' },
+        { NAME: 'byDark', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.3, LABEL: 'weight by tone' },
+        { NAME: 'smooth', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.6, LABEL: 'smooth' },
+        { NAME: 'dotSize', TYPE: 'float', MIN: 0, MAX: 8, DEFAULT: 0, LABEL: 'dot size' },
+        { NAME: 'tremble', TYPE: 'float', MIN: 0, MAX: 6, DEFAULT: 1, LABEL: 'tremble' },
+        { NAME: 'boil', TYPE: 'float', MIN: 2, MAX: 24, DEFAULT: 9, LABEL: 'boil rate' },
+        { NAME: 'amount', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 1, LABEL: 'drawn' },
+        { NAME: 'travel', TYPE: 'float', MIN: -1, MAX: 1, DEFAULT: 0, LABEL: 'travel' },
+        { NAME: 'drawTime', TYPE: 'float', MIN: 0.5, MAX: 30, DEFAULT: 6, LABEL: 'draw time' },
+        { NAME: 'redraw', TYPE: 'event', LABEL: 'draw it now ▸' },
+        { NAME: 'hits', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0, LABEL: 'redraw on hits' },
+        { NAME: 'audioTremble', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0, LABEL: 'sound trembles' },
+        { NAME: 'audioDraw', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0, LABEL: 'sound draws' },
+        { NAME: 'paper', TYPE: 'color', DEFAULT: [0.03, 0.028, 0.026, 1], LABEL: 'paper' },
+        { NAME: 'ink', TYPE: 'color', DEFAULT: [0.95, 0.92, 0.84, 0.95], LABEL: 'ink' },
+        { NAME: 'ink2', TYPE: 'color', DEFAULT: [0.92, 0.48, 0.32, 0.95], LABEL: 'second ink' },
+        { NAME: 'gradient', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0, LABEL: 'ink gradient' },
+        { NAME: 'pen', TYPE: 'color', DEFAULT: [1, 0.42, 0.33, 1], LABEL: 'pen' }
+      ]
+    })}*/`,
+    // The listening, the write-on and its travel are staging : never dealt (a dice
+    // must not hide the line). The dot size stays the line's (dots are a preset look).
+    curated: {
+      picture: [0, 4], motion: [0.3, 1], contrast: [1, 2], cut: [0, 0.1], dots: [1400, 5000], relax: [0.3, 0.8],
+      stability: [0.4, 0.9], rate: [6, 10], weight: [0.9, 2.4], byDark: [0, 0.7], smooth: [0.3, 1], dotSize: [0, 0],
+      tremble: [0.4, 2.2], boil: [6, 12], amount: [1, 1], travel: [0, 0], drawTime: [3, 10], hits: [0, 0],
+      audioTremble: [0, 0], audioDraw: [0, 0], gradient: [0, 0.6]
+    }
+  },
+  {
+    // Native (engine/QuasiSource.ts) : de Bruijn's multigrid dual, the crossings
+    // found on the processor for the view only, one instanced rhombus a tile.
+    id: 'gen-quasi',
+    name: 'Quasicrystal Tiling',
+    category: 'Generator',
+    native: true,
+    dice: true,
+    source: `/*${JSON.stringify({
+      DESCRIPTION:
+        "Quasicrystal Tiling : an endless floor of rhombi that never repeats. SYMMETRY sets the fold (5 is the classic, 7, 8, 12, any from 3 to 18). It is built from families of parallel lines, one per direction, each shifted by its own offset : every crossing becomes one tile. The offsets WANDER on the DRIFT clock, so patches of tiles flip while the order holds (FLIP FLASH lights the ones that just flipped). A FLIP WAVE shifts every offset as a ring passes : by itself (AUTO WAVES), on the beat (WAVE SYNC), on the sound's hits (HITS), from a click on the preview or WAVE ▸. TILE SIZE, ROTATE, SPIN, TRAVEL and HEADING move the view. COLOR BY tile type, orientation, distance (rings from the last wave), a SIDECHAIN layer's picture (a mosaic) or two-tone; DRAW fills, outlines or both, LINE WEIGHT in pixels at 1080p, GAP between tiles. AUDIO : the sound's bands push one line family each; PULSE : they thicken their family's edges.",
+      CATEGORIES: ['Generator', 'Geometry'],
+      INPUTS: [
+        { NAME: 'symmetry', TYPE: 'float', MIN: 3, MAX: 18, DEFAULT: 5, INTEGER: true, LABEL: 'symmetry' },
+        { NAME: 'size', TYPE: 'float', MIN: 0.012, MAX: 0.15, DEFAULT: 0.04, LABEL: 'tile size' },
+        { NAME: 'wander', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.5, LABEL: 'offset wander' },
+        { NAME: 'drift', TYPE: 'float', MIN: 0, MAX: 3, DEFAULT: 0.6, LABEL: 'drift' },
+        { NAME: 'flash', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.6, LABEL: 'flip flash' },
+        { NAME: 'rotate', TYPE: 'float', MIN: -1, MAX: 1, DEFAULT: 0, LABEL: 'rotate' },
+        { NAME: 'spin', TYPE: 'float', MIN: -1, MAX: 1, DEFAULT: 0, LABEL: 'spin' },
+        { NAME: 'travel', TYPE: 'float', MIN: 0, MAX: 8, DEFAULT: 0.5, LABEL: 'travel' },
+        { NAME: 'heading', TYPE: 'float', MIN: -3.1416, MAX: 3.1416, DEFAULT: 0.3, LABEL: 'heading' },
+        { NAME: 'waves', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.25, LABEL: 'auto waves' },
+        { NAME: 'sync', TYPE: 'long', VALUES: [0, 1, 2, 3, 4, 5], LABELS: ['free', '16th', '8th', 'beat', '2 beats', 'bar'], DEFAULT: 0, LABEL: 'wave sync' },
+        { NAME: 'waveSpeed', TYPE: 'float', MIN: 0.5, MAX: 30, DEFAULT: 6, LABEL: 'wave speed' },
+        { NAME: 'waveWidth', TYPE: 'float', MIN: 0.5, MAX: 12, DEFAULT: 4, LABEL: 'wave width' },
+        { NAME: 'hits', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0, LABEL: 'hits' },
+        { NAME: 'draw', TYPE: 'long', VALUES: [0, 1, 2], LABELS: ['fills', 'outlines', 'both'], DEFAULT: 2, LABEL: 'draw' },
+        { NAME: 'colorBy', TYPE: 'long', VALUES: [0, 1, 2, 3, 4], LABELS: ['tile type', 'orientation', 'distance', 'sidechain mosaic', 'two-tone'], DEFAULT: 0, LABEL: 'color by' },
+        { NAME: 'line', TYPE: 'float', MIN: 0, MAX: 8, DEFAULT: 1.5, LABEL: 'line weight' },
+        { NAME: 'gap', TYPE: 'float', MIN: 0, MAX: 0.6, DEFAULT: 0, LABEL: 'gap' },
+        { NAME: 'shade', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.4, LABEL: 'two-tone shade' },
+        { NAME: 'vary', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.15, LABEL: 'vary' },
+        { NAME: 'rings', TYPE: 'float', MIN: 0.2, MAX: 8, DEFAULT: 1.5, LABEL: 'rings' },
+        { NAME: 'audio', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0, LABEL: 'audio' },
+        { NAME: 'pulse', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0, LABEL: 'pulse' },
+        { NAME: 'color1', TYPE: 'color', DEFAULT: [0.91, 0.71, 0.3, 1], LABEL: 'color 1' },
+        { NAME: 'color2', TYPE: 'color', DEFAULT: [0.16, 0.39, 0.77, 1], LABEL: 'color 2' },
+        { NAME: 'color3', TYPE: 'color', DEFAULT: [0.89, 0.34, 0.18, 1], LABEL: 'color 3' },
+        { NAME: 'color4', TYPE: 'color', DEFAULT: [0.17, 0.7, 0.64, 1], LABEL: 'color 4' },
+        { NAME: 'lineColor', TYPE: 'color', DEFAULT: [0.02, 0.02, 0.025, 1], LABEL: 'line color' },
+        { NAME: 'flashColor', TYPE: 'color', DEFAULT: [1, 0.97, 0.9, 1], LABEL: 'flash color' },
+        { NAME: 'ground', TYPE: 'color', DEFAULT: [0.02, 0.02, 0.025, 1], LABEL: 'ground' },
+        { NAME: 'groundOpacity', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 1, LABEL: 'ground opacity' },
+        { NAME: 'wave', TYPE: 'event', LABEL: 'wave ▸' }
+      ]
+    })}*/`,
+    // The fold, the size and the wave clock are dealt within taste; the beat sync,
+    // the listening and the ground are staging : never dealt. The palette rolls
+    // through the presets, not the dice; the dice keeps the fills (a lit ground,
+    // randomize.ts LIT_GROUND).
+    curated: {
+      symmetry: [5, 12], size: [0.025, 0.07], wander: [0.3, 0.8], drift: [0.3, 1.2], flash: [0.3, 0.8], rotate: [-1, 1], spin: [-0.15, 0.15],
+      travel: [0.2, 1.5], heading: [-3.1416, 3.1416], waves: [0.15, 0.5], sync: [0, 0], waveSpeed: [3, 10], waveWidth: [2, 6], hits: [0, 0],
+      draw: [2, 2], colorBy: [0, 4], line: [0.8, 3], gap: [0, 0.15], shade: [0.2, 0.6], vary: [0, 0.3], rings: [0.8, 3], audio: [0, 0], pulse: [0, 0], groundOpacity: [1, 1]
+    }
+  },
+  {
+    // Native (engine/EchoSource.ts) : a ring of the curve's past on the GPU, the
+    // stack drawn in one pass with its hidden lines removed per pixel.
+    id: 'gen-echolines',
+    name: 'Echo Lines',
+    category: 'Generator',
+    native: true,
+    dice: true,
+    source: `/*${JSON.stringify({
+      DESCRIPTION:
+        "Echo Lines : one curve, copied many times with a time delay and stacked in depth, the lines behind each ridge hidden, so the stack reads as a landscape. The curve is the SOURCE : the sound's waveform or its spectrum, travelling waves, sharp pulses, noise, one row of a SIDECHAIN layer's brightness (ROW), or only what you draw. Drag on the preview to draw into the line : the ridge you draw then travels back through the copies and relaxes (RELAX). COPIES and DELAY (seconds between two copies) set how much of the past the stack holds; DEPTH, PERSPECTIVE and FRONT LINE place it, WIDTH and AMPLITUDE size the curve, DRIFT SIDEWAYS shears it. LOOK : bands (each copy filled with a flat color, lines in the line color), lines (the copies hide each other, lines in color) or tinted; COLORS cycles 1 to 3 colors, still or WITH THE FLOW. MIRROR the sides or reflect the stack; FADE INTO DEPTH. HITS : the sound's hits raise a ridge. FLATTEN ▸ clears the past.",
+      CATEGORIES: ['Generator', 'Geometry'],
+      INPUTS: [
+        { NAME: 'source', TYPE: 'long', VALUES: [0, 1, 2, 3, 4, 5, 6], LABELS: ['waveform', 'spectrum', 'waves', 'pulses', 'noise', 'sidechain row', 'drawn only'], DEFAULT: 2, LABEL: 'source' },
+        { NAME: 'copies', TYPE: 'float', MIN: 4, MAX: 128, DEFAULT: 48, INTEGER: true, LABEL: 'copies' },
+        { NAME: 'delay', TYPE: 'float', MIN: 0.005, MAX: 0.25, DEFAULT: 0.06, LABEL: 'delay (s)' },
+        { NAME: 'speed', TYPE: 'float', MIN: 0, MAX: 4, DEFAULT: 1, LABEL: 'speed' },
+        { NAME: 'detail', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.5, LABEL: 'detail' },
+        { NAME: 'taper', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.6, LABEL: 'edge taper' },
+        { NAME: 'row', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.5, LABEL: 'row' },
+        { NAME: 'amp', TYPE: 'float', MIN: 0, MAX: 0.6, DEFAULT: 0.22, LABEL: 'amplitude' },
+        { NAME: 'spacing', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.55, LABEL: 'depth' },
+        { NAME: 'tilt', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.6, LABEL: 'perspective' },
+        { NAME: 'baseline', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.12, LABEL: 'front line' },
+        { NAME: 'width', TYPE: 'float', MIN: 0.2, MAX: 1.6, DEFAULT: 0.94, LABEL: 'width' },
+        { NAME: 'shift', TYPE: 'float', MIN: -1, MAX: 1, DEFAULT: 0, LABEL: 'drift sideways' },
+        { NAME: 'line', TYPE: 'float', MIN: 0, MAX: 6, DEFAULT: 1.4, LABEL: 'line weight' },
+        { NAME: 'look', TYPE: 'long', VALUES: [0, 1, 2], LABELS: ['bands', 'lines', 'tinted'], DEFAULT: 0, LABEL: 'look' },
+        { NAME: 'count', TYPE: 'long', VALUES: [1, 2, 3], LABELS: ['1', '2', '3'], DEFAULT: 3, LABEL: 'colors' },
+        { NAME: 'colorFlow', TYPE: 'long', VALUES: [0, 1], LABELS: ['still', 'with the flow'], DEFAULT: 0, LABEL: 'colors move' },
+        { NAME: 'mirror', TYPE: 'long', VALUES: [0, 1, 2], LABELS: ['off', 'sides', 'reflection'], DEFAULT: 0, LABEL: 'mirror' },
+        { NAME: 'direction', TYPE: 'long', VALUES: [0, 1], LABELS: ['new in front', 'new at the back'], DEFAULT: 0, LABEL: 'direction' },
+        { NAME: 'fog', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0, LABEL: 'fade into depth' },
+        { NAME: 'relax', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.3, LABEL: 'relax' },
+        { NAME: 'hits', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0, LABEL: 'hits' },
+        { NAME: 'color1', TYPE: 'color', DEFAULT: [1, 0.35, 0.31, 1], LABEL: 'color 1' },
+        { NAME: 'color2', TYPE: 'color', DEFAULT: [0.96, 0.9, 0.78, 1], LABEL: 'color 2' },
+        { NAME: 'color3', TYPE: 'color', DEFAULT: [0.16, 0.62, 0.56, 1], LABEL: 'color 3' },
+        { NAME: 'lineColor', TYPE: 'color', DEFAULT: [0, 0, 0, 1], LABEL: 'line color' },
+        { NAME: 'ground', TYPE: 'color', DEFAULT: [0, 0, 0, 1], LABEL: 'ground' },
+        { NAME: 'groundOpacity', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 1, LABEL: 'ground opacity' },
+        { NAME: 'clear', TYPE: 'event', LABEL: 'flatten ▸' }
+      ]
+    })}*/`,
+    // The source is dealt among the ones that move by themselves (never the sound,
+    // the sidechain or the drawn line : a dealt layer would lie flat); the
+    // listening and the ground are staging.
+    curated: {
+      source: [2, 4], copies: [24, 90], delay: [0.02, 0.12], speed: [0.5, 1.5], detail: [0.2, 0.8], taper: [0.3, 0.9], row: [0.5, 0.5],
+      amp: [0.12, 0.3], spacing: [0.35, 0.7], tilt: [0.3, 0.9], baseline: [0.06, 0.2], width: [0.7, 1.2], shift: [-0.3, 0.3], line: [0.8, 2.2],
+      look: [0, 2], count: [1, 3], colorFlow: [0, 1], mirror: [0, 1], direction: [0, 0], fog: [0, 0.5], relax: [0.3, 0.3], hits: [0, 0], groundOpacity: [1, 1]
+    }
+  },
+  {
+    // Native (engine/HyperspaceSource.ts + polytopes.ts + lineStage.ts) : objects
+    // of four, five and six dimensions turning in every plane, projected to 3D and
+    // drawn as glowing lines or lit tubes.
+    id: 'gen-hyperspace',
+    name: 'Hyperspace',
+    category: 'Generator',
+    native: true,
+    dice: true,
+    source: `/*${JSON.stringify({
+      DESCRIPTION:
+        'Hyperspace : objects of four, five and six dimensions, turning in every plane of their space at once and projected down to 3D, then to the screen. The SHAPE is the n-cube, the n-simplex, the cross-polytope, the 24-cell, the 120-cell, the 600-cell or a Clifford torus. DIMENSION is a dial : the cube grows from a segment (1) to a square, a cube, the tesseract (4), the 5-cube and the 6-cube, the new corners sliding out of the old ones. Each plane turns at its own speed (XY to WV, SIXTH for the five planes of the sixth axis), SPIN scales them all and the sound can drive them (AUDIO : one band per plane). TURN INSIDE OUT turns it a quarter turn through w (the tesseract\'s inner cube comes outside), on the button, the beat or the sound\'s hits; dragging on the preview turns it in x-w and y-w. PROJECTION : a perspective from 4D (LENS), the stereographic one (the edges BENT onto the sphere come out as circles) or a flat drop. Edges, vertices and faces, glowing lines or lit tubes, colored by edge direction, by depth in w or in the room, with trails and echoes. SIDECHAIN : another layer colors the lines.',
+      CATEGORIES: ['Generator', 'Geometry'],
+      INPUTS: [
+        { NAME: 'shape', TYPE: 'long', VALUES: [0, 1, 2, 3, 4, 5, 6], LABELS: ['n-cube', 'n-simplex', 'cross-polytope', '24-cell', '120-cell', '600-cell', 'Clifford torus'], DEFAULT: 0, LABEL: 'shape' },
+        { NAME: 'dimension', TYPE: 'float', MIN: 1, MAX: 6, DEFAULT: 4, LABEL: 'dimension' },
+        { NAME: 'project', TYPE: 'long', VALUES: [0, 1, 2], LABELS: ['perspective', 'stereographic', 'flat'], DEFAULT: 0, LABEL: 'projection' },
+        { NAME: 'lens', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.5, LABEL: 'lens (n-D)' },
+        { NAME: 'bend', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0, LABEL: 'bend' },
+        { NAME: 'turn', TYPE: 'event', LABEL: 'turn inside out ▸' },
+        { NAME: 'turnPlane', TYPE: 'long', VALUES: [0, 1, 2, 3], LABELS: ['x-w', 'y-w', 'z-w', 'w-v'], DEFAULT: 0, LABEL: 'turn plane' },
+        { NAME: 'turnTime', TYPE: 'float', MIN: 0.1, MAX: 4, DEFAULT: 1.2, LABEL: 'turn time (s)' },
+        { NAME: 'turnSync', TYPE: 'long', VALUES: [0, 1, 2, 3, 4, 5], LABELS: ['off', 'beat', '2 beats', 'bar', '2 bars', '4 bars'], DEFAULT: 0, LABEL: 'turn on' },
+        { NAME: 'hits', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0, LABEL: 'hits turn it' },
+        { NAME: 'spin', TYPE: 'float', MIN: 0, MAX: 3, DEFAULT: 1, LABEL: 'spin' },
+        { NAME: 'xy', TYPE: 'float', MIN: -1, MAX: 1, DEFAULT: 0, LABEL: 'x-y' },
+        { NAME: 'xz', TYPE: 'float', MIN: -1, MAX: 1, DEFAULT: 0.15, LABEL: 'x-z' },
+        { NAME: 'yz', TYPE: 'float', MIN: -1, MAX: 1, DEFAULT: 0, LABEL: 'y-z' },
+        { NAME: 'xw', TYPE: 'float', MIN: -1, MAX: 1, DEFAULT: 0.35, LABEL: 'x-w' },
+        { NAME: 'yw', TYPE: 'float', MIN: -1, MAX: 1, DEFAULT: 0.2, LABEL: 'y-w' },
+        { NAME: 'zw', TYPE: 'float', MIN: -1, MAX: 1, DEFAULT: 0.25, LABEL: 'z-w' },
+        { NAME: 'xv', TYPE: 'float', MIN: -1, MAX: 1, DEFAULT: 0.15, LABEL: 'x-v' },
+        { NAME: 'yv', TYPE: 'float', MIN: -1, MAX: 1, DEFAULT: 0, LABEL: 'y-v' },
+        { NAME: 'zv', TYPE: 'float', MIN: -1, MAX: 1, DEFAULT: 0.1, LABEL: 'z-v' },
+        { NAME: 'wv', TYPE: 'float', MIN: -1, MAX: 1, DEFAULT: 0.2, LABEL: 'w-v' },
+        { NAME: 'sixth', TYPE: 'float', MIN: -1, MAX: 1, DEFAULT: 0.15, LABEL: 'sixth axis' },
+        { NAME: 'audio', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0, LABEL: 'sound turns' },
+        { NAME: 'pulse', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0, LABEL: 'sound swells' },
+        { NAME: 'edges', TYPE: 'float', MIN: 0, MAX: 1.5, DEFAULT: 1, LABEL: 'edges' },
+        { NAME: 'vertices', TYPE: 'float', MIN: 0, MAX: 1.5, DEFAULT: 0.6, LABEL: 'vertices' },
+        { NAME: 'faces', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0, LABEL: 'faces' },
+        { NAME: 'look', TYPE: 'long', VALUES: [0, 1], LABELS: ['glowing lines', 'lit tubes'], DEFAULT: 0, LABEL: 'look' },
+        { NAME: 'width', TYPE: 'float', MIN: 0.3, MAX: 6, DEFAULT: 1.2, LABEL: 'line width' },
+        { NAME: 'dot', TYPE: 'float', MIN: 0.5, MAX: 8, DEFAULT: 2.2, LABEL: 'vertex size' },
+        { NAME: 'glow', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.5, LABEL: 'glow' },
+        { NAME: 'colorBy', TYPE: 'long', VALUES: [0, 1, 2, 3], LABELS: ['edge direction', 'depth in w', 'depth in the room', 'one color'], DEFAULT: 0, LABEL: 'color by' },
+        { NAME: 'palette', TYPE: 'long', VALUES: [0, 1, 2, 3, 4, 5, 6, 7], LABELS: ['neon', 'ice', 'ember', 'phosphor', 'spectrum', 'white', 'dusk', 'sea'], DEFAULT: 0, LABEL: 'palette' },
+        { NAME: 'hue', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0, LABEL: 'hue turn' },
+        { NAME: 'fade', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.5, LABEL: 'far fade' },
+        { NAME: 'trail', TYPE: 'float', MIN: 0, MAX: 0.98, DEFAULT: 0, LABEL: 'trails' },
+        { NAME: 'echo', TYPE: 'float', MIN: 0, MAX: 4, DEFAULT: 0, INTEGER: true, LABEL: 'echoes' },
+        { NAME: 'echoGap', TYPE: 'float', MIN: 0.02, MAX: 1, DEFAULT: 0.3, LABEL: 'echo gap (s)' },
+        { NAME: 'zoom', TYPE: 'float', MIN: 0.3, MAX: 3, DEFAULT: 1, LABEL: 'zoom' },
+        { NAME: 'tilt', TYPE: 'float', MIN: -1, MAX: 1, DEFAULT: 0.25, LABEL: 'tilt' },
+        { NAME: 'orbit', TYPE: 'float', MIN: -1, MAX: 1, DEFAULT: 0, LABEL: 'orbit' },
+        { NAME: 'side', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0, LABEL: 'sidechain colors' },
+        { NAME: 'ground', TYPE: 'color', DEFAULT: [0, 0, 0, 1], LABEL: 'ground' }
+      ]
+    })}*/`,
+    // The turn's triggers (the beat, the hits), the sound and the sidechain are
+    // staging : never dealt. The ground stays near-black (randomize.ts).
+    curated: {
+      shape: [0, 6], dimension: [2.6, 5.4], project: [0, 1], lens: [0.25, 0.8], bend: [0, 0.8], turnPlane: [0, 3], turnTime: [0.6, 2], turnSync: [0, 0],
+      hits: [0, 0], spin: [0.4, 1.6], xy: [-0.3, 0.3], xz: [-0.4, 0.4], yz: [-0.3, 0.3], xw: [-0.7, 0.7], yw: [-0.5, 0.5], zw: [-0.5, 0.5],
+      xv: [-0.4, 0.4], yv: [-0.4, 0.4], zv: [-0.4, 0.4], wv: [-0.5, 0.5], sixth: [-0.4, 0.4], audio: [0, 0], pulse: [0, 0],
+      edges: [0.7, 1.3], vertices: [0, 1], faces: [0, 0.5], look: [0, 1], width: [0.7, 2.4], dot: [1.2, 3.5], glow: [0.2, 0.8],
+      colorBy: [0, 3], palette: [0, 7], hue: [0, 1], fade: [0.2, 0.8], trail: [0, 0.6], echo: [0, 2], echoGap: [0.1, 0.5],
+      zoom: [0.8, 1.4], tilt: [-0.4, 0.5], orbit: [-0.3, 0.3], side: [0, 0]
+    }
+  },
+  {
+    // Native (engine/FoldingChainSource.ts + hilbert.ts + lineStage.ts) : one long
+    // bead-spring chain stepped on the processor, drawn as a smooth curve.
+    id: 'gen-foldchain',
+    name: 'Folding Chain',
+    category: 'Generator',
+    native: true,
+    dice: true,
+    source: `/*${JSON.stringify({
+      DESCRIPTION:
+        'Folding Chain : one long luminous thread in 3D, a chain of beads that coils, tangles and condenses into a compact knot, then unfolds again. Each bead is held to its neighbors (BEND stiffness), no two overlap, and HEAT shakes them all. FOLD picks how it condenses : CRUMPLE (beads that touch stick, a tangled globule), FRACTAL GLOBULE (each stretch of the chain gathers into its own territory of a dense, knot-free ball, after the folded genome) or LOOPS (loop extruders reel it in from both sides into rosettes). It folds and unfolds on the CYCLE, on the beat, or on FOLD and UNFOLD, over EASE seconds; CONDENSE sets how far. Red ACTIVE stretches slide along it and flare with the sound (one band each) and on its hits; FLARE SWEEP sends one down the whole chain. The sound\'s level can heat it. Drag on the preview to pull the chain. Drawn as glowing lines or lit tubes, the colors running along it in BANDS. SIDECHAIN : another layer colors the thread.',
+      CATEGORIES: ['Generator', 'Geometry'],
+      INPUTS: [
+        { NAME: 'beads', TYPE: 'float', MIN: 128, MAX: 4096, DEFAULT: 1536, INTEGER: true, LABEL: 'beads' },
+        { NAME: 'foldMode', TYPE: 'long', VALUES: [0, 1, 2], LABELS: ['crumple', 'fractal globule', 'loops'], DEFAULT: 1, LABEL: 'fold' },
+        { NAME: 'condense', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.9, LABEL: 'condense' },
+        { NAME: 'cycle', TYPE: 'float', MIN: 0, MAX: 120, DEFAULT: 30, LABEL: 'cycle (s)' },
+        { NAME: 'beatFold', TYPE: 'long', VALUES: [0, 1, 2, 3, 4, 5], LABELS: ['off', 'beat', '2 beats', 'bar', '2 bars', '4 bars'], DEFAULT: 0, LABEL: 'fold on' },
+        { NAME: 'ease', TYPE: 'float', MIN: 0.2, MAX: 20, DEFAULT: 6, LABEL: 'ease (s)' },
+        { NAME: 'fold', TYPE: 'event', LABEL: 'fold ▸' },
+        { NAME: 'unfold', TYPE: 'event', LABEL: 'unfold ▸' },
+        { NAME: 'reseed', TYPE: 'event', LABEL: 'new chain ▸' },
+        { NAME: 'stiffness', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.35, LABEL: 'bend' },
+        { NAME: 'heat', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.3, LABEL: 'heat' },
+        { NAME: 'audioHeat', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0, LABEL: 'sound heats' },
+        { NAME: 'speed', TYPE: 'float', MIN: 0, MAX: 2, DEFAULT: 1, LABEL: 'speed' },
+        { NAME: 'pull', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.6, LABEL: 'pointer pull' },
+        { NAME: 'active', TYPE: 'float', MIN: 0, MAX: 12, DEFAULT: 3, INTEGER: true, LABEL: 'active stretches' },
+        { NAME: 'activeLen', TYPE: 'float', MIN: 0.005, MAX: 0.3, DEFAULT: 0.04, LABEL: 'stretch length' },
+        { NAME: 'activeSpeed', TYPE: 'float', MIN: 0, MAX: 2, DEFAULT: 0.4, LABEL: 'stretch slide' },
+        { NAME: 'flare', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.5, LABEL: 'flare' },
+        { NAME: 'audio', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0, LABEL: 'sound flares' },
+        { NAME: 'hits', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0, LABEL: 'hits flare' },
+        { NAME: 'sweep', TYPE: 'event', LABEL: 'flare sweep ▸' },
+        { NAME: 'activeColor', TYPE: 'color', DEFAULT: [1, 0.23, 0.16, 1], LABEL: 'active color' },
+        { NAME: 'look', TYPE: 'long', VALUES: [0, 1], LABELS: ['glowing line', 'lit tube'], DEFAULT: 1, LABEL: 'look' },
+        { NAME: 'width', TYPE: 'float', MIN: 0.3, MAX: 8, DEFAULT: 2.4, LABEL: 'width' },
+        { NAME: 'smooth', TYPE: 'float', MIN: 1, MAX: 4, DEFAULT: 3, INTEGER: true, LABEL: 'smoothness' },
+        { NAME: 'glow', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.4, LABEL: 'glow' },
+        { NAME: 'brightness', TYPE: 'float', MIN: 0, MAX: 2, DEFAULT: 1, LABEL: 'brightness' },
+        { NAME: 'palette', TYPE: 'long', VALUES: [0, 1, 2, 3, 4, 5, 6, 7], LABELS: ['neon', 'ice', 'ember', 'phosphor', 'spectrum', 'white', 'dusk', 'sea'], DEFAULT: 7, LABEL: 'palette' },
+        { NAME: 'bands', TYPE: 'float', MIN: 1, MAX: 12, DEFAULT: 3, LABEL: 'color bands' },
+        { NAME: 'hue', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0, LABEL: 'hue turn' },
+        { NAME: 'fade', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.5, LABEL: 'far fade' },
+        { NAME: 'trail', TYPE: 'float', MIN: 0, MAX: 0.98, DEFAULT: 0, LABEL: 'trails' },
+        { NAME: 'zoom', TYPE: 'float', MIN: 0.3, MAX: 3, DEFAULT: 1, LABEL: 'zoom' },
+        { NAME: 'tilt', TYPE: 'float', MIN: -1, MAX: 1, DEFAULT: 0.2, LABEL: 'tilt' },
+        { NAME: 'orbit', TYPE: 'float', MIN: -1, MAX: 1, DEFAULT: 0.15, LABEL: 'orbit' },
+        { NAME: 'side', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0, LABEL: 'sidechain colors' },
+        { NAME: 'ground', TYPE: 'color', DEFAULT: [0, 0, 0, 1], LABEL: 'ground' }
+      ]
+    })}*/`,
+    // The bead count, the triggers and the sound are staging : never dealt.
+    curated: {
+      beads: [1024, 2048], foldMode: [0, 2], condense: [0.7, 1], cycle: [16, 50], beatFold: [0, 0], ease: [3, 9], stiffness: [0.1, 0.7],
+      heat: [0.1, 0.5], audioHeat: [0, 0], speed: [0.7, 1.3], pull: [0.6, 0.6], active: [0, 6], activeLen: [0.015, 0.08], activeSpeed: [0.1, 0.8],
+      flare: [0.3, 0.8], audio: [0, 0], hits: [0, 0], look: [0, 1], width: [0.8, 3.5], smooth: [2, 3], glow: [0.2, 0.7], brightness: [0.8, 1.3],
+      palette: [0, 7], bands: [1, 6], hue: [0, 1], fade: [0.2, 0.7], trail: [0, 0.4], zoom: [0.9, 1.3], tilt: [-0.4, 0.5], orbit: [-0.3, 0.3], side: [0, 0]
+    }
+  },
+  {
     // Native (engine/StampSource.ts) : one copy per note, hit, beat, click or OSC
     // message, every copy an instance of one quad drawn from its age (thousands in
     // one draw); a frozen copy's picture grabbed into a texture array as it lands.
@@ -2256,6 +2565,89 @@ export const GENERATORS: IsfShader[] = [
       picture: [0, 0], shape: [0, 5], size: [0.06, 0.35], sizeVary: [0.1, 0.7], rotate: [-1, 1], rotVary: [0, 0.6], soft: [0, 0.4], pop: [0.1, 0.6],
       hueVary: [0, 0.5], tint: [0, 0.6], pitchTo: [0, 2], velTo: [0, 3], opacity: [0.7, 1], blend: [0, 0], cap: [300, 1200], life: [0, 20],
       drift: [0, 0.4], fall: [-0.3, 0.5], spin: [0, 0.3], shrink: [0, 0.5], showcase: [0, 0]
+    }
+  },
+  {
+    // Native (engine/SpecimenSource.ts) : a surface sampler. A picture of a surface
+    // (a scan, a phone photo, or another layer) played as a sampler plays a sound :
+    // a window (the loop) filling the frame as the view, tiles, a weave or grains,
+    // travelling across the picture; the texture flowing along its own grain, down
+    // its relief, round slow eddies and the arrows drawn, a painted mask keeping the
+    // rest still; lit from its own relief. DRIFT scales every automatic movement.
+    id: 'gen-specimen',
+    name: 'Specimen',
+    category: 'Generator',
+    native: true,
+    dice: true, // (its sample surfaces need no picture : a lit ground, measured 12-05)
+    source: `/*${JSON.stringify({
+      DESCRIPTION:
+        'Specimen : a surface played like a sample. Open a picture (a scan, a phone photo of a wall, bark, fabric, paper; with none, a sample surface) or a folder of them (the BANK), or READ another layer. EVEN takes out the flash, the dark corners and the shadow of the hand, and the four CORNERS straighten a photo taken at an angle. A WINDOW of it (its place and SIZE, from a few millimetres of the surface to the whole sheet) is the loop, and FILL says how it covers the frame : the window itself, as TILES (plain or mirrored : a visible micro-loop), as a WEAVE of soft patches with no repeat in sight, or as GRAINS that are born and die, each picked around the window (SPREAD) and turned (TURN). TRAVEL is the playhead : the window drifts, wanders, sweeps or hops to another place (every HOP seconds or in time with the beat), BREATHE swells and shrinks it. Inside, the surface FLOWS : ALONG its own grain (its fibres, scratches, cracks), DOWNHILL on its relief, round slow EDDIES (SWIRL), and along the arrows you draw on the preview; it loops every LOOP seconds with no smear, and EVOLVE moves where each loop starts. Paint a MASK on the preview (or keep the bright or the dark parts still) and only that part moves : a cinemagraph made from a still. RELIEF lights the surface from its own shading, the light turning slowly (ORBIT). DRIFT scales every automatic movement at once : at 0 everything holds where you put it, at 1 it wanders twice as far. SHOW the relief in grays to raise it in Terrain or the Point Cloud.',
+      CATEGORIES: ['Generator', 'Organic'],
+      INPUTS: [
+        { NAME: 'read', TYPE: 'long', VALUES: [0, 1], LABELS: ['its picture', 'another layer'], DEFAULT: 0, LABEL: 'read' },
+        { NAME: 'sample', TYPE: 'long', VALUES: [0, 1, 2, 3, 4, 5, 6, 7], LABELS: ['bark', 'gravel', 'rock', 'fabric', 'wood', 'ground', 'bricks', 'lava'], DEFAULT: 0, LABEL: 'sample surface' },
+        { NAME: 'scan', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0, LABEL: 'bank' },
+        { NAME: 'next', TYPE: 'event', LABEL: 'next scan ▸' },
+        { NAME: 'every', TYPE: 'float', MIN: 0, MAX: 120, DEFAULT: 0, LABEL: 'change every (s)' },
+        { NAME: 'fade', TYPE: 'float', MIN: 0, MAX: 8, DEFAULT: 1.5, LABEL: 'fade (s)' },
+        { NAME: 'even', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.6, LABEL: 'even the light' },
+        { NAME: 'cornerTL', TYPE: 'point2D', MIN: [0, 0], MAX: [1, 1], DEFAULT: [0, 1], LABEL: 'corner top left' },
+        { NAME: 'cornerTR', TYPE: 'point2D', MIN: [0, 0], MAX: [1, 1], DEFAULT: [1, 1], LABEL: 'corner top right' },
+        { NAME: 'cornerBR', TYPE: 'point2D', MIN: [0, 0], MAX: [1, 1], DEFAULT: [1, 0], LABEL: 'corner bottom right' },
+        { NAME: 'cornerBL', TYPE: 'point2D', MIN: [0, 0], MAX: [1, 1], DEFAULT: [0, 0], LABEL: 'corner bottom left' },
+        { NAME: 'winX', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.5, LABEL: 'window x' },
+        { NAME: 'winY', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.5, LABEL: 'window y' },
+        { NAME: 'size', TYPE: 'float', MIN: 0.005, MAX: 1, DEFAULT: 0.25, LABEL: 'window size' },
+        { NAME: 'fill', TYPE: 'long', VALUES: [0, 1, 2, 3, 4], LABELS: ['the window', 'tiles', 'mirrored tiles', 'weave', 'grains'], DEFAULT: 3, LABEL: 'fill' },
+        { NAME: 'tile', TYPE: 'float', MIN: 0.03, MAX: 4, DEFAULT: 0.5, LABEL: 'tile size' },
+        { NAME: 'spread', TYPE: 'float', MIN: 0, MAX: 4, DEFAULT: 0.6, LABEL: 'spread' },
+        { NAME: 'turn', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.15, LABEL: 'turn' },
+        { NAME: 'life', TYPE: 'float', MIN: 0.2, MAX: 60, DEFAULT: 4, LABEL: 'grain life (s)' },
+        { NAME: 'density', TYPE: 'float', MIN: 0.3, MAX: 4, DEFAULT: 1, LABEL: 'grain density' },
+        { NAME: 'seed', TYPE: 'float', MIN: 0, MAX: 9999, DEFAULT: 1, LABEL: 'seed', INTEGER: true },
+        { NAME: 'reshuffle', TYPE: 'event', LABEL: 'reshuffle ▸' },
+        { NAME: 'travel', TYPE: 'long', VALUES: [0, 1, 2, 3, 4], LABELS: ['still', 'drift', 'wander', 'sweep', 'hop'], DEFAULT: 2, LABEL: 'travel' },
+        { NAME: 'pace', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.3, LABEL: 'pace' },
+        { NAME: 'heading', TYPE: 'float', MIN: -3.1416, MAX: 3.1416, DEFAULT: 0.6, LABEL: 'heading' },
+        { NAME: 'hop', TYPE: 'float', MIN: 0.2, MAX: 30, DEFAULT: 4, LABEL: 'hop every (s)' },
+        { NAME: 'sync', TYPE: 'long', VALUES: [0, 1, 2, 3, 4, 5, 6], LABELS: ['free', '1/16', '1/8', 'beat', '2 beats', 'bar', '2 bars'], DEFAULT: 0, LABEL: 'hop sync' },
+        { NAME: 'breathe', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0, LABEL: 'breathe' },
+        { NAME: 'drift', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.5, LABEL: 'drift' },
+        { NAME: 'flow', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.5, LABEL: 'flow' },
+        { NAME: 'speed', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.3, LABEL: 'flow speed' },
+        { NAME: 'loop', TYPE: 'float', MIN: 0.5, MAX: 30, DEFAULT: 4, LABEL: 'loop (s)' },
+        { NAME: 'along', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.6, LABEL: 'along the grain' },
+        { NAME: 'downhill', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.3, LABEL: 'downhill' },
+        { NAME: 'swirl', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.2, LABEL: 'swirl' },
+        { NAME: 'eddy', TYPE: 'float', MIN: 0.03, MAX: 2, DEFAULT: 0.35, LABEL: 'eddy size' },
+        { NAME: 'evolve', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.3, LABEL: 'evolve' },
+        { NAME: 'draw', TYPE: 'long', VALUES: [0, 1, 2], LABELS: ['arrows', 'paint the mask', 'erase the mask'], DEFAULT: 0, LABEL: 'the pointer draws' },
+        { NAME: 'brush', TYPE: 'float', MIN: 0.005, MAX: 0.5, DEFAULT: 0.08, LABEL: 'mask brush' },
+        { NAME: 'reach', TYPE: 'float', MIN: 0.02, MAX: 0.6, DEFAULT: 0.12, LABEL: 'arrow reach' },
+        { NAME: 'arrows', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 1, LABEL: 'arrows' },
+        { NAME: 'mask', TYPE: 'long', VALUES: [0, 1, 2], LABELS: ['painted only', 'bright parts move', 'dark parts move'], DEFAULT: 0, LABEL: 'what moves' },
+        { NAME: 'invert', TYPE: 'bool', DEFAULT: false, LABEL: 'invert the mask' },
+        { NAME: 'undo', TYPE: 'event', LABEL: 'undo stroke ▸' },
+        { NAME: 'clear', TYPE: 'event', LABEL: 'clear drawing ▸' },
+        { NAME: 'relief', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.3, LABEL: 'relief' },
+        { NAME: 'lightAngle', TYPE: 'float', MIN: -3.1416, MAX: 3.1416, DEFAULT: 2.36, LABEL: 'light angle' },
+        { NAME: 'lightHeight', TYPE: 'float', MIN: 0.05, MAX: 1.5, DEFAULT: 0.6, LABEL: 'light height' },
+        { NAME: 'orbit', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.15, LABEL: 'light orbit' },
+        { NAME: 'show', TYPE: 'long', VALUES: [0, 1, 2, 3], LABELS: ['the picture', 'relief (grays)', 'the flow', 'what moves'], DEFAULT: 0, LABEL: 'show' },
+        { NAME: 'saturation', TYPE: 'float', MIN: 0, MAX: 2, DEFAULT: 1, LABEL: 'saturation' },
+        { NAME: 'brightness', TYPE: 'float', MIN: 0, MAX: 3, DEFAULT: 1, LABEL: 'brightness' },
+        { NAME: 'contrast', TYPE: 'float', MIN: 0, MAX: 3, DEFAULT: 1, LABEL: 'contrast' }
+      ]
+    })}*/`,
+    // The picture, its corners, the bank and what the pointer draws are staging :
+    // never dealt. Show stays the picture.
+    curated: {
+      read: [0, 0], sample: [0, 7], scan: [0, 0], every: [0, 0], fade: [1, 3], even: [0.4, 0.8],
+      winX: [0.25, 0.75], winY: [0.25, 0.75], size: [0.05, 0.5], fill: [0, 4], tile: [0.2, 1.2], spread: [0.2, 1.5], turn: [0, 0.5],
+      life: [2, 10], density: [0.7, 1.8], seed: [0, 9999], travel: [0, 4], pace: [0.1, 0.6], heading: [-3.1416, 3.1416], hop: [2, 10], sync: [0, 0],
+      breathe: [0, 0.4], drift: [0.3, 0.8], flow: [0.15, 0.7], speed: [0.1, 0.5], loop: [2, 6], along: [0.2, 1], downhill: [0, 0.5], swirl: [0, 0.4],
+      eddy: [0.15, 0.8], evolve: [0.1, 0.6], draw: [0, 0], brush: [0.08, 0.08], reach: [0.12, 0.12], arrows: [1, 1], mask: [0, 0],
+      relief: [0, 0.7], lightAngle: [-3.1416, 3.1416], lightHeight: [0.3, 0.9], orbit: [0, 0.4], show: [0, 0], saturation: [0.7, 1.3], brightness: [0.9, 1.2], contrast: [0.9, 1.3]
     }
   },
   {
@@ -2712,6 +3104,68 @@ export const GENERATORS: IsfShader[] = [
       tool: [0, 0], width: [0.05, 0.25], bend: [0.5, 0.5], colorPick: [0, 0], groundOp: [1, 1],
       sides: [0.3, 0.85], along: [0.2, 0.7], breathe: [0.05, 0.3], reach: [0.4, 0.7], soften: [0.05, 0.35], linger: [0.1, 0.4], detail: [1, 1],
       darkness: [0.15, 0.45], matte: [0.35, 0.75], bands: [0, 0], grain: [0.15, 0.4], audio: [0, 0]
+    }
+  },
+  {
+    // Native (engine/CellsSource.ts) : a mass of cells that feeds, splits and folds, grown
+    // on the graphics card : cells linked into a sheet (or a line), spring / planar / bulge
+    // forces, repulsion, food from light, chance, sound or a picture, splitting past a
+    // threshold with the daughter taking one side's links.
+    // third-party: Cellular Forms (Lomas 2014)
+    id: 'gen-cells',
+    name: 'Dividing Cells',
+    category: 'Generator',
+    native: true,
+    dice: true,
+    source: `/*${JSON.stringify({
+      DESCRIPTION:
+        'Dividing Cells : a mass of cells that feeds, splits and folds into coral, gut and brain forms. Each cell is linked to the cells it touches, in a closed sheet (MASS) or a closed line (MEMBRANE). Every moment each one moves part of the way toward its links\' rest length (SPRING), the flat place among them (PLANAR) and out along the sheet where its links are squeezed (BULGE), and is pushed off by any cell inside REACH it is not linked to (REPEL). Each cell gathers food (FEED FROM : by chance, from the LIGHT that reaches it, from the sound, or from the brightness of the layer picked as SIDECHAIN where the cell shows) and shares it along its links (SHARE FOOD); past SPLIT AT it splits in two, the daughter taking the links on one side. Fed by the light, the mass buds toward it : drag on the preview to move the light, or set LIGHT. The sound\'s hits feed every cell at once (HITS FEED) and make them throb. When it reaches MAX CELLS it holds, then fades and starts again from a small seed (WHEN FULL), or keeps settling. Drawn as lit balls or a smooth sheet in the same light, with its shadow, or as an X-RAY of the whole mass; the camera orbits it.',
+      CATEGORIES: ['Generator', 'Organic'],
+      INPUTS: [
+        { NAME: 'form', TYPE: 'long', VALUES: [0, 1], LABELS: ['mass', 'membrane'], DEFAULT: 0, LABEL: 'form' },
+        { NAME: 'feed', TYPE: 'long', VALUES: [0, 1, 2, 3], LABELS: ['chance', 'light', 'sound', 'picture'], DEFAULT: 1, LABEL: 'feed from' },
+        { NAME: 'growth', TYPE: 'float', MIN: 0, MAX: 3, DEFAULT: 1, LABEL: 'growth' },
+        { NAME: 'split', TYPE: 'float', MIN: 0.3, MAX: 3, DEFAULT: 1, LABEL: 'split at' },
+        { NAME: 'share', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.3, LABEL: 'share food' },
+        { NAME: 'hits', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.5, LABEL: 'hits feed' },
+        { NAME: 'maxCells', TYPE: 'float', MIN: 2, MAX: 500, DEFAULT: 150, INTEGER: true, LABEL: 'max cells (K)' },
+        { NAME: 'cycle', TYPE: 'long', VALUES: [0, 1], LABELS: ['start again', 'hold'], DEFAULT: 0, LABEL: 'when full' },
+        { NAME: 'hold', TYPE: 'float', MIN: 2, MAX: 60, DEFAULT: 10, LABEL: 'hold (s)' },
+        { NAME: 'freeze', TYPE: 'bool', DEFAULT: false, LABEL: 'freeze' },
+        { NAME: 'reseed', TYPE: 'event', LABEL: 'new seed ▸' },
+        { NAME: 'spring', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.35, LABEL: 'spring' },
+        { NAME: 'planar', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.12, LABEL: 'planar' },
+        { NAME: 'bulge', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.2, LABEL: 'bulge' },
+        { NAME: 'repel', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.5, LABEL: 'repel' },
+        { NAME: 'reach', TYPE: 'float', MIN: 0.8, MAX: 2, DEFAULT: 1.3, LABEL: 'reach' },
+        { NAME: 'jitter', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.15, LABEL: 'jitter' },
+        { NAME: 'flat', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 1, LABEL: 'keep flat' },
+        { NAME: 'light', TYPE: 'point2D', DEFAULT: [0.32, 0.88], MIN: [0, 0], MAX: [1, 1], LABEL: 'light' },
+        { NAME: 'shadow', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.7, LABEL: 'shadow' },
+        { NAME: 'look', TYPE: 'long', VALUES: [0, 1], LABELS: ['balls', 'sheet'], DEFAULT: 0, LABEL: 'cells as' },
+        { NAME: 'material', TYPE: 'long', VALUES: [0, 1, 2, 3], LABELS: ['wax', 'clay', 'wet', 'x-ray'], DEFAULT: 0, LABEL: 'material' },
+        { NAME: 'palette', TYPE: 'long', VALUES: [0, 1, 2, 3, 4, 5, 6], LABELS: ['flesh', 'sea', 'bone', 'moss', 'ember', 'ink', 'orchid'], DEFAULT: 0, LABEL: 'palette' },
+        { NAME: 'colorBy', TYPE: 'long', VALUES: [0, 1, 2, 3], LABELS: ['generation', 'food', 'age', 'picture'], DEFAULT: 0, LABEL: 'color by' },
+        { NAME: 'size', TYPE: 'float', MIN: 0.4, MAX: 2, DEFAULT: 1, LABEL: 'cell size' },
+        { NAME: 'rim', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.3, LABEL: 'rim light' },
+        { NAME: 'throb', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.35, LABEL: 'throb on hits' },
+        { NAME: 'glow', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.35, LABEL: 'back glow' },
+        { NAME: 'ground', TYPE: 'color', DEFAULT: [0, 0, 0, 1], LABEL: 'ground' },
+        { NAME: 'turn', TYPE: 'float', MIN: -1, MAX: 1, DEFAULT: 0, LABEL: 'turn' },
+        { NAME: 'tilt', TYPE: 'float', MIN: -1, MAX: 1, DEFAULT: 0.15, LABEL: 'tilt' },
+        { NAME: 'zoom', TYPE: 'float', MIN: 0.3, MAX: 3, DEFAULT: 1, LABEL: 'zoom' },
+        { NAME: 'spin', TYPE: 'float', MIN: -1, MAX: 1, DEFAULT: 0.12, LABEL: 'spin' },
+        { NAME: 'sway', TYPE: 'float', MIN: 0, MAX: 1, DEFAULT: 0.3, LABEL: 'sway' }
+      ]
+    })}*/`,
+    // The dice keep it in reach of 60 fps and in its organic range; the form, the feed and
+    // what happens when full are staging (its presets move them). The palette and the
+    // ground roll through its presets.
+    curated: {
+      form: [0, 1], feed: [0, 1], growth: [0.8, 1.6], split: [0.8, 1.3], share: [0.05, 0.5], hits: [0.3, 0.7], maxCells: [30, 120], cycle: [0, 0], hold: [6, 14],
+      spring: [0.25, 0.5], planar: [0.05, 0.2], bulge: [0.1, 0.35], repel: [0.35, 0.7], reach: [1.1, 1.5], jitter: [0.05, 0.3], flat: [0.7, 1],
+      shadow: [0.4, 0.85], look: [0, 1], material: [0, 2], colorBy: [0, 2], size: [0.85, 1.2], rim: [0.15, 0.5], throb: [0.2, 0.5], glow: [0.2, 0.5],
+      turn: [-0.3, 0.3], tilt: [-0.1, 0.35], zoom: [0.85, 1.2], spin: [-0.2, 0.2], sway: [0.15, 0.5]
     }
   },
   {

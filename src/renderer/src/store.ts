@@ -1292,11 +1292,11 @@ const HAND_LOG_NUMBERS = 200000
 function withClearedHandOps(src: SourceSlot, name: string, value: number | number[], prev?: number | number[]): SourceSlot {
   // Living Brushes' `undo stroke ▸` takes back the last stroke drawn by hand (one undo
   // step, like Ctrl+Z), on the rising edge only
-  if (name === 'undo' && src.shaderId === 'gen-brushes' && src.handOps?.length) {
+  if (name === 'undo' && (src.shaderId === 'gen-brushes' || src.shaderId === 'gen-specimen') && src.handOps?.length) {
     if (!(typeof value === 'number' && value >= 0.5) || (typeof prev === 'number' && prev >= 0.5)) return src
     return { ...src, handOps: src.handOps.slice(0, -1) }
   }
-  if (name !== 'clear' || (src.shaderId !== 'gen-marble' && src.shaderId !== 'gen-relief' && src.shaderId !== 'gen-brushes' && src.shaderId !== 'gen-diffuse') || !src.handOps?.length) return src
+  if (name !== 'clear' || (src.shaderId !== 'gen-marble' && src.shaderId !== 'gen-relief' && src.shaderId !== 'gen-brushes' && src.shaderId !== 'gen-diffuse' && src.shaderId !== 'gen-specimen') || !src.handOps?.length) return src
   if (!(typeof value === 'number' && value >= 0.5)) return src
   return { ...src, handOps: [] }
 }
@@ -1399,6 +1399,11 @@ export function normalizeComposition(c: CompositionState): CompositionState {
     })(),
     // a binding's shaping, checked (a hand-edited file, an older or newer one)
     modMatrix: (c.modMatrix ?? []).map((a) => {
+      // a trigger's re-fire floor : a number of ms (250..60000), or none
+      if (a.every !== undefined && !(typeof a.every === 'number' && Number.isFinite(a.every))) {
+        const { every: _bad, ...ok } = a
+        a = ok
+      } else if (a.every !== undefined) a = { ...a, every: Math.max(250, Math.min(60000, a.every)) }
       if (!a.shape) return a
       const shape = sanitizeModShape(a.shape, a.mod)
       const { shape: _old, ...rest } = a
@@ -1552,7 +1557,7 @@ function buildThemeComposition(theme: Theme, clips: CollageClips | null): Compos
       slot.collagePool = clips.pool
     }
     // (a new empty log is a blank page : Generate over a Relief starts a new drawing)
-    if (id === 'gen-relief' || id === 'gen-brushes' || id === 'gen-diffuse') slot.handOps = []
+    if (id === 'gen-relief' || id === 'gen-brushes' || id === 'gen-diffuse' || id === 'gen-specimen') slot.handOps = []
     if (id === 'gen-text') {
       slot.text = pickLines(theme.words)
       // Half the time another layer fills the letters : the type becomes a window.
@@ -2046,6 +2051,8 @@ interface StoreState {
   randomizeModulation: (candidates: ModTarget[], addNew: boolean) => boolean
   removeAssignment: (id: string) => void
   setAssignmentDepth: (id: string, depth: number) => void
+  /** A trigger binding's re-fire floor in ms (a dice, a Vary); undefined : the default. */
+  setAssignmentEvery: (id: string, ms: number | undefined) => void
   toggleAssignmentMuted: (id: string) => void
   setAssignmentMode: (id: string, mode: ModMode) => void
   // The binding's shaping (combine, threshold, integrate) : a patch over what it
@@ -3802,6 +3809,21 @@ export const useStore = create<StoreState>((set, get) => ({
     set((s) => {
       const FILE = 15 // the shape menu's last entry (modelMesh.ts SHAPE_FILE)
       const withFile = (cur: SourceSlot): SourceSlot => {
+        if (cur.shaderId === 'gen-specimen') {
+          // Specimen : a picture (and the pictures beside it : the scan bank) makes it
+          // read the file again, not a layer; forgotten, back to its sample surface
+          const next: SourceSlot = { ...cur, inputs: { ...cur.inputs, ...(file ? { read: 0 } : {}) } }
+          if (file) {
+            next.modelPath = file.path
+            next.modelName = file.name
+            next.modelFiles = file.files
+          } else {
+            delete next.modelPath
+            delete next.modelName
+            delete next.modelFiles
+          }
+          return next
+        }
         if (cur.shaderId === 'gen-stamp') {
           // Stamp : a picture file sets its PICTURE to the file; forgotten, back to shapes
           const STAMP_FILE = 3 // (StampSource.ts SRC_FILE)
@@ -4937,6 +4959,20 @@ export const useStore = create<StoreState>((set, get) => ({
         modMatrix: s.composition.modMatrix.map((a) =>
           a.id === id ? { ...a, depth: Math.max(-10, Math.min(10, depth)) } : a
         )
+      }
+    })),
+  setAssignmentEvery: (id, ms) =>
+    set((s) => ({
+      composition: {
+        ...s.composition,
+        modMatrix: s.composition.modMatrix.map((a) => {
+          if (a.id !== id) return a
+          if (ms === undefined || !Number.isFinite(ms)) {
+            const { every: _e, ...rest } = a
+            return rest
+          }
+          return { ...a, every: Math.max(250, Math.min(60000, Math.round(ms))) }
+        })
       }
     })),
   setAssignmentMode: (id, mode) =>

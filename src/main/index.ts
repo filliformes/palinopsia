@@ -21,7 +21,7 @@ import {
 import { dirname, join } from 'path'
 import { pathToFileURL } from 'url'
 import { existsSync, readFileSync, writeFileSync } from 'fs'
-import type { Session } from '@shared/types'
+import type { GpuPrefsStatus, Session } from '@shared/types'
 import { PAGE_WINDOW_TITLES } from '@shared/types'
 import { OscSender } from './osc'
 import { OscReceiver, localIPv4s, type OscInMessage } from './osc-receive'
@@ -55,6 +55,7 @@ import { displayHz, samplePerf } from './perf'
 import * as recording from './recording'
 import { installLogging, log, logFrom } from './log'
 import { autostartStatus, removeAutostartNow, setAutostart, WATCHDOG_ARG } from './autostart'
+import { applyGpuPrefs, readGpuPrefs, writeGpuPrefs } from './gpuSandbox'
 
 // Must run before app ready, ONCE (Electron takes one call : a second replaced the
 // first) : opsia-media:// a privileged streaming, fetch-capable scheme (films, sounds,
@@ -97,6 +98,16 @@ app.commandLine.appendSwitch('force_high_performance_gpu')
 // A log of what goes wrong, above all in an unattended installation
 // (<userData>/logs, see log.ts) : main's errors and exceptions, and the windows'.
 installLogging()
+// Faster shader loading (opt-in, off by default : gpuSandbox.ts) : the GPU
+// process without its sandbox, read from userData/gpu.json before app ready.
+const gpuSandboxOff = applyGpuPrefs()
+{
+  const line = gpuSandboxOff
+    ? '[gpu] faster shader loading ON : the GPU sandbox is off for this launch'
+    : '[gpu] GPU sandbox on (faster shader loading off)'
+  console.log(line)
+  log('info', line)
+}
 // After a GPU reset Chromium may blame the page and block WebGL for it : the
 // engine could then never start again without a relaunch. Never block it.
 app.disableDomainBlockingFor3DAPIs()
@@ -352,6 +363,7 @@ const oscReceiver = new OscReceiver()
 const oscquery = new OscQueryServer()
 
 let appQuitting = false
+let relaunchOnQuit = false // the Restart button asked for a new launch after this quit
 let prevRunCrashed = false
 let shutdownComplete = false
 let closeFallback: ReturnType<typeof setTimeout> | null = null
@@ -1254,6 +1266,34 @@ app.whenReady().then(async () => {
   })
   safeHandle('kiosk:autostart', () => autostartStatus())
   safeHandle('kiosk:setAutostart', (_e, on) => setAutostart(!!on))
+  // Faster shader loading (gpuSandbox.ts) : a security setting, so only the
+  // control window's own page sets it (never the output or a page window, never
+  // OSC / MCP / dataflou), and only with a real boolean.
+  const fromControl = (e: unknown): boolean =>
+    !!mainWindow && !mainWindow.isDestroyed() && (e as Electron.IpcMainInvokeEvent | undefined)?.sender === mainWindow.webContents
+  const gpuStatus = (): GpuPrefsStatus => ({
+    ...readGpuPrefs(),
+    active: gpuSandboxOff,
+    // Under `npm run dev` the dev server goes with the app : restart by hand.
+    canRelaunch: !process.env.ELECTRON_RENDERER_URL
+  })
+  safeHandle('gpu:prefs', () => gpuStatus())
+  safeHandle('gpu:setFastShaders', (e, on) => {
+    if (!fromControl(e) || typeof on !== 'boolean') return gpuStatus()
+    if (writeGpuPrefs({ fastShaders: on })) {
+      log('info', `[gpu] faster shader loading turned ${on ? 'ON' : 'OFF'} : applies at the next launch`)
+    }
+    return gpuStatus()
+  })
+  // Restart the app (same arguments). Quits through the usual Save-changes
+  // prompt : the relaunch is only registered once the quit really happens
+  // (will-quit), so a cancelled prompt leaves the app running, no restart pending.
+  safeHandle('app:relaunch', (e) => {
+    if (!fromControl(e) || process.env.ELECTRON_RENDERER_URL) return false
+    relaunchOnQuit = true
+    app.quit()
+    return true
+  })
   safeHandle('kiosk:exit', () => { exitKiosk(); return true })
   safeHandle('kiosk:targetDisplay', () => kioskTargetDisplay().id)
   // The engine could not get WebGL at all : an installation relaunches (after 5 s).
@@ -1334,6 +1374,7 @@ app.whenReady().then(async () => {
     }
   })
   safeHandle('app:close-cancel', () => {
+    relaunchOnQuit = false
     if (closeFallback) {
       clearTimeout(closeFallback)
       closeFallback = null
@@ -1379,4 +1420,8 @@ app.on('before-quit', (e) => {
     mainWindow.close()
   }
 })
-app.on('will-quit', shutdown)
+app.on('will-quit', () => {
+  shutdown()
+  // The Restart button (app:relaunch) : start again once this one has quit.
+  if (relaunchOnQuit) app.relaunch()
+})

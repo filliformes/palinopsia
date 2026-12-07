@@ -460,6 +460,52 @@ export function audioForCollage(src: string): Promise<{ ok: boolean; path?: stri
 // the performer reaches for a clip it imports instantly. Fire-and-forget.
 const VIDEO_EXTS = /\.(mp4|m4v|mov|dxv|webm|mkv|avi|mpg|mpeg|mxf|m2v)$/i
 export const AUDIO_EXTS = /\.(wav|mp3|flac|ogg|oga|opus|aac|m4a|aif|aiff|wma|caf)$/i
+// Pictures (Specimen's scan bank) : what the renderer decodes itself, and what is
+// converted once to a PNG copy (a scanner's TIFF, a phone's HEIC).
+export const PICTURE_EXTS = /\.(png|jpe?g|webp|bmp|gif|tiff?|heic|heif)$/i
+const NATIVE_PICTURE = /\.(png|jpe?g|webp|bmp|gif)$/i
+const pictureInflight = new Map<string, Promise<{ ok: boolean; path?: string; error?: string }>>()
+
+/** A picture the renderer can decode : the file itself, or its PNG copy, made
+ *  once in the cache (keyed by path, size and date, like the video copies). */
+export function pictureForSpecimen(src: string): Promise<{ ok: boolean; path?: string; error?: string }> {
+  if (NATIVE_PICTURE.test(src)) return Promise.resolve({ ok: true, path: src })
+  if (!PICTURE_EXTS.test(src)) return Promise.resolve({ ok: false, error: 'not a picture' })
+  let out: string
+  try {
+    const st = statSync(src)
+    const key = createHash('sha1').update(`${src}|${st.size}|${st.mtimeMs}|pic1`).digest('hex').slice(0, 20)
+    const dir = videoCacheDir()
+    mkdirSync(dir, { recursive: true })
+    out = join(dir, `${key}.p.png`)
+  } catch (e) {
+    return Promise.resolve({ ok: false, error: (e as Error).message })
+  }
+  if (existsSync(out) && statSync(out).size > 0) return Promise.resolve({ ok: true, path: out })
+  const running = pictureInflight.get(out)
+  if (running) return running
+  const job = (async (): Promise<{ ok: boolean; path?: string; error?: string }> => {
+    const tmp = `${out}.tmp.png`
+    try {
+      // the first picture of the file (a multi-page TIFF : its first page), 8 bits
+      const { code, err } = await runFfmpeg(['-hide_banner', '-y', '-i', src, '-frames:v', '1', '-pix_fmt', 'rgb24', '-f', 'image2', '-c:v', 'png', tmp], undefined, 120000)
+      if (code !== 0 || !existsSync(tmp) || statSync(tmp).size === 0) {
+        try { if (existsSync(tmp)) unlinkSync(tmp) } catch { /* best effort */ }
+        const why = err.split('\n').filter((l) => /error|invalid|unsupported/i.test(l)).slice(-1)[0]
+        return { ok: false, error: why ? why.trim() : `ffmpeg exited ${code}` }
+      }
+      renameSync(tmp, out)
+      return { ok: true, path: out }
+    } catch (e) {
+      try { if (existsSync(tmp)) unlinkSync(tmp) } catch { /* best effort */ }
+      return { ok: false, error: (e as Error).message }
+    } finally {
+      pictureInflight.delete(out)
+    }
+  })()
+  pictureInflight.set(out, job)
+  return job
+}
 // what the player decodes itself; anything else (AIFF, WMA, CAF) plays from an
 // audio-only copy made once by ffmpeg (audioForCollage)
 const NATIVE_AUDIO = /\.(wav|mp3|flac|ogg|oga|opus|aac|m4a)$/i
@@ -519,6 +565,11 @@ export function registerVideoConvert(): void {
   })
   // A sound's analysis for the audio modulators and the audio player (made once,
   // cached; audioAnalysis.ts).
+  // Specimen's pictures : the file, or a PNG copy of a TIFF / HEIC.
+  ipcMain.handle('picture:playable', async (_e, path: string) => {
+    if (typeof path !== 'string') return { ok: false, error: 'not a picture' }
+    return pictureForSpecimen(path)
+  })
   ipcMain.handle('audio:analysis', async (_e, path: string) => {
     try {
       const { analyseAudio } = await import('./audioAnalysis')
@@ -565,7 +616,7 @@ export function registerVideoConvert(): void {
   ipcMain.handle('video:listFolder', async (_e, dir: string, kind?: string) => {
     try {
       const { readdirSync, statSync: st } = await import('fs')
-      const exts = kind === 'audio' ? AUDIO_EXTS : VIDEO_EXTS
+      const exts = kind === 'audio' ? AUDIO_EXTS : kind === 'picture' ? PICTURE_EXTS : VIDEO_EXTS
       const files = readdirSync(dir)
         .filter((f) => !f.startsWith('.') && exts.test(f))
         .filter((f) => {
@@ -573,7 +624,7 @@ export function registerVideoConvert(): void {
         })
         .sort((a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }))
         .map((name) => ({ name, path: join(dir, name) }))
-      if (kind !== 'audio') void warmVideoFolder(dir)
+      if (kind !== 'audio' && kind !== 'picture') void warmVideoFolder(dir)
       return { ok: true, files }
     } catch (err) {
       return { ok: false, files: [], error: (err as Error).message }

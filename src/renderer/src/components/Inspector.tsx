@@ -17,6 +17,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { CollageStrip } from './CollageStrip'
 import { StampStrip } from './StampStrip'
+import { SpecimenStrip } from './SpecimenStrip'
 import { ModelStrip, type ModelTarget } from './ModelStrip'
 import { SilhouetteFxStrip, SilhouetteStrip } from './SilhouetteStrip'
 import { ColorTableStrip } from './ColorTableStrip'
@@ -244,6 +245,7 @@ export function Inspector(): JSX.Element {
   // A Model : its file, what was read, its skin layer.
   let modelCfg: { target: ModelTarget; slot: SourceSlot; setSide: ((r: SidechainRef | null) => void) | null; hostLayer: number } | null = null
   let stampCfg: { target: ModelTarget; slot: SourceSlot } | null = null
+  let specimenCfg: { target: ModelTarget; slot: SourceSlot } | null = null
   // An Import Audio slot : its transport (the video's, in audio mode) under its look.
   let audioCfg: { layer: number; slot: 'A' | 'B'; state: SourceSlot } | null = null
   // The FX the header is showing, if any : right-clicking its title offers the
@@ -299,14 +301,24 @@ export function Inspector(): JSX.Element {
           edls: slot.collageEdls ?? []
         }
       }
-      if (slot.shaderId === 'lowercase' || slot.shaderId === 'gen-lattice' || slot.shaderId === 'gen-sandplate' || slot.shaderId === 'gen-fur' || slot.shaderId === 'gen-relief' || slot.shaderId === 'gen-diffuse' || slot.shaderId === 'gen-brushes' || slot.shaderId === 'gen-pointcloud' || slot.shaderId === 'gen-terrain' || slot.shaderId === 'gen-gridmesh' || slot.shaderId === 'gen-strata' || slot.shaderId === 'gen-stamp' || slot.shaderId === 'gen-automata') {
+      if (slot.shaderId === 'lowercase' || slot.shaderId === 'gen-lattice' || slot.shaderId === 'gen-sandplate' || slot.shaderId === 'gen-fur' || slot.shaderId === 'gen-relief' || slot.shaderId === 'gen-diffuse' || slot.shaderId === 'gen-cells' || slot.shaderId === 'gen-brushes' || slot.shaderId === 'gen-pointcloud' || slot.shaderId === 'gen-terrain' || slot.shaderId === 'gen-gridmesh' || slot.shaderId === 'gen-strata' || slot.shaderId === 'gen-stamp' || slot.shaderId === 'gen-automata' || slot.shaderId === 'gen-oneline' || slot.shaderId === 'gen-quasi' || slot.shaderId === 'gen-echolines' || slot.shaderId === 'gen-specimen' || slot.shaderId === 'gen-hyperspace' || slot.shaderId === 'gen-foldchain') {
         sideCfg = {
           ref: slot.sidechain ?? null,
           setRef: (r) => setSourceSidechain(li, sl, r),
           hostLayer: li,
           note: slot.shaderId === 'gen-pointcloud' ? pointCloudDepthWord(slot, composition, depthMode) : null,
           hint:
-            slot.shaderId === 'gen-automata'
+            slot.shaderId === 'gen-oneline'
+              ? 'The picture the line draws, by SIDECHAIN : its light parts gather the dots (DOTS IN THE DARK : its dark parts), and one line runs through them all, following it as it moves (a film, the camera, Text, another source). Mute that layer to see only the drawing. None, or a dark layer = its own picture.'
+              : slot.shaderId === 'gen-quasi'
+              ? 'A layer whose picture colors the tiles when COLOR BY is sidechain mosaic : each rhombus takes the color under its center, so the picture comes back as a quasicrystal mosaic. None = the four colors.'
+              : slot.shaderId === 'gen-echolines'
+              ? 'A layer one ROW of which becomes the curve when SOURCE is sidechain row : its brightness along that row, copied back into the stack, so the picture passes through as a landscape. None = a flat line.'
+              : slot.shaderId === 'gen-specimen'
+              ? 'The layer Specimen samples when READ is another layer : read live, the way a picture is (evened, straightened by the corners, windowed, flowing). Mute that layer to see it only through Specimen. None = its picture.'
+              : slot.shaderId === 'gen-hyperspace' || slot.shaderId === 'gen-foldchain'
+              ? 'A layer whose colors the lines take where they cross it, by SIDECHAIN COLORS (0 : their own palette). None = the palette only.'
+              : slot.shaderId === 'gen-automata'
               ? 'A layer whose brightness behind each glyph sets how bold it stands, by SIDECHAIN : raise the sidechain control and the page becomes that picture written in glyphs (dark : none). None = the page on its own.'
               : slot.shaderId === 'gen-stamp'
               ? 'The layer the copies show, by SIDECHAIN, when PICTURE is a live layer (each copy plays it as it plays : a clip keeps running in every copy) or a frozen layer (each copy keeps the picture of the moment it landed). Mute that layer to see it only in the copies. None = shapes.'
@@ -318,6 +330,8 @@ export function Inspector(): JSX.Element {
               ? "The layer Strata lifts into points when its CLOUD is THE PICTURE : each point takes its color, raised by its depth (with depth: AI on) or its brightness. None = one of Strata's own places."
               : slot.shaderId === 'gen-pointcloud'
               ? "The layer the cloud lifts into points, by SIDECHAIN : each point takes its color, and its depth or its brightness raises them. Its depth : when the layer shows a Model or a Grid Mesh, the object's own exact depth (no AI); otherwise, with depth: AI on, the depth model reads this layer itself, not the whole frame. None = the cloud's own picture. Not read while PICTURE is a file."
+              : slot.shaderId === 'gen-cells'
+              ? 'The layer Dividing Cells reads, by SIDECHAIN : with FEED FROM picture, each cell gathers food from its brightness where the cell shows; with COLOR BY picture, the cells take its colors there. None = no picture : a picture feed gives nothing, picture colors fall back to the generations.'
               : slot.shaderId === 'gen-diffuse'
               ? 'The layer Diffusion finds its curves in, by SIDECHAIN (curves from) : the outline of its people, the paths of its moving things, or its contour levels; PICTURE COLORS gives those curves its colors. None = only the drawn and wandering curves.'
               : slot.shaderId === 'gen-relief'
@@ -335,6 +349,7 @@ export function Inspector(): JSX.Element {
       }
       if (slot.kind === 'audio') audioCfg = { layer: li, slot: sl, state: slot }
       if (slot.shaderId === 'gen-stamp') stampCfg = { target: { kind: 'layer', layer: li, slot: sl }, slot }
+      if (slot.shaderId === 'gen-specimen') specimenCfg = { target: { kind: 'layer', layer: li, slot: sl }, slot }
       if (slot.shaderId === 'gen-model' || slot.shaderId === 'gen-strata' || (slot.shaderId === 'gen-pointcloud' && pcOnFile(slot))) {
         // (the Model's skin is picked in its strip; Strata's and the Point Cloud's picture
         // in the SIDECHAIN row; the Point Cloud's file only while its PICTURE is a file)
@@ -371,6 +386,7 @@ export function Inspector(): JSX.Element {
       // (the slab reads no other layer : no skin there)
       if (bg.source.shaderId === 'gen-model' || bg.source.shaderId === 'gen-strata' || (bg.source.shaderId === 'gen-pointcloud' && pcOnFile(bg.source))) modelCfg = { target: { kind: 'background' }, slot: bg.source, setSide: null, hostLayer: -1 }
       if (bg.source.shaderId === 'gen-stamp') stampCfg = { target: { kind: 'background' }, slot: bg.source }
+      if (bg.source.shaderId === 'gen-specimen') specimenCfg = { target: { kind: 'background' }, slot: bg.source }
       if (bg.source.shaderId === 'gen-collage') {
         collageCfg = {
           target: { kind: 'background' },
@@ -859,6 +875,7 @@ export function Inspector(): JSX.Element {
           </select>
         </div>
       )}
+      {specimenCfg && <SpecimenStrip target={specimenCfg.target} path={specimenCfg.slot.modelPath} name={specimenCfg.slot.modelName} files={specimenCfg.slot.modelFiles} />}
       {stampCfg && (
         <StampStrip target={stampCfg.target} path={stampCfg.slot.modelPath} name={stampCfg.slot.modelName} onFile={Math.round(Number(stampCfg.slot.inputs.picture ?? 0)) === 3} />
       )}
