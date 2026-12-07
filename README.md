@@ -915,7 +915,7 @@ Left → right:
   the picture; with a page over it they appear in the toolbar's empty middle, always in the
   same place, over nothing, and a long instruction grows upward from there.
 - **Output** (opens the Output / mapping page; lights while the external output is on;
-  right-click : **Watch the Output in a window** or close it, or the
+  right-click : **Watch the Output in a window** or close it, **Toggle Fulldome output ON / OFF**, or the
   [Output page in a window](#output--mapping-key-o) of its own) · **Body** (opens the embodied-control
   page; lights while the camera is live; also key `B`; right-click : **Body in a
   window**) · **Seq** (opens the sequencer; lights when running; right-click :
@@ -2258,7 +2258,8 @@ bottom:
   window on the screen the controls are on, showing what the projector gets (the
   domemaster on the dome), to tweak while watching it (an output already fullscreen or
   spanning the projectors stays where it is : a message says to close it first);
-  **Close Output** while one is open; **Output page…**; **Output page in a window**.
+  **Close Output** while one is open; **Toggle Fulldome output ON** (or **OFF** while it is on :
+  the same as key `F`); **Output page…**; **Output page in a window**.
 - **The Output page in a window of its own** : right-click the Output button, **Output
   page in a window**, and the whole page opens in its own window, to keep beside the
   instrument or on another screen : the mapping, the dome viewer, the senders and

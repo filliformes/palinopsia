@@ -98,6 +98,7 @@ export function Transport(): JSX.Element {
   const setSonifyPageOpen = useStore((s) => s.setSonifyPageOpen)
   const setOutputPageOpen = useStore((s) => s.setOutputPageOpen)
   const outputOn = useStore((s) => s.outputActive)
+  const domeOn = useStore((s) => s.dome.enabled)
   // Right-click on Output : open it in a window beside the controls (the picture
   // the projector gets, the domemaster on the dome) to tweak while watching it.
   // A fullscreen or spanned output stays on its projector (main refuses, says why).
@@ -126,6 +127,16 @@ export function Transport(): JSX.Element {
     ...(outputOn
       ? [{ label: 'Close Output', onClick: () => { void window.api.outputClose().then(() => useStore.getState().setOutputActive(false)) } }]
       : []),
+    // Fulldome on / off from here too (as F and Ctrl+K do) : the output changes shape
+    {
+      label: domeOn ? 'Toggle Fulldome output OFF' : 'Toggle Fulldome output ON',
+      onClick: () => {
+        const st = useStore.getState()
+        const on = !st.dome.enabled
+        st.setDome({ enabled: on })
+        showToast(on ? 'Fulldome on : the output is a domemaster' : 'Fulldome off : the output is flat again', 'ok', 2200)
+      }
+    },
     { label: '', divider: true },
     { label: 'Output page…', onClick: () => setOutputPageOpen(true) },
     {
@@ -390,7 +401,7 @@ export function Transport(): JSX.Element {
           onClick={() => setOutputPageOpen(true)}
           onContextMenu={openPageMenu('output')}
           className={`${TBTN} ${outputOn ? TBTN_LIT : TBTN_IDLE_ON}`}
-          title="Output & projection mapping : fullscreen output, keystone, record, NDI/Spout/Syphon/HIVE (O) : lights while the external output is on. Right-click : watch the Output in a window, or open this page in a window"
+          title="Output & projection mapping : fullscreen output, keystone, record, NDI/Spout/Syphon/HIVE (O) : lights while the external output is on. Right-click : watch the Output in a window, Fulldome on or off, or open this page in a window"
         >
           {outputOn ? '◉ Output' : '⛶ Output'}
         </button>

@@ -5,6 +5,11 @@ that CI builds into cross-platform releases.
 
 ## Unreleased
 
+### Added
+
+- **Fulldome on / off from the Output button's right-click menu** (`Transport.tsx`) :
+  **Toggle Fulldome output ON**, or **OFF** while it is on, the same as key `F`.
+
 ### Changed
 
 - **Echo Lines** fills the whole dome : under full-dome fill every copy reaches across the
