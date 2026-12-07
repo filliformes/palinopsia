@@ -16,6 +16,7 @@ import slabs from './Slabs.fs?raw'
 import contour from './Contour.fs?raw'
 import cloudStudy from './CloudStudy.fs?raw'
 import thickPaint from './ThickPaint.fs?raw'
+import fingernail from './Fingernail.fs?raw'
 import oilCloud from './OilCloud.fs?raw'
 import fluctuations from './Fluctuations.fs?raw'
 import gridDrift from './GridDrift.fs?raw'
@@ -1363,6 +1364,20 @@ export const GENERATORS: IsfShader[] = [
       rate: [3, 10], melt: [0, 0.6], strokes: [4, 10], size: [0.3, 0.8], thickness: [0.4, 0.9], bristles: [0.3, 0.9],
       knife: [0, 0.6], mixing: [0.1, 0.6], swirl: [0, 0.4], stars: [0, 0.3], glyphs: [0, 0], lightX: [0.2, 0.8], lightY: [0.4, 0.9],
       wander: [0, 0.5], gloss: [0.2, 0.8], under: [0.1, 0.6], magnify: [1, 1.5], flicker: [0.1, 0.5], audio: [0, 0], seed: [0, 1]
+    }
+  },
+  {
+    // Marks gouged into the emulsion with a fingernail, spit-softened; they
+    // gather round the hand, which a drag on the preview moves.
+    id: 'fingernail',
+    name: 'Fingernail',
+    category: 'Generator',
+    source: fingernail,
+    pointer: { x: 'handX', y: 'handY', drag: true, hint: 'click or drag : where the fingernail works' },
+    curated: {
+      rate: [6, 18], marks: [5, 16], span: [0.25, 0.7], width: [0.25, 0.75], curve: [0.2, 0.7], spread: [0.3, 0.8],
+      direction: [0, 0.6], wet: [0.2, 0.8], chips: [0.1, 0.6], keep: [0, 0.5], grain: [0.2, 0.6], drift: [0.1, 0.6],
+      handX: [0.3, 0.7], handY: [0.3, 0.7], audio: [0, 0], seed: [0, 1]
     }
   },
   {

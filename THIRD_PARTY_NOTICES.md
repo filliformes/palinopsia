@@ -1145,6 +1145,15 @@ methods are free to build on; naming them is a matter of respect.
   printed over blurred ones). Written for Palinopsia from these descriptions: the light
   through or off the paint, the old painting under the new, the glyphs, the microscope, the
   squeezed and large formats. No code or footage taken, and the name stays out of the app.
+- **Marks made with a fingernail** (Fingernail, `src/renderer/src/shaders/isf/Fingernail.fs`) :
+  Stan Brakhage's *Chinese Series* (2003, 35 mm, black and white), per the filmmaker's own
+  note in the Canyon Cinema catalogue : the emulsion softened with spit and scratched with
+  bare fingernails (https://canyoncinema.com/catalog/film/?i=3812), and Fred Camper's stills
+  page, https://www.fredcamper.com/Film/BrakhageS.html (marks on black 35 mm, each frame
+  first printed twice, then once). Written for Palinopsia from these descriptions: the clear
+  core, ridge and spit smear of each mark, printed once or twice, the strip worked again.
+  The clear-film and color-stock modes are Palinopsia's own. No code or footage taken, and the
+  name stays out of the app.
 - **The research behind the instrument**: every paper, book, thesis and talk Palinopsia
   draws on is listed, with what it shaped, in [docs/bibliography.md](docs/bibliography.md).
   That includes the theses of Corbeil-Perron, Boucher and Basanta, whose ideas the

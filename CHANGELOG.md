@@ -38,6 +38,11 @@ that CI builds into cross-platform releases.
 
 ### Added
 
+- **Fingernail, a new source** (`fingernail`, Painterly; `Fingernail.fs`) : marks gouged into
+  the emulsion, spit-softened : clear core, ridge, gray smear, chips; jabs, drags and arcs
+  round a hand the preview drag moves (the new ISF source pointer); printed once / twice /
+  twice then once; KEEP builds the marks up in a persistent pass; black, clear or color stock
+  (scratched through its layers). Twelve presets, themes Fingernail Film and Scratched Stock.
 - **Thick Paint, a new source** (`thick-paint`, Painterly; `ThickPaint.fs`) : paint laid thick
   on the film, one painting per drawing (painted once into a persistent pass, the one before
   kept in another, a quarter-size blur of it under), then lit every frame from its height :

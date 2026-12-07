@@ -2282,6 +2282,28 @@ export const INPUT_HINTS: Record<string, Record<string, string>> = {
     cool: 'The color of the shade, the folds turned from the light.',
     ground: 'What lies around the cloud. Its transparency lets the layers below through.'
   },
+  'fingernail': {
+    rate: 'How many new handfuls of marks a second.',
+    printed: 'Each drawing printed for one frame or held for two; TWICE, THEN ONCE alternates every few seconds.',
+    marks: 'How many marks each drawing.',
+    span: 'How long the marks run.',
+    width: 'How broad the nail is : thin scratches to wide gouges.',
+    curve: 'How much the marks sweep round into arcs.',
+    spread: 'How far from the hand the marks land.',
+    direction: 'Turns the marks toward one way (ANGLE) : 0 every way, 1 all one gesture.',
+    angle: 'The way the marks run, when ONE WAY is up.',
+    wet: 'The spit : a gray smear round each mark and soft clouds where a thumb rubbed it.',
+    chips: 'Flakes of emulsion broken off along the marks.',
+    keep: 'How much of the last drawings stays : 0 new marks each time, high the same strip worked again and again.',
+    emulsion: 'BLACK : the marks are light. CLEAR : the marks print dark on light. COLOR STOCK : scratched down through its colored layers, yellow, cyan, then the clear base.',
+    light: 'The color of the light through the marks.',
+    grain: 'The grain of the emulsion and the flicker of each printing.',
+    drift: 'The hand wanders a little by itself around where you put it.',
+    handX: 'Where the hand works, across : a click or a drag on the preview moves it. Bind a hand to it.',
+    handY: 'Where the hand works, up.',
+    audio: 'The hits of the sound add marks.',
+    seed: 'Another hand : different marks at the same settings.'
+  },
   'thick-paint': {
     rate: 'How many paintings a second : 24 a new one on every frame, 3 a slow procession.',
     melt: 'How long one painting takes to dissolve into the next : 0 a hard cut.',

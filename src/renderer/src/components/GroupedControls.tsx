@@ -54,6 +54,13 @@ export const CONTROL_GROUPS: Record<string, ControlGroup[]> = {
     g('view', 'rotation', 'zoom', 'light', 'lit', 'warm', 'cool', 'ground'),
     g('paint', 'brush', 'mixing', 'impasto')
   ],
+  // Fingernail : the drawing · the marks · the hand · the film
+  'fingernail': [
+    g('drawing', 'rate', 'printed', 'keep', 'audio', 'seed'),
+    g('marks', 'marks', 'span', 'width', 'curve', 'wet', 'chips'),
+    g('hand', 'spread', 'direction', 'angle', 'drift', 'handX', 'handY'),
+    g('film', 'emulsion', 'light', 'grain')
+  ],
   // Thick Paint : the drawing · the paint · the marks · the light · the film
   'thick-paint': [
     g('drawing', 'rate', 'melt', 'under', 'flicker', 'seed'),
@@ -506,6 +513,12 @@ const DIMS: Record<string, (q: Dim) => Why> = {
     const d: Why = {}
     if (zero('gradient')) put(d, ['colA', 'colB', 'colC', 'angle', 'midpoint', 'dither', 'rampSpace'], 'Gradient is off : the one flat color (color) fills the frame.')
     else if (is('gradient', 1)) put(d, ['color'], 'Gradient is on : colA, colB and colC paint it.')
+    return d
+  },
+  // Fingernail : the angle only counts when the marks go one way
+  'fingernail': ({ zero }) => {
+    const d: Why = {}
+    if (zero('direction')) d.angle = 'ONE WAY is at 0 : the marks run every way.'
     return d
   },
   // Thick Paint : the one color only on one color; gloss is a surface light's

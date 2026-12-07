@@ -502,6 +502,33 @@ export const THEMES: Theme[] = [
     motion: { skip: '^(paints|format|light|seed|magnify|strokes)$' }
   }),
   mk({
+    id: 'fingernail-film', name: 'Fingernail Film', family: 'Cameraless / Direct Film',
+    blurb: 'Marks gouged into black film with a fingernail and spit, printed twice, gathering where your hand is.',
+    world: 'griffe',
+    palette: [INK, [0.9, 0.93, 0.97, 1]],
+    sources: ['fingernail'],
+    stack: [['fingernail'], ['fingernail', 'direct-marks']],
+    presets: { fingernail: ['Black, printed twice', 'Worked strip', 'One gesture', 'Spit and smear', 'Twice, then once', 'Faint and few'] },
+    layerFx: ['fx-grain', 'fx-aperture'],
+    blends: ['screen', 'lighten'], layers: [1, 2], useB: 0.1, feedback: 0.15,
+    finalizer: { grain: 0.16, character: 1 },
+    motion: { skip: '^(printed|emulsion|seed|handX|handY)$' }
+  }),
+  mk({
+    id: 'scratched-stock', name: 'Scratched Stock', family: 'Cameraless / Direct Film',
+    blurb: 'Color film scratched down through its layers : yellow, cyan and clear lines building up on a dark strip.',
+    world: 'griffe',
+    palette: [K, [0.95, 0.78, 0.15, 1], [0.15, 0.75, 0.85, 1]],
+    sources: ['fingernail'],
+    stack: [['fingernail']],
+    presets: { fingernail: ['Color stock', 'On the beat', 'Long arcs', 'Fast jabs'] },
+    pickInputs: { fingernail: { emulsion: [2] } },
+    layerFx: ['fx-grain', 'fx-grade'],
+    blends: ['screen', 'add'], layers: [1, 2], useB: 0.1, feedback: 0.2,
+    finalizer: { grain: 0.14, character: 1 },
+    motion: { skip: '^(printed|emulsion|seed|handX|handY)$' }
+  }),
+  mk({
     id: 'scratch-film', name: 'Scratch Film', family: 'Cameraless / Direct Film',
     blurb: 'Ink and scratches on black leader : hard-edged marks on the beat.',
     world: 'griffe',

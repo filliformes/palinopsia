@@ -277,7 +277,8 @@ const RANDOMIZE_SKIP: Record<string, RegExp> = {
 const SOURCE_DICE_SKIP: Record<string, RegExp> = {
   'gen-foldchain': /^beads$/,
   'gen-specimen': /^(even|scan|every|fade)$/,
-  'thick-paint': /^(paints|format|light|seed|magnify)$/
+  'thick-paint': /^(paints|format|light|seed|magnify)$/,
+  'fingernail': /^(printed|emulsion|seed)$/
 }
 
 const NUDGE_SKIP: Record<string, RegExp> = {
