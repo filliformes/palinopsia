@@ -281,7 +281,8 @@ const SOURCE_DICE_SKIP: Record<string, RegExp> = {
 
 const NUDGE_SKIP: Record<string, RegExp> = {
   'fx-break': /^(every|sync|after|time|shards|rings)$/,
-  'fx-droste': /^(strands|arms|shape|cx|cy)$/
+  'fx-droste': /^(strands|arms|shape|cx|cy)$/,
+  'fx-painted-frames': /^(dyes|leader|stepPrint|seed|brushX|brushY)$/
 }
 
 // Solid Color : one rolled hue drives the whole gradient (a dark end tinted

@@ -1965,6 +1965,38 @@ export const MASTER_PRESETS: MasterPreset[] = [
     context: { depth: 0, bloom: 0.2 }
   },
   {
+    name: 'Painted Frames', group: 'Painted film',
+    fx: [
+      { shaderId: 'fx-painted-frames', inputs: { rate: 12, change: 1, cover: 0.35, blots: 0.5, size: 0.5, density: 0.6, rims: 0.55, smear: 0.35, dyes: 0, dye: [0.78, 0.16, 0.1, 1], leader: 0, dust: 0.35, mirror: 0, closedEye: 0, pressed: 0, stepPrint: 0, rests: 0, audio: 0, seed: 0, amount: 1, brushX: 0.5, brushY: 0.5 } },
+      { shaderId: 'fx-grain', inputs: { character: 1, amount: 0.08, size: 1.4, chroma: 0 } }
+    ],
+    vibe: { mixSrc: 1, contrast: 1.03, saturation: 1, gamma: 1, autoLevel: 0, splitTone: 0 }
+  },
+  {
+    name: 'Painted · Veil', group: 'Painted film',
+    fx: [{ shaderId: 'fx-painted-frames', inputs: { rate: 8, change: 0.4, cover: 0.12, blots: 0.35, size: 0.7, density: 0.35, rims: 0.4, smear: 0.5, dyes: 0, dye: [0.78, 0.16, 0.1, 1], leader: 0, dust: 0.2, mirror: 0, closedEye: 0, pressed: 0, stepPrint: 0, rests: 0, audio: 0, seed: 0, amount: 0.85, brushX: 0.5, brushY: 0.5 } }],
+    vibe: { mixSrc: 1, contrast: 1.03, saturation: 1, gamma: 1, autoLevel: 0, splitTone: 0 }
+  },
+  {
+    name: 'Painted · Black Leader', group: 'Painted film',
+    fx: [
+      { shaderId: 'fx-painted-frames', inputs: { rate: 12, change: 1, cover: 0.92, blots: 0.7, size: 0.45, density: 0.7, rims: 0.65, smear: 0.3, dyes: 2, dye: [0.78, 0.16, 0.1, 1], leader: 1, dust: 0.5, mirror: 0, closedEye: 0, pressed: 0, stepPrint: 0, rests: 0, audio: 0, seed: 0, amount: 1, brushX: 0.5, brushY: 0.5 } },
+      { shaderId: 'fx-grain', inputs: { character: 1, amount: 0.1, size: 1.6, chroma: 0 } }
+    ],
+    vibe: { mixSrc: 1, contrast: 1.03, saturation: 1, gamma: 1, autoLevel: 0, splitTone: 0 }
+  },
+  {
+    name: 'Painted · Step Printed', group: 'Painted film',
+    fx: [{ shaderId: 'fx-painted-frames', inputs: { rate: 6, change: 0.5, cover: 0.5, blots: 0.6, size: 0.6, density: 0.55, rims: 0.6, smear: 0.4, dyes: 3, dye: [0.78, 0.16, 0.1, 1], leader: 0, dust: 0.25, mirror: 0, closedEye: 0, pressed: 0, stepPrint: 1, rests: 0, audio: 0, seed: 0, amount: 1, brushX: 0.5, brushY: 0.5 } }],
+    vibe: { mixSrc: 1, contrast: 1.03, saturation: 1, gamma: 1, autoLevel: 0, splitTone: 0 }
+  },
+  {
+    name: 'Painted · Eyes Closed', group: 'Painted film',
+    fx: [{ shaderId: 'fx-painted-frames', inputs: { rate: 8, change: 0.6, cover: 0.35, blots: 0.45, size: 0.6, density: 0.5, rims: 0.45, smear: 0.4, dyes: 2, dye: [0.78, 0.16, 0.1, 1], leader: 0, dust: 0.15, mirror: 0.3, closedEye: 0.55, pressed: 0, stepPrint: 0, rests: 0, audio: 0, seed: 0, amount: 1, brushX: 0.5, brushY: 0.5 } }],
+    vibe: { mixSrc: 1, contrast: 1.03, saturation: 1, gamma: 1, autoLevel: 0, splitTone: 0 },
+    context: { depth: 0, bloom: 0.25 }
+  },
+  {
     name: 'Droste Spiral', group: 'Space',
     fx: [
       { shaderId: 'fx-droste', inputs: { scale: 5, strands: 1, arms: 1, zoom: 0.1, spin: 0, twist: 0, depth: 0, shape: 0, edge: 0, cx: 0.5, cy: 0.5, amount: 1 } },

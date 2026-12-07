@@ -87,6 +87,7 @@ export const SHADER_KEYWORDS: Record<string, string[]> = {
   'fx-time-glitch': ['time', 'glitch', 'trails', 'smear', 'memory', 'feedback', 'datamosh', 'echo', 'stutter', 'chaos', 'corrupt', 'burst', 'ghost'],
   'fx-break': ['break', 'shatter', 'crack', 'glass', 'smash', 'impact', 'shards', 'fracture', 'broken', 'window', 'hit', 'kick', 'trigger', 'heal', 'fall'],
   'fx-key': ['key', 'chroma key', 'green screen', 'blue screen', 'keyer', 'matte', 'alpha', 'transparency', 'cut out', 'despill', 'isolate', 'saturation', 'edges', 'luma key'],
+  'fx-painted-frames': ['painted', 'paint', 'dye', 'film', 'direct film', 'cameraless', 'hand painted', 'leader', 'blots', 'boil', 'shimmer', 'experimental film', 'celluloid', 'emulsion'],
   'fx-droste': ['droste', 'spiral', 'recursive', 'infinite', 'picture in picture', 'zoom', 'log polar', 'nested', 'frames', 'mise en abyme', 'vortex'],
   'fx-pixelsort': ['pixel sort', 'glitch', 'smear', 'sort', 'streak'],
   'fx-posterize': ['posterize', 'bitcrush', 'banding', 'quantize', 'flat'],

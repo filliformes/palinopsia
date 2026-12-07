@@ -119,7 +119,7 @@ function takerOf(comp: Compositor, t: Target): Taker | null {
   return comp.pointerEngine(t)
 }
 
-// ── ISF effects that take the pointer (Break, Droste) ───────────────────
+// ── ISF effects that take the pointer (Break, Droste, Painted Frames) ───────────────────
 // Their registry entry names two inputs the click sets (the frame's u, v) and,
 // for Break, an event it fires : written through the store like a slider (a
 // mouse click is an edit you can undo, a pinch is live : writeLive, which never

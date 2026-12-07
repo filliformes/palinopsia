@@ -119,6 +119,7 @@ import timeGlitch from './fx/TimeGlitch.fs?raw'
 import breakFx from './fx/Break.fs?raw'
 import keyFx from './fx/Key.fs?raw'
 import droste from './fx/Droste.fs?raw'
+import paintedFrames from './fx/PaintedFrames.fs?raw'
 import vibe from './fx/Vibe.fs?raw'
 import context from './fx/Context.fs?raw'
 import finalizer from './fx/Finalizer.fs?raw'
@@ -3797,6 +3798,19 @@ export const FX_SHADERS: IsfShader[] = [
     id: 'fx-droste', name: 'Droste', category: 'FX', source: droste,
     pointer: { x: 'cx', y: 'cy', drag: true, hint: 'click or drag : the center of the spiral' },
     curated: { scale: [3, 9], strands: [-2, 2], arms: [1, 2], zoom: [-0.3, 0.3], spin: [-0.05, 0.05], twist: [-0.5, 0.5], depth: [0, 1], shape: [0, 1], edge: [0, 0.4], cx: [0.4, 0.6], cy: [0.4, 0.6], amount: [1, 1] }
+  },
+  {
+    // Dye painted on the film, a new painting each drawing. The dice keep it a
+    // veil over the picture (cover under the leader), never a strobe : CHANGE and
+    // DRAWINGS stay in the shimmer, RESTS never dealt (a rest is a staging choice).
+    // Click or drag the preview : a blot of your own where you paint.
+    id: 'fx-painted-frames', name: 'Painted Frames', category: 'FX', source: paintedFrames,
+    pointer: { x: 'brushX', y: 'brushY', fire: 'dab', drag: true, hint: 'click or drag : paint on the film' },
+    curated: {
+      rate: [6, 16], change: [0.3, 1], cover: [0.1, 0.5], blots: [0.2, 0.8], size: [0.25, 0.75], density: [0.4, 0.8], rims: [0.3, 0.8],
+      smear: [0.1, 0.6], dust: [0, 0.5], mirror: [0, 0], closedEye: [0, 0], pressed: [0, 0], rests: [0, 0],
+      audio: [0, 0], seed: [0, 1], amount: [0.8, 1], brushX: [0.5, 0.5], brushY: [0.5, 0.5]
+    }
   }
   // PHASE 9 (post-MVP experiment): Cross-FM : a source that takes ANOTHER
   // layer's frame as a video-rate FM input (an A→B→C→A cross-oscillator

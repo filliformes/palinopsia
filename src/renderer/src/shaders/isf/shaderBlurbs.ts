@@ -140,6 +140,8 @@ export const SHADER_BLURBS: Record<string, string> = {
     'Cuts part of the picture to transparency so the layers below show through : a color (a green cloth, a costume), the grays (keeping only what is colored), everything but the outlines, or one channel. A clean edge with choke, feather and despill; show matte to set it up.',
   'fx-droste':
     'The picture inside itself forever, wound into a spiral : each turn goes one level deeper into a smaller copy of the whole frame, and the zoom flies in without end. Wind it in more strands or none (plain nested frames), turn it, and put its center where you click.',
+  'fx-painted-frames':
+    "Dye painted straight onto the film, a new painting on every drawing : pools of color with dark dried rims, smears and dust. It shimmers rather than flows. Clear or black leader, warm, cool, every hue or the picture's own colors, a mirrored second roll, the closed-eye field, pressed leaves, rests on leader, and your own brush on the preview.",
   'fx-pixelsort':
     'Finds runs of pixels within a brightness range and pulls each run toward its brightest value along an axis, so parts of the image pour into smooth streaks. Bright or dark regions can be targeted independently. The signature glitch effect, and still one of the most legible.',
   'fx-ringing':

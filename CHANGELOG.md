@@ -38,6 +38,14 @@ that CI builds into cross-platform releases.
 
 ### Added
 
+- **Painted Frames, a new effect** (`fx-painted-frames`, Film; `fx/PaintedFrames.fs`) : dye
+  painted straight onto the film, a new painting on every drawing (1 to 24 a second, on an
+  integrated clock), pools with dried rims, smears, pigment grain and dust; clear or
+  scraped black leader; five dye sets incl. the picture's own and one picked dye; mirror
+  roll, closed-eye field, pressed leaves, step print (a persistent pass holds the picture
+  per drawing), rests on leader, sound adds paint. Click or drag on the preview paints (a
+  two-texel latch keeps the brush wet while it moves). Ten presets, five Painted film
+  chains, the Generate theme Painted Film; also dealt into Hand-Painted.
 - **Fulldome on / off from the Output button's right-click menu** (`Transport.tsx`) :
   **Toggle Fulldome output ON**, or **OFF** while it is on, the same as key `F`.
 

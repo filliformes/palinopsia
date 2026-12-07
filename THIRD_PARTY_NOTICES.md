@@ -1120,6 +1120,19 @@ methods are free to build on; naming them is a matter of respect.
     Patterns", *Computer Vision, Graphics, and Image Processing* 37(3), 1987. The
     smoothed outer product of the picture's gradient gives the direction its fibres,
     scratches and cracks run and how clearly: Specimen's flow ALONG THE GRAIN.
+- **Painting directly on film** (Painted Frames, `src/renderer/src/shaders/isf/fx/PaintedFrames.fs`) :
+  the hand-painted films of Stan Brakhage, as described by Fred Camper, "Acts of Seeing"
+  (2003), https://www.fredcamper.com/Brakhage/FC.html, and "Scenes From the Afterlife",
+  *Chicago Reader*, 2003, https://www.fredcamper.com/Film/Brakhage3.html (each painted
+  frame printed several times, sharp paintings over blurred ones); Camper's notes on
+  *Dog Star Man*, https://www.fredcamper.com/Film/Brakhage7.html (hand color and scratches
+  frame by frame as closed-eye vision, rolls superimposed in printing, long black leader
+  pauses); and the filmmaker's own notes in the Canyon Cinema catalogue for *Mothlight*
+  (1963, matter pressed onto clear tape, https://canyoncinema.com/catalog/film/?i=401)
+  and *Stellar* (1993, painted and step-printed, https://canyoncinema.com/catalog/film/?i=474).
+  The effect is written for Palinopsia from these descriptions: a new painting on every
+  drawing, dried rims, black leader, pressed leaves, step printing, rests. No code or
+  footage taken, and the name stays out of the app.
 - **The research behind the instrument**: every paper, book, thesis and talk Palinopsia
   draws on is listed, with what it shaped, in [docs/bibliography.md](docs/bibliography.md).
   That includes the theses of Corbeil-Perron, Boucher and Basanta, whose ideas the

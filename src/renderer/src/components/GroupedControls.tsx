@@ -328,6 +328,13 @@ export const CONTROL_GROUPS: Record<string, ControlGroup[]> = {
     g('cracks', 'shards', 'rings', 'wander', 'broken', 'force', 'bevel'),
     g('pieces', 'after', 'time', 'tilt', 'refract', 'light', 'behind', 'amount')
   ],
+  // Painted Frames : the drawing · the paint · the marks · the film
+  'fx-painted-frames': [
+    g('drawing', 'rate', 'change', 'cover', 'leader', 'rests', 'stepPrint', 'seed'),
+    g('paint', 'blots', 'size', 'density', 'rims', 'smear', 'dyes', 'dye'),
+    g('marks', 'dust', 'pressed', 'audio', 'brushX', 'brushY'),
+    g('film', 'mirror', 'closedEye', 'amount')
+  ],
   // Droste : the spiral · its flight
   'fx-droste': [
     g('spiral', 'scale', 'strands', 'arms', 'shape', 'edge', 'amount'),
@@ -491,6 +498,12 @@ const DIMS: Record<string, (q: Dim) => Why> = {
     const d: Why = {}
     if (zero('gradient')) put(d, ['colA', 'colB', 'colC', 'angle', 'midpoint', 'dither', 'rampSpace'], 'Gradient is off : the one flat color (color) fills the frame.')
     else if (is('gradient', 1)) put(d, ['color'], 'Gradient is on : colA, colB and colC paint it.')
+    return d
+  },
+  // Painted Frames : the one dye only paints on one dye
+  'fx-painted-frames': ({ isnt }) => {
+    const d: Why = {}
+    if (isnt('dyes', 4)) d.dye = 'DYES is not on one dye : the dyes come from the set picked.'
     return d
   },
   // Fluctuations : the gap, its angle and its pull belong to the plates

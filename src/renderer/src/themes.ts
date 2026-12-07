@@ -457,10 +457,23 @@ export const THEMES: Theme[] = [
     world: 'peint',
     palette: [K, [0.5, 0.1, 0.35, 1], [0.1, 0.4, 0.55, 1], [0.9, 0.85, 0.5, 1]],
     sources: ['dye-field', 'organic', 'membrane'],
-    layerFx: ['fx-grain', 'fx-hue-rotate', 'fx-wide-time', 'fx-abstraction'],
+    layerFx: ['fx-grain', 'fx-hue-rotate', 'fx-wide-time', 'fx-abstraction', 'fx-painted-frames'],
     blends: ['multiply', 'screen', 'darken'], density: 0.6, gestureTexture: 0.6, drift: 0.25,
     finalizer: { grain: 0.18, character: 1 },
     nativeNodes: ['node-toile', 'node-lookup']
+  }),
+  mk({
+    id: 'painted-film', name: 'Painted Film', family: 'Cameraless / Direct Film',
+    blurb: 'A new painting on every frame : pools of dye with dried rims and dust, shimmering over the picture.',
+    world: 'peint',
+    palette: [K, [0.55, 0.12, 0.08, 1], [0.85, 0.6, 0.2, 1], [0.15, 0.3, 0.5, 1]],
+    sources: ['dye-field', 'organic', 'swell', 'shapes', 'slabs'],
+    layerFx: ['fx-grain', 'fx-grade'],
+    stackFx: [['fx-painted-frames']],
+    presets: { 'fx-painted-frames': ['Honey and blood', 'A veil', 'Cobalt and moss', 'Boiling', "The picture's own", 'Mirror roll', 'Eyes closed', 'Pressed leaves'] },
+    blends: ['screen', 'normal', 'multiply'], layers: [1, 2], feedback: 0,
+    finalizer: { grain: 0.15, character: 1 },
+    motion: { skip: '^(dyes|leader|stepPrint|seed|brushX|brushY)$' }
   }),
   mk({
     id: 'scratch-film', name: 'Scratch Film', family: 'Cameraless / Direct Film',
