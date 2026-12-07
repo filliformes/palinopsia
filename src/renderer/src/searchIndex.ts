@@ -20,12 +20,12 @@
 //    Macro bar), scrolled to and flashed.
 
 import { LOOP_RECIPES } from './loopRecipes'
-import type { FxInstance, FxScope, ModTarget, SourceSlot } from '@shared/types'
+import type { FxBlendArea, FxInstance, FxScope, ModTarget, SourceSlot } from '@shared/types'
 import { FX_OPACITY_INPUT } from '@shared/types'
 import { useStore, type Selection } from './store'
 import { modTargetKey } from './modKey'
 import { layerSpeedPin, pinnedInputs } from './persist'
-import { randomizeInputs } from './randomize'
+import { diceFxUnitValues, randomizeInputs } from './randomize'
 import { canHostFx, hostRefusal } from './fxScopes'
 import {
   FX_GROUPS,
@@ -63,6 +63,7 @@ import {
 } from './commands'
 import { leaveSession, markClean } from './sessionGuard'
 import { favoriteSessions } from './favoriteSessions'
+import { fxUnitControls, fxUnitValues } from './fxUnit'
 import { redo, undo } from './undo'
 import { SIGNAL_FLOW_URL } from '@shared/links'
 
@@ -203,6 +204,10 @@ interface UnitInfo {
   layer: number | null
   /** An effect's dry/wet (a source has none). */
   opacity?: number
+  /** An effect's blend and area (fxUnit.ts). */
+  ba?: FxBlendArea
+  /** A pinned finishing stage (its blend stays plain under the dice). */
+  locked?: boolean
 }
 
 function unitSelection(u: Unit): Selection {
@@ -226,7 +231,7 @@ function allUnits(s: St): UnitInfo[] {
   const rack = (scope: FxScope, fx: FxInstance[], where: (f: FxInstance) => string, layer: number | null): void => {
     for (const f of fx)
       if (f.shaderId)
-        out.push({ unit: { kind: 'fx', scope, instId: f.id }, shaderId: f.shaderId, values: f.inputs, where: where(f), layer, opacity: f.opacity ?? 1 })
+        out.push({ unit: { kind: 'fx', scope, instId: f.id }, shaderId: f.shaderId, values: f.inputs, where: where(f), layer, opacity: f.opacity ?? 1, ba: f.blendArea, locked: !!f.locked })
   }
   c.layers.forEach((l, i) => {
     for (const slot of ['A', 'B'] as const) {
@@ -654,6 +659,22 @@ function parameterItems(s: St, units: UnitInfo[]): SearchItem[] {
         reveals: true,
         run: open(key, 'opacity')
       })
+      // its blend and area (the strip under its header)
+      const vals = fxUnitValues(u.ba)
+      for (const inp of fxUnitControls(u.ba)) {
+        const k2 = target(inp.name)
+        out.push({
+          key: `param:${k2}`,
+          kind: 'parameter',
+          label: inp.label,
+          group,
+          keywords: inp.name === '__blend' ? ['blend mode', 'screen', 'multiply', 'difference'] : inp.name === '__area' ? ['falloff', 'mask', 'where', 'circle', 'gradient'] : undefined,
+          hint: withHint(valueText(inp, vals[inp.name]), inp.hint),
+          title: inp.hint,
+          reveals: true,
+          run: open(k2, inp.label)
+        })
+      }
     }
   }
   // The layers' own controls : on the layer strip when it shows them, else
@@ -868,7 +889,8 @@ function diceSelected(): void {
   const u = allUnits(s).find((x) => sameUnit(x.unit, s.selection))
   if (!u) return
   const held = pinnedInputs((input) => unitTarget(u.unit, input), s.pins)
-  const next = randomizeInputs(u.shaderId, u.values)
+  // (an effect's blend and area too, as the Inspector's dice)
+  const next = { ...randomizeInputs(u.shaderId, u.values), ...(u.unit.kind === 'fx' && !u.locked ? diceFxUnitValues() : {}) }
   writeValues(u.unit, Object.fromEntries(Object.entries(next).filter(([k]) => !held(k))))
   if (u.shaderId === 'fx-vibe') s.setVibePresetName(null)
   showToast(`${nameOf(u.shaderId)} randomized`)

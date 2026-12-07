@@ -51,6 +51,7 @@
 
 import type { CompositionState, FxInstance, FxScope, LayerState, MetaKnobState, ModAssignment, ModTarget, SourceSlot } from '@shared/types'
 import { FX_OPACITY_INPUT, MAX_MOD_ASSIGNMENTS, META_MAX_DESTS } from '@shared/types'
+import { fxUnitDesc, fxUnitValue, isFxUnitInput, withFxUnitValue } from './fxUnit'
 import { controlKey, modTargetKey } from './modKey'
 import { SHADER_BY_ID } from './shaders/isf'
 import { inputsForShader } from './shaders/isf/inputs'
@@ -305,6 +306,10 @@ function graftOne(c: CompositionState, live: CompositionState, p: Pin): { c: Com
       let unit: FxInstance | null = null
       if (p.input === FX_OPACITY_INPUT) {
         if ((to.opacity ?? 1) !== (from.opacity ?? 1)) unit = { ...to, opacity: from.opacity }
+      } else if (isFxUnitInput(p.input)) {
+        // its blend / area key : the live unit's value
+        const v = fxUnitValue(from, p.input)
+        if (fxUnitValue(to, p.input) !== v) unit = withFxUnitValue(to, p.input, v)
       } else {
         const inputs = inputsWith(to.inputs ?? {}, from.inputs ?? {}, p.input)
         if (inputs) unit = { ...to, inputs }
@@ -633,6 +638,8 @@ const BG_WORDS: Record<'opacity' | 'speed' | 'depth', string> = { opacity: 'opac
 
 function inputLabel(shaderId: string | null | undefined, input: string): string {
   if (input === FX_OPACITY_INPUT) return 'dry/wet'
+  const ud = fxUnitDesc(input)
+  if (ud) return ud.label
   return (shaderId ? inputsForShader(shaderId).find((d) => d.name === input)?.label : null) ?? input
 }
 

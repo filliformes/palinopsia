@@ -33,8 +33,8 @@ const GROUPS: Array<{ title: string; rows: Array<[string, string]> }> = [
       ['I', 'Fold Inspector'],
       ['V', 'Big preview : fold the panels under it (and back)'],
       ['⇧V', 'The dome on : the preview as the 3D dome viewer, or the flat master (right-click the preview : the same)'],
-      ['Click the preview', 'Play on a source or effect that takes a click (Marbling : a drop · hold : pour · drag : a trail, its comb tool : drag a stylus, ⇧-drag a five-tine comb · Relief : drag to draw · Fur : drag to comb, click to part · Sand Plate : click rings it, drag a finger through the sand · Drape : grab the cloth, let go and it falls · Touch : push, swirl, drag or magnify the picture, a shockwave in rings · Ripple : click a stone, drag a finger through the water · Slick : click spills oil, drag pours · Terrain : press the land down · Point Cloud : the points part under your hand) · Body’s Pinch = click : a pinch does the same'],
-      ['Drag / wheel on a 3D object', 'Model, Grid Mesh : drag turns the one under the cursor any way · wheel over it : nearer or farther (each drag, each run of notches : one undo step) · a preset or ↺ puts it back']
+      ['Click the preview', 'Play on a source or effect that takes a click (Marbling : a drop · hold : pour · drag : a trail, its comb tool : drag a stylus, ⇧-drag a five-tine comb · Relief : drag to draw · Living Brushes : drag paints a stroke that keeps replaying itself · Diffusion : drag draws its tool’s curve of color · Stamp : click lays a copy, drag a trail · Automata : click a glyph for a new one · Quasicrystal Tiling : click sends a flip wave · Echo Lines : drag draws a ridge into the line · Reaction (multi-scale turing) : click or drag pushes the pattern, ⇧ down · Fur : drag to comb, click to part · Sand Plate : click rings it, drag a finger through the sand · Drape : grab the cloth, let go and it falls · Touch : push, swirl, drag or magnify the picture, a shockwave in rings · Ripple : click a stone, drag a finger through the water · Slick : click spills oil, drag pours · Terrain : press the land down · Point Cloud : the points part under your hand · Dividing Cells : drag moves the light that feeds them · Break : a click breaks the picture there · Droste : click or drag puts the spiral’s center) · Body’s Pinch = click : a pinch does the same'],
+      ['Drag / wheel on a 3D object', 'Model, Grid Mesh, a Point Cloud of a file : drag turns the one under the cursor any way · wheel over it : nearer or farther (each drag, each run of notches : one undo step) · a preset or ↺ puts it back']
     ]
   },
   {
@@ -51,6 +51,8 @@ const GROUPS: Array<{ title: string; rows: Array<[string, string]> }> = [
       ['0', 'Panic flush (empty feedback buffers)'],
       ['R', 'Randomize (Transport’s current mode)'],
       ['Right-click ⚄', 'Any dice : Randomize timed to Morph (green : it fades in over the Morph time)'],
+      ['Right-click Vary', 'Any Vary : Vary timed to Morph (green : the variant fades in over the Morph time)'],
+      ['Right-click ⚄ / Vary → Modulate…', 'A modulator or Macro knob presses it on each rise (badge M2; at most twice a second for a dice)'],
       ['H', 'Freeze / hold the output'],
       ['.', 'Black : the whole show (picture and sound) to black over the Morph time  ·  again : back'],
       ['L', 'Learn on / off : MIDI and OSC controllers'],
@@ -84,13 +86,24 @@ const GROUPS: Array<{ title: string; rows: Array<[string, string]> }> = [
     ]
   },
   {
-    title: 'In the dome viewer (Output, once clicked)',
+    title: 'In the dome viewer (the Output page’s or the preview as the dome, once clicked)',
     rows: [
       ['W A S D / ↑ ↓ ← →', 'Walk or fly  ·  ⇧ runs'],
       ['E / Q', 'Up / down while flying'],
       ['F', 'Walk / fly'],
       ['R', 'The best seat (the center of the sphere)'],
       ['Esc', 'Leave the expanded view, or let the keyboard go']
+    ]
+  },
+  {
+    title: 'In Complex Output’s Map (⇧O)',
+    rows: [
+      ['↑ ↓ ← →', 'Move the slice or the picked points by 1 pixel  ·  ⇧ 10  ·  Alt 0.1'],
+      ['Space drag / middle drag', 'Pan the view (the wheel zooms)'],
+      ['Ctrl D · Ctrl A', 'Duplicate the slice · pick all its points'],
+      ['Delete', 'Remove what is in hand'],
+      ['Enter · Backspace · Esc', 'While drawing a polygon or a mask : close it · take back the last point · drop it'],
+      ['Esc', 'Let go of the points, then the mask, then the slice']
     ]
   },
   {
@@ -121,7 +134,7 @@ const GROUPS: Array<{ title: string; rows: Array<[string, string]> }> = [
       ['Right-click Body, Seq or Sonify', 'The page in a window of its own'],
       ['Right-click the Master FX', 'Save the chain as one of yours (my chains) · rename or delete them'],
       ['Right-click Load', 'Add the picked session as scenes · its earlier versions · link a folder of sessions'],
-      ['A scene chip', 'Click : recall (on the beat when LAND is set) · Ctrl+click : at once · ⇧-click : put it on the cue (its fader and TAKE above the chips)'],
+      ['A scene chip', 'Click : recall (on the beat when LAND is set) · Ctrl+click : at once · ⇧-click : put it on the cue (its fader and TAKE beside the scenes) · right-click : its own transition, save, duplicate, rename'],
       ['A steps card', 'Drag : draw the bars · click : rest / play · right-click a step : its condition · hold FILL (⇧-click : keep it on)'],
       ['The rule timeline (Seq)', 'Drag a rule onto its row or draw : a block · drag it to move, its ends to resize (⇧ : finer) · Alt-drag : a copy · double-click or Enter : exact · Delete : remove · Ctrl wheel : zoom']
     ]

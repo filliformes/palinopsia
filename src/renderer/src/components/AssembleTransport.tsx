@@ -14,6 +14,8 @@ import { modTargetKey, placedAssemblage, useStore } from '../store'
 import { AssignRow } from './AutoControls'
 import { assemblageOfSlot, freshAssemblage, NEW_EDIT_NAME, sameFolder } from '../assemble/place'
 import { showToast } from './Toast'
+import { DiceButton } from './DiceButton'
+import { ASSEMBLE_EDIT_VARY } from '../fireKeys'
 
 const folderName = (p: string): string => p.split(/[\\/]/).filter(Boolean).pop() || p
 
@@ -144,8 +146,11 @@ export function AssembleTransport({
         >
           new
         </button>
-        <button
-          onClick={() => cut(true)}
+        {/* (right-click : Vary timed to Morph, the new edit crossing over) */}
+        <DiceButton
+          diceKey={ASSEMBLE_EDIT_VARY}
+          word="Vary"
+          onRoll={() => cut(true)}
           disabled={!usable}
           className="shrink-0 rounded border border-border px-1.5 py-0.5 font-mono text-[10px] text-muted transition-colors hover:text-accent disabled:opacity-40"
           title={
@@ -159,7 +164,7 @@ export function AssembleTransport({
           }
         >
           vary
-        </button>
+        </DiceButton>
       </div>
       {/* Transport row. */}
       <div className="flex min-w-0 items-center gap-1.5">

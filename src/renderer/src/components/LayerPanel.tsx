@@ -24,6 +24,7 @@ import { placeAssemblage } from '../assemble/place'
 import { playableVideoUrl } from './videoImport'
 import { collageFromFolder, droppedPaths, dropKind, isFileDrag, openDroppedSession } from './fileDrop'
 import { loadModelInto } from './ModelStrip'
+import { specimenBankFromFolder } from './SpecimenStrip'
 import { takesModelFile } from '../modelSources'
 import { BoundedNumberInput } from './BoundedNumberInput'
 import { CapturePicker } from './CapturePicker'
@@ -41,7 +42,7 @@ import { SearchSelect, type SearchOption } from './SearchSelect'
 import { ConfirmModal, PromptModal } from './PromptModal'
 import { useFlash } from './useFlash'
 import { DiceButton } from './DiceButton'
-import { diceTimedItem, rollDice } from '../diceTimed'
+import { diceTimedItem, layerVaryKey, rollDice } from '../diceTimed'
 import { Blink } from './Blink'
 import { PinZone, usePinItems } from './Pin'
 import { layerPin, layerSpeedPin, PIN_WORDS, slotPin } from '../persist'
@@ -192,7 +193,7 @@ export function LayerPanel({ index }: { index: number }): JSX.Element {
   const modAssign = (field: LayerField): JSX.Element | null =>
     openMod === field ? (
       <div className="px-1 pb-0.5">
-        <AssignRow target={layerTarget(field)} bound={boundFor(field)} />
+        <AssignRow target={layerTarget(field)} bound={boundFor(field)} trigger={field === 'vary'} />
       </div>
     ) : null
 
@@ -707,14 +708,20 @@ export function LayerPanel({ index }: { index: number }): JSX.Element {
             </PinZone>
             {/* VARY : the global Vary, aimed at this layer alone; a modulation
                 target like the other layer fields, so a modulator can fire it. */}
-            <button
-              onClick={() => varyLayer(index)}
+            {/* (a DiceButton : right-click, Vary timed to Morph; the layer's
+                menu follows under it) */}
+            <DiceButton
+              diceKey={layerVaryKey(index)}
+              word="Vary"
+              modTarget={layerTarget('vary')}
+              onRoll={() => varyLayer(index)}
+              menuItems={menuItems}
               className={`relative ${TBTN} ${varyBound ? TBTN_MOD : TBTN_IDLE}`}
               title="Nudge THIS layer around where it already sits : its sources, its racks and their parameters move by the amount beside this, and nothing else in the composition changes. Bind the M to fire it from a modulator."
             >
               Vary
               <Blink n={varyPulse} color="accent2" />
-            </button>
+            </DiceButton>
             <MeshBadge dest={`layer/${index + 1}/vary`} />
             {modChip('vary', 'Vary (a modulator fires it)')}
             <input
@@ -1102,8 +1109,20 @@ function SourceRow({
     if (!items.length || (scope.kind !== 'sourceA' && scope.kind !== 'sourceB')) return
     const layer = scope.layer, slotName = scope.kind === 'sourceA' ? 'A' : 'B'
     const { path, name } = items[0]
-    if (items.length > 1) showToast(`${items.length} files dropped : slot ${slotName} took the first (${name})`)
     const kind = dropKind(path)
+    if (kind === 'picture') {
+      // a picture : the slot samples it (Specimen; a Stamp keeps it as its copies'
+      // picture); several pictures dropped together are a bank
+      const pics = items.filter((it) => dropKind(it.path) === 'picture')
+      const cur = useStore.getState().composition.layers[layer]?.[slotName === 'A' ? 'sourceA' : 'sourceB']
+      // (a Stamp reads PNG, JPEG and WebP only, one picture)
+      const stamp = cur?.shaderId === 'gen-stamp' && /\.(png|jpe?g|webp)$/i.test(path)
+      if (!stamp && cur?.shaderId !== 'gen-specimen') useStore.getState().setSourceShader(layer, slotName, 'gen-specimen')
+      const many = pics.length > 1 && !stamp
+      useStore.getState().setSourceModel({ kind: 'layer', layer, slot: slotName }, { path, name: many ? `${name} (+${pics.length - 1})` : name, files: many ? pics.slice(1).map((p) => p.path) : [] })
+      return
+    }
+    if (items.length > 1) showToast(`${items.length} files dropped : slot ${slotName} took the first (${name})`)
     if (kind === 'video') {
       const url = await playableVideoUrl(path, name, setConverting)
       if (url) onPickVideo(url, name, path)
@@ -1127,10 +1146,18 @@ function SourceRow({
       return
     }
     if ((await window.api.pathKind(path)) === 'dir') {
+      // a folder of films : a Collage; a folder of pictures only : a Specimen bank
+      const films = await window.api.videoListFolder(path)
+      const bank = films.ok && films.files.length ? null : await specimenBankFromFolder(path)
+      if (bank) {
+        useStore.getState().setSourceShader(layer, slotName, 'gen-specimen')
+        useStore.getState().setSourceModel({ kind: 'layer', layer, slot: slotName }, bank)
+        return
+      }
       await collageFromFolder(layer, slotName, path)
       return
     }
-    showToast(`${name} : a layer slot takes a film, a sound file, a 3D model (glb, gltf, obj, stl, ply) or a folder (a Collage of its films)`, 'warn', 5000)
+    showToast(`${name} : a layer slot takes a film, a sound file, a 3D model (glb, gltf, obj, stl, ply), a picture (a Specimen of it) or a folder (a Collage of its films, or a Specimen bank of its pictures)`, 'warn', 5000)
   }
   const isAudio = sourceKind === 'audio'
   const isVideo = sourceKind === 'video'
@@ -1189,7 +1216,7 @@ function SourceRow({
           setDropOver(false)
           void onDropFiles(e)
         }}
-        title={`${pinned ? 'Persistent : no scene, dice or Generate changes this source or its effects (right-click to unpin). ' : ''}Source ${label} : drop a film, a sound file or a folder here. Right-click : make it persistent`}
+        title={`${pinned ? 'Persistent : no scene, dice or Generate changes this source or its effects (right-click to unpin). ' : ''}Source ${label} : drop a film, a sound file, a picture or a folder here. Right-click : make it persistent`}
       >
         {/* (a card : the label, the picker and "+ fx" on one line, the
             effects under them, led by the chain's on/off) */}

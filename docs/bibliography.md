@@ -197,9 +197,25 @@ Jones, J. (2010). Characteristics of pattern formation and evolution in approxim
 
 ↳ The Slime Mold generator (`engine/PhysarumSource.ts`): agents that sense the trail ahead-left, ahead and ahead-right, turn, step and deposit.
 
+Secord, A. (2002). Weighted Voronoi stippling. In *Proceedings of the 2nd International Symposium on Non-Photorealistic Animation and Rendering (NPAR 2002)* (pp. 37–43). ACM. https://doi.org/10.1145/508530.508537
+↳ The One Line source (`engine/oneLineModel.ts`): dots placed by the picture's tone and moved to the tone-weighted centroids of their Voronoi regions.
+
+Lloyd, S. P. (1982). Least squares quantization in PCM. *IEEE Transactions on Information Theory, 28*(2), 129–137. https://doi.org/10.1109/TIT.1982.1056489
+↳ The relaxation step of One Line's stippling.
+
+Kaplan, C. S., & Bosch, R. (2005). TSP Art. In *Renaissance Banff: Mathematics, Music, Art, Culture (Bridges 2005)* (pp. 301–308). https://archive.bridgesmathart.org/2005/bridges2005-301.html
+↳ The One Line source: the picture drawn as one closed line, a short tour through the dots.
+
+Croes, G. A. (1958). A method for solving traveling-salesman problems. *Operations Research, 6*(6), 791–812. https://doi.org/10.1287/opre.6.6.791
+↳ The 2-opt moves that untangle One Line's tour.
+
 Kardar, M., Parisi, G., & Zhang, Y.-C. (1986). Dynamic scaling of growing interfaces. *Physical Review Letters, 56*(9), 889–892. https://doi.org/10.1103/PhysRevLett.56.889
 
 ↳ The roughness of Colony's growth fronts (lichen, mould, rust, burning paper).
+
+Lomas, A. (2014). Cellular Forms: An artistic exploration of morphogenesis. Paper presented at AISB-50, the 50th Annual Convention of the Society for the Study of Artificial Intelligence and the Simulation of Behaviour, Goldsmiths, University of London. https://andylomas.com/extra/andylomas_paper_cellular_forms_aisb50.pdf
+
+↳ The Dividing Cells source (`engine/CellsSource.ts`): cells linked into a sheet, moving toward spring, planar and bulge targets with no momentum, repelled by unlinked neighbors, fed by random amounts or by light, splitting along a plane of cleavage past a food threshold. Palinopsia runs it on the graphics card in WebGL2 (a voxel table by depth peeling, a reduction pyramid to place the daughters); the paper runs it in CUDA.
 
 Maunuksela, J., Myllys, M., Kähkönen, O.-P., Timonen, J., Provatas, N., Alava, M. J., & Ala-Nissila, T. (1997). Kinetic roughening in slow combustion of paper. *Physical Review Letters, 79*(8), 1515–1518. https://doi.org/10.1103/PhysRevLett.79.1515
 
@@ -817,6 +833,7 @@ Tong, D. (2017). *Quantum fields: The real building blocks of the universe* [Pub
 
 Entries above whose details could not all be confirmed against a primary source:
 
+- Lomas (2014): title, author, year and the AISB-50 convention at Goldsmiths read from the paper's PDF, its file name and the Goldsmiths Research Online record (eprint 24732, "AISB", 2014) on 2026-12-05; the proceedings volume, its editors, the symposium (the PDF's mirror sits under AISB50-S12) and page numbers were not found.
 - Orzan et al. (2008): title, authors, venue and DOI checked against the hgpu.org listing and a search of the HAL and ACM records on 2026-11-28 (the HAL page refused automated reading); the article number (92) and the paper's own solver details were not checked against the paper itself. Search results also list the DOI 10.1145/1399504.1360691 (the SIGGRAPH 2008 papers' own record) for the same paper.
 - Ryoichi Kurokawa (the Strata credit in THIRD_PARTY_NOTICES.md, part 6): the MUTEK, Mira, Sedition, Ars Electronica, Dialog Festival, Cifra and ZKM pages were read through search excerpts on 2026-11-25, not opened (the session's network refused those hosts); each claim is to check against its page.
 - Bayer (1973): the page numbering (26-11 to 26-15 in volume 1 of the ICC '73 Conference Record) comes from library indexes, not from the proceedings themselves.

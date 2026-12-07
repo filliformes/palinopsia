@@ -6,6 +6,7 @@
 // the FX racks (Phase 3), the auto-UI (Phase 4), and modulation (Phase 5).
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
+import { canHostFx } from './fxScopes'
 import { Compositor } from './engine/Compositor'
 import { nativeWarmer, nativeGeneratorFactory } from './engine/nativeGenerators'
 import { hiveEncoder } from './hiveEncoder'
@@ -22,7 +23,9 @@ import { setPainting } from './engine/frameWatch'
 import { pushMarkSignal } from './engine/markSignal'
 import { installOscMonitor, sendOsc as sendOscMsg } from './oscMonitor'
 import { destsFor, feedbackWanted } from './oscDests'
-import { applyMetaGlides, applyModulation, flushVaryEdges, modEngine, setVaryTrigger } from './engine/modulation'
+import { applyMetaGlides, applyModulation, flushFireEdges, modEngine, setFireTrigger } from './engine/modulation'
+import { fireCount, modulatedFire } from './fireButtons'
+import { isDiceTimed, setDiceTimed } from './diceTimed'
 import { onSessionLoaded } from './sessionEvents'
 import { modPin } from './persist'
 import { visionBus } from './engine/visionIn'
@@ -213,7 +216,7 @@ function cycleContextPreset(): void {
   }
   revealFinishing('ft-context')
 }
-import { initUndo, redo, runSilently, undo, useUndoState } from './undo'
+import { initUndo, redo, runSilently, undo, undoDepth, useUndoState } from './undo'
 import { THEME_ORDER, useStore, type ThemeName } from './store'
 import { commitKnob, metaGlideComposition, metaGlides, setKnobImmediate } from './metaSmooth'
 import { clipAudio } from './engine/clipAudio'
@@ -1397,7 +1400,7 @@ export default function App(): JSX.Element {
       compositorRef.current = comp
       // Isolated test builds only (built with VITE_OPSIA_TEST=1) : hand the
       // store and the engine to a debugger. Compiled out of real builds.
-      if (import.meta.env.VITE_OPSIA_TEST) Object.assign(window, { __store: useStore, __comp: comp, __midi: midi, __midiHints: pickupHints, __vision: visionBus, __body: bodyBus, __bodyTracker: bodyTracker, __room: roomTracker, __sonify: sonifyEngine, __space: spaceEngine, __rec: outputRecorder, __perf: perfMeter, __morph: morphDebug, __meta: { setKnobImmediate, commitKnob }, __undo: { runSilently, undo }, __personStatus: personStatus, __modEngine: modEngine, __clipAudio: clipAudio, __audioLayer: audioLayer, __audioBus: audioBus, __eqPresets: eqPresets, __sessionMedia: sessionMedia, __link: { linkBeats, linkSettings, setLinkSettings, soniBeats, linkPlay, setLinkPlaying }, __asm: { placeAssemblage }, __depth: depthEngine, __ruleSeq: { ruleSeqPlayhead, seqTransportPlay, seqTransportStop }, __perfRates: { fps: currentFps, skips: () => currentSkips(performance.now()) }, __rand: { randomizeInputs, sources: () => DICE_SOURCES.map((g) => g.id), fx: DICE_FX_IDS }, __lights: lightRuntime, __cx: cxRuntime, __osc: routeOsc, __chan: { InputPick, outputRoute, probeOutputChannels }, __audioMon: monStats, __captureOnce: captureOnce, __gpuCapture: gpuCapture, __domeView: { cam: domeCam, frame: domeFrame }, __ndiCap: ndiCap, __launch: launchTest, __idle: idleTest, __registry: { sources: () => GENERATORS.map((g) => g.id), fx: () => [...FX_SHADERS, ...NATIVE_NODES].map((f) => f.id) } })
+      if (import.meta.env.VITE_OPSIA_TEST) Object.assign(window, { __store: useStore, __comp: comp, __midi: midi, __midiHints: pickupHints, __vision: visionBus, __body: bodyBus, __bodyTracker: bodyTracker, __room: roomTracker, __sonify: sonifyEngine, __space: spaceEngine, __rec: outputRecorder, __perf: perfMeter, __morph: morphDebug, __timed: { isDiceTimed, setDiceTimed, modulatedFire, fireCount }, __meta: { setKnobImmediate, commitKnob }, __undo: { runSilently, undo, depth: undoDepth }, __personStatus: personStatus, __modEngine: modEngine, __clipAudio: clipAudio, __audioLayer: audioLayer, __audioBus: audioBus, __eqPresets: eqPresets, __sessionMedia: sessionMedia, __link: { linkBeats, linkSettings, setLinkSettings, soniBeats, linkPlay, setLinkPlaying }, __asm: { placeAssemblage }, __depth: depthEngine, __ruleSeq: { ruleSeqPlayhead, seqTransportPlay, seqTransportStop }, __perfRates: { fps: currentFps, skips: () => currentSkips(performance.now()) }, __rand: { randomizeInputs, sources: () => DICE_SOURCES.map((g) => g.id), fx: DICE_FX_IDS }, __lights: lightRuntime, __cx: cxRuntime, __osc: routeOsc, __chan: { InputPick, outputRoute, probeOutputChannels }, __audioMon: monStats, __captureOnce: captureOnce, __gpuCapture: gpuCapture, __domeView: { cam: domeCam, frame: domeFrame }, __ndiCap: ndiCap, __launch: launchTest, __idle: idleTest, __registry: { sources: () => GENERATORS.map((g) => g.id), fx: () => [...FX_SHADERS, ...NATIVE_NODES].map((f) => f.id), canHost: canHostFx } })
       // Recording, NDI, Spout / Syphon, the projector and the dome simulator all
       // capture from the render loop (Compositor.captureKick) : a rebuilt engine
       // needs no re-attaching. A real-time recording finds it through this.
@@ -1526,6 +1529,7 @@ export default function App(): JSX.Element {
       )
     ]
     const prewarmTries = new Map<string, number>()
+    let warmDrawsFrom = 0 // the registry is warm : the engine's other programs get drawn (since)
     let prefetched: CompositionState | null = null // the composition last prefetched
     const loop = (): void => {
       if (halted) return // the context was lost : the rebuilt engine takes over
@@ -1706,8 +1710,9 @@ export default function App(): JSX.Element {
         //      destinations engine-side (zero store writes per frame; the
         //      final value commits to the store on settle).
         if (metaGlides.size) applyMetaGlides(comp!, metaGlideComposition(c), inputsForShader, metaGlides)
-        // every driver of a layer's Vary has spoken : fire the crossings, once
-        flushVaryEdges(now)
+        // every driver of a layer's Vary, a dice or a Vary button has spoken :
+        // fire the crossings, once
+        flushFireEdges()
         // 2a⅝. Context's light tracing its drawn path (the Metasurface's draw
         //      sequencer over the light pad) : written engine-side each frame like
         //      a modulator; the pad's dot follows through liveLight.
@@ -2131,6 +2136,15 @@ export default function App(): JSX.Element {
           }
           if (!prewarmQueue.length) {
             comp!.prewarmTransition()
+            warmDrawsFrom = now
+          }
+        } else if (warmDrawsFrom > 0) {
+          // ...then every program the engine linked beside them and never drew
+          // (the A/B mix, the node passes, the loop ring, a native's other looks) :
+          // drawn once now, their driver work paid here and not on a deal's frame
+          // (drawWarm.ts). A few milliseconds a frame, 15 s at most.
+          if (comp!.prewarmDraws(6) === 0 || now - warmDrawsFrom > 15000) {
+            warmDrawsFrom = 0
             console.info('[prewarm] shader registry warm')
           }
         }
@@ -2189,10 +2203,12 @@ export default function App(): JSX.Element {
       }, 150)
     }
     schedule()
-    // A modulator bound to a layer's VARY fires the variation here : the engine
-    // detects the crossing, the store makes the change. Silently, because an
-    // auto-fire every LFO cycle would bury the 100-level undo history.
-    setVaryTrigger((layer) => runSilently(() => useStore.getState().varyLayer(layer)))
+    // A modulator bound to a layer's VARY, a dice or a Vary button presses it
+    // here : the engine detects the crossing, the button's own press makes the
+    // change (timed to Morph or not, as its click). Silently, because an
+    // auto-fire every LFO cycle would bury the 100-level undo history; no
+    // faster than its floor (fireButtons.ts).
+    setFireTrigger((key, every) => void modulatedFire(key, every))
     // A session loaded (Open, New, Generate...) : every steps modulator starts a
     // new run (its first pass, its A:B count from 1) and no FILL stays on, but a
     // card the session holds Persistent carries on (its run, its FILL).
@@ -2208,7 +2224,7 @@ export default function App(): JSX.Element {
       window.clearInterval(aliveTimer)
       offGl()
       onCaptureError(null)
-      setVaryTrigger(null)
+      setFireTrigger(null)
       offSessionSteps()
       cancelAnimationFrame(raf)
       cancelAnimationFrame(probeRaf)

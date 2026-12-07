@@ -343,7 +343,7 @@ function pinOf(modTargetFor: ((inputName: string) => ModTarget) | undefined, nam
   return t ? modTargetKey(t) : null
 }
 
-function Control({
+export function Control({
   inp,
   value,
   onChange,
@@ -423,6 +423,7 @@ function denseLabel(inp: IsfInputDesc): JSX.Element {
   return (
     <span
       className="w-24 shrink-0 truncate font-mono text-[9px] uppercase tracking-wide text-muted"
+      data-dense-label
       title={inp.hint ?? inp.label}
     >
       {inp.display ?? inp.label}
@@ -590,15 +591,28 @@ function FloatControl({
 
 // Inline binding row: modulators M1–8 (with depth) and Meta knobs K1–K16.
 // Exported : MetaBar reuses it for binding modulators TO knobs (hideMeta).
+// A trigger binding's re-fire floor on a slider : the left end is "auto" (the
+// Morph time for a timed button, at least 0.5 s), then 0.25 s .. 16 s in log.
+const EVERY_MIN = 250
+const EVERY_OCT = 6 // 250 ms · 2^6 = 16 s
+const everyToPos = (ms: number | undefined): number => (ms === undefined ? 0 : Math.max(0.02, Math.min(1, Math.log2(ms / EVERY_MIN) / EVERY_OCT)))
+const posToEvery = (p: number): number | undefined => (p < 0.015 ? undefined : Math.round(EVERY_MIN * Math.pow(2, p * EVERY_OCT)))
+const fmtEvery = (ms: number | undefined): string => (ms === undefined ? 'auto' : ms < 10000 ? `${(ms / 1000).toFixed(2)} s` : `${(ms / 1000).toFixed(1)} s`)
+
 export function AssignRow({
   target,
   bound,
-  hideMeta = false
+  hideMeta = false,
+  trigger = false
 }: {
   target: ModTarget
-  bound: Array<{ id: string; mod: number; depth: number; mode?: ModMode }>
+  bound: Array<{ id: string; mod: number; depth: number; mode?: ModMode; every?: number }>
   hideMeta?: boolean
+  /** A button (a dice, a Vary) : each binding fires it on a rise, so its row
+   *  sets how often it may (every) instead of a depth. */
+  trigger?: boolean
 }): JSX.Element {
+  const setAssignmentEvery = useStore((s) => s.setAssignmentEvery)
   const assignMod = useStore((s) => s.assignMod)
   const removeAssignment = useStore((s) => s.removeAssignment)
   const setAssignmentDepth = useStore((s) => s.setAssignmentDepth)
@@ -670,6 +684,23 @@ export function AssignRow({
           <div key={b.id} className="flex flex-col gap-1">
           <div className="flex items-center gap-1">
             <span className="w-8 shrink-0 font-mono text-[9px] text-accent">M{b.mod + 1}</span>
+            {trigger ? (
+              <>
+                <span className="shrink-0 font-mono text-[9px] uppercase text-muted" title="The fastest this binding presses the button">every</span>
+                <input
+                  type="range"
+                  min={0}
+                  max={1}
+                  step={0.005}
+                  value={everyToPos(b.every)}
+                  onChange={(e) => setAssignmentEvery(b.id, posToEvery(Number(e.target.value)))}
+                  onDoubleClick={() => setAssignmentEvery(b.id, undefined)}
+                  className="min-w-0 flex-1 accent-accent"
+                  title="At most one press every … : left end = auto (the Morph time for a button timed to Morph, at least 0.5 s). Never under 0.5 s (a Vary timed to Morph : 0.25 s), so a modulated dice never strobes. Double-click : auto"
+                />
+                <span className="w-12 shrink-0 text-right font-mono text-[9px] tabular-nums text-text">{fmtEvery(b.every)}</span>
+              </>
+            ) : (<>
             {/* Mode: Multiply (scale the base : default) ↔ Replace (swing over it).
                 A toggle has one law, so it shows a fixed label instead. */}
             {toggle ? (
@@ -723,6 +754,7 @@ export function AssignRow({
               onChange={(v) => setAssignmentDepth(b.id, v)}
               className="input shrink-0 px-1 py-0.5 text-right text-[9px]"
             />
+            </>)}
             {/* the binding's shaping : combine, threshold, integrate */}
             <ShapeToggle id={b.id} open={shapeOpen === b.id} onToggle={() => setShapeOpen(shapeOpen === b.id ? null : b.id)} />
           </div>

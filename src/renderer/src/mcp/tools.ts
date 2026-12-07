@@ -19,6 +19,7 @@ import { categoryOf, fileNameOf, registerUserShader, userShaderId } from '../sha
 import { renderStill, type ShaderMark } from '../shaders/shaderCheck'
 import { pinKeyFromPath, setPinned } from '../pinAddress'
 import { describePin } from '../persist'
+import { FX_AREAS, FX_BLENDS, blendAreaText, fxAreaFrom, fxBlendFrom } from '../fxUnit'
 
 class ToolError extends Error {}
 const fail = (msg: string): never => {
@@ -315,6 +316,8 @@ function rackInfo(scope: FxScope, controls: boolean): Array<Record<string, unkno
     const o: Record<string, unknown> = { unit: fxAddr(scope, i), shader: f.shaderId, name: SHADER_BY_ID[f.shaderId ?? '']?.name ?? f.shaderId }
     if (!f.enabled) o.enabled = false
     if (f.opacity !== undefined && f.opacity < 1) o.mix = r3(f.opacity)
+    const ba = blendAreaText(f.blendArea)
+    if (ba) o.blend_area = ba
     if (controls) o.controls = valuesOf(f.shaderId, f.inputs)
     return o
   })
@@ -610,6 +613,27 @@ function editEffect(args: Record<string, unknown>): McpResult {
     s.setFxOpacity(f.scope, f.inst.id, Math.max(0, Math.min(1, mix)))
     done.push('mix')
   }
+  // its blend and area (fxUnit.ts), each checked before any is set
+  const ba: Array<[string, number]> = []
+  if (args.blend !== undefined) {
+    const b = fxBlendFrom(String(args.blend))
+    if (b === null) fail(`blend is one of : ${FX_BLENDS.map((x) => x.label).join(', ')}.`)
+    ba.push(['__blend', b!])
+  }
+  if (args.area !== undefined) {
+    const a = fxAreaFrom(String(args.area))
+    if (a === null) fail(`area is one of : ${FX_AREAS.map((x) => x.name).join(', ')}.`)
+    ba.push(['__area', a!])
+  }
+  for (const [arg, key, k1] of [['area_x', 'x'], ['area_y', 'y'], ['area_radius', 'r'], ['area_angle', 'angle'], ['area_position', 'pos'], ['area_from', 'lo'], ['area_to', 'hi'], ['area_softness', 'soft'], ['area_layer', 'layer', 1]] as Array<[string, string, number?]>) {
+    if (args[arg] === undefined) continue
+    const v = Number(args[arg])
+    if (!Number.isFinite(v)) fail(`${arg} is a number.`)
+    ba.push([`__${key}`, k1 ? Math.round(v) - k1 : v])
+  }
+  if (typeof args.area_invert === 'boolean') ba.push(['__inv', args.area_invert ? 1 : 0])
+  for (const [name, v] of ba) s.setFxInput(f.scope, f.inst.id, name, v)
+  if (ba.length) done.push(blendAreaText(rackOf(f.scope).find((x) => x.id === f.inst.id)?.blendArea) || 'normal, whole frame')
   if (pos !== undefined) {
     const others = rackOf(f.scope).filter((x) => x.id !== f.inst.id)
     s.moveFxTo(f.scope, f.inst.id, f.scope, others[pos - 1]?.id ?? null)

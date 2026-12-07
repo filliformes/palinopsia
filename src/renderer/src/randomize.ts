@@ -24,7 +24,7 @@ import type {
   SidechainRef,
   SourceSlot
 } from '@shared/types'
-import { AUTO_MOD_BUDGET, WORLD_AUTOMOD_SLOT } from '@shared/types'
+import { AUTO_MOD_BUDGET, WORLD_AUTOMOD_SLOT, type FxBlendArea } from '@shared/types'
 import { curatedRange, FX_SHADERS, GENERATORS, NATIVE_NODES } from './shaders/isf'
 import { inputsForShader, type IsfInputDesc } from './shaders/isf/inputs'
 import { isWorldRow, worldModIndex } from './worlds'
@@ -34,6 +34,7 @@ import { randomSteps } from './engine/stepSeq'
 import { shapeCurve } from './engine/modulation'
 import { DICE_LOOP_RECIPES, type LoopRecipe } from './loopRecipes'
 import { COLOR_TABLES, COLORIZE_KEYS } from './shaders/isf/colorTables'
+import { AREA_BRIGHT, AREA_CIRCLE, AREA_GRADIENT, AREA_WHOLE, FX_UNIT_DESCS, baValue, sanitizeBlendArea } from './fxUnit'
 
 export type RandomizeScope =
   | 'all'
@@ -197,10 +198,27 @@ const RANDOMIZE_SKIP: Record<string, RegExp> = {
   // Marbling : a palette and its water are chosen together (its presets), six
   // hues rolled apart would clash.
   'gen-marble': /^(color[1-6]|water)$/,
+  // Specimen : the four corners straighten YOUR photo (a dice drew them anywhere : a
+  // wild perspective of black and white streaks in every generated scene, 12-05);
+  // what it reads and what the pointer draws are staging too.
+  'gen-specimen': /^(corner(TL|TR|BR|BL)|read|draw|mask|invert|show|scan|every)$/,
   // Sand Plate : the sand and its plate are chosen with the surface (its presets).
   'gen-sandplate': /^(sand|plate)$/,
+  // Quasicrystal Tiling, Echo Lines : a palette is chosen whole (their presets).
+  'gen-quasi': /^(color[1-4]|lineColor|flashColor|ground)$/,
+  'gen-echolines': /^(color[1-3]|lineColor|ground)$/,
+  // Reaction : the multi-scale mode's low and middle colors go with its palette (its
+  // presets); the tint still rolls.
+  reaction: /^(color2|ground)$/,
   // Automata : white ink on black paper is the look; its presets carry the other inks.
   'gen-automata': /^(ink|paper|invert)$/,
+  // One Line : warm ink on near-black paper is the look, its presets carry the
+  // others; dots in the dark flips what is drawn (a preset choice).
+  'gen-oneline': /^(ink|paper|pen|invert)$/,
+  // Hyperspace and Folding Chain : light on a near-black ground (the dice leave the
+  // ground; the Folding Chain's red active color is its signature, its presets carry others).
+  'gen-hyperspace': /^ground$/,
+  'gen-foldchain': /^(ground|activeColor)$/,
   // Fur : a coat's colors go together (its presets).
   'gen-fur': /^(tip|root|skin|markColor)$/,
   // Model : the line and ground colors, the depth it hands on and hiding the far lines
@@ -211,6 +229,8 @@ const RANDOMIZE_SKIP: Record<string, RegExp> = {
   'gen-gridmesh': /^(light1Color|light2Color|emission|ambientColor)$/,
   // Relief : its colors and ground go together (its presets).
   'gen-diffuse': /^(color[1-4]|ground)$/,
+  // Dividing Cells : its ground stays dark (the glow tints it); its palette rolls.
+  'gen-cells': /^ground$/,
   'gen-relief': /^(color[1-5]|ground|edgeColor)$/,
   // Living Brushes : its paints and ground go together (its presets).
   'gen-brushes': /^(color[1-5]|ground)$/,
@@ -252,6 +272,13 @@ const RANDOMIZE_SKIP: Record<string, RegExp> = {
 // deals it : inputs that re-cut or re-wind the whole picture in one frame when
 // nudged (Break's pane and its pace, Droste's winding and the center put there by
 // hand). The themes' motion skips the same (Broken Glass, Endless Spiral).
+/** Source inputs a random modulator or Macro bank never moves : each new value
+ *  restarts the source (a new chain, the picture read again from its file). */
+const SOURCE_DICE_SKIP: Record<string, RegExp> = {
+  'gen-foldchain': /^beads$/,
+  'gen-specimen': /^(even|scan|every|fade)$/
+}
+
 const NUDGE_SKIP: Record<string, RegExp> = {
   'fx-break': /^(every|sync|after|time|shards|rings)$/,
   'fx-droste': /^(strands|arms|shape|cx|cy)$/
@@ -448,11 +475,60 @@ function randomRack(
     shaderId: s.id,
     enabled: true,
     inputs: randomizeInputs(s.id, {}),
+    // (some land in a blend or only somewhere : dealBlendArea)
+    ...(chance(BA_DEAL_P) ? (((ba) => (ba ? { blendArea: ba } : {}))(dealBlendArea())) : {}),
     // A random sidechain layer when a convolution node lands, so it isn't inert.
     // Lookup is the exception : with no sidechain the layer is its own palette,
     // while a random (often dark or empty) layer would recolor it toward black.
     ...(s.native && s.id !== 'node-lookup' ? { sidechain: randSidechain() } : {})
   }))
+}
+
+// ── An effect unit's blend and area (fxUnit.ts), dealt ──────────────────
+// Vincent 12-06 : the dice deal them too, for more depth in what they propose.
+// Measured against the 11-08 ground rules (black draws came from darkening
+// blends) : over the WHOLE frame only the lightening blends are dealt (an
+// effect laid on, never one that can black the picture out); the darkening and
+// difference blends come only inside an area, where the rest of the frame
+// stays as it was. 'a layer' is never dealt (it depends on another layer being
+// bright). Everything else lands in ranges that read : a circle that holds
+// something, a gradient across the frame, the highlights or the shadows.
+const BA_DEAL_P = 0.3 // the share of dealt units that get one
+const WHOLE_BLENDS: Array<[number, number]> = [[4, 3], [9, 3], [6, 2], [1, 1], [5, 1], [18, 1], [19, 1], [16, 1], [15, 0.6], [17, 0.6]] // screen, lighten, soft light, add, overlay, lighter color, 50 add, luma key, weave, consume
+const AREA_BLENDS: Array<[number, number]> = [[0, 4], [4, 2], [9, 1.5], [6, 1], [5, 1], [1, 0.7], [10, 0.6], [3, 0.4], [11, 0.3], [16, 0.8], [15, 0.6], [17, 0.6], [19, 0.6], [14, 0.3]] // + normal, difference, multiply, exclusion, wrap
+const weighted = (xs: Array<[number, number]>): number => {
+  let t = rnd() * xs.reduce((a, [, w]) => a + w, 0)
+  for (const [v, w] of xs) if ((t -= w) <= 0) return v
+  return xs[xs.length - 1][0]
+}
+const span = (lo: number, hi: number): number => lo + rnd() * (hi - lo)
+/** A blend and an area for one unit (never the plain default : undefined then). */
+export function dealBlendArea(): FxBlendArea | undefined {
+  const u = rnd()
+  const area = u < 0.35 ? AREA_WHOLE : u < 0.57 ? AREA_CIRCLE : u < 0.8 ? AREA_GRADIENT : AREA_BRIGHT
+  const out: FxBlendArea = { area, blend: area === AREA_WHOLE ? weighted(WHOLE_BLENDS) : weighted(AREA_BLENDS) }
+  if (area === AREA_CIRCLE) Object.assign(out, { x: span(0.3, 0.7), y: span(0.3, 0.7), r: span(0.25, 0.65), soft: span(0.3, 0.9) })
+  else if (area === AREA_GRADIENT) Object.assign(out, { angle: (pick([0, 45, 90, 135, 180, 225, 270, 315]) + span(-10, 10) + 360) % 360, pos: span(0.35, 0.65), soft: span(0.3, 0.9) })
+  else if (area === AREA_BRIGHT) Object.assign(out, chance(0.5) ? { lo: span(0.45, 0.7), hi: 1, soft: span(0.2, 0.6) } : { lo: 0, hi: span(0.3, 0.55), soft: span(0.2, 0.6) })
+  if (area !== AREA_WHOLE && chance(0.2)) out.inv = 1
+  return sanitizeBlendArea(out)
+}
+/** A unit's blend and area as the Inspector's reserved inputs (every key, the
+ *  defaults included, so a dice that deals nothing puts the unit back plain). */
+export function diceFxUnitValues(): Record<string, number> {
+  const ba = chance(0.45) ? dealBlendArea() : undefined
+  return Object.fromEntries(FX_UNIT_DESCS.map((d) => [d.name, baValue(ba, d.key)]))
+}
+/** Vary : the numbers of a unit's blend and area nudged; the switches stay. */
+function jitterBlendArea(ba: FxBlendArea | undefined, amt: number): FxBlendArea | undefined {
+  if (!ba) return amt > 0.4 && chance(amt * 0.1) ? dealBlendArea() : undefined
+  const n = (k: keyof FxBlendArea, w: number, lo: number, hi: number): void => {
+    if (typeof ba[k] === 'number') (out[k] as number) = clampN((ba[k] as number) + (rnd() * 2 - 1) * amt * w, lo, hi)
+  }
+  const out: FxBlendArea = { ...ba }
+  n('x', 0.15, 0, 1); n('y', 0.15, 0, 1); n('r', 0.2, 0, 1.5); n('pos', 0.15, 0, 1); n('lo', 0.1, 0, 1); n('hi', 0.1, 0, 1); n('soft', 0.2, 0, 1)
+  if (typeof ba.angle === 'number') out.angle = (ba.angle + (rnd() * 2 - 1) * amt * 40 + 360) % 360
+  return sanitizeBlendArea(out)
 }
 
 // ── Modulators (structural) ───────────────────────────────────────────
@@ -540,13 +616,15 @@ export function collectFloatTargets(c: CompositionState): ModTarget[] {
   }
   c.layers.forEach((l, li) => {
     if (l.sourceA.shaderId) {
+      const skip = SOURCE_DICE_SKIP[l.sourceA.shaderId]
       for (const d of inputsForShader(l.sourceA.shaderId)) {
-        if (d.type === 'float') out.push({ kind: 'source', layer: li, slot: 'A', input: d.name })
+        if (d.type === 'float' && !skip?.test(d.name)) out.push({ kind: 'source', layer: li, slot: 'A', input: d.name })
       }
     }
     if (l.sourceB?.shaderId) {
+      const skip = SOURCE_DICE_SKIP[l.sourceB.shaderId]
       for (const d of inputsForShader(l.sourceB.shaderId)) {
-        if (d.type === 'float') out.push({ kind: 'source', layer: li, slot: 'B', input: d.name })
+        if (d.type === 'float' && !skip?.test(d.name)) out.push({ kind: 'source', layer: li, slot: 'B', input: d.name })
       }
     }
     addFxTargets(l.sourceAFx, { kind: 'sourceA', layer: li })
@@ -666,6 +744,7 @@ function targetKey(t: ModTarget): string {
   if (t.kind === 'au') return t.slot ? `au:${t.slot}:${t.field}` : `au:${t.field}`
   if (t.kind === 'light') return `light:${t.fixture}:${t.field}`
   if (t.kind === 'cx') return `cx:${t.who}:${t.field}`
+  if (t.kind === 'fire') return `fire:${t.id}`
   const s = t.scope
   return `fx:${s.kind === 'master' || s.kind === 'background' ? s.kind : `${s.kind}:${s.layer}`}:${t.instId}:${t.input}`
 }
@@ -839,7 +918,9 @@ type Blend = (typeof MIX_BLENDS)[number]
 const LIT_GROUND = new Set<string>([
   'gen-marble', 'gen-physarum', 'dye-field', 'gen-veins', 'scan', 'ground', 'solid-color',
   'gen-fur', 'mycelium', 'rgb-osc', 'gen-fluid', 'membrane', 'noise',
-  'gen-terrain' // (its land under a sky : median 0.37 over eight dice, 11-18)
+  'gen-terrain', // (its land under a sky : median 0.37 over eight dice, 11-18)
+  'gen-quasi', // (colored tiles edge to edge : the dice keeps fills on)
+  'gen-specimen' // (a photographed surface fills the whole frame)
 ])
 // ... and these a mid one (0.15 to 0.3).
 const MID_GROUND = new Set<string>([
@@ -1473,8 +1554,12 @@ function jitterFxArray(fx: FxInstance[], amount: number): FxInstance[] {
     if (!f.shaderId) return f
     // Locked finalizers (Vibe/Context) are brightness-critical : nudge gently.
     const amt = f.locked ? amount * 0.4 : amount
+    // (a locked finalizer keeps its plain blend : brightness-critical)
+    const ba = f.locked ? f.blendArea : jitterBlendArea(f.blendArea, amt)
+    const { blendArea: _drop, ...rest } = f
     return {
-      ...f,
+      ...rest,
+      ...(ba ? { blendArea: ba } : {}),
       inputs: jitterInputs(f.shaderId, f.inputs, amt, !!f.locked),
       opacity: clampN((f.opacity ?? 1) + (rnd() * 2 - 1) * amt * 0.3, 0, 1)
     }
