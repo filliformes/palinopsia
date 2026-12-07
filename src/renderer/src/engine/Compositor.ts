@@ -246,7 +246,8 @@ in vec2 uv; out vec4 o;
 uniform sampler2D dry;
 uniform sampler2D wet;
 uniform sampler2D side;   // area 4 : the layer whose brightness says where
-uniform int mode;         // BLEND_GLSL index
+uniform sampler2D uState; // this unit's Consume field (mode 17; unused otherwise)
+uniform int mode;         // BLEND_GLSL index (15-17 and 19 : main(), as in BLEND_FS)
 uniform int area;         // 0 whole · 1 circle · 2 gradient · 3 its input's brightness · 4 a layer's
 uniform bool inv;
 uniform float k;          // the dry/wet
@@ -284,7 +285,35 @@ void main(){
   vec4 D = texture(dry, uv);
   vec4 W = texture(wet, uv);
   float m = k * areaOf(D.rgb);
-  vec3 c = blendMode(mode, D.rgb, W.rgb);
+  vec3 lw = vec3(0.299, 0.587, 0.114);
+  vec3 c;
+  // the layers' four blends that are more than a formula (BLEND_FS) : the dry
+  // stands for the stack below, the effect for the layer
+  if (mode == 15) {
+    // weave : each one's brightness pushes the other, and the two interleave
+    vec2 ud = uv + vec2(0.0, (dot(W.rgb, lw) - 0.5) * 0.12);
+    vec2 uw = uv + vec2((dot(D.rgb, lw) - 0.5) * 0.12, 0.0);
+    c = mix(texture(dry, ud).rgb, texture(wet, uw).rgb, 0.5);
+  } else if (mode == 16) {
+    // luma key : the effect shows where it is bright
+    c = mix(D.rgb, W.rgb, smoothstep(0.04, 0.2, dot(W.rgb, lw)));
+  } else if (mode == 17) {
+    // consume : the effect and the picture fight over the frame (the unit's
+    // own field, stepped before this pass); they embrace at the front
+    float phi = texture(uState, uv).r;
+    vec3 front = mix(D.rgb, W.rgb, smoothstep(0.35, 0.65, phi));
+    c = mix(front, (D.rgb + W.rgb) * 0.5, (1.0 - abs(phi - 0.5) * 2.0) * 0.4);
+  } else {
+    c = blendMode(mode, D.rgb, W.rgb);
+  }
+  if (mode == 19) {
+    // 50 add : an additive crossfade by the dry/wet inside the area. Half way
+    // the effect is added on the picture at full; all the way, the effect alone.
+    float a = W.a * m;
+    vec4 r = vec4(min(D.rgb * min(1.0, 2.0 - 2.0 * a) + W.rgb * min(1.0, 2.0 * a), 1.0), max(D.a, a));
+    o = all(equal(r, r)) ? r : D;
+    return;
+  }
   // normal takes the effect's alpha too (an effect that cuts, cuts inside its
   // area); a blend mode lays the effect ON the picture, like a layer : it adds
   // its coverage, never cuts (a Silhouette on screen left a black hole)
@@ -936,6 +965,8 @@ interface FxUnit {
   shownArea: number;
   shownInv: number;
   switchAt: number;
+  // its Consume field (blend 17), made on first use, freed with the unit
+  reagent?: PingPong;
 }
 
 /** A unit's blend and area as the engine reads them (fxUnit.ts keys). */
@@ -966,7 +997,7 @@ function unitSwitches(u: FxUnit, now: number): void {
   u.shownBlend = b; u.shownArea = a; u.shownInv = i; u.switchAt = now;
 }
 /** What the unit pass reads off a unit. */
-type UnitMix = Pick<FxUnit, 'opacity' | 'ba' | 'shownBlend' | 'shownArea' | 'shownInv'>;
+type UnitMix = Pick<FxUnit, 'opacity' | 'ba' | 'shownBlend' | 'shownArea' | 'shownInv' | 'reagent'>;
 const LAYER_REFS: SidechainRef[] = [0, 1, 2, 3].map((layer) => ({ kind: 'layer' as const, layer }));
 
 // Everything a native node needs beyond its input texture: the sidechain
@@ -1024,8 +1055,7 @@ class FxRack {
       if (!inst.shaderId) continue;
       let unit = byInst.get(inst.id);
       if (unit && unit.shaderId !== inst.shaderId) {
-        unit.isf?.cleanup();
-        unit.node?.dispose();
+        this.disposeUnit(unit);
         unit = undefined;
       }
       const native = isNativeNode(inst.shaderId);
@@ -1088,7 +1118,7 @@ class FxRack {
       next.push(unit);
     }
     // Anything left in the map was removed from the rack.
-    for (const gone of byInst.values()) { gone.isf?.cleanup(); gone.node?.dispose(); }
+    for (const gone of byInst.values()) this.disposeUnit(gone);
     // Swap the arrays and rebuild the index from the fresh list.
     this.scratch = this.units;
     this.units = next;
@@ -1239,8 +1269,15 @@ class FxRack {
   }
 
   dispose() {
-    for (const u of this.units) { u.isf?.cleanup(); u.node?.dispose(); }
+    for (const u of this.units) this.disposeUnit(u);
     this.units = [];
+  }
+
+  private disposeUnit(u: FxUnit): void {
+    u.isf?.cleanup();
+    u.node?.dispose();
+    u.reagent?.dispose(this.shared.gl);
+    u.reagent = undefined;
   }
 }
 
@@ -2580,12 +2617,22 @@ export class Compositor {
     // driver hundreds of ms : the transition rule).
     try {
       this.fxMixProg = sharedProgram(gl, QUAD_VS, FXMIX_FS, 'fxmix');
-      for (const n of ['dry', 'wet', 'side', 'mode', 'area', 'inv', 'k', 'aP', 'soft', 'aspect'])
+      for (const n of ['dry', 'wet', 'side', 'uState', 'mode', 'area', 'inv', 'k', 'aP', 'soft', 'aspect'])
         this.uFxMix[n] = gl.getUniformLocation(this.fxMixProg, n);
       this.shared.blendUnit = (dry, wet, u, side) => {
+        // consume : the unit's own field, the effect eating toward 1 (it starts
+        // all picture, as a layer's starts all stack)
+        let field: WebGLTexture | null = null;
+        if (u.shownBlend === 17) {
+          if (!u.reagent || u.reagent.w !== this.w || u.reagent.h !== this.h) {
+            u.reagent?.dispose(gl);
+            u.reagent = new PingPong(gl, this.w, this.h);
+          }
+          field = this.stepReagent(u.reagent, wet, dry, 0.5);
+        }
         this.fxOpacI = 1 - this.fxOpacI;
         const t = this.fxOpac![this.fxOpacI];
-        this.fxMixInto(t.fbo, dry, wet, u, side);
+        this.fxMixInto(t.fbo, dry, wet, u, side, field);
         return t.tex;
       };
       // (every area once, each with a blend : a few full-frame draws, once)
@@ -4364,7 +4411,7 @@ export class Compositor {
   }
 
   /** An effect unit's dry and wet, combined in its blend inside its area (FXMIX_FS). */
-  private fxMixInto(target: WebGLFramebuffer, dry: WebGLTexture, wet: WebGLTexture, u: UnitMix, side: WebGLTexture | null): void {
+  private fxMixInto(target: WebGLFramebuffer, dry: WebGLTexture, wet: WebGLTexture, u: UnitMix, side: WebGLTexture | null, field: WebGLTexture | null = null): void {
     const gl = this.gl;
     const U = this.uFxMix;
     const ba = u.ba;
@@ -4376,6 +4423,7 @@ export class Compositor {
     gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, wet); gl.uniform1i(U.wet, 1);
     // (no layer there : black, so the area is empty; inverted, everywhere)
     gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, side ?? this.blackTex()); gl.uniform1i(U.side, 2);
+    gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, field ?? this.blackTex()); gl.uniform1i(U.uState, 3);
     gl.activeTexture(gl.TEXTURE0);
     gl.uniform1i(U.mode, u.shownBlend);
     gl.uniform1i(U.area, u.shownArea);

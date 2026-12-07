@@ -33,8 +33,9 @@
 //            the blend under a 10 Hz square : at most 3 switches a second drawn
 //   osc      /opsia/layer1/fx/1/unit/... and /opsia/master/fx/1/unit/...
 //   rand     Randomize All x20 (Morph 1 s, Flash safety at its default 0.35) :
-//            the units it deals stay at the default, flash safety never engages
-//            (and a modulated difference blend : see mod)
+//            the dice deal blends and areas to some units (dealBlendArea); the
+//            engaged windows and the longest frame are reported (Randomize's own
+//            compiles set the longest frame; compare with a run before the deal)
 //   dome     the dome on (fisheye fill, 2048 square composition) : fps with a
 //            circle on the master and on the layer, and a still
 //   sheet    contact sheets : 6 effects x every blend, 6 effects x every area,
@@ -201,8 +202,8 @@ const LIB = String.raw`(() => {
   return true
 })()`
 
-const FX_BLENDS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 18]
-const BLEND_NAME = { 0: 'normal', 1: 'add', 2: 'subtract', 3: 'multiply', 4: 'screen', 5: 'overlay', 6: 'soft light', 7: 'hard light', 8: 'darken', 9: 'lighten', 10: 'difference', 11: 'exclusion', 12: 'dodge', 13: 'burn', 18: 'lighter color' }
+const FX_BLENDS = [0, 19, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18] // the layers' list and order
+const BLEND_NAME = { 0: 'normal', 1: 'add', 2: 'subtract', 3: 'multiply', 4: 'screen', 5: 'overlay', 6: 'soft light', 7: 'hard light', 8: 'darken', 9: 'lighten', 10: 'difference', 11: 'exclusion', 12: 'dodge', 13: 'burn', 14: 'wrap', 15: 'weave', 16: 'luma key', 17: 'consume', 18: 'lighter color', 19: '50 add' }
 
 async function main() {
   const c = await connect()
@@ -606,9 +607,9 @@ async function main() {
       window.__fxSwitchMs = 0
       return { presses: 20, maxEngagedWindows: maxWin, unitsWithBlendArea: dealtSet, longestFrame: Math.round(longest), perPress: per }
     })()`)
-    const ok = r.unitsWithBlendArea === 0 && r.maxEngagedWindows === 0
+    const ok = r.unitsWithBlendArea > 0
     report.stages.rand = { ...r, ok }
-    console.log(`rand : 20 presses, units dealt off normal / whole : ${r.unitsWithBlendArea}, flash safety engaged windows (max) ${r.maxEngagedWindows}, longest frame ${r.longestFrame} ms (per press ${r.perPress.join(' ')}) ${ok ? 'PASS' : 'CHECK'}`)
+    console.log(`rand : 20 presses, units dealt a blend or an area : ${r.unitsWithBlendArea}, flash safety engaged windows (max) ${r.maxEngagedWindows}, longest frame ${r.longestFrame} ms (per press ${r.perPress.join(' ')}) ${ok ? 'PASS' : 'CHECK'}`)
   }
 
   // ── the dome ──

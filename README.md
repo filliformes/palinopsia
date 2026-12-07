@@ -4195,13 +4195,15 @@ under its name in the Inspector :
 
 - **blend** : how the effect's result lands on the picture that came into it. **normal**
   lays it over, as effects always did (the dry/wet then mixes the two). The others are
-  the layers' own per-pixel modes, the same math : **add**, **subtract**, **multiply**,
-  **screen**, **overlay**, **soft light**, **hard light**, **darken**, **lighten**,
-  **difference**, **exclusion**, **dodge**, **burn**, **lighter color**. An Edge on
-  **screen** draws its lines over the picture instead of replacing it; a Halftone on
-  **multiply** prints into it; a Feedback on **difference** turns only where the echo
-  differs. (The modes that read neighbors or keep a state, weave, luma key, consume, wrap
-  and 50 add, stay with the layers.)
+  all twenty of the layers' modes, in the layers' order, the same math (the picture that
+  came in plays the stack below, the effect plays the layer) : **50 add**, **add**,
+  **subtract**, **multiply**, **screen**, **overlay**, **soft light**, **hard light**,
+  **darken**, **lighten**, **difference**, **exclusion**, **dodge**, **burn**, **wrap**,
+  **weave**, **luma key**, **consume** (the effect slowly eats the picture, each unit its
+  own field), **lighter color**. An Edge on **screen** draws its lines over the picture
+  instead of replacing it; a Halftone on **multiply** prints into it; a Feedback on
+  **difference** turns only where the echo differs; a Glow on **luma key** shows only where
+  it is bright.
 - **area** : where the effect applies; outside it, the picture passes untouched.
   **whole frame** (the default), **circle** (center x / y, radius in picture heights,
   softness from a hard edge to a fade from the center), **gradient** (an angle and a
@@ -4216,8 +4218,14 @@ knob, pinnable (Persistent), saved in sessions, scenes, your chains and layer pr
 eased by a morph (the numbers glide, the blend, the area's kind, its layer and invert
 switch halfway), one undo step a change, and reached over OSC at
 `…/fx/{i}/unit/<blend|area|layer|x|y|radius|angle|position|from|to|softness|invert|mix>`.
-Copying an effect copies its blend and area too. The dice and Generate leave them at
-normal over the whole frame. A blend, an area kind or invert **switches at most three
+Copying an effect copies its blend and area too. **The dice deal them too** : Randomize
+gives some of the effects it lays a blend or an area (over the whole frame only the blends
+that cannot black the picture out; the darker ones, difference and wrap only inside a
+circle, a gradient or a brightness band, never "a layer"), Vary nudges the numbers of the
+ones set, the Master FX dice deals them again a third of the time, and an effect's own ⚄
+(and Ctrl+K's "Randomize") deals them with its parameters. A pinned control stays; the
+finishing stages keep their plain blend. Generate's themes leave them at normal over the
+whole frame. Each menu on the line is as wide as its longest choice. A blend, an area kind or invert **switches at most three
 times a second**, however fast a modulator or a controller asks (a difference blend
 thrown back and forth ten times a second is a strobe); Flash safety still guards the
 rest. An effect at normal over the whole frame costs nothing extra : no pass, no read;

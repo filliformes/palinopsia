@@ -24,8 +24,10 @@ export const fxUnitName = (k: FxBlendKey): string => `__${k}`
 // modes that read neighbors or a state field (weave, lumakey, consume), wrap
 // (an 8-bit overflow : a strobe over a moving effect) and 50 add (a crossfade of
 // its own). The compositor has no hue / color / luminosity modes.
+// (the layers' list, in the layers' order : the code is what a session keeps)
 export const FX_BLENDS: Array<{ code: number; name: string; label: string }> = [
   { code: 0, name: 'normal', label: 'normal' },
+  { code: 19, name: '50add', label: '50 add' },
   { code: 1, name: 'add', label: 'add' },
   { code: 2, name: 'subtract', label: 'subtract' },
   { code: 3, name: 'multiply', label: 'multiply' },
@@ -39,6 +41,10 @@ export const FX_BLENDS: Array<{ code: number; name: string; label: string }> = [
   { code: 11, name: 'exclusion', label: 'exclusion' },
   { code: 12, name: 'dodge', label: 'dodge' },
   { code: 13, name: 'burn', label: 'burn' },
+  { code: 14, name: 'wrap', label: 'wrap' },
+  { code: 15, name: 'weave', label: 'weave' },
+  { code: 16, name: 'lumakey', label: 'luma key' },
+  { code: 17, name: 'consume', label: 'consume' },
   { code: 18, name: 'lightercolor', label: 'lighter color' }
 ]
 const BLEND_CODES = new Set(FX_BLENDS.map((b) => b.code))
@@ -58,7 +64,7 @@ export const FX_AREAS: Array<{ code: number; name: string; label: string }> = [
 ]
 
 type Desc = Omit<IsfInputDesc, 'min' | 'max' | 'def'> & { key: FxBlendKey; min: number; max: number; def: number }
-const d = (key: FxBlendKey, type: 'float' | 'long' | 'bool', label: string, min: number, max: number, def: number, hint: string, extra: Pick<IsfInputDesc, 'values' | 'labels'> = {}): Desc =>
+const d = (key: FxBlendKey, type: 'float' | 'long' | 'bool', label: string, min: number, max: number, def: number, hint: string, extra: Pick<IsfInputDesc, 'values' | 'labels' | 'display'> = {}): Desc =>
   ({ key, name: fxUnitName(key), type, label, min, max, def, hint, ...extra })
 
 /** Every key as a control (the auto-UI shape), in the order the Inspector shows them. */
@@ -71,8 +77,9 @@ export const FX_UNIT_DESCS: Desc[] = [
     { values: FX_AREAS.map((a) => a.code), labels: FX_AREAS.map((a) => a.label) }),
   d('layer', 'long', 'layer', 0, 3, 0, 'The layer whose brightness says where the effect applies (a Silhouette source on it : the effect on the people only).',
     { values: [0, 1, 2, 3], labels: ['Layer 1', 'Layer 2', 'Layer 3', 'Layer 4'] }),
-  d('x', 'float', 'center x', 0, 1, 0.5, 'The circle\'s center, left to right.'),
-  d('y', 'float', 'center y', 0, 1, 0.5, 'The circle\'s center, bottom to top.'),
+  // (x and y on the strip's one line; the names stay whole for M, OSC and pins)
+  d('x', 'float', 'center x', 0, 1, 0.5, 'The circle\'s center, left to right.', { display: 'x' }),
+  d('y', 'float', 'center y', 0, 1, 0.5, 'The circle\'s center, bottom to top.', { display: 'y' }),
   d('r', 'float', 'radius', 0, 1.5, 0.35, 'The circle\'s size, in picture heights : the effect ends there.'),
   d('angle', 'float', 'angle', 0, 360, 0, 'The way the gradient runs (degrees) : 0 the effect grows to the right, 90 upward.'),
   d('pos', 'float', 'position', 0, 1, 0.5, 'Where along the gradient the effect starts (its middle when soft).'),

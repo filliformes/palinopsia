@@ -36,9 +36,9 @@ that CI builds into cross-platform releases.
   `components/FxBlendStrip.tsx`; `FxInstance.blendArea`, optional : absent = normal over the
   whole frame, so every older session, scene, chain and preset loads unchanged). Every unit in
   every rack (source A / B, layer, Loop, Background, Master FX, the finishing stages) gets a
-  **blend** (normal, add, subtract, multiply, screen, overlay, soft light, hard light, darken,
-  lighten, difference, exclusion, dodge, burn, lighter color : the layers' own `BLEND_GLSL`,
-  one shared path) and an **area** (whole frame, circle, gradient, its input's brightness,
+  **blend** (all twenty layer modes in the layers' order : the `BLEND_GLSL` ones, plus weave,
+  luma key, consume and 50 add written into `FXMIX_FS`'s main as in `BLEND_FS`; consume steps
+  a per-unit `PingPong` field, `FxUnit.reagent`, made on first use and freed with the unit) and an **area** (whole frame, circle, gradient, its input's brightness,
   another layer's brightness, each with softness and invert). The engine combines dry and wet
   in one pass, `FXMIX_FS`, only for a unit set off the default : the default unit takes the old
   code path, no pass and no texture read (at full wet, nothing at all; below, the dry/wet as
@@ -51,8 +51,13 @@ that CI builds into cross-platform releases.
   the agent's `edit_effect` (`blend`, `area`, `area_*`) reach them through the paths every
   input uses; morph eases the numbers and lands the switches halfway (on a layer they count as
   its switches : the layer hands over by crossfade), the Metasurface blends the numbers, copy /
-  paste, master chain presets and my chains carry them, Randomize and Generate leave them at the
-  default. Six master chains in a new **Blend and area** group (`masterPresets.ts`, chain units
+  paste, master chain presets and my chains carry them. Randomize deals them (`dealBlendArea` in
+  `randomize.ts` : 30% of the units a rack deals, lightening blends only over the whole frame,
+  the darker ones only inside an area, never 'a layer'; `jitterBlendArea` for Vary; the master
+  params dice re-deals a third of the time; `diceFxUnitValues` for the Inspector's and Ctrl+K's
+  unit dice; locked finishing stages untouched); Generate's themes leave them at the default.
+  The strip's menus are sized to their longest choice (measured by a hidden span in the menu's
+  own font). Six master chains in a new **Blend and area** group (`masterPresets.ts`, chain units
   take an optional `blendArea`) : Lines Over, Printed Into, Hot Center, Sorted Highlights,
   Split Shadows, Half Poster. OSC `…/fx/{i}/unit/{mix|blend|area|layer|x|y|radius|angle|position|from|to|softness|invert}`
   in every rack (and `/opsia/master/{vibe|context|finalizer}/unit/…`). A repeatable test,

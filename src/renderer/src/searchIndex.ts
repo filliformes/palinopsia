@@ -25,7 +25,7 @@ import { FX_OPACITY_INPUT } from '@shared/types'
 import { useStore, type Selection } from './store'
 import { modTargetKey } from './modKey'
 import { layerSpeedPin, pinnedInputs } from './persist'
-import { randomizeInputs } from './randomize'
+import { diceFxUnitValues, randomizeInputs } from './randomize'
 import { canHostFx, hostRefusal } from './fxScopes'
 import {
   FX_GROUPS,
@@ -206,6 +206,8 @@ interface UnitInfo {
   opacity?: number
   /** An effect's blend and area (fxUnit.ts). */
   ba?: FxBlendArea
+  /** A pinned finishing stage (its blend stays plain under the dice). */
+  locked?: boolean
 }
 
 function unitSelection(u: Unit): Selection {
@@ -229,7 +231,7 @@ function allUnits(s: St): UnitInfo[] {
   const rack = (scope: FxScope, fx: FxInstance[], where: (f: FxInstance) => string, layer: number | null): void => {
     for (const f of fx)
       if (f.shaderId)
-        out.push({ unit: { kind: 'fx', scope, instId: f.id }, shaderId: f.shaderId, values: f.inputs, where: where(f), layer, opacity: f.opacity ?? 1, ba: f.blendArea })
+        out.push({ unit: { kind: 'fx', scope, instId: f.id }, shaderId: f.shaderId, values: f.inputs, where: where(f), layer, opacity: f.opacity ?? 1, ba: f.blendArea, locked: !!f.locked })
   }
   c.layers.forEach((l, i) => {
     for (const slot of ['A', 'B'] as const) {
@@ -887,7 +889,8 @@ function diceSelected(): void {
   const u = allUnits(s).find((x) => sameUnit(x.unit, s.selection))
   if (!u) return
   const held = pinnedInputs((input) => unitTarget(u.unit, input), s.pins)
-  const next = randomizeInputs(u.shaderId, u.values)
+  // (an effect's blend and area too, as the Inspector's dice)
+  const next = { ...randomizeInputs(u.shaderId, u.values), ...(u.unit.kind === 'fx' && !u.locked ? diceFxUnitValues() : {}) }
   writeValues(u.unit, Object.fromEntries(Object.entries(next).filter(([k]) => !held(k))))
   if (u.shaderId === 'fx-vibe') s.setVibePresetName(null)
   showToast(`${nameOf(u.shaderId)} randomized`)

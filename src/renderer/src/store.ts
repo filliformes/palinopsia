@@ -194,6 +194,7 @@ function uniqueWorldName(worlds: World[], base: string): string {
 }
 import {
   collectFloatTargets,
+  dealBlendArea,
   randomMetaKnobs,
   randomizeBackground,
   randomizeComposition,
@@ -4609,11 +4610,14 @@ export const useStore = create<StoreState>((set, get) => ({
         ...s.composition,
         // Keep the chain and the pinned Vibe; re-roll every other unit's
         // inputs within curated ranges.
-        master: s.composition.master.map((f) =>
-          f.shaderId && !f.locked
-            ? { ...f, inputs: randomizeInputs(f.shaderId, f.inputs) }
-            : f
-        )
+        master: s.composition.master.map((f) => {
+          if (!f.shaderId || f.locked) return f
+          // (its blend and area dealt again a third of the time : dealBlendArea)
+          if (Math.random() >= 0.33) return { ...f, inputs: randomizeInputs(f.shaderId, f.inputs) }
+          const { blendArea: _old, ...rest } = f
+          const ba = dealBlendArea()
+          return { ...rest, ...(ba ? { blendArea: ba } : {}), inputs: randomizeInputs(f.shaderId, f.inputs) }
+        })
       })
     })),
 
