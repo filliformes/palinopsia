@@ -38,6 +38,10 @@ that CI builds into cross-platform releases.
 
 ### Added
 
+- **The NEW mark** (new `shaders/isf/newMark.ts`, `SearchSelect.tsx`, `searchIndex.ts`) :
+  a yellow NEW pastille after every source and effect added in the coming release
+  (`NEW_IDS`, 12 for v1.3.7); `new` in a source or effect menu lists them alone (an
+  exact filter), Ctrl+K finds them by `new`. Emptied after each release.
 - **Light Dots, a new source** (`light-dots`, Painterly; `LightDots.fs`) : out-of-focus dots
   found by a 5x5 cell search, weighted toward the frame's edges, swelling, fading in and out
   and drifting on an integrated clock stepped to 18 / 24 fps or smooth. Per-channel radii for

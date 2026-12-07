@@ -18,6 +18,7 @@ import { useStore } from '../store'
 import { effectiveZoom } from './uiZoom'
 import { ownerWindow } from './ownerWindow'
 import { depthMark, NEEDS, THREE_D_TITLE, TWO_HALF_D_TITLE } from '../shaders/isf/threeD'
+import { isNew, NEW_TITLE } from '../shaders/isf/newMark'
 
 export interface SearchOption {
   value: string
@@ -69,12 +70,28 @@ export function searchScore(opt: Pick<SearchOption, 'label' | 'group' | 'keyword
   return i === q.length ? 4 : null
 }
 
-/** The search also finds a marked piece by its mark ("3d", "2.5d"). */
+/** The search also finds a marked piece by its mark ("3d", "2.5d", "new"). */
 function markWord(o: SearchOption): SearchOption {
   const m = depthMark(o.value)
   const n = NEEDS[o.value]
-  if (!m && !n) return o
-  return { ...o, keywords: [...(o.keywords ?? []), ...(m ? [m.toLowerCase()] : []), ...(n ? [n.tag] : [])] }
+  const fresh = isNew(o.value)
+  if (!m && !n && !fresh) return o
+  return { ...o, keywords: [...(o.keywords ?? []), ...(m ? [m.toLowerCase()] : []), ...(n ? [n.tag] : []), ...(fresh ? ['new'] : [])] }
+}
+
+/** The NEW pastille after a piece added in the coming release (newMark.ts) : a
+ *  fixed warm yellow in every theme, so it never reads as the blue 3D mark. */
+function NewMark({ id }: { id: string }): JSX.Element | null {
+  if (!isNew(id)) return null
+  return (
+    <span
+      title={NEW_TITLE}
+      className="ml-1.5 rounded-sm px-[3px] align-[1px] font-mono text-[8.5px] font-semibold leading-none"
+      style={{ color: 'rgb(255 196 64)', background: 'rgb(255 196 64 / 0.14)', boxShadow: 'inset 0 0 0 1px rgb(255 196 64 / 0.45)' }}
+    >
+      NEW
+    </span>
+  )
 }
 
 /** The small blue 3D / 2.5D mark after a 3D piece's name (threeD.ts) : a fixed
@@ -147,7 +164,8 @@ export function SearchSelect({
   const query = q.trim().toLowerCase()
   const groups = useMemo(() => {
     const scored = options
-      .map((o, i) => ({ o, i, s: searchScore(markWord(o), query) }))
+      // "new" lists the NEW pieces alone (no other name that merely holds those letters)
+      .map((o, i) => ({ o, i, s: query === 'new' ? (isNew(o.value) ? 0 : null) : searchScore(markWord(o), query) }))
       .filter((x): x is { o: SearchOption; i: number; s: number } => x.s !== null)
     const byGroup = new Map<string, { o: SearchOption; i: number; s: number }[]>()
     for (const x of scored) {
@@ -315,6 +333,7 @@ export function SearchSelect({
                       {o.prefix}
                       {o.label}
                       <DepthMark id={o.value} />
+                      <NewMark id={o.value} />
                       <NeedsTag id={o.value} />
                     </button>
                   )

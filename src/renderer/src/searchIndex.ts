@@ -40,6 +40,7 @@ import {
 import { PRESETS_BY_ID } from './shaders/isf/presets'
 import { allChains } from './userChains'
 import { keywordsFor } from './shaders/isf/keywords'
+import { isNew } from './shaders/isf/newMark'
 import { blurbFor } from './shaders/isf/shaderBlurbs'
 import { generatorBlurb } from './shaders/isf/sourceBlurbs'
 import { inputsForShader, type IsfInputDesc } from './shaders/isf/inputs'
@@ -414,7 +415,7 @@ function generatorItems(s: St): SearchItem[] {
       kind: 'generator' as const,
       label: name,
       group,
-      keywords: keywordsFor(id),
+      keywords: isNew(id) ? [...(keywordsFor(id) ?? []), 'new'] : keywordsFor(id),
       hint: t.where,
       title: generatorBlurb(id) ?? (group === 'my shaders' ? `One of your shaders (the Source Editor, ${SOURCE_EDITOR_KEY})` : undefined),
       run: () => {
@@ -435,7 +436,7 @@ function effectItems(s: St): SearchItem[] {
       kind: 'effect' as const,
       label: name,
       group,
-      keywords: keywordsFor(id),
+      keywords: isNew(id) ? [...(keywordsFor(id) ?? []), 'new'] : keywordsFor(id),
       hint: t.where,
       refused: t.refused,
       title: blurbFor(id) ?? (group === 'my shaders' ? `One of your shaders (the Source Editor, ${SOURCE_EDITOR_KEY})` : undefined),

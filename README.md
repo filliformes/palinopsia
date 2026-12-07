@@ -4172,6 +4172,11 @@ compound on every pass, see [the layer stack](#the-layer-stack)), **Master FX**,
   Luma Blur, Pulfrich) in the source and effect menus, a lighter dashed **2.5D** mark the
   sources that look 3D on a flat picture but give no depth (Oil Cloud, Lattice, Relief);
   `3d` or `2.5d` in a menu's search lists them.
+- **A yellow NEW mark** follows every source and effect added in the coming release
+  (v1.3.7 : Dividing Cells, One Line, Quasicrystal Tiling, Echo Lines, Specimen,
+  Hyperspace, Folding Chain, Thick Paint, Fingernail, Scratched Words, Light Dots and
+  Painted Frames). `new` in a menu's search lists them alone, and `Ctrl+K` finds them by
+  `new` too. At the next release they lose it, and only that release's pieces carry it.
 - **needs material** : the source menu groups the sources that show nothing until you
   give them something, tagged with it : Assemblage… and Collage (*needs films*),
   Silhouette (*needs camera*).
