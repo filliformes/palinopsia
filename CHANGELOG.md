@@ -3,7 +3,12 @@
 All notable changes to Palinopsia. Dates are ISO. Versions follow the `v*` tags
 that CI builds into cross-platform releases.
 
-## Unreleased
+## v1.3.7 — 2026-12-07
+
+**Made by hand.** Five pieces after the cameraless filmmakers (Thick Paint, Painted Frames,
+Fingernail, Scratched Words, Light Dots), seven more sources, a blend and an area on every
+effect, color ramps in OKLab, Vary timed to Morph and Modulate on the dice, the Morph time on
+the button, an organic Time Glitch and the NEW mark.
 
 ### Added
 
