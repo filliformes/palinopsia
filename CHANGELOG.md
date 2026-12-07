@@ -93,6 +93,14 @@ that CI builds into cross-platform releases.
 
 ### Changed
 
+- **Time Glitch is organic** (`fx/TimeGlitch.fs`) : the block grid is gone. The damage is
+  soft regions of domain-warped 3D value noise (BLOCKS, now labelled GRAIN, sets their
+  size), its kinds blending across a region; a MOVE flows along a curl-noise current, a
+  TEAR slides sideways bent by a noise along the height, CRUSH contours by region; AFTER
+  pulls the picture along the current, tears in bent wisps and turns channels in soft
+  patches. The damage's own time eases into a new shape over the first 60% of each step
+  (half a noise unit a step), so the pulse and SYNC stay without a cut. Presets Melting
+  memory and Marbled.
 - **A blend, an area's kind or its invert switches at most three times a second** in the
   engine (`UNIT_SWITCH_MS`), whatever drives it, so a modulated difference blend cannot strobe.
 - **Echo Lines** fills the whole dome : under full-dome fill every copy reaches across the

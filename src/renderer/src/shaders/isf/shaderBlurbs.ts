@@ -133,7 +133,7 @@ export const SHADER_BLURBS: Record<string, string> = {
   'fx-databend':
     'Tears horizontal bands sideways as if the file itself had been edited in the wrong program. It is about damaging the stream rather than the movement, so it sits differently from Datamosh. Sharp, abrupt and rhythmic.',
   'fx-time-glitch':
-    'Time smeared, then broken inside its own memory : the picture leaves trails, and on a stepped clock blocks of that memory are dragged, torn, stuck or crushed. Because the memory feeds back, every glitch is smeared and remembered, then glitched again; a second round of damage hits the result on its way out. A burst throws it into a fit of chaos that dies away.',
+    'Time smeared, then broken inside its own memory : the picture leaves trails, and on a stepped clock soft regions of that memory, warped like ink, flow along swirling currents, tear in bent wisps, stick or crush, swelling and healing from step to step. Because the memory feeds back, every glitch is smeared and remembered, then glitched again; a second round of damage hits the result on its way out. A burst throws it into a fit of chaos that dies away.',
   'fx-break':
     'The picture cracks like a pane hit by a stone : cracks race out from the impact and round it, the pieces tilt and catch the room\'s light on their faces and chamfered edges, then hold, drift apart, fall or heal back together. Hit it from a beat, a click on the preview or a hand, or let it break by itself every few seconds.',
   'fx-key':
