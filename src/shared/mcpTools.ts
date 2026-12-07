@@ -172,13 +172,25 @@ export const MCP_TOOLS: McpToolDef[] = [
   {
     name: 'edit_effect',
     title: 'Change an effect',
-    description: 'Turn an effect on or off, set its mix (dry/wet 0-1), move it to another position in its rack, or remove it.',
+    description: 'Turn an effect on or off, set its mix (dry/wet 0-1), its blend (how it lands on what came in : normal, add, subtract, multiply, screen, overlay, soft light, hard light, darken, lighten, difference, exclusion, dodge, burn, lighter color) and its area (where it applies : whole, circle, gradient, bright = where its own input is bright, layer = where another layer is bright; with area_x / area_y / area_radius for a circle (0-1, radius 0-1.5 picture heights), area_angle (degrees) / area_position (0-1) for a gradient, area_from / area_to (brightness 0-1) for bright and layer, area_layer (1-4), area_softness (0-1), area_invert), move it to another position in its rack, or remove it.',
     inputSchema: {
       type: 'object',
       properties: {
         unit: { type: 'string', description: 'The effect : L1.fx.2, L1.A.fx.1, L1.loop.fx.1, master.fx.1, bg.fx.1.' },
         enabled: { type: 'boolean' },
         mix: { type: 'number' },
+        blend: { type: 'string' },
+        area: { type: 'string' },
+        area_x: { type: 'number' },
+        area_y: { type: 'number' },
+        area_radius: { type: 'number' },
+        area_angle: { type: 'number' },
+        area_position: { type: 'number' },
+        area_from: { type: 'number' },
+        area_to: { type: 'number' },
+        area_layer: { type: 'number' },
+        area_softness: { type: 'number' },
+        area_invert: { type: 'boolean' },
         position: { type: 'number', description: 'Move it here (1 = first).' },
         remove: { type: 'boolean' }
       },

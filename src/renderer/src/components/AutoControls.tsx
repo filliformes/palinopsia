@@ -343,7 +343,7 @@ function pinOf(modTargetFor: ((inputName: string) => ModTarget) | undefined, nam
   return t ? modTargetKey(t) : null
 }
 
-function Control({
+export function Control({
   inp,
   value,
   onChange,
@@ -423,6 +423,7 @@ function denseLabel(inp: IsfInputDesc): JSX.Element {
   return (
     <span
       className="w-24 shrink-0 truncate font-mono text-[9px] uppercase tracking-wide text-muted"
+      data-dense-label
       title={inp.hint ?? inp.label}
     >
       {inp.display ?? inp.label}

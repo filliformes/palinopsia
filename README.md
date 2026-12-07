@@ -96,9 +96,8 @@ older shots stay in `docs/images/`.)*
 
 **The vocabulary**
 - [Sources](#sources-68) (68 : 67 generators and the [Audio](#audio-sources) source of a sound file) · [Effects](#effects) (66 FX) ·
-- [Sources](#sources-68) (68 : 67 generators and the [Audio](#audio-sources) source of a sound file) · [Effects](#effects) (66 FX) ·
   [Native nodes](#native-nodes) (36) · [Master finalizers](#master-finalizers--pinned-always-last)
-- [Blend modes](#blend-modes) (20)
+- [Blend modes](#blend-modes) (20) · [an effect's blend and area](#blend-and-area--how-and-where-an-effect-lands) : how and where each effect lands
 - [Source Editor](#source-editor--your-own-shaders-alte) : write your own generators and effects, or start from a copy of any built-in one
 
 **Control & internals**
@@ -369,10 +368,7 @@ mapper.
 ## Clicking the preview
 
 A source can take the mouse : click, hold or drag on the **preview** (the big preview,
-`V`, too) and you play on the picture itself. Those sources are **Relief** (a drag draws in its brush), **Living Brushes** (a drag paints a stroke that keeps replaying itself), **Diffusion** (a drag draws a pencil line, a line, an arc or a circle of color that spreads into a gradient), **Fur** (a click parts it, a drag combs it), **Point Cloud** (the points part round the hand and close again when it lets go), **Dividing Cells** (a drag moves the light that feeds the cells), **Terrain** (a drag presses the land down, raises it or spreads it apart, and it heals back), **Stamp** (a click lays a copy, a drag a trail of them), **Automata** (a click on a glyph writes a new one), **Quasicrystal Tiling** (a click sends a flip wave from there), **Echo Lines** (a drag draws a ridge into the line, which then travels back through the stack), **Reaction** in its multi-scale turing mode (a click or a drag pushes the pattern up, Shift down), **Sand Plate** (a click rings the plate, a drag is a finger through the sand) and **Marbling** (see
-[Sources](#sources-68)), and six effects, **Drape** (a drag grabs the cloth, let go and it
-`V`, too) and you play on the picture itself. Those sources are **Relief** (a drag draws in its brush), **Living Brushes** (a drag paints a stroke that keeps replaying itself), **Diffusion** (a drag draws a pencil line, a line, an arc or a circle of color that spreads into a gradient), **Fur** (a click parts it, a drag combs it), **Point Cloud** (the points part round the hand and close again when it lets go), **Terrain** (a drag presses the land down, raises it or spreads it apart, and it heals back), **Stamp** (a click lays a copy, a drag a trail of them), **Specimen** (a drag draws an arrow the surface flows along, or paints what moves), **Automata** (a click on a glyph writes a new one), **Sand Plate** (a click rings the plate, a drag is a finger through the sand) and **Marbling** (see
-`V`, too) and you play on the picture itself. Those sources are **Relief** (a drag draws in its brush), **Living Brushes** (a drag paints a stroke that keeps replaying itself), **Diffusion** (a drag draws a pencil line, a line, an arc or a circle of color that spreads into a gradient), **Fur** (a click parts it, a drag combs it), **Point Cloud** (the points part round the hand and close again when it lets go), **Terrain** (a drag presses the land down, raises it or spreads it apart, and it heals back), **Stamp** (a click lays a copy, a drag a trail of them), **Automata** (a click on a glyph writes a new one), **Hyperspace** (a drag turns it through the fourth dimension, and it coasts), **Folding Chain** (a drag pulls the chain), **Sand Plate** (a click rings the plate, a drag is a finger through the sand) and **Marbling** (see
+`V`, too) and you play on the picture itself. Those sources are **Relief** (a drag draws in its brush), **Living Brushes** (a drag paints a stroke that keeps replaying itself), **Diffusion** (a drag draws a pencil line, a line, an arc or a circle of color that spreads into a gradient), **Fur** (a click parts it, a drag combs it), **Point Cloud** (the points part round the hand and close again when it lets go), **Dividing Cells** (a drag moves the light that feeds the cells), **Terrain** (a drag presses the land down, raises it or spreads it apart, and it heals back), **Stamp** (a click lays a copy, a drag a trail of them), **Specimen** (a drag draws an arrow the surface flows along, or paints what moves), **Automata** (a click on a glyph writes a new one), **Quasicrystal Tiling** (a click sends a flip wave from there), **Echo Lines** (a drag draws a ridge into the line, which then travels back through the stack), **Reaction** in its multi-scale turing mode (a click or a drag pushes the pattern up, Shift down), **Hyperspace** (a drag turns it through the fourth dimension, and it coasts), **Folding Chain** (a drag pulls the chain), **Sand Plate** (a click rings the plate, a drag is a finger through the sand) and **Marbling** (see
 [Sources](#sources-68)), and six effects, **Drape** (a drag grabs the cloth, let go and it
 falls), **Touch** (the hand pushes, swirls, drags or magnifies the picture, or sends a
 shockwave out from it), **Ripple** (a click drops a stone in the water, a drag is a
@@ -538,7 +534,6 @@ Select a slot (its **A** / **B** button) for its controls in the Inspector :
   (its **open** button; picking a source opens it, an installation opens it at boot).
   Off the network the slot says **lost**, and it plays again as soon as the source is
   back. A session remembers the source by its name.
-- a **3D model** or a scan (glb, gltf, obj, stl, ply, las, laz, xyz, pts) dropped on a slot makes it a [Model](#sources-68) of it, once read (a Strata keeps it as its cloud);
 - a **3D model** or a scan (glb, gltf, obj, stl, ply, las, laz, xyz, pts) dropped on a slot makes it a [Model](#sources-68) of it, once read (a Strata keeps it as its cloud);
 - a **film** dropped on a slot plays its soundtrack; a file that cannot play says
   **failed** (click it to try again).
@@ -1024,7 +1019,6 @@ map) and Luma Blur (on depth focus) says what the piece does without a map (Para
 lets the picture through, the other two read brightness instead), with a **turn on
 AI** button beside it.
 
-**A Model's true depth** : while a seen layer plays a [Model](#sources-68) with **true
 **A Model's true depth** : while a seen layer plays a [Model](#sources-68) with **true
 depth** on (its default), the depth readers take that object's real depth instead,
 whatever this menu says : drawn with it on the same frame, nearest white, the back of
@@ -4077,7 +4071,8 @@ compound on every pass, see [the layer stack](#the-layer-stack)), **Master FX**,
   Mosh, Datamosh, Mosh Blocks, Compress, Databend, Byte Corrupt, Ringing), **Color**,
   **Convolution**, **Distortion**, **Feedback**, **Film** (Aperture, Grain), **Frame Store**
   (Field Store, Shatter, Crawl, Store Zoom), **Glass** (Glass, Rain on Glass), **Glitch**,
-  **Optical** (Phosphene, Pulfrich, Optical Rain), **Print** (Dither, Halftone, Riso), **Stylize**, **Time** and **Utility**. Each unit has enable, dry/wet **opacity** (double-click → 1),
+  **Optical** (Phosphene, Pulfrich, Optical Rain), **Print** (Dither, Halftone, Riso), **Stylize**, **Time** and **Utility**. Each unit has enable, dry/wet **opacity** (double-click → 1), a
+  [**blend** and an **area**](#blend-and-area--how-and-where-an-effect-lands),
   drag-reorder, presets, a dice `⚄`, and a **reset `↺`** (the whole effect back to
   its defaults).
 - **Right-click any effect** (its chip, or its name in the Inspector) to **copy**
@@ -4101,8 +4096,8 @@ compound on every pass, see [the layer stack](#the-layer-stack)), **Master FX**,
   finishing units at its end; the chain's effects run underneath across the whole width,
   wrapping under the finishing too when the chain is long (an empty chain : one line).
 - **Master chain presets** : the `chain presets…` box in the Master FX strip replaces the
-  whole master chain with one of **262** designed chains and sets the Vibe to match (the
-  finalizers stay). The newer ones sit in thirty-two groups, among them **Time & memory** (Réponse,
+  whole master chain with one of **268** designed chains and sets the Vibe to match (the
+  finalizers stay). The newer ones sit in thirty-three groups, among them **Time & memory** (Réponse,
   Sediment, Chronoscan, Eternalism, Afterimage, Decimate, Corrode, Feedback on the master
   bus), **Frame Store** (Field Store : Hard Memory, Sixteen Levels, Strobe Ghost; then
   Shatter, Crawl and Store Zoom, alone or in pairs), **Early Digital** (Colorize with the
@@ -4132,7 +4127,7 @@ compound on every pass, see [the layer stack](#the-layer-stack)), **Master FX**,
   (for Strata : Site Blueprint, Phosphor Survey, Plate Print, Torn Section), **Gradient** (for
   Diffusion's soft fields, kept matte : Soft Dust, Afterimage Field, Dots in the Dark, Gradient
   Riso), **Cells** (for Dividing Cells : Specimen, a microscope slide; Afterglow Growth, each new cell leaving an afterglow; Cell Print, a two-ink riso; Wet Tissue) and **Stamps** (for Stamp's copies : Ink Pad, a riso print; Echoed Copies, each copy
-  echoed twice; Halftone Stickers), **Script** (for Automata's glyphs : Afterglow Script, an afterimage of each glyph that leaves; Printed Glyphs, a one-ink riso print; Split Signal), **Line drawing** (for One Line's pen line : Afterglow Line, the line leaving an afterimage where it moved; Printed Line, a one-ink riso print; Ghost Line, its old shapes trailing), **Surfaces** (for Specimen's sampled surfaces, their own colors kept and no vignette : Specimen Table, the surface on a table receding under the lamp; Under Glass, behind reeded glass; Surface Memory, a long exposure of it flowing; Field Print, a two-ink riso), **Tilings** (for Quasicrystal Tiling : Tiled Floor, Glazed Tiles, Printed Tiles, Flip Afterglow), **Ridges** (for Echo Lines : Ridge Glow, Ridge Monitor, Printed Ridges), **Nested** (for Reaction's multi-scale Turing mode : Iridescent Shell, Cast Lace, Survey Map) and **Vacuum** (for Fluctuations : Cloud Chamber, Afterglow, Dispersion); they keep
+  echoed twice; Halftone Stickers), **Script** (for Automata's glyphs : Afterglow Script, an afterimage of each glyph that leaves; Printed Glyphs, a one-ink riso print; Split Signal), **Line drawing** (for One Line's pen line : Afterglow Line, the line leaving an afterimage where it moved; Printed Line, a one-ink riso print; Ghost Line, its old shapes trailing), **Surfaces** (for Specimen's sampled surfaces, their own colors kept and no vignette : Specimen Table, the surface on a table receding under the lamp; Under Glass, behind reeded glass; Surface Memory, a long exposure of it flowing; Field Print, a two-ink riso), **Tilings** (for Quasicrystal Tiling : Tiled Floor, Glazed Tiles, Printed Tiles, Flip Afterglow), **Ridges** (for Echo Lines : Ridge Glow, Ridge Monitor, Printed Ridges), **Nested** (for Reaction's multi-scale Turing mode : Iridescent Shell, Cast Lace, Survey Map) and **Vacuum** (for Fluctuations : Cloud Chamber, Afterglow, Dispersion) and **Blend and area** (effects that land in a [blend or an area](#blend-and-area--how-and-where-an-effect-lands) : Lines Over, an Edge on screen; Printed Into, a Halftone on multiply; Hot Center, a hue turn in a soft circle; Sorted Highlights, a Pixel Sort on the bright parts only; Split Shadows, a chroma shift lightening the shadows; Half Poster, a Posterize along a gradient); they keep
   the scene's palette mix. The `chain on/off` pill beside
   it bypasses every master effect except the finalizers.
 - **Your own chains (my chains)** : right-click the Master FX strip (its empty space, or
@@ -4192,6 +4187,51 @@ compound on every pass, see [the layer stack](#the-layer-stack)), **Master FX**,
 An effect's position in a rack matters: effects apply top-to-bottom. Source FX treat
 one slot before the A/B mix; Layer FX treat the mixed layer before its blend; Master
 FX treat the whole composite before the finalizers.
+
+### Blend and area : how and where an effect lands
+
+Every effect unit, in every rack (source A / B, layer, Loop, Background, Master FX, and
+the three finishing stages opened in the Inspector), has a slim **blend · area** line
+under its name in the Inspector :
+
+- **blend** : how the effect's result lands on the picture that came into it. **normal**
+  lays it over, as effects always did (the dry/wet then mixes the two). The others are
+  all twenty of the layers' modes, in the layers' order, the same math (the picture that
+  came in plays the stack below, the effect plays the layer) : **50 add**, **add**,
+  **subtract**, **multiply**, **screen**, **overlay**, **soft light**, **hard light**,
+  **darken**, **lighten**, **difference**, **exclusion**, **dodge**, **burn**, **wrap**,
+  **weave**, **luma key**, **consume** (the effect slowly eats the picture, each unit its
+  own field), **lighter color**. An Edge on **screen** draws its lines over the picture
+  instead of replacing it; a Halftone on **multiply** prints into it; a Feedback on
+  **difference** turns only where the echo differs; a Glow on **luma key** shows only where
+  it is bright.
+- **area** : where the effect applies; outside it, the picture passes untouched.
+  **whole frame** (the default), **circle** (center x / y, radius in picture heights,
+  softness from a hard edge to a fade from the center), **gradient** (an angle and a
+  position : the effect grows across the frame that way), **its brightness** (where the
+  picture coming into the effect is between **from** and **to** : the highlights only,
+  or the shadows), **a layer** (where another layer is bright : a Silhouette source on
+  Layer 2 puts the effect on the people only, Text on the letters). **invert** turns any
+  area over. The dry/wet still sets how much of the effect shows inside it.
+
+Every one of them is a control like the effect's own : **M** to modulate it, a Macro
+knob, pinnable (Persistent), saved in sessions, scenes, your chains and layer presets,
+eased by a morph (the numbers glide, the blend, the area's kind, its layer and invert
+switch halfway), one undo step a change, and reached over OSC at
+`…/fx/{i}/unit/<blend|area|layer|x|y|radius|angle|position|from|to|softness|invert|mix>`.
+Copying an effect copies its blend and area too. **The dice deal them too** : Randomize
+gives some of the effects it lays a blend or an area (over the whole frame only the blends
+that cannot black the picture out; the darker ones, difference and wrap only inside a
+circle, a gradient or a brightness band, never "a layer"), Vary nudges the numbers of the
+ones set, the Master FX dice deals them again a third of the time, and an effect's own ⚄
+(and Ctrl+K's "Randomize") deals them with its parameters. A pinned control stays; the
+finishing stages keep their plain blend. Generate's themes leave them at normal over the
+whole frame. Each menu on the line is as wide as its longest choice. A blend, an area kind or invert **switches at most three
+times a second**, however fast a modulator or a controller asks (a difference blend
+thrown back and forth ten times a second is a strobe); Flash safety still guards the
+rest. An effect at normal over the whole frame costs nothing extra : no pass, no read;
+set off it, one light pass a unit (one shared program, made when the app starts, so the
+first use never waits).
 
 ### The catalogue (66 effects)
 
@@ -4574,6 +4614,7 @@ another protocol and is not shown.
 | `…/source/{A\|B}/note` | f [f] | **Stamp** : a note, as a MIDI note-on lays one (pitch 0..127, velocity 0..1 or 1..127; default 1) |
 | `…/source/{A\|B}/fx/{i}/{input}` | f · color · point2D | A Source-FX unit input |
 | `…/fx/{i}/{input}` | f · color · point2D | A Layer-FX unit input |
+| `…/fx/{i}/unit/{mix|blend|area|layer|x|y|radius|angle|position|from|to|softness|invert}` | f · i · s | A unit's own controls in any rack (also `…/source/{A|B}/fx/{i}/unit/…`, `…/loop/fx/{i}/unit/…`, `master/fx/{i}/unit/…`, `master/{vibe|context|finalizer}/unit/…`, `bg/fx/{i}/unit/…`) : `mix` its dry/wet 0..1; `blend` and `area` a name (`screen`, `circle`...), an integer index or 0..1 over the menu; `layer` an integer 1..4 or 0..1; the numbers 0..1 over their ranges; `invert` ≥ 0.5 |
 | `…/coupling/mode` | i / f / s | `off·lean·hocket·cut·gate·drift` |
 | `…/coupling/amount` · `…/tightness` | f | Coupling depth / tightness |
 | `…/coupling/feature` | i / f / s | `level·flux·transient·centroid·band·pitch·noisiness` : an index `0`–`6` or a name reaches all seven, a `0..1` float spreads over the first six (as it always did); advertised and mirrored as an int |

@@ -8,6 +8,7 @@ import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } fro
 import type { CompositionState, ModTarget } from '@shared/types'
 import type { ArpMode, AudioFeature, BodyFeature, ControlInputConfig, LfoShape, ModulatorConfig, ModulatorType, MotionShape, PhysicsMotion, StepCond, StepsConfig, TakeoverConfig, VisionFeature } from '@shared/types'
 import { BODY_FEATURE_GROUPS, FX_OPACITY_INPUT, MAX_MOD_ASSIGNMENTS, MOTION_SHAPES } from '@shared/types'
+import { fxUnitDesc } from '../fxUnit'
 import { DEFAULT_CONTROLLER, DEFAULT_TAKEOVER, DIVISIONS, modEngine } from '../engine/modulation'
 import { MidiLearnOverlay } from './MidiLearnOverlay'
 import { learnFromMesh, meshName, useDataflouStatus, useMeshLearning } from '../dataflou'
@@ -2254,7 +2255,7 @@ export function describeModTarget(t: ModTarget, composition: CompositionState): 
   const fxName = inst?.shaderId ? (SHADER_BY_ID[inst.shaderId]?.name ?? '?') : '?'
   const where =
     t.scope.kind === 'master' ? 'MST' : t.scope.kind === 'background' ? 'BG' : `L${t.scope.layer + 1}${t.scope.kind === 'loop' ? ' loop' : ''}`
-  const inputLabel = t.input === FX_OPACITY_INPUT ? 'opacity' : t.input
+  const inputLabel = t.input === FX_OPACITY_INPUT ? 'opacity' : fxUnitDesc(t.input)?.label ?? t.input
   return `${where}·${fxName} ${inputLabel}${part}`
 }
 

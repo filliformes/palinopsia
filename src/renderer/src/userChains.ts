@@ -22,6 +22,7 @@ import {
   type MasterPresetFx
 } from './shaders/isf/masterPresets'
 import { SHADER_BY_ID } from './shaders/isf'
+import { sameBlendArea, sanitizeBlendArea } from './fxUnit'
 
 export const MY_CHAINS = 'my chains'
 const KEY = 'opsia.userChains'
@@ -55,7 +56,8 @@ function cleanFx(v: unknown): MasterPresetFx | null {
     ...(isPick(f.reads) ? { reads: f.reads } : {}),
     ...(isPick(f.reads2) ? { reads2: f.reads2 } : {}),
     ...(f.enabled === false ? { enabled: false } : {}),
-    ...(isNum(f.opacity) ? { opacity: Math.max(0, Math.min(1, f.opacity)) } : {})
+    ...(isNum(f.opacity) ? { opacity: Math.max(0, Math.min(1, f.opacity)) } : {}),
+    ...(sanitizeBlendArea(f.blendArea) ? { blendArea: sanitizeBlendArea(f.blendArea) } : {})
   }
 }
 
@@ -171,7 +173,8 @@ export function chainFromComposition(c: CompositionState): { chain: Omit<MasterP
         ...(reads ? { reads } : {}),
         ...(reads2 ? { reads2 } : {}),
         ...(f.enabled ? {} : { enabled: false }),
-        ...(f.opacity !== undefined ? { opacity: f.opacity } : {})
+        ...(f.opacity !== undefined ? { opacity: f.opacity } : {}),
+        ...(sanitizeBlendArea(f.blendArea) ? { blendArea: sanitizeBlendArea(f.blendArea) } : {})
       }
     })
   const locked = (id: string): Values | undefined => {
@@ -225,6 +228,7 @@ function matches(p: MasterPreset, units: FxInstance[]): 'exact' | 'ids' | null {
     return (
       (f.enabled ?? true) === u.enabled &&
       (f.opacity ?? 1) === (u.opacity ?? 1) &&
+      sameBlendArea(f.blendArea, u.blendArea) &&
       Object.entries(f.inputs).every(([k, v]) => same(v, u.inputs[k]))
     )
   })

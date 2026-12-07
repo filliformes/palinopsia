@@ -15,6 +15,7 @@
 
 import type { CompositionState, ModTarget } from '@shared/types'
 import { BLEND_MODES, FX_OPACITY_INPUT } from '@shared/types'
+import { fxUnitDesc } from './fxUnit'
 import { withSonifyParam } from './audio/sonify'
 import { knobOut, inputValueFrom01, SONIFY_MOD_DESCS } from './engine/modulation'
 import { colorOf, withPart } from './engine/colorParts'
@@ -198,7 +199,8 @@ function applyDest(target: ModTarget, shaped: number): void {
     inputs = unit?.inputs
   }
   if (!shaderId) return
-  const d = inputsForShader(shaderId).find((x) => x.name === target.input)
+  // (an effect's blend and area : fxUnit.ts; setFxInput puts them on the unit)
+  const d = (target.kind === 'fx' ? fxUnitDesc(target.input) : undefined) ?? inputsForShader(shaderId).find((x) => x.name === target.input)
   if (!d) return
   // A color's part : the stored color with that part where the knob put it, the
   // others as they are (a hue to black and back keeps it : colorParts.withPart).

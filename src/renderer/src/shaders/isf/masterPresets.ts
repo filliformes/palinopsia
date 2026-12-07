@@ -3,7 +3,7 @@
 // the chain and the vibe are designed together; the vibe's settings merge
 // onto the locked unit without replacing it.
 
-import type { LayerState } from '@shared/types'
+import type { FxBlendArea, LayerState } from '@shared/types'
 import { colorizeInputs } from './colorTables'
 
 /** Which layer a node in a chain preset reads, resolved when the preset is
@@ -46,6 +46,8 @@ export interface MasterPresetFx {
   enabled?: boolean
   /** Dry/wet (absent : fully wet). Your own chains keep it. */
   opacity?: number
+  /** Its blend and area (fxUnit.ts; absent : normal over the whole frame). */
+  blendArea?: FxBlendArea
 }
 
 export interface MasterPreset {
@@ -1043,6 +1045,37 @@ export const MASTER_PRESETS: MasterPreset[] = [
     name: 'Gradient Riso', group: 'Gradient',
     fx: [{ shaderId: 'fx-riso', inputs: {inks: 2, ink1: [0.62, 0.42, 0.22, 1], ink2: [0.16, 0.3, 0.42, 1], ink3: [1, 0.91, 0, 1], screen: 0, cell: 3, contrast: 1.15, misreg: 0.3, drift: 0.1, seed: 11, starve: 0.3, paper: [0.9, 0.88, 0.82, 1], tooth: 0.35, amount: 1} }],
     vibe: { mixSrc: 1, contrast: 1.02, saturation: 1, gamma: 1, autoLevel: 0, splitTone: 0 }
+  },
+  // ── Blend and area : effects that land in a blend mode, or only somewhere (fxUnit.ts) ──
+  {
+    name: 'Lines Over', group: 'Blend and area',
+    fx: [{ shaderId: 'fx-edge', inputs: { gain: 1.6, blend: 1 }, blendArea: { blend: 4 } }],
+    vibe: {}
+  },
+  {
+    name: 'Printed Into', group: 'Blend and area',
+    fx: [{ shaderId: 'fx-halftone', inputs: { cell: 8, angle: 0.785, gain: 0.08, soft: 0.2, grit: 0.2, misreg: 0.15, amount: 1 }, blendArea: { blend: 3 } }],
+    vibe: {}
+  },
+  {
+    name: 'Hot Center', group: 'Blend and area',
+    fx: [{ shaderId: 'fx-hue-rotate', inputs: { shift: 0.5, byLuma: 0, rate: 0 }, blendArea: { area: 1, r: 0.5, soft: 0.8 } }],
+    vibe: {}
+  },
+  {
+    name: 'Sorted Highlights', group: 'Blend and area',
+    fx: [{ shaderId: 'fx-pixelsort', inputs: { low: 0.25, high: 0.8, length: 0.3, angle: 0 }, blendArea: { area: 3, lo: 0.6, hi: 1, soft: 0.2 } }],
+    vibe: {}
+  },
+  {
+    name: 'Split Shadows', group: 'Blend and area',
+    fx: [{ shaderId: 'fx-chroma-shift', inputs: { amount: 0.014, angle: 0 }, blendArea: { blend: 9, area: 3, lo: 0, hi: 0.35, soft: 0.2 } }],
+    vibe: {}
+  },
+  {
+    name: 'Half Poster', group: 'Blend and area',
+    fx: [{ shaderId: 'fx-posterize', inputs: { levels: 4, gamma: 1 }, blendArea: { area: 2, angle: 0, pos: 0.5, soft: 0.35 } }],
+    vibe: {}
   },
   // ── Cells : chains for Dividing Cells (a specimen under glass, an afterglow of growth, a print) ──
   {
