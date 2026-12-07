@@ -1985,6 +1985,7 @@ export const INPUT_HINTS: Record<string, Record<string, string>> = {
     audio: 'The loud moments add paint.',
     seed: 'Another hand : a different painting at the same settings.',
     amount: 'Blends the painted film over the untouched picture.',
+    dab: 'PAINT ▸ : one dab of dye where your brush is. A click on the preview fires it there; bind a beat or a hit to paint on the rhythm.',
     brushX: 'Where your brush is, across : a click or a drag on the preview paints there, and a hand or a modulator bound to it paints as it moves.',
     brushY: 'Where your brush is, up.'
   },

@@ -3,7 +3,7 @@
 All notable changes to Palinopsia. Dates are ISO. Versions follow the `v*` tags
 that CI builds into cross-platform releases.
 
-## Next (v1.3.7)
+## Unreleased
 
 ### Added
 
@@ -16,7 +16,6 @@ that CI builds into cross-platform releases.
   joined to its chevron keeps its square side). Picture moves share one lane (a newer one
   ends the older line); sound-only and Macro-knob dice keep their own; a session loaded
   clears them all.
-
 - **Gooey : melt where it is warm** (`node-gooey`, `engine/convNodes.ts` F_GOO_HEAT /
   F_GOOEY_HEAT). A `mode` (everywhere | where it is warm); in heat mode the hand (the
   preview's pointer and Body pinches, an OSC finger : `engine/touchInput.ts`, shared with
@@ -43,11 +42,6 @@ that CI builds into cross-platform releases.
   `look` (channels | heat | white) : an error-level picture of what the compression threw
   away, screened over the picture. Three presets, the What the Codec Throws Away chain, the
   What Is Lost theme. The dice keep `view` on the picture.
-
-## Unreleased
-
-### Added
-
 - **The NEW mark** (new `shaders/isf/newMark.ts`, `SearchSelect.tsx`, `searchIndex.ts`) :
   a yellow NEW pastille after every source and effect added in the coming release
   (`NEW_IDS`, 12 for v1.3.7); `new` in a source or effect menu lists them alone (an
@@ -90,42 +84,6 @@ that CI builds into cross-platform releases.
   chains, the Generate theme Dyed Film; also dealt into Hand-Painted.
 - **Fulldome on / off from the Output button's right-click menu** (`Transport.tsx`) :
   **Toggle Fulldome output ON**, or **OFF** while it is on, the same as key `F`.
-
-### Changed
-
-- **Time Glitch is organic** (`fx/TimeGlitch.fs`) : the block grid is gone. The damage is
-  soft regions of domain-warped 3D value noise (BLOCKS, now labelled GRAIN, sets their
-  size), its kinds blending across a region; a MOVE flows along a curl-noise current, a
-  TEAR slides sideways bent by a noise along the height, CRUSH contours by region; AFTER
-  pulls the picture along the current, tears in bent wisps and turns channels in soft
-  patches. The damage's own time eases into a new shape over the first 60% of each step
-  (half a noise unit a step), so the pulse and SYNC stay without a cut. Presets Melting
-  memory and Marbled.
-- **A blend, an area's kind or its invert switches at most three times a second** in the
-  engine (`UNIT_SWITCH_MS`), whatever drives it, so a modulated difference blend cannot strobe.
-- **Echo Lines** fills the whole dome : under full-dome fill every copy reaches across the
-  frame and the stack climbs to the far rim, so no black is left in the disc.
-- **Specimen** flows more gently : smaller eddies and half the crawl by
-  default, so a surface breathes instead of running like a thick liquid.
-
-### Fixed
-
-- Dividing Cells : MATERIAL (clay, wet) and RIM LIGHT had stopped acting; every cell drew
-  as wax.
-- Echo Lines : with MIRROR on sides, a stroke on the left half drew nothing.
-- Folding Chain : a modulator or fader on BEADS started a new chain every frame; a new
-  count now waits until it holds. Random modulators and Macro banks leave BEADS alone.
-- Specimen : Body Pinch strokes piled up for the whole show (kept to the last 48); the
-  dice and Generate's motion no longer move EVEN or the bank, which reload the picture.
-- Hyperspace and Folding Chain : a frozen layer no longer lets its trail fade away.
-- One Line on a sidechained layer no longer draws its built-in picture for a moment first.
-- Reaction : PUSH pressed in Gray-Scott mode no longer saves up a burst for the multi-scale
-  mode, and a push no longer moves a frozen multi-scale field.
-- Quasicrystal Tiling : the four colors stay active under sidechain mosaic while no layer
-  is picked (they color the tiles then).
-
-### Added
-
 - **A blend and an area for every effect unit** (new `renderer/src/fxUnit.ts`,
   `components/FxBlendStrip.tsx`; `FxInstance.blendArea`, optional : absent = normal over the
   whole frame, so every older session, scene, chain and preset loads unchanged). Every unit in
@@ -184,9 +142,6 @@ that CI builds into cross-platform releases.
   hits, paper / ink / second ink / pen colors. Twelve presets, the Line drawing chains (Afterglow
   Line, Printed Line, Ghost Line), the One Line, Line Dancer and Listening Line themes; credited
   in THIRD_PARTY_NOTICES Part 6 and docs/bibliography.md.
-
-### Added
-
 - **Quasicrystal Tiling, a new source** (`gen-quasi`; new `engine/QuasiSource.ts`) : an
   endless floor of rhombi that never repeats, 5-fold, 7, 8, 12 or any fold from 3 to 18,
   built as de Bruijn's multigrid dual (every crossing of two line families is one tile).
@@ -214,9 +169,6 @@ that CI builds into cross-platform releases.
   Gray-Scott stays the default : older sessions and presets load unchanged (the old
   presets now name their mode). Nine presets, the Nested chains, three Generate themes
   (Diatoms, Molten Land, Nested Patterns).
-
-### Added
-
 - **Specimen, a surface sampler** (new native source `gen-specimen`,
   `engine/SpecimenSource.ts`, `components/SpecimenStrip.tsx`) : a scan or a phone photo
   of a surface (a wall, bark, cloth, paper; a folder of them as a bank; TIFF and HEIC
@@ -256,16 +208,6 @@ that CI builds into cross-platform releases.
   for a dice or a press that lands at once (0.25 s for a timed Vary), so Flash safety never
   has to hold the picture. Bound, it wears a badge (M2, K3) and blinks on each press. Saved
   with the session; old sessions unchanged.
-
-### Changed
-
-- **A modulator re-fires a layer's Vary at most every 500 ms when it lands at once** (250 ms
-  when timed to Morph; it was 60 ms), so a fast pattern stays under Flash safety's three
-  flashes a second. The engine's trigger path is now keyed by button (`flushFireEdges`,
-  ModTarget kind `fire`), which every dice and Vary button now shares.
-
-### Added
-
 - **Hyperspace** (`gen-hyperspace`, native) : objects of four, five and six dimensions
   turning in every plane at once (the n-cube, n-simplex and cross-polytope up to 6D, the
   24-, 120- and 600-cell, a Clifford torus), a dimension dial growing the cube from a
@@ -281,6 +223,43 @@ that CI builds into cross-platform releases.
   beat or buttons fold it; red active stretches flare with the sound; a drag pulls it;
   glowing line or lit tube. Twelve presets, two themes. Both share a new 3D line stage
   (`engine/lineStage.ts` : orbit camera, anti-aliased capsules, glow, trails).
+
+### Changed
+
+- **Time Glitch is organic** (`fx/TimeGlitch.fs`) : the block grid is gone. The damage is
+  soft regions of domain-warped 3D value noise (BLOCKS, now labelled GRAIN, sets their
+  size), its kinds blending across a region; a MOVE flows along a curl-noise current, a
+  TEAR slides sideways bent by a noise along the height, CRUSH contours by region; AFTER
+  pulls the picture along the current, tears in bent wisps and turns channels in soft
+  patches. The damage's own time eases into a new shape over the first 60% of each step
+  (half a noise unit a step), so the pulse and SYNC stay without a cut. Presets Melting
+  memory and Marbled.
+- **A blend, an area's kind or its invert switches at most three times a second** in the
+  engine (`UNIT_SWITCH_MS`), whatever drives it, so a modulated difference blend cannot strobe.
+- **Echo Lines** fills the whole dome : under full-dome fill every copy reaches across the
+  frame and the stack climbs to the far rim, so no black is left in the disc.
+- **Specimen** flows more gently : smaller eddies and half the crawl by
+  default, so a surface breathes instead of running like a thick liquid.
+- **A modulator re-fires a layer's Vary at most every 500 ms when it lands at once** (250 ms
+  when timed to Morph; it was 60 ms), so a fast pattern stays under Flash safety's three
+  flashes a second. The engine's trigger path is now keyed by button (`flushFireEdges`,
+  ModTarget kind `fire`), which every dice and Vary button now shares.
+
+### Fixed
+
+- Dividing Cells : MATERIAL (clay, wet) and RIM LIGHT had stopped acting; every cell drew
+  as wax.
+- Echo Lines : with MIRROR on sides, a stroke on the left half drew nothing.
+- Folding Chain : a modulator or fader on BEADS started a new chain every frame; a new
+  count now waits until it holds. Random modulators and Macro banks leave BEADS alone.
+- Specimen : Body Pinch strokes piled up for the whole show (kept to the last 48); the
+  dice and Generate's motion no longer move EVEN or the bank, which reload the picture.
+- Hyperspace and Folding Chain : a frozen layer no longer lets its trail fade away.
+- One Line on a sidechained layer no longer draws its built-in picture for a moment first.
+- Reaction : PUSH pressed in Gray-Scott mode no longer saves up a burst for the multi-scale
+  mode, and a push no longer moves a frozen multi-scale field.
+- Quasicrystal Tiling : the four colors stay active under sidechain mosaic while no layer
+  is picked (they color the tiles then).
 
 ### Docs
 
