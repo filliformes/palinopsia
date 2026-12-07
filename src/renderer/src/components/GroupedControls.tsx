@@ -58,7 +58,7 @@ export const CONTROL_GROUPS: Record<string, ControlGroup[]> = {
   'light-dots': [
     g('dots', 'dots', 'edge', 'size', 'sizes', 'seed'),
     g('motion', 'swell', 'life', 'drift', 'speed', 'frames', 'audio'),
-    g('lens', 'aperture', 'focus', 'rim', 'fringe', 'rings', 'glow'),
+    g('lens', 'aperture', 'distort', 'focus', 'rim', 'fringe', 'rings', 'glow'),
     g('color', 'colors', 'tint', 'brightness', 'behind')
   ],
   // Scratched Words : the drawing · the letters · the scratch · the film

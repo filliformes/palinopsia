@@ -2292,6 +2292,7 @@ export const INPUT_HINTS: Record<string, Record<string, string>> = {
     drift: 'How far the dots wander.',
     speed: 'How fast it all moves.',
     frames: '18 or 24 frames a second (stepped, as projected film), or smooth.',
+    distort: 'Each opening changes shape on its own, slowly : a stretch and a turn, lobes growing round its rim, and higher up, bent into strange forms. Every dot at its own pace.',
     aperture: 'The shape of the lens opening : round, five or six blades, or cat\'s eye (cut toward the edges, as by the lens barrel).',
     focus: 'How far out of focus : low, pin-points of light; high, wide discs.',
     rim: 'The bright ring just inside each dot.',

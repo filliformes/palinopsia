@@ -46,8 +46,9 @@ that CI builds into cross-platform releases.
   found by a 5x5 cell search, weighted toward the frame's edges, swelling, fading in and out
   and drifting on an integrated clock stepped to 18 / 24 fps or smooth. Per-channel radii for
   the colored edge, a rim, onion rings, glow; round, 5 / 6 blades or cat's eye; focus from
-  pin-points to discs. THE PICTURE'S LIGHTS reads `sideTex` through an eighth-size blurred
-  pass. Sixteen presets, themes Dots of Light and The Picture's Lights.
+  pin-points to discs. DISTORT reshapes every opening on its own clock : a turned stretch, a
+  value-noise bend and 2 / 3 / 5 / 7-lobe rim waves (a 7x7 search only while it is up). THE PICTURE'S LIGHTS reads `sideTex` through an eighth-size blurred
+  pass. Twenty-one presets, themes Dots of Light and The Picture's Lights.
 - **Scratched Words, a new source** (`gen-scratchwords`, Painterly, native;
   `ScratchWordsSource.ts`) : the slot's words laid out on a canvas once a drawing, every letter
   jittered, turned and scaled, then scratched into the film in one pass : shake, breaks, depth

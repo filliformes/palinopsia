@@ -1390,7 +1390,7 @@ export const GENERATORS: IsfShader[] = [
     source: lightDots,
     curated: {
       dots: [0.3, 0.8], edge: [0.4, 0.9], size: [0.1, 0.24], sizes: [0.3, 0.9], swell: [0.4, 0.9], life: [0.3, 0.8], drift: [0, 0.4],
-      speed: [0.5, 1.5], focus: [0.6, 1], rim: [0.3, 0.9], fringe: [0.2, 0.8], rings: [0, 0.5], glow: [0.1, 0.5], brightness: [0.8, 1.2],
+      speed: [0.5, 1.5], distort: [0, 0.35], focus: [0.6, 1], rim: [0.3, 0.9], fringe: [0.2, 0.8], rings: [0, 0.5], glow: [0.1, 0.5], brightness: [0.8, 1.2],
       behind: [0, 0], audio: [0, 0], seed: [0, 1]
     }
   },
