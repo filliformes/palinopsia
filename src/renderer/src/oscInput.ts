@@ -92,6 +92,11 @@
 //   /opsia/space/pieces                                 i count | f 0..1 (of 30) : Collage pieces as sources
 //   /opsia/space/{voice}/az|el|width|span|spin|dist     f 0..1 over the field's range (az 0.5 = 0; dist 0..4, 0.25 = the speakers)
 //   /opsia/space/{voice}/follow                         >= 0.5 (follow the picture, else fixed)
+//   /opsia/space/{voice}/path                           i index | f 0..1 | s off|circle|ellipse|spiral-in|spiral-out|square|triangle|drawn
+//   /opsia/space/{voice}/path/run                       trigger (its trajectory from the beginning)
+//   /opsia/space/{voice}/path/ccw|beats|back            >= 0.5
+//   /opsia/space/{voice}/path/height                    i index | f 0..1 | s none|up-down|down-up
+//   /opsia/space/{voice}/path/time                      f 0..1 over 1..120 (seconds, or beats)
 //   /opsia/panic                                        trigger (flush self-feeding buffers)
 //   /opsia/mod/<n>/in · take f   (+ /note f)            a modulator slot's controller input / takeover, 0..1 (a note : velocity, 0 = off)
 //   /opsia/transition                                   s name | i index | f 0..1 : the scene transition's kind (dissolve wipe iris slide zoom turn crumble scan pattern)
@@ -139,6 +144,7 @@ import { KEY_MODES } from './audio/soniKeyModel'
 import { GLUE_VOICES, defaultEq, normalizeEq, type SoniGlue } from './audio/eqMath'
 import { eqPresets, type EqPreset } from './audio/eqPresets'
 import { keySeqNext } from './audio/soniKeySeq'
+import { spaceEngine } from './audio/space'
 import { SONIFY_MOD_DESCS } from './engine/modulation'
 import { colorOf, hsvaOf, PART_INDEX, PART_OF_WORD, PART_WORD, withPart } from './engine/colorParts'
 import type { ColorChannel } from '@shared/types'
@@ -155,7 +161,7 @@ import { OUT_EDGES, OUTX_MOD_RANGE, type OutXformField } from '@shared/outXform'
 import { TRANSITION_KINDS, TRANSITION_PATTERNS, TRANSITION_PRESETS } from '@shared/transition'
 import { GENERATORS, SHADER_BY_ID } from './shaders/isf'
 import { inputsForShader } from './shaders/isf/inputs'
-import { SPACE_FIELDS, SPACE_FIELD_RANGE, SPACE_PIECES, SPACE_VOICES, placeField, placePatch, type SpaceField, type SpaceMode, type SpaceVoice } from '@shared/spatial'
+import { SPACE_FIELDS, SPACE_FIELD_RANGE, SPACE_PIECES, SPACE_VOICES, TRAJ_ELS, TRAJ_SHAPES, defaultTrajectory, placeField, placePatch, type SpaceField, type SpaceMode, type SpaceVoice } from '@shared/spatial'
 import { audioBus, type AudioFeatureName } from './engine/audioIn'
 import { visionBus, VISION_FEATURES } from './engine/visionIn'
 import { sequencerSkip } from './engine/sequencer'
@@ -1338,6 +1344,20 @@ function route(address: string, args: Args, host = ''): void {
         const voice = a as SpaceVoice
         const f = segs[3]
         if (f === 'follow') { st.setSpaceVoice(voice, { follow: n >= 0.5 }); return }
+        if (f === 'path') {
+          // its trajectory
+          const t = st.space.voices[voice].traj ?? defaultTrajectory()
+          const vi = SPACE_VOICES.indexOf(voice)
+          const sub = segs[4]
+          if (!sub) {
+            const s = enumFrom(args, TRAJ_SHAPES)
+            if (s && (s !== 'drawn' || t.path.length >= 4)) { st.setSpaceVoice(voice, { traj: { ...t, shape: s } }); spaceEngine.restartTrajectory(vi) }
+          } else if (sub === 'run') spaceEngine.restartTrajectory(vi)
+          else if (sub === 'ccw' || sub === 'beats' || sub === 'back') st.setSpaceVoice(voice, { traj: { ...t, [sub]: n >= 0.5 } })
+          else if (sub === 'height') { const e = enumFrom(args, TRAJ_ELS); if (e) st.setSpaceVoice(voice, { traj: { ...t, el: e } }) }
+          else if (sub === 'time') st.setSpaceVoice(voice, { traj: { ...t, dur: 1 + clamp01(n) * 119 } })
+          return
+        }
         if ((SPACE_FIELDS as string[]).includes(f)) {
           const r = SPACE_FIELD_RANGE[f as SpaceField]
           st.setSpaceVoice(voice, placePatch(f as SpaceField, r.min + clamp01(n) * (r.max - r.min)))
@@ -2184,6 +2204,12 @@ function enumerateLeaves(): Leaf[] {
     for (const v of SPACE_VOICES) {
       const pl = sp.voices[v]
       add(`/opsia/space/${v}/follow`, 0, 1, pl.follow ? 1 : 0, `Space : ${v} follows the picture (>= 0.5), else fixed`)
+      const tj = pl.traj ?? defaultTrajectory()
+      add(`/opsia/space/${v}/path`, 0, 1, TRAJ_SHAPES.indexOf(tj.shape) / (TRAJ_SHAPES.length - 1), `Space : ${v} trajectory (${TRAJ_SHAPES.join(' · ')})`)
+      add(`/opsia/space/${v}/path/run`, 0, 1, 0, `Space : ${v} trajectory from its beginning (trigger)`, false)
+      add(`/opsia/space/${v}/path/time`, 0, 1, (tj.dur - 1) / 119, `Space : ${v} trajectory, one cycle (1..120 seconds, or beats)`)
+      add(`/opsia/space/${v}/path/height`, 0, 1, TRAJ_ELS.indexOf(tj.el) / (TRAJ_ELS.length - 1), `Space : ${v} trajectory's height (${TRAJ_ELS.join(' · ')})`)
+      for (const b of ['ccw', 'beats', 'back'] as const) add(`/opsia/space/${v}/path/${b}`, 0, 1, tj[b] ? 1 : 0, `Space : ${v} trajectory ${b === 'ccw' ? 'counter-clockwise' : b === 'beats' ? 'timed in beats' : 'there and back'} (>= 0.5)`)
       for (const f of SPACE_FIELDS) {
         const r = SPACE_FIELD_RANGE[f]
         add(`/opsia/space/${v}/${f}`, 0, 1, (placeField(pl, f) - r.min) / (r.max - r.min), `Space : ${v} ${r.label} (${r.min}..${r.max})`)

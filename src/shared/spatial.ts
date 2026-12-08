@@ -102,6 +102,159 @@ export interface VoicePlace {
   vspan: number // 0..1 : spread up and down (1 = ±90°)
   spin: number // degrees per second, around the zenith
   dist: number // 0..4 : 1 = on the speakers; inside, wider (everywhere at 0); outside, quieter and duller
+  traj?: Trajectory // a path it travels (absent : none)
+}
+
+/** A trajectory, after Spatif's (its matrix.c, Vincent's own; the shape list is
+ *  the one SpatGRIS's ControlGRIS offers : the idea only, no code). The shape
+ *  moves the voice's direction and distance from its place : its size is the
+ *  voice's distance, it starts at the voice's azimuth (a circle goes round at the
+ *  distance the voice is, from where it is); a drawn path is absolute : drawn on
+ *  the Room map, it is a path over the dome, the voice going exactly where it
+ *  was drawn (Spatif's is drawn on a floor plan; Palinopsia's map shows
+ *  directions, so its path does too). The elevation shape moves its height between two values. One
+ *  cycle lasts `dur` seconds, or beats of the shared clock; there and back makes
+ *  a cycle one way; `cycles` (0 = forever) ends it; each cycle the shape turns by
+ *  `dev` degrees; `damp` shrinks it to the center over the cycles. */
+// third-party: ControlGRIS (the list of shapes : an idea, no code)
+export const TRAJ_SHAPES = ['off', 'circle', 'ellipse', 'spiral-in', 'spiral-out', 'square', 'triangle', 'drawn'] as const
+export type TrajShape = (typeof TRAJ_SHAPES)[number]
+export const TRAJ_ELS = ['none', 'up-down', 'down-up'] as const
+export type TrajEl = (typeof TRAJ_ELS)[number]
+export const TRAJ_MAXPTS = 64
+export interface Trajectory {
+  shape: TrajShape
+  ccw: boolean // counter-clockwise (seen from above)
+  el: TrajEl
+  elLo: number // degrees
+  elHi: number
+  dur: number // one cycle : seconds, or beats when `beats`
+  beats: boolean
+  back: boolean // there and back (a cycle is one way)
+  cycles: number // 0 = forever
+  dev: number // degrees the shape turns each cycle
+  damp: boolean // with cycles : shrinks to the center over them
+  path: number[] // drawn : x, y pairs on the Room map (x right, y front; radius 0 = the zenith, 1 = the horizon), up to TRAJ_MAXPTS points, the scene's turn and mirror undone
+}
+export function defaultTrajectory(): Trajectory {
+  return { shape: 'off', ccw: false, el: 'none', elLo: 0, elHi: 60, dur: 8, beats: false, back: false, cycles: 0, dev: 0, damp: false, path: [] }
+}
+export const trajActive = (t: Trajectory | undefined): t is Trajectory =>
+  !!t && ((t.shape !== 'off' && (t.shape !== 'drawn' || t.path.length >= 4)) || t.el !== 'none')
+
+/** Where a closed polygon (corners on the unit circle) is at u of its length. */
+function polygonAt(c: Array<[number, number]>, u: number): [number, number] {
+  const n = c.length
+  const len: number[] = []
+  let tot = 0
+  for (let k = 0; k < n; k++) { const a = c[k], b = c[(k + 1) % n]; len.push(Math.hypot(b[0] - a[0], b[1] - a[1])); tot += len[k] }
+  let d = Math.max(0, Math.min(1, u)) * tot
+  for (let k = 0; k < n; k++) {
+    if (d <= len[k] || k === n - 1) {
+      const f = len[k] > 1e-9 ? Math.max(0, Math.min(1, d / len[k])) : 0
+      const a = c[k], b = c[(k + 1) % n]
+      return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]
+    }
+    d -= len[k]
+  }
+  return c[0]
+}
+
+/** The shape's point at phase u (0..1) of a cycle, on the plan (x right, y
+ *  front) : relative to the voice's place (y = 1 its direction and distance), or
+ *  absolute for a drawn path (on the Room map : radius 0 the zenith, 1 the
+ *  horizon). Null : no shape. */
+export function trajPoint(t: Trajectory, u: number): { x: number; y: number; abs: boolean } | null {
+  u = Math.max(0, Math.min(1, u))
+  const sgn = t.ccw ? -1 : 1 // azimuth grows clockwise
+  switch (t.shape) {
+    case 'circle': { const a = sgn * 2 * Math.PI * u; return { x: Math.sin(a), y: Math.cos(a), abs: false } }
+    case 'ellipse': { const a = sgn * 2 * Math.PI * u; return { x: 0.5 * Math.sin(a), y: Math.cos(a), abs: false } } // long along its direction
+    case 'spiral-in':
+    case 'spiral-out': {
+      const r = t.shape === 'spiral-in' ? 1 - u : u, a = sgn * 2 * Math.PI * 3 * u // three turns
+      return { x: r * Math.sin(a), y: r * Math.cos(a), abs: false }
+    }
+    case 'square': {
+      // corners at 45 degrees each side of its direction, starting halfway along
+      // the side facing it (the side from the last corner to the first : Spatif
+      // walks from u + 1/8, which starts a quarter turn on, at its side)
+      const c: Array<[number, number]> = []
+      for (let k = 0; k < 4; k++) { const a = sgn * (Math.PI / 4 + (k * Math.PI) / 2); c.push([Math.sin(a), Math.cos(a)]) }
+      const v = u - 0.125 + 1
+      const [x, y] = polygonAt(c, v - Math.floor(v))
+      return { x, y, abs: false }
+    }
+    case 'triangle': {
+      const c: Array<[number, number]> = []
+      for (let k = 0; k < 3; k++) { const a = (sgn * k * 2 * Math.PI) / 3; c.push([Math.sin(a), Math.cos(a)]) }
+      const [x, y] = polygonAt(c, u)
+      return { x, y, abs: false }
+    }
+    case 'drawn': {
+      const p = t.path, n = Math.floor(p.length / 2)
+      if (n < 2) return null
+      // an open path, walked from its first point to its last
+      let tot = 0
+      for (let k = 0; k + 1 < n; k++) tot += Math.hypot(p[k * 2 + 2] - p[k * 2], p[k * 2 + 3] - p[k * 2 + 1])
+      let d = u * tot
+      for (let k = 0; k + 1 < n; k++) {
+        const l = Math.hypot(p[k * 2 + 2] - p[k * 2], p[k * 2 + 3] - p[k * 2 + 1])
+        if (d <= l) { const f = l > 1e-9 ? d / l : 0; return { x: p[k * 2] + (p[k * 2 + 2] - p[k * 2]) * f, y: p[k * 2 + 1] + (p[k * 2 + 3] - p[k * 2 + 1]) * f, abs: true } }
+        d -= l
+      }
+      return { x: p[n * 2 - 2], y: p[n * 2 - 1], abs: true }
+    }
+    default:
+      return null
+  }
+}
+/** The elevation shape at phase u : a triangle between elLo and elHi (null : none). */
+export function trajEl(t: Trajectory, u: number): number | null {
+  if (t.el === 'none') return null
+  let tri = u < 0.5 ? 2 * u : 2 - 2 * u
+  if (t.el === 'down-up') tri = 1 - tri
+  return t.elLo + (t.elHi - t.elLo) * tri
+}
+/** Where a trajectory is after `elapsed` cycles (a count that only grows) : the
+ *  phase in the cycle (there and back : every other cycle walked backwards), the
+ *  turn so far, its dampening, and whether it is over. */
+export function trajState(t: Trajectory, elapsed: number): { u: number; rot: number; damp: number; done: boolean } {
+  let e = Math.max(0, elapsed)
+  const done = t.cycles > 0 && e >= t.cycles
+  if (done) e = t.cycles
+  let cyc = Math.floor(e), u = e - cyc
+  if (done) { cyc = t.cycles - 1; u = 1 } // held at the end of its last cycle
+  const ph = t.back && cyc % 2 === 1 ? 1 - u : u
+  const rot = wrap180((done ? t.cycles : cyc) * t.dev)
+  const damp = t.damp && t.cycles > 0 ? Math.max(0, Math.min(1, 1 - e / t.cycles)) : 1
+  return { u: ph, rot, damp, done }
+}
+
+export function sanitizeTrajectory(raw: unknown): Trajectory | undefined {
+  if (!raw || typeof raw !== 'object') return undefined
+  const r = raw as Partial<Trajectory>
+  const d = defaultTrajectory()
+  const path: number[] = []
+  if (Array.isArray(r.path))
+    for (let i = 0; i + 1 < r.path.length && path.length < TRAJ_MAXPTS * 2; i += 2) {
+      const x = Number(r.path[i]), y = Number(r.path[i + 1])
+      if (Number.isFinite(x) && Number.isFinite(y)) path.push(Math.max(-1.2, Math.min(1.2, x)), Math.max(-1.2, Math.min(1.2, y)))
+    }
+  return {
+    shape: (TRAJ_SHAPES as readonly string[]).includes(r.shape as string) ? (r.shape as TrajShape) : d.shape,
+    ccw: typeof r.ccw === 'boolean' ? r.ccw : d.ccw,
+    el: (TRAJ_ELS as readonly string[]).includes(r.el as string) ? (r.el as TrajEl) : d.el,
+    elLo: num(r.elLo, d.elLo, -15, 90),
+    elHi: num(r.elHi, d.elHi, -15, 90),
+    dur: num(r.dur, d.dur, 0.1, 600),
+    beats: typeof r.beats === 'boolean' ? r.beats : d.beats,
+    back: typeof r.back === 'boolean' ? r.back : d.back,
+    cycles: Math.round(num(r.cycles, d.cycles, 0, 999)),
+    dev: num(r.dev, d.dev, -180, 180),
+    damp: typeof r.damp === 'boolean' ? r.damp : d.damp,
+    path
+  }
 }
 
 /** Distance (1 = the speakers' sphere), as Spatif renders it (its pan.c and
@@ -212,6 +365,8 @@ export function sanitizeVoicePlaces(raw: unknown): Record<SpaceVoice, VoicePlace
       spin: num(v.spin, dv.spin, -360, 360),
       dist: num(v.dist, dv.dist, 0, 4)
     }
+    const tj = sanitizeTrajectory(v.traj)
+    if (tj) out[k].traj = tj
   }
   return out
 }

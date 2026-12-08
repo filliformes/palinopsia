@@ -20,6 +20,24 @@ that CI builds into cross-platform releases.
   (`/opsia/space/{voice}/dist`, 0..1 over 0..4) and in OSCQuery through the shared field
   list; a column and a slider on the page; the Room map wheels it and draws it. The
   FX return stays at 1.
+- **Trajectories in Space** (`traj` on a voice's place : `shared/spatial.ts` Trajectory,
+  trajPoint / trajEl / trajState / sanitizeTrajectory; `audio/space.ts`; `TrajRows` and
+  the map's ✎ in `SpacePanel.tsx`). Circle, ellipse, spiral in / out, square, triangle
+  (cw or ccw) around the voice's place (size = its distance, start = its azimuth, around
+  the followed point while following), or a path drawn on the Room map (absolute : a path
+  over the dome, radius 0 the zenith and 1 the horizon, stored with the scene's turn and
+  mirror undone, up to 64 points kept evenly along the stroke); an elevation triangle
+  (up-down, down-up) between two heights. One cycle in seconds or in beats of the shared
+  clock (`soniBeats`, never backwards, at most two bars a tick); there and back; cycles
+  (0 = forever, then held at the end); deviation per cycle; dampening over the cycles.
+  The progress is a count of cycles that only grows, so the phase, the turn and the
+  dampening all come from it (`trajState`); a new shape starts from its beginning, ▶ and
+  `/path/run` restart it. Applied after the glide : the glide softens the place it starts
+  from, never the path. Geometry ported from Spatif's matrix.c, except the square, which
+  starts halfway along the side facing the voice as Spatif's comment says (its code starts
+  a quarter turn on). OSC : `/opsia/space/{voice}/path` (+ `/run`, `/time`, `/height`,
+  `/ccw`, `/beats`, `/back`), in OSCQuery. A Synth with a trajectory is saved in sessions.
+  Register Part 6 : ControlGRIS (the shape list, an idea).
 
 ### Changed
 

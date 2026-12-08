@@ -3309,6 +3309,24 @@ spins a voice around the room instead of stopping at the back. Over **OSC** :
 straight ahead; dist 0.25 = on the speakers), `/follow` (≥ 0.5), and for the scene `/opsia/space/mode`, `/turn`,
 `/glide`, `/mirror`, `/headphones`, `/pieces` (all in OSCQuery).
 
+**Trajectories.** Under a voice's sliders, **path** sets it travelling : a **circle**, an
+**ellipse** (long along its direction), a **spiral in** or **out** (three turns), a
+**square** or a **triangle** around its place, clockwise **↻** or counter-clockwise **↺**.
+The shape is as big as the voice's distance and starts at its azimuth, so a circle goes
+round the room at the distance the voice is, from where it is; while the voice follows the
+picture, the shape travels around wherever the picture puts it. **✎** draws a path on the
+**Room** map instead : drag from where it starts to where it ends, and the voice goes
+exactly there, a path over the dome (up to 64 points, turned and mirrored with the scene;
+it shows dotted on the map). **height** moves it **up then down** or **down then up**
+between two elevations over each cycle, with a shape or alone. **time** : one cycle in
+seconds, or in **beats** of the shared clock (the tempo, or Ableton Link); **⇄** there
+and back (each cycle one way); **cycles** before it stops at its end (0 = forever); a
+**deviation** turning the shape so many degrees each cycle; **damp** shrinking it to the
+center over its cycles (a drawn path to the zenith). **▶** starts it again. Over OSC :
+`/opsia/space/{voice}/path` (the shape), `/path/run`, `/path/time`, `/path/height`,
+`/path/ccw`, `/path/beats`, `/path/back`. The shape list follows the trajectories a
+spatialization plugin offers its sources; the geometry is Spatif's.
+
 **hear on : 🎧 headphones · the output.** Headphones hears the room in stereo : every
 channel (each speaker of the layout, or each object at its place) goes around your head
 through the HRTF (Chromium's own binaural panner) and leaves on Sonify's output as two

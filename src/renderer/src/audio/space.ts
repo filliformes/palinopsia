@@ -8,7 +8,9 @@
 //      venue's turn and mirror, and a glide so a jumping centroid moves softly.
 //      A modulator, a Meta knob or OSC can move every place (space.<voice>.<field>
 //      in Sonify's modulation overlay); the Collage pieces can be sources of
-//      their own, each group of pieces where it is in the picture;
+//      their own, each group of pieces where it is in the picture; a voice can
+//      travel a trajectory (a shape around its place, or a path drawn on the
+//      Room map), timed in seconds or in beats of the shared clock;
 //   2. one gain matrix for the worklet's second output : VBAP onto the speakers,
 //      or each source routed to its own object channel; on the speakers, each
 //      source's distance too (wider inside, quieter and duller outside : a level
@@ -38,6 +40,10 @@ import {
   pictureToDirection,
   placeField,
   spaceGains,
+  trajActive,
+  trajEl,
+  trajPoint,
+  trajState,
   vecToAzEl,
   wrap180,
   type SpaceConfig,
@@ -49,6 +55,7 @@ import {
 import { sonifyEngine } from './sonify'
 import { liveModValues, registerSpaceModBase, sonifyModValues } from '../engine/modulation'
 import { sendOscBatch } from '../oscMonitor'
+import { soniBeats } from './soniClock'
 import { useStore } from '../store'
 import type { CollageSoundSet } from './collageVoice'
 
@@ -102,6 +109,11 @@ class SpaceEngine {
   private dir = new Float64Array(SPACE_SRC_ALL * 3)
   private hasDir = new Uint8Array(SPACE_SRC_ALL)
   private spin = new Float64Array(NV)
+  // trajectories : cycles travelled so far, per voice (a count that only grows),
+  // what was running (a new shape starts from its beginning) and the clock's beat
+  private trajE = new Float64Array(NV)
+  private trajSig: string[] = new Array(NV).fill('')
+  private lastBeats: number | null = null
   // the last followed picture point of each voice (a voice with nothing new
   // stays where it was)
   private pt = new Float64Array(NV * 2).fill(0.5)
@@ -177,6 +189,11 @@ class SpaceEngine {
     const flat = { width: cfg.flatWidth, low: cfg.flatLow, high: cfg.flatHigh }
     const k = cfg.glide > 0 ? 1 - Math.exp(-dt / cfg.glide) : 1
     this.follow(comp, soni)
+    const beatsNow = soniBeats()
+    // (the shared clock can be counted afresh, Link coming on : never backwards, at most two bars at once)
+    const dBeats = this.lastBeats == null || !Number.isFinite(beatsNow) ? 0 : Math.max(0, Math.min(8, beatsNow - this.lastBeats))
+    this.lastBeats = Number.isFinite(beatsNow) ? beatsNow : this.lastBeats
+    const mir = cfg.mirror ? -1 : 1
     const pts: SpacePoint[] = []
     const places: VoicePlace[] = []
     // the venue's turn and mirror, a spin, then the glide on the sphere
@@ -204,8 +221,31 @@ class SpaceEngine {
         el = pl.el
       }
       const g = settle(v, az + this.spin[v], el)
+      let dist = pl.dist
+      // its trajectory, after the glide (the glide softens the place it starts
+      // from, never the path) : the shape turns it from its direction at its
+      // distance; a drawn path is a path over the dome, where it was drawn on
+      // the Room map (turned and mirrored with the scene; its dampening draws it
+      // in to the zenith); the elevation shape sets its height
+      const tj = pl.traj
+      if (trajActive(tj)) {
+        const sig = tj.shape + ':' + tj.el
+        if (this.trajSig[v] !== sig) { this.trajSig[v] = sig; this.trajE[v] = 0 }
+        const lim = tj.cycles > 0 ? tj.cycles : Infinity
+        if (this.trajE[v] < lim) this.trajE[v] = Math.min(lim, this.trajE[v] + (tj.beats ? dBeats : dt) / Math.max(0.05, tj.dur))
+        const s = trajState(tj, this.trajE[v])
+        const p = trajPoint(tj, s.u)
+        if (p) {
+          const a = (Math.atan2(p.x, p.y) * 180) / Math.PI + s.rot
+          const h = Math.hypot(p.x, p.y) * s.damp
+          if (p.abs) { g.az = wrap180(mir * a + cfg.rotate); g.el = Math.max(-15, Math.min(90, 90 * (1 - h))) }
+          else { g.az = wrap180(g.az + mir * a); dist = Math.max(0, Math.min(4, pl.dist * h)) }
+        }
+        const te = trajEl(tj, s.u)
+        if (te !== null) g.el = te
+      } else this.trajSig[v] = ''
       const vc = (soni as unknown as Record<string, { on?: boolean }>)[key]
-      pts.push({ az: g.az, el: g.el, width: pl.width, hspan: pl.hspan, vspan: pl.vspan, dist: pl.dist, live: !!soni.on && !!vc?.on })
+      pts.push({ az: g.az, el: g.el, width: pl.width, hspan: pl.hspan, vspan: pl.vspan, dist, live: !!soni.on && !!vc?.on })
     }
     pts.push({ az: wrap180(cfg.rotate), el: FX_PLACE.el, width: FX_PLACE.width, hspan: FX_PLACE.hspan, vspan: FX_PLACE.vspan, dist: 1, live: !!soni.on })
     // the Collage piece groups : each where its pieces are in the picture (the
@@ -528,6 +568,20 @@ class SpaceEngine {
     let a = wrap180(roomAz - cfg.rotate)
     if (cfg.mirror) a = -a
     return wrap180(a - (this.spin[v] ?? 0))
+  }
+
+  /** A voice's trajectory from its beginning again. */
+  restartTrajectory(v: number): void {
+    if (v >= 0 && v < NV) this.trajE[v] = 0
+  }
+
+  /** How far a voice's trajectory is : its phase in the cycle and whether it is
+   *  over (null : none running). */
+  trajectoryAt(v: number): { u: number; done: boolean } | null {
+    const tj = useStore.getState().space.voices[SPACE_VOICES[v]]?.traj
+    if (!trajActive(tj) || !this.trajSig[v]) return null
+    const s = trajState(tj, this.trajE[v])
+    return { u: s.u, done: s.done }
   }
 
   /** A voice set down by hand : it jumps there (no glide). */

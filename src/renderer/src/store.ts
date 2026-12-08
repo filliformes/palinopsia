@@ -716,7 +716,7 @@ function persistSoniSeq(sq: SoniSeq): void {
 function sessionSpaceVoices(v: Record<SpaceVoice, VoicePlace>): Record<SpaceVoice, VoicePlace> {
   const d = defaultVoicePlaces().synth
   const s = v.synth
-  if (!s || (Object.keys(d) as Array<keyof VoicePlace>).some((k) => s[k] !== d[k])) return v
+  if (!s || s.traj || (Object.keys(d) as Array<keyof VoicePlace>).some((k) => s[k] !== d[k])) return v
   const out = { ...v } as Partial<Record<SpaceVoice, VoicePlace>>
   delete out.synth
   return out as Record<SpaceVoice, VoicePlace>

@@ -801,7 +801,13 @@ methods are free to build on; naming them is a matter of respect.
   BSD-2-Clause): the reseed gesture and per-element audio, in Ten Print, Slabs, Grid
   Drift, Shapes, Filaments and Ash. Ideas only.
 - **SpatGRIS** (GRIS, Université de Montréal, https://github.com/GRIS-UdeM/SpatGRIS,
-  GPL-3.0): its OSC and speaker-setup format, read so Space can talk to it. No code.
+  GPL-3.0): its OSC and speaker-setup format (versions 3 and 4), read so Space can talk to
+  it. No code.
+- **ControlGRIS** (GRIS, Université de Montréal, https://github.com/GRIS-UdeM/ControlGRIS,
+  LGPL-3.0): the list of trajectory shapes Space's voices travel (circle, ellipse,
+  spirals, square, triangle, drawn; up-down elevation; there and back, cycles,
+  deviation, dampening). The idea only, no code : the geometry was written for Spatif
+  and ported from it (`shared/spatial.ts` trajPoint).
 - **VBAP and MDAP** (`shared/spatial.ts`): V. Pulkki, "Virtual sound source positioning
   using vector base amplitude panning", *JAES* 45(6), 1997; V. Pulkki, "Uniform spreading
   of amplitude panned virtual sources", IEEE WASPAA, 1999.

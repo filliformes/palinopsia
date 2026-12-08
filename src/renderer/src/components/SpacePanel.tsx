@@ -18,7 +18,11 @@ import {
   SPACE_SOURCES,
   SPACE_VOICES,
   SPACE_VOICE_LABEL,
+  TRAJ_ELS,
+  TRAJ_MAXPTS,
+  TRAJ_SHAPES,
   activeLayout,
+  defaultTrajectory,
   layoutChannels,
   parseSpatGrisSetup,
   placeField,
@@ -27,7 +31,10 @@ import {
   validSpaceHost,
   wrap180,
   type SpaceMode,
-  type SpaceVoice
+  type SpaceVoice,
+  type Trajectory,
+  type TrajEl,
+  type TrajShape
 } from '@shared/spatial'
 import type { SonifyModParam } from '@shared/types'
 import { BoundedNumberInput } from './BoundedNumberInput'
@@ -95,6 +102,8 @@ export function SpacePanel({ chip: modChip, assign, renderAssign }: {
   const groups = spaceEngine.groups
   const p0 = space.firstChannel + SPACE_SOURCES * per
   const [open, setOpen] = useState<SpaceVoice | null>(null)
+  // a path being drawn on the Room map : for this voice
+  const [drawFor, setDrawFor] = useState<SpaceVoice | null>(null)
 
   return (
     <div ref={rootRef} className="flex flex-col gap-2">
@@ -249,12 +258,12 @@ export function SpacePanel({ chip: modChip, assign, renderAssign }: {
 
       {on && (
         <Shell title="Room" hint="Seen like the domemaster : the zenith in the middle, the front at the bottom, the audience's right on the right; the rim is 15° under the horizon. Each voice is a dot (its left and right joined by a line, its span a halo); the small pink dots are the Collage pieces playing; speakers light with their level. Drag a voice to place it (a voice that followed the picture stays where you put it); the wheel over it sets its distance (Shift : finer), a dashed ring marking one off the speakers." on open>
-          <SpaceMap setVoice={setVoice} />
+          <SpaceMap setVoice={setVoice} drawFor={drawFor} onDrawn={() => setDrawFor(null)} />
         </Shell>
       )}
 
       {on && (
-        <Shell title="Voices" hint="Where each voice sits. Follow : where it plays in the picture (az then turns it from there). Fixed : at az / el. Width : how far apart its own left and right are. Span : how big a patch of the room it fills. Spin : turns it around the zenith, degrees a second. Drag a number up or down to change it (Shift : finer), click it to type. Click a voice's name (▸) for its sliders, each with an M to bind a modulator or a Macro knob." on open>
+        <Shell title="Voices" hint="Where each voice sits. Follow : where it plays in the picture (az then turns it from there). Fixed : at az / el. Width : how far apart its own left and right are. Span : how big a patch of the room it fills. Spin : turns it around the zenith, degrees a second. Dist : 100 = on the speakers, less inside the room (wider), more past them (quieter, duller). Open a voice for its trajectory (path, height, time). Drag a number up or down to change it (Shift : finer), click it to type. Click a voice's name (▸) for its sliders, each with an M to bind a modulator or a Macro knob." on open>
           <div className="font-mono text-[9px] text-muted">▸ a voice : its sliders, each with an <b>M</b> for a modulator or a Macro knob</div>
           <div className="flex items-center gap-1 font-mono text-[8px] uppercase text-muted">
             <span className="w-[54px] shrink-0" />
@@ -267,6 +276,7 @@ export function SpacePanel({ chip: modChip, assign, renderAssign }: {
             return (
               <VoiceRow
                 key={v} voice={v} index={i} setVoice={setVoice} open={open === v} onOpen={() => setOpen(open === v ? null : v)} modChip={modChip}
+                drawing={drawFor === v} onDraw={() => setDrawFor(drawFor === v ? null : v)}
                 assignBox={assign && assign.startsWith(`space.${v}.`) && renderAssign ? renderAssign(assign as SonifyModParam) : null}
               />
             )
@@ -277,7 +287,7 @@ export function SpacePanel({ chip: modChip, assign, renderAssign }: {
   )
 }
 
-function VoiceRow({ voice, index, setVoice, open, onOpen, modChip, assignBox }: {
+function VoiceRow({ voice, index, setVoice, open, onOpen, modChip, assignBox, drawing, onDraw }: {
   voice: SpaceVoice
   index: number
   setVoice: (v: SpaceVoice, p: Partial<import('@shared/spatial').VoicePlace>) => void
@@ -285,6 +295,8 @@ function VoiceRow({ voice, index, setVoice, open, onOpen, modChip, assignBox }: 
   onOpen: () => void
   modChip?: (p: SonifyModParam) => JSX.Element
   assignBox?: JSX.Element | null
+  drawing: boolean
+  onDraw: () => void
 }): JSX.Element {
   const p = useStore((s) => s.space.voices[voice])
   const bound = useStore((s) => s.composition.modMatrix.some((a) => a.target.kind === 'sonify' && a.target.param.startsWith(`space.${voice}.`)))
@@ -330,10 +342,67 @@ function VoiceRow({ voice, index, setVoice, open, onOpen, modChip, assignBox }: 
             </div>
           )
         })}
+        <TrajRows voice={voice} index={index} setVoice={setVoice} drawing={drawing} onDraw={onDraw} />
         {assignBox}
       </div>
     )}
     </>
+  )
+}
+
+const TRAJ_LABEL: Record<TrajShape, string> = {
+  off: 'none', circle: 'circle', ellipse: 'ellipse', 'spiral-in': 'spiral in', 'spiral-out': 'spiral out',
+  square: 'square', triangle: 'triangle', drawn: 'drawn on the map'
+}
+const TRAJ_EL_LABEL: Record<TrajEl, string> = { none: 'height still', 'up-down': 'up then down', 'down-up': 'down then up' }
+
+/** A voice's trajectory : a shape around its place (or a path drawn on the Room
+ *  map), its height, its time and how it repeats. */
+function TrajRows({ voice, index, setVoice, drawing, onDraw }: {
+  voice: SpaceVoice
+  index: number
+  setVoice: (v: SpaceVoice, p: Partial<import('@shared/spatial').VoicePlace>) => void
+  drawing: boolean
+  onDraw: () => void
+}): JSX.Element {
+  const traj = useStore((s) => s.space.voices[voice].traj)
+  const t = traj ?? defaultTrajectory()
+  const set = (patch: Partial<Trajectory>): void => setVoice(voice, { traj: { ...t, ...patch } })
+  const on = t.shape !== 'off' || t.el !== 'none'
+  const hasPath = t.path.length >= 4
+  return (
+    <div className="flex flex-col gap-1 border-t border-border/60 pt-1" title="A path the voice travels : a shape around its place (its size is the voice's distance, it starts at the voice's azimuth) or a path drawn on the Room map, and its height moving between two values">
+      <div className="flex items-center gap-1">
+        <span className="w-[34px] shrink-0 font-mono text-[9px] text-muted">path</span>
+        <select
+          className="input select-compact min-w-0 flex-1 text-[10px]" value={t.shape}
+          onChange={(e) => { set({ shape: e.target.value as TrajShape }); spaceEngine.restartTrajectory(index) }}
+          title="The shape the voice travels around its place (a drawn path : where it was drawn on the map)"
+        >
+          {TRAJ_SHAPES.map((s) => <option key={s} value={s} disabled={s === 'drawn' && !hasPath}>{TRAJ_LABEL[s]}</option>)}
+        </select>
+        <button onClick={() => set({ ccw: !t.ccw })} disabled={t.shape === 'drawn'} className={`${chip(false)} w-[22px] shrink-0 px-0 text-center disabled:opacity-40`} title={t.ccw ? 'Counter-clockwise (click : clockwise)' : 'Clockwise, seen from below as on the map (click : counter-clockwise)'}>{t.ccw ? '↺' : '↻'}</button>
+        <button onClick={onDraw} className={`${chip(drawing)} shrink-0 px-1`} title={drawing ? 'Drawing : drag on the Room map from where the voice starts to where it ends (click again to cancel)' : `Draw its path on the Room map : a path over the dome, up to ${TRAJ_MAXPTS} points`}>✎</button>
+        <button onClick={() => spaceEngine.restartTrajectory(index)} disabled={!on} className={`${chip(false)} shrink-0 px-1 disabled:opacity-40`} title="From its beginning again">▶</button>
+      </div>
+      <div className={`flex items-center gap-1 ${on ? '' : 'opacity-50'}`}>
+        <span className="w-[34px] shrink-0 font-mono text-[9px] text-muted">height</span>
+        <select className="input select-compact min-w-0 flex-1 text-[10px]" value={t.el} onChange={(e) => set({ el: e.target.value as TrajEl })} title="The voice's height over one cycle : a triangle between the two elevations">
+          {TRAJ_ELS.map((s) => <option key={s} value={s}>{TRAJ_EL_LABEL[s]}</option>)}
+        </select>
+        <ScrubBox value={t.elLo} min={-15} max={90} perPx={0.5} dim={t.el === 'none'} onChange={(v) => set({ elLo: v })} title="Lowest elevation, degrees" />
+        <ScrubBox value={t.elHi} min={-15} max={90} perPx={0.5} dim={t.el === 'none'} onChange={(v) => set({ elHi: v })} title="Highest elevation, degrees" />
+      </div>
+      <div className={`flex items-center gap-1 ${on ? '' : 'opacity-50'}`}>
+        <span className="w-[34px] shrink-0 font-mono text-[9px] text-muted">time</span>
+        <ScrubBox value={t.dur} min={1} max={600} perPx={0.25} onChange={(v) => set({ dur: Math.max(1, v) })} title={t.beats ? 'One cycle, in beats of the shared clock (the tempo, or Ableton Link)' : 'One cycle, in seconds'} />
+        <button onClick={() => set({ beats: !t.beats })} className={`${chip(t.beats)} shrink-0 px-1`} title={t.beats ? 'In beats of the shared clock (click : seconds)' : 'In seconds (click : beats of the shared clock)'}>{t.beats ? 'beats' : 'sec'}</button>
+        <button onClick={() => set({ back: !t.back })} className={`${chip(t.back)} shrink-0 px-1`} title={t.back ? 'There and back : each cycle one way (click : round and round)' : 'Round and round (click : there and back)'}>⇄</button>
+        <ScrubBox value={t.cycles} min={0} max={999} perPx={0.25} onChange={(v) => set({ cycles: v })} title="Cycles, then it stops at its end (0 = forever)" />
+        <ScrubBox value={t.dev} min={-180} max={180} perPx={1} onChange={(v) => set({ dev: v })} title="Deviation : degrees the shape turns each cycle" />
+        <button onClick={() => set({ damp: !t.damp })} disabled={t.cycles === 0} className={`${chip(t.damp)} shrink-0 px-1 disabled:opacity-40`} title="Dampening : over its cycles the shape shrinks to the center (a drawn path to the zenith); needs a number of cycles">damp</button>
+      </div>
+    </div>
   )
 }
 
@@ -401,9 +470,16 @@ function ScrubBox({ value, min, max, perPx, wrap, dim, liveKey, onChange, title 
   )
 }
 
-/** The room from inside, as the domemaster draws it. Drag a voice to place it. */
-function SpaceMap({ setVoice }: { setVoice: (v: SpaceVoice, p: Partial<import('@shared/spatial').VoicePlace>) => void }): JSX.Element {
+/** The room from inside, as the domemaster draws it. Drag a voice to place it;
+ *  while a voice's ✎ is on, a drag draws its path. */
+function SpaceMap({ setVoice, drawFor, onDrawn }: {
+  setVoice: (v: SpaceVoice, p: Partial<import('@shared/spatial').VoicePlace>) => void
+  drawFor: SpaceVoice | null
+  onDrawn: () => void
+}): JSX.Element {
   const ref = useRef<HTMLCanvasElement>(null)
+  // the stroke being drawn, in canvas pixels (the draw loop shows it)
+  const stroke = useRef<number[] | null>(null)
   // canvas pixels ↔ the room (the drawing's own geometry : rim at -15°)
   const geom = (): { S: number; c: number; R: number; k: number; r: DOMRect } | null => {
     const cv = ref.current
@@ -439,11 +515,63 @@ function SpaceMap({ setVoice }: { setVoice: (v: SpaceVoice, p: Partial<import('@
   }
   // A voice moves only once dragged past 3 px, held where it was grabbed : a
   // click (to see which voice a dot is) stopped it following and jumped it.
+  // A path drawn for a voice : the stroke on the map, from where it starts to
+  // where it ends, read as directions over the dome (radius 0 the zenith, 1 the
+  // horizon), the scene's turn and mirror undone so the path turns with it
+  const drawPath = (e: RPointerEvent<HTMLCanvasElement>, voice: SpaceVoice, g: NonNullable<ReturnType<typeof geom>>): void => {
+    const el = e.currentTarget
+    el.setPointerCapture(e.pointerId)
+    const p = at(e)!
+    const pts = [p.x, p.y]
+    stroke.current = pts
+    let done = false
+    const move = (ev: PointerEvent): void => {
+      if (!(ev.buttons & 1)) { up(); return }
+      const q = at(ev)
+      if (!q) return
+      const n = pts.length
+      if (Math.hypot(q.x - pts[n - 2], q.y - pts[n - 1]) >= g.R * 0.02) pts.push(q.x, q.y)
+    }
+    const up = (): void => {
+      if (done) return
+      done = true
+      el.removeEventListener('pointermove', move)
+      el.removeEventListener('pointerup', up)
+      el.removeEventListener('pointercancel', up)
+      el.removeEventListener('lostpointercapture', up)
+      stroke.current = null
+      const n = pts.length / 2
+      if (n < 2) return // a click : still drawing, try again
+      // at most TRAJ_MAXPTS points, kept evenly along the stroke
+      const keep = Math.min(n, TRAJ_MAXPTS)
+      const st = useStore.getState().space
+      const rH = (g.R * 90) / 105
+      const path: number[] = []
+      for (let i = 0; i < keep; i++) {
+        const j = keep === 1 ? 0 : Math.round((i * (n - 1)) / (keep - 1))
+        const dx = pts[j * 2] - g.c, dy = pts[j * 2 + 1] - g.c
+        const h = Math.min(1.2, Math.hypot(dx, dy) / rH)
+        let a = wrap180((Math.atan2(dx, dy) * 180) / Math.PI - st.rotate)
+        if (st.mirror) a = -a
+        const r = (a * Math.PI) / 180
+        path.push(Math.round(h * Math.sin(r) * 1000) / 1000, Math.round(h * Math.cos(r) * 1000) / 1000)
+      }
+      const t = st.voices[voice].traj ?? defaultTrajectory()
+      setVoice(voice, { traj: { ...t, shape: 'drawn', path } })
+      spaceEngine.restartTrajectory(SPACE_VOICES.indexOf(voice))
+      onDrawn()
+    }
+    el.addEventListener('pointermove', move)
+    el.addEventListener('pointerup', up)
+    el.addEventListener('pointercancel', up)
+    el.addEventListener('lostpointercapture', up)
+  }
   const onDown = (e: RPointerEvent<HTMLCanvasElement>): void => {
     if (e.button !== 0) return
     const p = at(e)
     const g = geom()
     if (!p || !g) return
+    if (drawFor) { drawPath(e, drawFor, g); return }
     const v = voiceAt(p.x, p.y)
     if (v < 0) return
     const el = e.currentTarget
@@ -500,7 +628,7 @@ function SpaceMap({ setVoice }: { setVoice: (v: SpaceVoice, p: Partial<import('@
   const onHover = (e: RPointerEvent<HTMLCanvasElement>): void => {
     if (e.buttons) return
     const p = at(e)
-    e.currentTarget.style.cursor = p && voiceAt(p.x, p.y) >= 0 ? 'grab' : ''
+    e.currentTarget.style.cursor = drawFor ? 'crosshair' : p && voiceAt(p.x, p.y) >= 0 ? 'grab' : ''
   }
   useEffect(() => {
     let raf = 0
@@ -569,6 +697,33 @@ function SpaceMap({ setVoice }: { setVoice: (v: SpaceVoice, p: Partial<import('@
         const [x, y] = xy(pd[i * 3], pd[i * 3 + 1])
         g.fillStyle = voiceColor(SPACE_VOICES.indexOf('collage'), 0.35 + 0.65 * Math.min(1, pd[i * 3 + 2]))
         g.beginPath(); g.arc(x, y, S * 0.006, 0, Math.PI * 2); g.fill()
+      }
+      // the drawn paths (dotted, in the voice's color) and a stroke being drawn
+      const rH = (R * 90) / 105
+      SPACE_VOICES.forEach((key, vi) => {
+        const t = st.voices[key].traj
+        if (!t || t.shape !== 'drawn' || t.path.length < 4) return
+        g.strokeStyle = voiceColor(vi, 0.55)
+        g.lineWidth = 2
+        g.setLineDash([2, 4])
+        g.beginPath()
+        for (let k = 0; k + 1 < t.path.length; k += 2) {
+          const h = Math.hypot(t.path[k], t.path[k + 1])
+          const a0 = (Math.atan2(t.path[k], t.path[k + 1]) * 180) / Math.PI
+          const a = ((wrap180((st.mirror ? -a0 : a0) + st.rotate)) * Math.PI) / 180
+          const x = c + h * rH * Math.sin(a), y = c + h * rH * Math.cos(a)
+          if (k) g.lineTo(x, y); else g.moveTo(x, y)
+        }
+        g.stroke()
+        g.setLineDash([])
+      })
+      const sk = stroke.current
+      if (sk && sk.length >= 4) {
+        g.strokeStyle = text
+        g.lineWidth = 2
+        g.beginPath()
+        for (let k = 0; k + 1 < sk.length; k += 2) { if (k) g.lineTo(sk[k], sk[k + 1]); else g.moveTo(sk[k], sk[k + 1]) }
+        g.stroke()
       }
       // the voices : left — dot — right, with the span as a halo
       spaceEngine.points.forEach((p, s) => {
