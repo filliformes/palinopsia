@@ -1242,6 +1242,10 @@ export interface SceneEntry {
   // Sonify patch active when the scene was saved (recall switches the sound
   // half too). Opaque here : the renderer owns the SoniConfig shape.
   sonify?: unknown
+  // Where Sonify's voices sat in the room (Space : each voice's place, its
+  // distance and trajectory; never the venue's setup), read through
+  // sanitizeVoicePlaces. Absent in older scenes : a recall leaves the room as it is.
+  space?: unknown
   // Metasurface : this scene's point on the continuous 0..1 scene-space plane.
   // Absent = not placed yet (auto-placed on first use of the Surface).
   surface?: { x: number; y: number }

@@ -3224,7 +3224,7 @@ parameter, a right-click clears all its modulation; a modulated slider's number 
 with the modulation. A new binding swings around the value (replace), as Sonify
 always bound them. The sound patch **travels with sessions and scenes** : recalling a scene
 switches the sonification with it (the on-switch and output device stay
-machine-local). And the whole page speaks **OSC** under `/opsia/sonify/…`
+machine-local), and where its voices sit in [Space](#space--the-voices-in-the-room). And the whole page speaks **OSC** under `/opsia/sonify/…`
 (on/master/root/**rootoct**/scale + per-voice on·gain·pan·probes·pitches·params,
 the **Signal** voice `/signal/{on,gain,pan,wave,decay,tone,fm,heads,rate,sync,steps,spread,thresh,density,path,snap}` and its Picture Play `/signal/{play,pmode,tie,sens,picture}` + `/signal/patch/<row>/{source,depth}`, the **Chord** bank, the **Collage** voice `/collage/{on,gain,resonance,ring,harmonics,width,input,hp,lp,hpslope,lpslope,comp,ringin}` and its Ring bank `/collage/{bank,send,decay,choke,cutoff,peak,slope,tone,tilt,waves,wavesrate,wavessync,noise,noiserate,noisesync,detune,voicing}`, the **Assemblage** voice under
 `/assemblage/…` (the Collage's controls, plus `accent` and `tape`), the Filter's line
@@ -3308,6 +3308,16 @@ spins a voice around the room instead of stopping at the back. Over **OSC** :
 `/opsia/space/{voice}/az · el · width · span · spin · dist` (0..1 over each range; az 0.5 =
 straight ahead; dist 0.25 = on the speakers), `/follow` (≥ 0.5), and for the scene `/opsia/space/mode`, `/turn`,
 `/glide`, `/mirror`, `/headphones`, `/pieces` (all in OSCQuery).
+
+**Scenes carry the room.** A scene saves where every voice sits (its place, its distance
+and its trajectory; never the venue's setup : the mode, the layout, the address). Recalling
+it glides the voices there over the Morph time (or the scene's own, or the sequencer's
+crossfade), each landing as the time ends, a trajectory included; one that keeps its
+shape keeps going. On the **scene pad** (the Metasurface) the places of the scenes around
+the cursor blend as the picture does : each voice follows (or not) and travels as the
+nearest scene says, its numbers mixed across the scenes that agree, its azimuth taken
+round the circle. A scene saved before carries none and leaves the room as it is. While
+Sonify is persistent, scenes leave the room as it is too.
 
 **Trajectories.** Under a voice's sliders, **path** sets it travelling : a **circle**, an
 **ellipse** (long along its direction), a **spiral in** or **out** (three turns), a
@@ -3771,7 +3781,7 @@ this … in every scene** :
   A gold border and a gold name mark the card.
 - **Right-click the Sonify button** (or the Sonify page's header bar) → **Make current
   state persistent** : Sonify as it plays now (its voices, the mixer, the tail, the key
-  and scale) stays when you switch scenes, whatever Sonify each scene was saved with;
+  and scale, where its voices sit in Space) stays when you switch scenes, whatever Sonify each scene was saved with;
   no scene recall, the sequencer or the scene pad changes it, your hand still does. The
   button turns gold and the page shows **● persistent** (click it to let scenes change
   Sonify again). **Set this Sonify in every scene** writes it into every scene instead.

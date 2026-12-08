@@ -93,7 +93,7 @@ export async function addSessionScenes(s: Partial<Session>, name: string): Promi
   }
 
   // What comes in : the picture the file opens on, then its scenes in order.
-  // A scene keeps its own World, tags, sound patch, transition and still (that is the scene); the
+  // A scene keeps its own World, tags, sound patch, voices' places, transition and still (that is the scene); the
   // session's picture takes only its World (the label : the picture already
   // carries its effect). Places on the Surface stay behind (another plane).
   const picked: Array<{ composition: CompositionState; base: Omit<SceneEntry, 'id' | 'name' | 'composition'>; name: string }> = [
@@ -108,6 +108,7 @@ export async function addSessionScenes(s: Partial<Session>, name: string): Promi
           world: sc.world ?? null,
           ...(sc.tags ? { tags: sc.tags } : {}),
           ...(sc.sonify ? { sonify: sc.sonify } : {}),
+          ...(sc.space ? { space: sc.space } : {}),
           // (its own transition and its still come with it)
           ...(sanitizeTransition(sc.transition) ? { transition: sanitizeTransition(sc.transition) } : {}),
           ...(validThumb(sc.thumb) ? { thumb: validThumb(sc.thumb) } : {}),

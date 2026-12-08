@@ -10,7 +10,10 @@
 //      in Sonify's modulation overlay); the Collage pieces can be sources of
 //      their own, each group of pieces where it is in the picture; a voice can
 //      travel a trajectory (a shape around its place, or a path drawn on the
-//      Room map), timed in seconds or in beats of the shared clock;
+//      Room map), timed in seconds or in beats of the shared clock. A scene
+//      carries the places : recalled, the room glides to them over the
+//      scene's time; on the Metasurface, the places of the scenes around the
+//      cursor blend (unless Sonify is persistent);
 //   2. one gain matrix for the worklet's second output : VBAP onto the speakers,
 //      or each source routed to its own object channel; on the speakers, each
 //      source's distance too (wider inside, quieter and duller outside : a level
@@ -39,6 +42,7 @@ import {
   parseSpaceModParam,
   pictureToDirection,
   placeField,
+  sanitizeVoicePlaces,
   spaceGains,
   trajActive,
   trajEl,
@@ -48,10 +52,15 @@ import {
   wrap180,
   type SpaceConfig,
   type SpaceField,
+  type SpaceVoice,
   type SpeakerLayout,
   type Vbap,
   type VoicePlace
 } from '@shared/spatial'
+import type { SceneEntry } from '@shared/types'
+import { SONIFY_PIN } from '../persist'
+import { surfaceWeights } from '../surface'
+import { spaceSceneGlide } from './spaceScene'
 import { sonifyEngine } from './sonify'
 import { liveModValues, registerSpaceModBase, sonifyModValues } from '../engine/modulation'
 import { sendOscBatch } from '../oscMonitor'
@@ -114,6 +123,15 @@ class SpaceEngine {
   private trajE = new Float64Array(NV)
   private trajSig: string[] = new Array(NV).fill('')
   private lastBeats: number | null = null
+  // the Metasurface's blend of the scenes' places (null : the store's), and each
+  // scene's places read once
+  private surf: Record<SpaceVoice, VoicePlace> | null = null
+  private sceneCache = new WeakMap<object, Record<SpaceVoice, VoicePlace>>()
+  // a scene arriving : each voice's last place as heard (direction and distance),
+  // eased to the new one until the scene's time is up
+  private finDir = new Float64Array(NV * 3)
+  private finDist = new Float64Array(NV)
+  private hasFin = new Uint8Array(NV)
   // the last followed picture point of each voice (a voice with nothing new
   // stays where it was)
   private pt = new Float64Array(NV * 2).fill(0.5)
@@ -165,10 +183,18 @@ class SpaceEngine {
     else this.objects(cfg, nowMs)
   }
 
-  /** A voice's place, with its modulation (a modulator, a Meta knob). */
-  private placeOf(cfg: SpaceConfig, v: number): VoicePlace {
+  /** A voice's place, with its modulation (a modulator, a Meta knob). The base
+   *  is the store's, or the Metasurface's blend; while a scene arrives its
+   *  width, spans, spin and distance ease from where they were (`ease` 0..1). */
+  private placeOf(cfg: SpaceConfig, v: number, ease = 1): VoicePlace {
     const key = SPACE_VOICES[v]
-    const base = cfg.voices[key]
+    let base = this.surf?.[key] ?? cfg.voices[key]
+    const fr = ease < 1 ? spaceSceneGlide.from?.[key] : undefined
+    if (fr) {
+      const e = ease * ease * (3 - 2 * ease)
+      const mix = (a: number, b: number): number => a + (b - a) * e
+      base = { ...base, width: mix(fr.width, base.width), hspan: mix(fr.hspan, base.hspan), vspan: mix(fr.vspan, base.vspan), spin: mix(fr.spin, base.spin), dist: mix(fr.dist, base.dist) }
+    }
     let out: VoicePlace | null = null
     for (const f of SPACE_FIELDS) {
       let m = sonifyModValues.get(`space.${key}.${f}`)
@@ -194,6 +220,16 @@ class SpaceEngine {
     const dBeats = this.lastBeats == null || !Number.isFinite(beatsNow) ? 0 : Math.max(0, Math.min(8, beatsNow - this.lastBeats))
     this.lastBeats = Number.isFinite(beatsNow) ? beatsNow : this.lastBeats
     const mir = cfg.mirror ? -1 : 1
+    this.surf = this.surfaceBlend(st, cfg)
+    // a scene arriving : how far its time is (1 : arrived), and the share of
+    // what is left to cover this tick (so the room lands on it as the time ends)
+    const gl = spaceSceneGlide
+    let ease = 1, kScene = 1
+    if (gl.from && gl.ms > 0) {
+      const el = performance.now() - gl.t0
+      if (el >= gl.ms) gl.from = null
+      else { ease = el / gl.ms; kScene = Math.min(1, (dt * 1000) / Math.max(1, gl.ms - el)) }
+    }
     const pts: SpacePoint[] = []
     const places: VoicePlace[] = []
     // the venue's turn and mirror, a spin, then the glide on the sphere
@@ -208,7 +244,7 @@ class SpaceEngine {
     }
     for (let v = 0; v < NV; v++) {
       const key = SPACE_VOICES[v]
-      const pl = this.placeOf(cfg, v)
+      const pl = this.placeOf(cfg, v, ease)
       places.push(pl)
       this.spin[v] = (this.spin[v] + pl.spin * dt) % 360
       let az: number, el: number
@@ -244,6 +280,18 @@ class SpaceEngine {
         const te = trajEl(tj, s.u)
         if (te !== null) g.el = te
       } else this.trajSig[v] = ''
+      // a scene arriving : the place as heard moves toward the new one, landing
+      // as the scene's time ends (its trajectory included); else it is the place
+      {
+        const t = azElToVec(g.az, g.el), o = v * 3
+        if (!this.hasFin[v] || kScene >= 1) { this.finDir[o] = t[0]; this.finDir[o + 1] = t[1]; this.finDir[o + 2] = t[2]; this.finDist[v] = dist; this.hasFin[v] = 1 }
+        else {
+          for (let i = 0; i < 3; i++) this.finDir[o + i] += (t[i] - this.finDir[o + i]) * kScene
+          this.finDist[v] += (dist - this.finDist[v]) * kScene
+          const h = vecToAzEl(this.finDir[o], this.finDir[o + 1], this.finDir[o + 2])
+          g.az = h.az; g.el = h.el; dist = this.finDist[v]
+        }
+      }
       const vc = (soni as unknown as Record<string, { on?: boolean }>)[key]
       pts.push({ az: g.az, el: g.el, width: pl.width, hspan: pl.hspan, vspan: pl.vspan, dist, live: !!soni.on && !!vc?.on })
     }
@@ -286,6 +334,46 @@ class SpaceEngine {
       }
     }
     this.points = pts
+  }
+
+  /** The Metasurface's places : the scenes placed on it weighted as the
+   *  picture's blend weighs them (a scene without places counts as the room as
+   *  it is). Per voice, follow and trajectory from the nearest scene; the others
+   *  blend across the scenes that follow (or not) as it does, azimuth round the
+   *  circle. Null : not playing, fewer than two scenes, none with places, or
+   *  Sonify persistent. */
+  private surfaceBlend(st: ReturnType<typeof useStore.getState>, cfg: SpaceConfig): Record<SpaceVoice, VoicePlace> | null {
+    if (!st.surface.active || st.pins.includes(SONIFY_PIN)) return null
+    const placed = st.scenes.filter((s) => s.surface)
+    if (placed.length < 2 || !placed.some((s) => s.space)) return null
+    const w = surfaceWeights(placed, st.surface.x, st.surface.y)
+    const lists = placed.map((s: SceneEntry) => {
+      if (!s.space || typeof s.space !== 'object') return cfg.voices
+      let c = this.sceneCache.get(s.space)
+      if (!c) { c = sanitizeVoicePlaces(s.space); this.sceneCache.set(s.space, c) }
+      return c
+    })
+    let ni = 0
+    for (let i = 1; i < w.length; i++) if (w[i] > w[ni]) ni = i
+    const out = {} as Record<SpaceVoice, VoicePlace>
+    for (const key of SPACE_VOICES) {
+      const near = lists[ni][key]
+      let ws = 0, sx = 0, sy = 0, el = 0, width = 0, hs = 0, vs = 0, spin = 0, dist = 0
+      for (let i = 0; i < lists.length; i++) {
+        const p = lists[i][key], wi = w[i]
+        if (!(wi > 0) || p.follow !== near.follow) continue
+        const a = (p.az * Math.PI) / 180
+        ws += wi; sx += Math.sin(a) * wi; sy += Math.cos(a) * wi
+        el += p.el * wi; width += p.width * wi; hs += p.hspan * wi; vs += p.vspan * wi; spin += p.spin * wi; dist += p.dist * wi
+      }
+      if (!(ws > 0)) { out[key] = near; continue }
+      out[key] = {
+        ...near,
+        az: Math.hypot(sx, sy) > 1e-6 ? wrap180((Math.atan2(sx, sy) * 180) / Math.PI) : near.az,
+        el: el / ws, width: width / ws, hspan: hs / ws, vspan: vs / ws, spin: spin / ws, dist: dist / ws
+      }
+    }
+    return out
   }
 
   /** The picture point each voice plays from now (Sonify's convention : x right,

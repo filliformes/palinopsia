@@ -111,6 +111,7 @@ import { sanitizeTransition, TRANSITION_DEFAULT, type Transition } from '@shared
 import { DEFAULT_LIGHT_PATH } from './lightPath'
 import { autoSurfacePos } from './surface'
 import { defaultSoniConfig, sessionSonify, sonifyEngine, type SoniConfig } from './audio/sonify'
+import { noteSpaceSceneGlide, sceneSpaceOf } from './audio/spaceScene'
 import { audioLayer, defaultAudioLayer, NOT_ARMED, sanitizeAudioLayer, type AudioLayerArmed } from './audio/audioLayer'
 import { emitSessionLoaded } from './sessionEvents'
 import { noteMorphSweep } from './morphSweep'
@@ -710,6 +711,14 @@ function persistSoniSeq(sq: SoniSeq): void {
       console.warn('[soniSeq] could not persist (quota)')
     }
   }, 250)
+}
+/** A scene's places for the voices, as the room's new state (null : the scene
+ *  has none, or Sonify is persistent : the room stays as it is). The room
+ *  glides there over `ms` (spaceScene.ts). */
+function sceneSpaceIn(s: { space: SpaceConfig; pins: string[] }, scene: SceneEntry, ms: number): SpaceConfig | null {
+  if (!scene.space || typeof scene.space !== 'object' || s.pins.includes(SONIFY_PIN)) return null
+  noteSpaceSceneGlide(s.space.voices, ms)
+  return persistSpace({ ...s.space, voices: sanitizeVoicePlaces(scene.space) })
 }
 /** The voices' places as a session saves them : the Synth's left out while it
  *  is its default (a session that never used it saves what it always did). */
@@ -6731,7 +6740,8 @@ export const useStore = create<StoreState>((set, get) => ({
               ...x,
               composition: s.composition,
               world: s.worlds.find((w) => w.id === s.world) ?? null,
-              sonify: { ...s.sonify, on: false, sinkId: '' }
+              sonify: { ...s.sonify, on: false, sinkId: '' },
+              space: sceneSpaceOf(s.space.voices)
             }
           : x
       )
@@ -6760,7 +6770,9 @@ export const useStore = create<StoreState>((set, get) => ({
           world: s.worlds.find((w) => w.id === s.world) ?? null,
           // The sound patch travels with the scene (on/sink stay machine-local;
           // the Synth's parts only once touched, as in a session file).
-          sonify: sessionSonify({ ...s.sonify, on: false, sinkId: '' })
+          sonify: sessionSonify({ ...s.sonify, on: false, sinkId: '' }),
+          // where the voices sit in the room (Space), the venue's setup left out
+          space: sceneSpaceOf(s.space.voices)
         }
       ]
     }))
@@ -6830,13 +6842,15 @@ export const useStore = create<StoreState>((set, get) => ({
         const next = keepSonifyPins({ ...defaultSoniConfig(), ...(scene.sonify as Partial<SoniConfig>), on: cur.on, sinkId: cur.sinkId, eq: cur.eq } as SoniConfig, cur, s.pins)
         queueMicrotask(() => { sonifyEngine.loadingSound(); useStore.getState().setSonify(next) })
       }
+      // and where its voices sit in the room, gliding there over the same time
+      const space = sceneSpaceIn(s, scene, opts?.ms ?? s.morphMs)
       // a light cue tied to this scene goes with it
       queueMicrotask(() => {
         const st = useStore.getState()
         const cue = st.lightsSession.scenes.find((c) => c.link === id)
         if (cue) st.recallLightScene(cue.id)
       })
-      return { composition, activeSceneId: id, worlds, world, variationBaseline: null }
+      return { composition, activeSceneId: id, worlds, world, variationBaseline: null, ...(space ? { space } : {}) }
     })
   },
   thumbsVersion: 0,
@@ -7103,8 +7117,9 @@ export const useStore = create<StoreState>((set, get) => ({
         // (and the room's EQ and glue : they tune the room, not the patch, like presets)
         sound = keepSonifyPins({ ...defaultSoniConfig(), ...(scene.sonify as Partial<SoniConfig>), on: cur.on, sinkId: cur.sinkId, eq: cur.eq } as SoniConfig, cur, s.pins)
       }
+      const space = sceneSpaceIn(s, scene, Math.max(0, crossfadeMs))
       went = true
-      return { composition, activeSceneId: id, worlds, world, variationBaseline: null }
+      return { composition, activeSceneId: id, worlds, world, variationBaseline: null, ...(space ? { space } : {}) }
     })
     // The sound lands inside this same call, after the composition : the
     // sequencer runs it silently (runSilently), and a microtask landed after

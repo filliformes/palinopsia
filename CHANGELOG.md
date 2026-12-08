@@ -38,6 +38,18 @@ that CI builds into cross-platform releases.
   a quarter turn on). OSC : `/opsia/space/{voice}/path` (+ `/run`, `/time`, `/height`,
   `/ccw`, `/beats`, `/back`), in OSCQuery. A Synth with a trajectory is saved in sessions.
   Register Part 6 : ControlGRIS (the shape list, an idea).
+- **Scenes carry Space** (`SceneEntry.space`, `audio/spaceScene.ts`). saveScene and
+  updateSceneFromLive keep a copy of the voices' places (place, distance, trajectory;
+  never the venue's setup); recallScene and sequenceTo set them (`sceneSpaceIn`, not
+  while `SONIFY_PIN` holds Sonify) and the engine glides over the recall's time : width,
+  spans, spin and distance ease from where they were (smoothstep), and the place as
+  heard (direction and distance, the trajectory's output included) covers what is left
+  of the way each tick, landing as the time ends. The Metasurface blends the places of
+  the placed scenes with the picture's `surfaceWeights` (a scene without places counts
+  as the room as it is) : follow and trajectory from the nearest, the rest averaged over
+  the scenes that follow as it does, azimuth as a circular mean; computed by the engine
+  from the store, so App's loop is untouched. Added sessions bring their scenes' places.
+  An older scene has none : a recall leaves the room as it is.
 
 ### Changed
 
