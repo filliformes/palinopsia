@@ -812,11 +812,20 @@ export function spaceGains(v: Vbap, az: number, el: number, hspan: number, vspan
     addPoint(v, az, el, 1, out)
   } else {
     const ha = hspan * 180, va = vspan * 90
-    for (const fe of [-1, -0.5, 0, 0.5, 1])
-      for (const fa of [-1, -0.5, 0, 0.5, 1]) {
-        const e = Math.max(-90, Math.min(90, el + fe * va))
-        addPoint(v, wrap180(az + fa * ha), e, 1, out)
-      }
+    // Each point counts for the patch of the sphere it stands for : near a full
+    // turn the two edge columns close in on each other behind (at all the way
+    // round they are ONE place, which took twice its share : the speaker
+    // behind got double, and "everywhere" leaned back), so they share it; a row
+    // near a pole stands for less of the sphere (cos of its height), and at the
+    // pole its five points are one (a fifth each).
+    const sep = 360 - 2 * ha, step = ha / 2
+    const edgeW = step > 0 && sep < step ? 0.5 + (0.5 * Math.max(0, sep)) / step : 1
+    for (const fe of [-1, -0.5, 0, 0.5, 1]) {
+      const e = Math.max(-90, Math.min(90, el + fe * va))
+      const rowW = Math.max(0.2, Math.cos((e * Math.PI) / 180))
+      for (const fa of [-1, -0.5, 0, 0.5, 1])
+        addPoint(v, wrap180(az + fa * ha), e, rowW * (fa === -1 || fa === 1 ? edgeW : 1), out)
+    }
   }
   let pw = 0
   for (let i = 0; i < out.length; i++) pw += out[i] * out[i]

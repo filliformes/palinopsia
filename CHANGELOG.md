@@ -58,6 +58,13 @@ that CI builds into cross-platform releases.
 
 ### Fixed
 
+- **A voice spread all the way round leaned back** (`shared/spatial.ts` spaceGains) : at
+  span 100% the spread's two edge columns (±180°) are one place behind and each took a
+  full share, so the speaker behind got twice the others (quad 0.38 / 0.76); a row at a
+  pole stacked five points on one. The edge columns now share their place as they close
+  in (continuous from a 288° spread), and each row counts for the sphere it stands for
+  (cos of its height, a pole a fifth a point). Full span is now even (quad 0.50 each, ring
+  of 8 0.35 each); small spans barely move. Distance 0 relies on it ("everywhere").
 - **Space reads SpatGRIS 4 speaker setups** (`shared/spatial.ts` parseSpatGrisSetup) : a
   version 4 file (nested `SPEAKER_GROUP`s, `SPEAKER SPEAKER_PATCH_ID IO_STATE
   CARTESIAN_POSITION="(x, y, z)"`, each position relative to its groups) used to say "no

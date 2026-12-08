@@ -354,7 +354,7 @@ const TRAJ_LABEL: Record<TrajShape, string> = {
   off: 'none', circle: 'circle', ellipse: 'ellipse', 'spiral-in': 'spiral in', 'spiral-out': 'spiral out',
   square: 'square', triangle: 'triangle', drawn: 'drawn on the map'
 }
-const TRAJ_EL_LABEL: Record<TrajEl, string> = { none: 'height still', 'up-down': 'up then down', 'down-up': 'down then up' }
+const TRAJ_EL_LABEL: Record<TrajEl, string> = { none: 'still', 'up-down': 'up, down', 'down-up': 'down, up' }
 
 /** A voice's trajectory : a shape around its place (or a path drawn on the Room
  *  map), its height, its time and how it repeats. */

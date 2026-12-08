@@ -129,7 +129,8 @@ class SpaceEngine {
   private sceneCache = new WeakMap<object, Record<SpaceVoice, VoicePlace>>()
   // a scene arriving : each voice's last place as heard (direction and distance),
   // eased to the new one until the scene's time is up
-  private finDir = new Float64Array(NV * 3)
+  private finAz = new Float64Array(NV)
+  private finEl = new Float64Array(NV)
   private finDist = new Float64Array(NV)
   private hasFin = new Uint8Array(NV)
   // the last followed picture point of each voice (a voice with nothing new
@@ -282,15 +283,14 @@ class SpaceEngine {
       } else this.trajSig[v] = ''
       // a scene arriving : the place as heard moves toward the new one, landing
       // as the scene's time ends (its trajectory included); else it is the place
-      {
-        const t = azElToVec(g.az, g.el), o = v * 3
-        if (!this.hasFin[v] || kScene >= 1) { this.finDir[o] = t[0]; this.finDir[o + 1] = t[1]; this.finDir[o + 2] = t[2]; this.finDist[v] = dist; this.hasFin[v] = 1 }
-        else {
-          for (let i = 0; i < 3; i++) this.finDir[o + i] += (t[i] - this.finDir[o + i]) * kScene
-          this.finDist[v] += (dist - this.finDist[v]) * kScene
-          const h = vecToAzEl(this.finDir[o], this.finDir[o + 1], this.finDir[o + 2])
-          g.az = h.az; g.el = h.el; dist = this.finDist[v]
-        }
+      // (round the shorter way : across the room, a straight line through the
+      // middle went nowhere, then flipped)
+      if (!this.hasFin[v] || kScene >= 1) { this.finAz[v] = g.az; this.finEl[v] = g.el; this.finDist[v] = dist; this.hasFin[v] = 1 }
+      else {
+        this.finAz[v] = wrap180(this.finAz[v] + wrap180(g.az - this.finAz[v]) * kScene)
+        this.finEl[v] += (g.el - this.finEl[v]) * kScene
+        this.finDist[v] += (dist - this.finDist[v]) * kScene
+        g.az = this.finAz[v]; g.el = this.finEl[v]; dist = this.finDist[v]
       }
       const vc = (soni as unknown as Record<string, { on?: boolean }>)[key]
       pts.push({ az: g.az, el: g.el, width: pl.width, hspan: pl.hspan, vspan: pl.vspan, dist, live: !!soni.on && !!vc?.on })
