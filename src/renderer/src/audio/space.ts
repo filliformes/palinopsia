@@ -10,7 +10,9 @@
 //      in Sonify's modulation overlay); the Collage pieces can be sources of
 //      their own, each group of pieces where it is in the picture;
 //   2. one gain matrix for the worklet's second output : VBAP onto the speakers,
-//      or each source routed to its own object channel;
+//      or each source routed to its own object channel; on the speakers, each
+//      source's distance too (wider inside, quieter and duller outside : a level
+//      and an air low-pass per source, applied in the worklet);
 //   3. in objects mode, the positions over OSC (SpatGRIS `/spat/serv deg`, or
 //      ADM-OSC), only what moved, and everything again every two seconds (a
 //      renderer that restarts picks the scene back up);
@@ -28,6 +30,9 @@ import {
   activeLayout,
   azElToVec,
   buildVbap,
+  distanceAirHz,
+  distanceGain,
+  distanceSpread,
   layoutChannels,
   parseSpaceModParam,
   pictureToDirection,
@@ -59,6 +64,7 @@ export interface SpacePoint {
   width: number
   hspan: number
   vspan: number
+  dist: number // 1 = on the speakers
   live: boolean // the voice is on (a piece group : it has pieces)
 }
 
@@ -86,6 +92,11 @@ class SpaceEngine {
   private gains = new Float32Array(SPACE_SRC_ALL * 2 * SPACE_MAX_CH)
   private sentGains = new Float32Array(SPACE_SRC_ALL * 2 * SPACE_MAX_CH)
   private sentKey = ''
+  // per source : its distance's level and air low-pass (Hz, 0 = none), as sent
+  private lvl = new Float32Array(SPACE_SRC_ALL).fill(1)
+  private air = new Float32Array(SPACE_SRC_ALL)
+  private sentLvl = new Float32Array(SPACE_SRC_ALL).fill(1)
+  private sentAir = new Float32Array(SPACE_SRC_ALL)
   private tmp = new Float64Array(256)
   // smoothed directions (unit vectors) and the spin phases, per voice and piece group
   private dir = new Float64Array(SPACE_SRC_ALL * 3)
@@ -95,7 +106,7 @@ class SpaceEngine {
   // stays where it was)
   private pt = new Float64Array(NV * 2).fill(0.5)
   // OSC : what was sent per object (az, el, hs, vs) and when everything was
-  private oscSent = new Float64Array(64 * 4).fill(NaN)
+  private oscSent = new Float64Array(64 * 5).fill(NaN)
   private oscTarget = ''
   private oscAll = 0
   /** The sources as placed now, for the page : the voices, the FX return, then
@@ -194,9 +205,9 @@ class SpaceEngine {
       }
       const g = settle(v, az + this.spin[v], el)
       const vc = (soni as unknown as Record<string, { on?: boolean }>)[key]
-      pts.push({ az: g.az, el: g.el, width: pl.width, hspan: pl.hspan, vspan: pl.vspan, live: !!soni.on && !!vc?.on })
+      pts.push({ az: g.az, el: g.el, width: pl.width, hspan: pl.hspan, vspan: pl.vspan, dist: pl.dist, live: !!soni.on && !!vc?.on })
     }
-    pts.push({ az: wrap180(cfg.rotate), el: FX_PLACE.el, width: FX_PLACE.width, hspan: FX_PLACE.hspan, vspan: FX_PLACE.vspan, live: !!soni.on })
+    pts.push({ az: wrap180(cfg.rotate), el: FX_PLACE.el, width: FX_PLACE.width, hspan: FX_PLACE.hspan, vspan: FX_PLACE.vspan, dist: 1, live: !!soni.on })
     // the Collage piece groups : each where its pieces are in the picture (the
     // Collage voice's az offset, spin and span apply to them all)
     const gp = this.groups > 0 ? sonifyEngine.collageGroupPos() : null
@@ -229,9 +240,9 @@ class SpaceEngine {
       if (gp && (w > 0 || this.hasDir[s])) {
         const d = pictureToDirection(gp[j * 3], 1 - gp[j * 3 + 1], dome, aspect, spinDeg, flat) // pieces are GL (y up)
         const g = settle(s, d.az + cp.az + this.spin[COLLAGE], d.el)
-        pts.push({ az: g.az, el: g.el, width: 0, hspan: cp.hspan, vspan: cp.vspan, live: !!soni.on && !!soni.collage?.on && w > 0 })
+        pts.push({ az: g.az, el: g.el, width: 0, hspan: cp.hspan, vspan: cp.vspan, dist: cp.dist, live: !!soni.on && !!soni.collage?.on && w > 0 })
       } else {
-        pts.push({ az: 0, el: 90, width: 0, hspan: 0, vspan: 0, live: false })
+        pts.push({ az: 0, el: 90, width: 0, hspan: 0, vspan: 0, dist: 1, live: false })
       }
     }
     this.points = pts
@@ -356,11 +367,20 @@ class SpaceEngine {
         g[base + ch] += tmp[i] * Math.pow(10, sp.gainDb / 20)
       }
     }
+    this.lvl.fill(1)
+    this.air.fill(0)
     for (let s = 0; s < this.points.length; s++) {
       const p = this.points[s]
-      if (s >= SPACE_PIECE0) { if (p.live) pan(s, 0, p.az, p.el, p.hspan, p.vspan); continue } // a piece group : mono
+      // its distance : inside the speakers a wider patch (everywhere at the
+      // center), outside quieter and duller (the worklet applies those two, to
+      // the subwoofers' share as well)
+      const ins = distanceSpread(p.dist)
+      const hs = Math.max(p.hspan, ins), vs = Math.max(p.vspan, ins)
+      this.lvl[s] = distanceGain(p.dist)
+      this.air[s] = distanceAirHz(p.dist)
+      if (s >= SPACE_PIECE0) { if (p.live) pan(s, 0, p.az, p.el, hs, vs); continue } // a piece group : mono
       for (let side = 0; side < 2; side++)
-        pan(s, side, wrap180(p.az + (side ? 1 : -1) * p.width * 0.5 * (cfg.mirror ? -1 : 1)), p.el, p.hspan, p.vspan)
+        pan(s, side, wrap180(p.az + (side ? 1 : -1) * p.width * 0.5 * (cfg.mirror ? -1 : 1)), p.el, hs, vs)
     }
     const subs = layout.speakers.filter((sp) => sp.sub).map((sp) => first + sp.id - 1).filter((c) => c >= 0 && c < SPACE_MAX_CH)
     this.send(cfg, Math.min(need, SPACE_MAX_CH), subs)
@@ -386,6 +406,9 @@ class SpaceEngine {
     this.problem = !cfg.preview && need > max ? `The output has ${max} channels; the objects need ${need} (choose a multichannel output, such as a Dante Virtual Soundcard).` : ''
     const g = this.gains
     g.fill(0)
+    // (the renderer plays the distance : it is sent as the radius)
+    this.lvl.fill(1)
+    this.air.fill(0)
     for (let s = 0; s < SPACE_SOURCES; s++) {
       const bL = (s * 2) * SPACE_MAX_CH, bR = (s * 2 + 1) * SPACE_MAX_CH
       if (cfg.pairs) {
@@ -410,8 +433,8 @@ class SpaceEngine {
 
   /** Every object channel in order (from the first channel) : its source number
    *  (SpatGRIS) or object number (ADM), direction, spans and name. */
-  objectList(cfg: SpaceConfig): Array<{ id: number; az: number; el: number; hspan: number; vspan: number; label: string }> {
-    const out: Array<{ id: number; az: number; el: number; hspan: number; vspan: number; label: string }> = []
+  objectList(cfg: SpaceConfig): Array<{ id: number; az: number; el: number; hspan: number; vspan: number; dist: number; label: string }> {
+    const out: Array<{ id: number; az: number; el: number; hspan: number; vspan: number; dist: number; label: string }> = []
     let id = cfg.firstSource
     for (let s = 0; s < SPACE_SOURCES; s++) {
       const p = this.points[s]
@@ -419,16 +442,16 @@ class SpaceEngine {
       const name = s === SPACE_FX ? 'FX' : SPACE_VOICES[s]
       if (cfg.pairs) {
         const h = p.width * 0.5 * (cfg.mirror ? -1 : 1)
-        out.push({ id: id++, az: wrap180(p.az - h), el: p.el, hspan: p.hspan, vspan: p.vspan, label: name + ' L' })
-        out.push({ id: id++, az: wrap180(p.az + h), el: p.el, hspan: p.hspan, vspan: p.vspan, label: name + ' R' })
+        out.push({ id: id++, az: wrap180(p.az - h), el: p.el, hspan: p.hspan, vspan: p.vspan, dist: p.dist, label: name + ' L' })
+        out.push({ id: id++, az: wrap180(p.az + h), el: p.el, hspan: p.hspan, vspan: p.vspan, dist: p.dist, label: name + ' R' })
       } else {
-        out.push({ id: id++, az: p.az, el: p.el, hspan: Math.min(1, p.hspan + p.width / 360), vspan: p.vspan, label: name })
+        out.push({ id: id++, az: p.az, el: p.el, hspan: Math.min(1, p.hspan + p.width / 360), vspan: p.vspan, dist: p.dist, label: name })
       }
     }
     for (let j = 0; j < this.groups; j++) {
       const p = this.points[SPACE_PIECE0 + j]
       if (!p) continue
-      out.push({ id: id++, az: p.az, el: p.el, hspan: p.hspan, vspan: p.vspan, label: `collage piece ${j + 1}` })
+      out.push({ id: id++, az: p.az, el: p.el, hspan: p.hspan, vspan: p.vspan, dist: p.dist, label: `collage piece ${j + 1}` })
     }
     return out
   }
@@ -444,22 +467,24 @@ class SpaceEngine {
     const msgs: Array<{ address: string; args: Array<{ type: string; value: number | string }> }> = []
     objs.forEach((o, i) => {
       if (i >= 64) return
-      const k = i * 4
+      const k = i * 5
       const moved =
         !(Math.abs(wrap180(o.az - this.oscSent[k])) < 0.2) || !(Math.abs(o.el - this.oscSent[k + 1]) < 0.2) ||
-        !(Math.abs(o.hspan - this.oscSent[k + 2]) < 0.002) || !(Math.abs(o.vspan - this.oscSent[k + 3]) < 0.002)
+        !(Math.abs(o.hspan - this.oscSent[k + 2]) < 0.002) || !(Math.abs(o.vspan - this.oscSent[k + 3]) < 0.002) ||
+        !(Math.abs(o.dist - this.oscSent[k + 4]) < 0.005)
       if (!all && !moved) return
-      this.oscSent[k] = o.az; this.oscSent[k + 1] = o.el; this.oscSent[k + 2] = o.hspan; this.oscSent[k + 3] = o.vspan
+      this.oscSent[k] = o.az; this.oscSent[k + 1] = o.el; this.oscSent[k + 2] = o.hspan; this.oscSent[k + 3] = o.vspan; this.oscSent[k + 4] = o.dist
       if (cfg.protocol === 'spatgris') {
         // /spat/serv deg <source> <azimuth, clockwise> <elevation> <radius> <h-span> <v-span>
+        // (radius : the distance, 1 = the speakers; up to 2, past what a cube room shows)
         msgs.push({ address: '/spat/serv', args: [
           { type: 's', value: 'deg' }, { type: 'i', value: o.id },
-          { type: 'f', value: o.az }, { type: 'f', value: Math.max(0, o.el) }, { type: 'f', value: 1 },
+          { type: 'f', value: o.az }, { type: 'f', value: Math.max(0, o.el) }, { type: 'f', value: Math.min(2, Math.max(0, o.dist)) },
           { type: 'f', value: o.hspan }, { type: 'f', value: o.vspan }
         ] })
       } else {
-        // ADM-OSC : azimuth counter-clockwise (positive to the LEFT), elevation, distance 0..1
-        msgs.push({ address: `/adm/obj/${o.id}/aed`, args: [{ type: 'f', value: wrap180(-o.az) }, { type: 'f', value: o.el }, { type: 'f', value: 1 }] })
+        // ADM-OSC : azimuth counter-clockwise (positive to the LEFT), elevation, distance 0..1 (1 = the speakers)
+        msgs.push({ address: `/adm/obj/${o.id}/aed`, args: [{ type: 'f', value: wrap180(-o.az) }, { type: 'f', value: o.el }, { type: 'f', value: Math.min(1, Math.max(0, o.dist)) }] })
         msgs.push({ address: `/adm/obj/${o.id}/w`, args: [{ type: 'f', value: Math.min(1, Math.max(o.hspan, o.vspan)) }] })
       }
     })
@@ -474,12 +499,18 @@ class SpaceEngine {
       const a = this.gains, b = this.sentGains
       for (let i = 0; i < a.length; i++) if (Math.abs(a[i] - b[i]) > 1e-3) { changed = true; break }
     }
+    if (!changed)
+      for (let i = 0; i < SPACE_SRC_ALL; i++)
+        if (Math.abs(this.lvl[i] - this.sentLvl[i]) > 1e-3 || Math.abs(this.air[i] - this.sentAir[i]) > 20) { changed = true; break }
     if (!changed) return
     this.sentKey = key
     this.sentGains.set(this.gains)
+    this.sentLvl.set(this.lvl)
+    this.sentAir.set(this.air)
     sonifyEngine.setSpace({
       t: 'space', on: true, nch, preview: cfg.preview, pieces: this.groups,
-      gains: new Float32Array(this.gains), subs, subGain: cfg.subLevel, xover: cfg.subXover
+      gains: new Float32Array(this.gains), subs, subGain: cfg.subLevel, xover: cfg.subXover,
+      lvl: new Float32Array(this.lvl), air: new Float32Array(this.air)
     })
     this.on = true
   }

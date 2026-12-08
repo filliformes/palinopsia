@@ -1107,6 +1107,8 @@ const PENDING_CAP = 512;
 // this stage never knows which it is doing. A new matrix glides in over one
 // block; the subwoofers get the low end of every source (two cascaded
 // Butterworth low-passes : 24 dB/oct); one limiter holds all the channels.
+// A source past the speakers comes in through its distance first : a level
+// and a one-pole air low-pass (both glide; the subs hear them too).
 const SPACE_CH = 32;
 const SPACE_RAMP = 12; // blocks a new speaker matrix glides over (32 ms at 48 kHz)
 const SPACE_PIECES = 30; // Collage piece groups on input 1, channels 2..31
@@ -1137,6 +1139,12 @@ class SpaceBus {
     this.limEnv = 1; this.mgS = -1;
     this.pk = new Float32Array(SPACE_CH);
     this.out = null;
+    // distance, per source : level (target, as applied) and the air's one-pole
+    // coefficient (0 = none), with a state per side
+    this.lvT = new Float32Array(SPACE_SRC).fill(1); this.lv = new Float32Array(SPACE_SRC).fill(1);
+    this.airT = new Float32Array(SPACE_SRC); this.airA = new Float32Array(SPACE_SRC);
+    this.airZ = new Float64Array(SPACE_SRC * 2);
+    this.xa = new Float32Array(128); this.xb = new Float32Array(128);
   }
   setXover(f) {
     const w0 = TAU * clampf(f, 20, this.sr * 0.45) / this.sr, alpha = Math.sin(w0) / (2 * 0.7071067811865476);
@@ -1153,10 +1161,18 @@ class SpaceBus {
     if (m.gains && m.gains.length === this.tgt.length) {
       for (let i = 0; i < this.tgt.length; i++) { const g = m.gains[i]; this.tgt[i] = Number.isFinite(g) ? g : 0; }
     }
+    for (let s = 0; s < SPACE_SRC; s++) {
+      const l = m.lvl && m.lvl.length === SPACE_SRC ? m.lvl[s] : 1;
+      const hz = m.air && m.air.length === SPACE_SRC ? m.air[s] : 0;
+      this.lvT[s] = s === SPACE_FX || !Number.isFinite(l) ? 1 : clampf(l, 0, 1);
+      // (the FX return is added twice a block, the Audio Layer with it : never filtered)
+      this.airT[s] = s === SPACE_FX || !(hz > 0) || hz >= 18000 ? 0 : Math.exp(-TAU * clampf(hz, 1000, 18000) / this.sr);
+    }
     if (!was) {
       // switched on : no glide from silence's matrix, and the sub filter, the
       // limiter and the master ramp start clean (not from the last time)
       this.cur.set(this.tgt);
+      this.lv.set(this.lvT); this.airA.set(this.airT); this.airZ.fill(0);
       this.lpS.fill(0); this.limEnv = 1; this.mgS = -1; this.subG = 0;
     }
     // A new matrix glides in over SPACE_RAMP blocks (about one update of the
@@ -1197,6 +1213,27 @@ class SpaceBus {
   add(src, pL, pR, n) {
     const out = this.out;
     if (!out) return;
+    // its distance : level and air glide toward their targets (about 30 ms)
+    const l0 = this.lv[src], lT = this.lvT[src], a0 = this.airA[src], aT = this.airT[src];
+    if (l0 !== 1 || lT !== 1 || a0 !== 0 || aT !== 0) {
+      if (this.xa.length < n) { this.xa = new Float32Array(n); this.xb = new Float32Array(n); }
+      let l1 = l0 + (lT - l0) * 0.08, a1 = a0 + (aT - a0) * 0.08;
+      if (Math.abs(lT - l1) < 1e-4) l1 = lT;
+      if (Math.abs(aT - a1) < 1e-4) a1 = aT;
+      this.lv[src] = l1; this.airA[src] = a1;
+      const dl = (l1 - l0) / n;
+      for (let side = 0; side < (pR ? 2 : 1); side++) {
+        const x = side ? pR : pL, y = side ? this.xb : this.xa, zi = src * 2 + side;
+        let z = this.airZ[zi];
+        for (let s = 0; s < n; s++) {
+          const v = x[s] * (l0 + dl * (s + 1));
+          z = v + (z - v) * a1; // the air : a one-pole low-pass (a1 = 0 : none)
+          y[s] = z;
+        }
+        this.airZ[zi] = a1 === 0 || (z < 1e-20 && z > -1e-20) ? 0 : z; // (no filter : no state to keep)
+      }
+      pL = this.xa; if (pR) pR = this.xb;
+    }
     for (let side = 0; side < (pR ? 2 : 1); side++) {
       const k = src * 2 + side, base = k * SPACE_CH, list = this.lists[k], cnt = this.listN[k];
       const x = side ? pR : pL;

@@ -3215,7 +3215,7 @@ radius/pitch, the raster rect and its pitch) but **most timbre & motion params**
 decay, raster smooth/tone, SSTV line/transpose, filter resonance/sweep, chord voices/
 tone/spread/swell/waves/noise/air, the Collage voice's resonance/ring/width and its Ring bank's
 wet/decay/cutoff/waves/detune, the FX send/reverb/delay, and where every voice sits in
-the room ([Space](#space--the-voices-in-the-room) : az, el, width, span, spin), and the key sequencer's **every** : are **modulation targets**. Bind M1–M8
+the room ([Space](#space--the-voices-in-the-room) : az, el, width, span, spin, dist), and the key sequencer's **every** : are **modulation targets**. Bind M1–M8
 or a Macro knob via the M chips on the Sonify strips, and the mod-matrix stirs the
 listening the same way it stirs the image (overlays show the modulated probes
 live). The chips are the Inspector's : one shows the modulators bound (M1·3), a click
@@ -3279,8 +3279,13 @@ hears), carried through the **fulldome mapping**, mode by mode, with its spin : 
 whose picture is at the zenith sounds from the zenith, and turns with the dome. With
 the fulldome off, the flat picture spans an arc in front (**picture**, 10 to 360°, its
 top edge at **height**). A voice can also sit at a **fixed** place (az / el), and every
-voice has a **width** (how far apart its own left and right are), a **span** and a
-**spin** (degrees a second around the zenith). Chord starts fixed at the zenith. **turn**
+voice has a **width** (how far apart its own left and right are), a **span**, a
+**spin** (degrees a second around the zenith) and a **distance** (**dist**, in % : 100 is
+on the speakers). Closer than the speakers, a voice spreads wider, until at 0 it is
+everywhere around you; past them it grows quieter (6 dB each time the distance doubles)
+and duller (the air takes its highs : 12.6 kHz at 200, 5 kHz at 400), the subwoofers'
+share with it. As objects, the distance goes to the renderer : SpatGRIS's radius (up to
+2) or the ADM-OSC distance (0 to 1). Chord starts fixed at the zenith. **turn**
 rotates the whole sound scene to line the sound's front up with the picture's in the
 room, **mirror** swaps left and right, **glide** softens a voice that jumps. The **Room**
 map draws it all as the domemaster does (the zenith in the middle, the front at the
@@ -3289,17 +3294,19 @@ bottom), with the speakers lit by their level.
 **By hand.** Every number in the voices' table **drags** : up or down (Shift : finer),
 or click it to type. On the **Room** map, **drag a voice's dot** where you want it in the
 room : its numbers follow (a voice that followed the picture is set down there, fixed).
+The **wheel** over a dot moves it nearer or farther (Shift : finer); a voice past the
+speakers is drawn fainter and smaller, a dashed ring around any voice off the speakers.
 The **small pink dots** are the Collage pieces playing, each where it sounds from.
 
-**Played, not only placed.** Click a voice's name (**▸**) : its place opens as five
-sliders (**az**, **el**, **width**, **span**, **spin**), each with Sonify's **M** : click it
+**Played, not only placed.** Click a voice's name (**▸**) : its place opens as six
+sliders (**az**, **el**, **width**, **span**, **spin**, **dist**), each with Sonify's **M** : click it
 and the box to choose a modulator (or a Macro knob), its depth and its mode opens right
 under the voice. A voice with something bound shows a small **M** beside its name, and
 the table shows the moving value.
 Azimuth goes round : a modulator or a knob gets two full turns that wrap, so a sweep
 spins a voice around the room instead of stopping at the back. Over **OSC** :
-`/opsia/space/{voice}/az · el · width · span · spin` (0..1 over each range; az 0.5 =
-straight ahead), `/follow` (≥ 0.5), and for the scene `/opsia/space/mode`, `/turn`,
+`/opsia/space/{voice}/az · el · width · span · spin · dist` (0..1 over each range; az 0.5 =
+straight ahead; dist 0.25 = on the speakers), `/follow` (≥ 0.5), and for the scene `/opsia/space/mode`, `/turn`,
 `/glide`, `/mirror`, `/headphones`, `/pieces` (all in OSCQuery).
 
 **hear on : 🎧 headphones · the output.** Headphones hears the room in stereo : every

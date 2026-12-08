@@ -90,7 +90,7 @@
 //   /opsia/space/turn|glide                             f 0..1 (turn : -180..180, 0.5 = none; glide 0..2 s)
 //   /opsia/space/mirror|headphones                      >= 0.5
 //   /opsia/space/pieces                                 i count | f 0..1 (of 30) : Collage pieces as sources
-//   /opsia/space/{voice}/az|el|width|span|spin          f 0..1 over the field's range (az 0.5 = 0)
+//   /opsia/space/{voice}/az|el|width|span|spin|dist     f 0..1 over the field's range (az 0.5 = 0; dist 0..4, 0.25 = the speakers)
 //   /opsia/space/{voice}/follow                         >= 0.5 (follow the picture, else fixed)
 //   /opsia/panic                                        trigger (flush self-feeding buffers)
 //   /opsia/mod/<n>/in · take f   (+ /note f)            a modulator slot's controller input / takeover, 0..1 (a note : velocity, 0 = off)

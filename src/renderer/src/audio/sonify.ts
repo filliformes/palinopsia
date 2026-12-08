@@ -654,6 +654,8 @@ export interface SpaceMsg {
   subs?: number[] // 0-based channels fed the low end
   subGain?: number
   xover?: number // Hz
+  lvl?: Float32Array // per source : its distance's level (1 at or inside the speakers)
+  air?: Float32Array // per source : its distance's air low-pass, Hz (0 = none)
 }
 
 interface GridReader {

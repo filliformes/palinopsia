@@ -46,14 +46,15 @@ export const SPACE_SRC_ALL = SPACE_SOURCES + SPACE_PIECES
 
 /** What a modulator, a Meta knob or OSC can move on a voice's place. `span`
  *  sets both spreads; az is an offset while the voice follows the picture. */
-export type SpaceField = 'az' | 'el' | 'width' | 'span' | 'spin'
-export const SPACE_FIELDS: SpaceField[] = ['az', 'el', 'width', 'span', 'spin']
+export type SpaceField = 'az' | 'el' | 'width' | 'span' | 'spin' | 'dist'
+export const SPACE_FIELDS: SpaceField[] = ['az', 'el', 'width', 'span', 'spin', 'dist']
 export const SPACE_FIELD_RANGE: Record<SpaceField, { min: number; max: number; def: number; label: string }> = {
   az: { min: -180, max: 180, def: 0, label: 'azimuth' },
   el: { min: -15, max: 90, def: 30, label: 'elevation' },
   width: { min: 0, max: 180, def: 60, label: 'width' },
   span: { min: 0, max: 1, def: 0.08, label: 'span' },
-  spin: { min: -360, max: 360, def: 0, label: 'spin' }
+  spin: { min: -360, max: 360, def: 0, label: 'spin' },
+  dist: { min: 0, max: 4, def: 1, label: 'distance' }
 }
 export type SpaceModParam = `space.${SpaceVoice}.${SpaceField}`
 export const spaceModParam = (v: SpaceVoice, f: SpaceField): SpaceModParam => `space.${v}.${f}`
@@ -100,6 +101,25 @@ export interface VoicePlace {
   hspan: number // 0..1 : spread around (1 = all the way round)
   vspan: number // 0..1 : spread up and down (1 = ±90°)
   spin: number // degrees per second, around the zenith
+  dist: number // 0..4 : 1 = on the speakers; inside, wider (everywhere at 0); outside, quieter and duller
+}
+
+/** Distance (1 = the speakers' sphere), as Spatif renders it (its pan.c and
+ *  render.c, Vincent's own) : outside, 6 dB quieter per doubling (1 / dist) and
+ *  a low-pass for the air (Palinopsia's own curve : 20 kHz at the speakers,
+ *  12.6 kHz at 2, 5 kHz at 4); inside, a wider spread, everywhere at the center. */
+export function distanceGain(d: number): number {
+  return d > 1 ? 1 / d : 1
+}
+/** The air's low-pass for a distance, Hz (0 : none, at or inside the speakers). */
+export function distanceAirHz(d: number): number {
+  if (!(d > 1)) return 0
+  const fc = 20000 * Math.exp(-0.46 * (d - 1))
+  return fc >= 18000 ? 0 : Math.max(3000, fc)
+}
+/** The least spread a distance gives (inside the speakers : 1 - dist). */
+export function distanceSpread(d: number): number {
+  return d < 1 ? 1 - Math.max(0, d) : 0
 }
 
 export interface SpaceConfig {
@@ -125,7 +145,7 @@ export interface SpaceConfig {
   voices: Record<SpaceVoice, VoicePlace>
 }
 
-const place = (p: Partial<VoicePlace>): VoicePlace => ({ follow: true, az: 0, el: 30, width: 60, hspan: 0.08, vspan: 0.08, spin: 0, ...p })
+const place = (p: Partial<VoicePlace>): VoicePlace => ({ follow: true, az: 0, el: 30, width: 60, hspan: 0.08, vspan: 0.08, spin: 0, dist: 1, ...p })
 
 export function defaultVoicePlaces(): Record<SpaceVoice, VoicePlace> {
   return {
@@ -189,7 +209,8 @@ export function sanitizeVoicePlaces(raw: unknown): Record<SpaceVoice, VoicePlace
       width: num(v.width, dv.width, 0, 180),
       hspan: num(v.hspan, dv.hspan, 0, 1),
       vspan: num(v.vspan, dv.vspan, 0, 1),
-      spin: num(v.spin, dv.spin, -360, 360)
+      spin: num(v.spin, dv.spin, -360, 360),
+      dist: num(v.dist, dv.dist, 0, 4)
     }
   }
   return out

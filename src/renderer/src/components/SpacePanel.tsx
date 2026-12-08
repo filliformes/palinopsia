@@ -248,7 +248,7 @@ export function SpacePanel({ chip: modChip, assign, renderAssign }: {
       </Shell>
 
       {on && (
-        <Shell title="Room" hint="Seen like the domemaster : the zenith in the middle, the front at the bottom, the audience's right on the right; the rim is 15° under the horizon. Each voice is a dot (its left and right joined by a line, its span a halo); the small pink dots are the Collage pieces playing; speakers light with their level. Drag a voice to place it (a voice that followed the picture stays where you put it)." on open>
+        <Shell title="Room" hint="Seen like the domemaster : the zenith in the middle, the front at the bottom, the audience's right on the right; the rim is 15° under the horizon. Each voice is a dot (its left and right joined by a line, its span a halo); the small pink dots are the Collage pieces playing; speakers light with their level. Drag a voice to place it (a voice that followed the picture stays where you put it); the wheel over it sets its distance (Shift : finer), a dashed ring marking one off the speakers." on open>
           <SpaceMap setVoice={setVoice} />
         </Shell>
       )}
@@ -259,7 +259,7 @@ export function SpacePanel({ chip: modChip, assign, renderAssign }: {
           <div className="flex items-center gap-1 font-mono text-[8px] uppercase text-muted">
             <span className="w-[54px] shrink-0" />
             <span className="w-[18px] shrink-0 text-center" title="Lit : the voice follows where it plays in the picture. Dark : a fixed place.">fol</span>
-            {['az', 'el', 'width', 'span', 'spin'].map((h) => <span key={h} className="min-w-0 flex-1 text-center">{h}</span>)}
+            {['az', 'el', 'width', 'span', 'spin', 'dist'].map((h) => <span key={h} className="min-w-0 flex-1 text-center">{h}</span>)}
           </div>
           {/* in the voices' family order (the voice cards'), each at its own channel index */}
           {SONI_VOICE_ORDER.map((i) => {
@@ -307,6 +307,7 @@ function VoiceRow({ voice, index, setVoice, open, onOpen, modChip, assignBox }: 
       <ScrubBox value={p.width} min={0} max={180} perPx={1} liveKey={lk('width')} onChange={(v) => setVoice(voice, { width: v })} title="Degrees between the voice's left and right" />
       <ScrubBox value={p.hspan * 100} min={0} max={100} perPx={0.5} onChange={(v) => setVoice(voice, { hspan: v / 100, vspan: v / 100 })} title="Span, % : how big a patch of the room the voice fills (0 = a point)" />
       <ScrubBox value={p.spin} min={-360} max={360} perPx={2} liveKey={lk('spin')} onChange={(v) => setVoice(voice, { spin: v })} title="Spin, degrees a second around the zenith (0 = still)" />
+      <ScrubBox value={p.dist * 100} min={0} max={400} perPx={1} onChange={(v) => setVoice(voice, { dist: v / 100 })} title="Distance, % : 100 = on the speakers; less, inside the room (wider, everywhere at 0); more, past them (quieter and duller, 6 dB a doubling). As objects, sent as the radius" />
     </div>
     {open && (
       // the voice's place as sliders, each with Sonify's M (a modulator or a Meta knob)
@@ -314,13 +315,13 @@ function VoiceRow({ voice, index, setVoice, open, onOpen, modChip, assignBox }: 
         {SPACE_FIELDS.map((f) => {
           const r = SPACE_FIELD_RANGE[f]
           const v = placeField(p, f)
-          const shown = f === 'span' ? `${Math.round(v * 100)}%` : f === 'spin' ? `${Math.round(v)}°/s` : `${Math.round(v)}°`
+          const shown = f === 'span' || f === 'dist' ? `${Math.round(v * 100)}%` : f === 'spin' ? `${Math.round(v)}°/s` : `${Math.round(v)}°`
           const dim = f === 'el' && p.follow
           return (
             <div key={f} className={`flex items-center gap-1 ${dim ? 'opacity-40' : ''}`}>
               <span className="min-w-0 flex-1">
                 <RangeRow
-                  label={f} value={v} min={r.min} max={r.max} step={f === 'span' ? 0.01 : 1} neutral={r.def}
+                  label={f} value={v} min={r.min} max={r.max} step={f === 'span' || f === 'dist' ? 0.01 : 1} neutral={r.def}
                   onChange={(x) => setVoice(voice, placePatch(f, x))} shown={shown}
                   title={`${SPACE_VOICE_LABEL[voice]} ${r.label}${f === 'az' && p.follow ? ' (added to where the picture puts it)' : ''}${dim ? ' (the picture sets it while following)' : ''}`}
                 />
@@ -474,6 +475,28 @@ function SpaceMap({ setVoice }: { setVoice: (v: SpaceVoice, p: Partial<import('@
     el.addEventListener('pointercancel', up)
     el.addEventListener('lostpointercapture', up)
   }
+  // the wheel over a voice : its distance (Shift : finer). A listener of its own,
+  // not passive : over a voice the page does not scroll as well.
+  const onWheel = (e: WheelEvent): void => {
+    const p = at(e)
+    if (!p) return
+    const v = voiceAt(p.x, p.y)
+    if (v < 0) return
+    e.preventDefault()
+    const key = SPACE_VOICES[v]
+    const d0 = useStore.getState().space.voices[key].dist
+    const step = (e.shiftKey ? 0.02 : 0.1) * (e.deltaY > 0 ? 1 : -1)
+    setVoice(key, { dist: Math.round(Math.max(0, Math.min(4, d0 + step)) * 100) / 100 })
+  }
+  const wheelRef = useRef(onWheel)
+  wheelRef.current = onWheel
+  useEffect(() => {
+    const cv = ref.current
+    if (!cv) return
+    const h = (e: WheelEvent): void => wheelRef.current(e)
+    cv.addEventListener('wheel', h, { passive: false })
+    return () => cv.removeEventListener('wheel', h)
+  }, [])
   const onHover = (e: RPointerEvent<HTMLCanvasElement>): void => {
     if (e.buttons) return
     const p = at(e)
@@ -560,10 +583,13 @@ function SpaceMap({ setVoice }: { setVoice: (v: SpaceVoice, p: Partial<import('@
         }
         const h = p.width * 0.5 * (st.mirror ? -1 : 1)
         const [x, y] = xy(p.az, p.el)
-        g.globalAlpha = p.live ? 1 : 0.3
-        if (p.hspan > 0.01 && s !== SPACE_FX) {
+        // its distance : past the speakers fainter and smaller, inside wider
+        const far = p.dist > 1 ? 1 / p.dist : 1
+        g.globalAlpha = (p.live ? 1 : 0.3) * (0.35 + 0.65 * far)
+        const span = Math.max(p.hspan, p.dist < 1 ? 1 - p.dist : 0)
+        if (span > 0.01 && s !== SPACE_FX) {
           g.fillStyle = voiceColor(s, 0.08)
-          g.beginPath(); g.arc(x, y, Math.max(S * 0.02, Math.min(R * 0.35, R * p.hspan)), 0, Math.PI * 2); g.fill()
+          g.beginPath(); g.arc(x, y, Math.max(S * 0.02, Math.min(R * 0.35, R * span)), 0, Math.PI * 2); g.fill()
         }
         // its own left to right : an arc at its elevation, as it lies on the dome
         g.strokeStyle = voiceColor(s, 0.8)
@@ -572,7 +598,15 @@ function SpaceMap({ setVoice }: { setVoice: (v: SpaceVoice, p: Partial<import('@
         for (let k = 0; k <= 12; k++) { const [ax, ay] = xy(p.az - h + (2 * h * k) / 12, p.el); if (k) g.lineTo(ax, ay); else g.moveTo(ax, ay) }
         g.stroke()
         g.fillStyle = voiceColor(s)
-        g.beginPath(); g.arc(x, y, S * 0.018, 0, Math.PI * 2); g.fill()
+        g.beginPath(); g.arc(x, y, S * 0.018 * (0.5 + 0.5 * far), 0, Math.PI * 2); g.fill()
+        if (Math.abs(p.dist - 1) > 0.005 && s !== SPACE_FX) {
+          // a dashed ring : inside the speakers (small) or past them (large)
+          g.strokeStyle = voiceColor(s, 0.6)
+          g.lineWidth = 1.5
+          g.setLineDash([3, 3])
+          g.beginPath(); g.arc(x, y, S * (p.dist < 1 ? 0.026 : 0.034), 0, Math.PI * 2); g.stroke()
+          g.setLineDash([])
+        }
         g.fillStyle = text
         g.fillText(s === SPACE_FX ? 'FX' : SPACE_VOICE_LABEL[SPACE_VOICES[s]].slice(0, 3), x, y - S * 0.03)
       })

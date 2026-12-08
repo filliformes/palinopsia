@@ -5,6 +5,22 @@ that CI builds into cross-platform releases.
 
 ## Unreleased
 
+### Added
+
+- **Distance in Space** (`dist` on every voice : `shared/spatial.ts` distanceGain /
+  distanceAirHz / distanceSpread, `audio/space.ts`, SpaceBus in `soni.worklet.js`). 0..4,
+  1 = on the speakers (shown as %). Inside, the voice's spread grows to `1 - dist`
+  (everywhere at 0); outside, a level of `1 / dist` (6 dB per doubling) and a one-pole air
+  low-pass (`20000 · e^(-0.46 (dist - 1))` Hz, 3 kHz at the least, none above 18 kHz), both
+  applied per source in the worklet before the matrix so the subwoofers' share follows,
+  gliding about 30 ms. The law and the inside spread are Spatif's (its pan.c and
+  render.c); the air curve is Palinopsia's. As objects nothing is applied here : the
+  distance is SpatGRIS's radius (clamped to 2) or the ADM-OSC distance (clamped to 1), and
+  a change in it is sent like a move. A modulation target (`space.<voice>.dist`), on OSC
+  (`/opsia/space/{voice}/dist`, 0..1 over 0..4) and in OSCQuery through the shared field
+  list; a column and a slider on the page; the Room map wheels it and draws it. The
+  FX return stays at 1.
+
 ### Changed
 
 - **The NEW mark passes on** : the pieces of v1.3.7 lose it (`NEW_IN` is now v1.3.8, `NEW_IDS`
