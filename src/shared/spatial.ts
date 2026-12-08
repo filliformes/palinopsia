@@ -286,12 +286,51 @@ export function layoutChannels(l: SpeakerLayout): number {
 }
 
 /** A SpatGRIS speaker setup (the `SPEAKER_SETUP` XML its speaker-setup window
- *  saves and the venues publish : `<SPEAKER_n STATE GAIN DIRECT_OUT_ONLY>` with a
- *  `<POSITION X Y Z/>` inside, x right, y front, z up). Speaker n plays on output
- *  channel n. Muted speakers are left out. Returns null with a reason. */
+ *  saves and the venues publish), version 3 or 4. Version 3 : `<SPEAKER_n STATE
+ *  GAIN DIRECT_OUT_ONLY>` with a `<POSITION X Y Z/>` inside. Version 4 : nested
+ *  `<SPEAKER_GROUP CARTESIAN_POSITION="(x, y, z)">` holding `<SPEAKER
+ *  SPEAKER_PATCH_ID IO_STATE GAIN DIRECT_OUT_ONLY CARTESIAN_POSITION>`, each
+ *  position relative to the groups it is in. Both : x right, y front, z up;
+ *  speaker n plays on output channel n. Muted speakers are left out. Returns
+ *  null with a reason. (Version 4 read as Spatif reads it, from the published
+ *  templates : a version 4 file used to say "no speakers in it".) */
 export function parseSpatGrisSetup(xml: string, name = 'imported'): { layout: SpeakerLayout | null; error?: string } {
   if (!/<SPEAKER_SETUP\b/.test(xml)) return { layout: null, error: 'not a SpatGRIS speaker setup (no SPEAKER_SETUP element)' }
+  xml = xml.replace(/<!--[\s\S]*?-->/g, '') // (a speaker commented out is not one)
   const speakers: Speaker[] = []
+  const a = (s: string, k: string): string | null => {
+    const mm = new RegExp(`\\b${k}\\s*=\\s*"([^"]*)"`).exec(s) ?? new RegExp(`\\b${k}\\s*=\\s*'([^']*)'`).exec(s)
+    return mm ? mm[1] : null
+  }
+  const push = (id: number, x: number, y: number, z: number, state: string, gain: string | null, direct: string | null): void => {
+    if (!(id >= 1 && id <= 256) || ![x, y, z].every(Number.isFinite)) return
+    if (state.toLowerCase().includes('mute') || speakers.some((s) => s.id === id)) return
+    const { az, el } = vecToAzEl(x, y, z)
+    speakers.push({ id, az, el, gainDb: Number.isFinite(Number(gain)) && gain !== null ? Number(gain) : 0, sub: direct === '1' })
+  }
+  const xyz = (s: string | null): [number, number, number] | null => {
+    const n = (s ?? '').replace(/[()]/g, ' ').split(/[\s,]+/).filter(Boolean).map(Number)
+    return n.length === 3 && n.every(Number.isFinite) ? [n[0], n[1], n[2]] : null
+  }
+  // version 4 : walk the group and speaker tags in order (a value in quotes may hold a '>')
+  const tag = /<(\/?)(SPEAKER_GROUP|SPEAKER)\b((?:[^>"']|"[^"]*"|'[^']*')*)>/g
+  const stack: Array<[number, number, number]> = [[0, 0, 0]]
+  let t: RegExpExecArray | null
+  while ((t = tag.exec(xml))) {
+    const [, close, kind, attrs] = t
+    const top = stack[stack.length - 1]
+    if (kind === 'SPEAKER_GROUP') {
+      if (close) { if (stack.length > 1) stack.pop(); continue }
+      if (attrs.trimEnd().endsWith('/')) continue // an empty group
+      const o = xyz(a(attrs, 'CARTESIAN_POSITION')) ?? [0, 0, 0]
+      stack.push([top[0] + o[0], top[1] + o[1], top[2] + o[2]])
+    } else if (!close) {
+      const p = xyz(a(attrs, 'CARTESIAN_POSITION'))
+      const id = Number(a(attrs, 'SPEAKER_PATCH_ID'))
+      if (p) push(id, top[0] + p[0], top[1] + p[1], top[2] + p[2], a(attrs, 'IO_STATE') ?? 'normal', a(attrs, 'GAIN'), a(attrs, 'DIRECT_OUT_ONLY'))
+    }
+  }
+  // version 3
   const re = /<SPEAKER_(\d+)\b([^>]*)>([\s\S]*?)<\/SPEAKER_\1\s*>/g
   let m: RegExpExecArray | null
   while ((m = re.exec(xml))) {
@@ -299,22 +338,8 @@ export function parseSpatGrisSetup(xml: string, name = 'imported'): { layout: Sp
     const attrs = m[2]
     const pos = /<POSITION\b([^>]*)\/?>/.exec(m[3])
     if (!pos || !(id >= 1 && id <= 256)) continue
-    const a = (s: string, k: string): string | null => {
-      const mm = new RegExp(`\\b${k}="([^"]*)"`).exec(s)
-      return mm ? mm[1] : null
-    }
-    const state = (a(attrs, 'STATE') ?? 'normal').toLowerCase()
-    if (state.includes('mute')) continue
     const x = Number(a(pos[1], 'X')), y = Number(a(pos[1], 'Y')), z = Number(a(pos[1], 'Z'))
-    if (![x, y, z].every(Number.isFinite)) continue
-    const { az, el } = vecToAzEl(x, y, z)
-    speakers.push({
-      id,
-      az,
-      el,
-      gainDb: Number.isFinite(Number(a(attrs, 'GAIN'))) ? Number(a(attrs, 'GAIN')) : 0,
-      sub: a(attrs, 'DIRECT_OUT_ONLY') === '1'
-    })
+    push(id, x, y, z, a(attrs, 'STATE') ?? 'normal', a(attrs, 'GAIN'), a(attrs, 'DIRECT_OUT_ONLY'))
   }
   if (!speakers.length) return { layout: null, error: 'no speakers in it' }
   speakers.sort((p, q) => p.id - q.id)

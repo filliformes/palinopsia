@@ -10,6 +10,16 @@ that CI builds into cross-platform releases.
 - **The NEW mark passes on** : the pieces of v1.3.7 lose it (`NEW_IN` is now v1.3.8, `NEW_IDS`
   starts empty); what is added from here on carries it.
 
+### Fixed
+
+- **Space reads SpatGRIS 4 speaker setups** (`shared/spatial.ts` parseSpatGrisSetup) : a
+  version 4 file (nested `SPEAKER_GROUP`s, `SPEAKER SPEAKER_PATCH_ID IO_STATE
+  CARTESIAN_POSITION="(x, y, z)"`, each position relative to its groups) used to say "no
+  speakers in it". Now the group offsets are summed down the nesting, `IO_STATE` muted
+  speakers are left out, commented-out speakers are not read and a quoted `>` in a group
+  name does not end the tag. Version 3 files read as before. Checked against Spatif's own
+  version 4 test file : the same five speakers at the same places.
+
 ### Docs
 
 - Gallery : nine frames of v1.3.7 on the site and in the README (Thick Paint, Paint in the

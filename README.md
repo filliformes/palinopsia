@@ -3256,8 +3256,9 @@ picture is placed on the dome. Three outputs :
   layout has, **up to 32** (the most one audio output carries in Chromium). Built-in
   layouts : a quad, rings of 8 and 16, and domes of 13 (8 + 4 + 1), 25 (12 + 8 + 4 + 1)
   and 29 (16 + 8 + 4 + 1), numbered from the lowest ring up, each clockwise from the
-  speaker left of the front. Or **import a SpatGRIS speaker setup** (.xml) : the setups
-  venues publish for SpatGRIS play as they are, speaker *n* on channel *n*, its gains
+  speaker left of the front. Or **import a SpatGRIS speaker setup** (.xml, version 3 or
+  4, speaker groups included : a speaker inside a group sits at the group's place plus its
+  own) : the setups venues publish for SpatGRIS play as they are, speaker *n* on channel *n*, its gains
   kept, its muted speakers left out, and its **direct-out** speakers (the subwoofers)
   fed the low end of every voice (**subs** level, **crossover** 40 to 200 Hz, 24 dB per
   octave).
