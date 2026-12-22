@@ -1948,7 +1948,7 @@ export interface ExposedApi {
   assemblePickFolder: () => Promise<string | null>
   assembleAnalyze: (
     folder: string,
-    opts?: { minUnit?: number; maxUnit?: number; sensitivity?: number }
+    opts?: { minUnit?: number; maxUnit?: number; sensitivity?: number; recursive?: boolean; cacheOnly?: boolean }
   ) => Promise<{ ok: boolean; corpus?: import('./assemble').AssembleCorpus; error?: string }>
   onAssembleProgress: (
     cb: (p: import('./assemble').AnalyzeProgress) => void

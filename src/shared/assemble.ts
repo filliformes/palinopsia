@@ -41,7 +41,13 @@ export const DESCRIPTORS = [
   'burst', // variance of motion across the unit               steady ↔ bursty
   'flicker', // global luminance oscillation                   stable ↔ strobing
   'driftX', // signed horizontal drift of the bright mass      left ← → right
-  'driftY' // signed vertical drift of the bright mass         up ← → down
+  'driftY', // signed vertical drift of the bright mass         up ← → down
+  // ── below : the film's own SOUND (read from the original file, which keeps
+  // its audio; a converted copy has none). Silent or soundless films read 0. ──
+  'loudness', // mean RMS level, -60..0 dBFS                       quiet ↔ loud
+  'soundBright', // energy-weighted spectral centroid (log Hz)     dull ↔ bright
+  'soundChange', // mean positive spectral flux                    steady ↔ changing
+  'soundHits' // onsets per second                                 smooth ↔ percussive
 ] as const
 
 export type DescriptorName = (typeof DESCRIPTORS)[number]
@@ -50,6 +56,13 @@ export const DESC_N = DESCRIPTORS.length
 /** The eight axes the live vision bus can supply (a prefix of DESCRIPTORS —
  *  the ordering above is chosen so this is simply the first LIVE_DESC_N). */
 export const LIVE_DESC_N = 8
+
+/** The picture's axes (everything before the sound ones). The map is drawn
+ *  from these alone, so adding the sound axes left every corpus map where it
+ *  was, and Sonify's Assemblage voice (which places clips by the map) too. */
+export const VISUAL_DESC_N = 18
+/** The sound axes : DESCRIPTORS[VISUAL_DESC_N ..]. */
+export const SOUND_DESC_N = DESC_N - VISUAL_DESC_N
 
 /** Human labels for the weight sliders. */
 export const DESC_LABELS: Record<DescriptorName, string> = {
@@ -70,7 +83,11 @@ export const DESC_LABELS: Record<DescriptorName, string> = {
   burst: 'burstiness',
   flicker: 'flicker',
   driftX: 'drift ↔',
-  driftY: 'drift ↕'
+  driftY: 'drift ↕',
+  loudness: 'loudness',
+  soundBright: 'sound brightness',
+  soundChange: 'sound change',
+  soundHits: 'sound hits'
 }
 
 /** One analysed segment of one file : the atom the editor assembles. */
@@ -208,7 +225,9 @@ export function defaultAssembleParams(): AssembleParams {
           ? 0.6
           : d === 'centroidX' || d === 'centroidY'
             ? 0.2
-            : 0.35
+            : (DESCRIPTORS as readonly string[]).indexOf(d) >= VISUAL_DESC_N
+              ? 0 // the sound axes start silent : a recipe matches on the picture until you raise them
+              : 0.35
     ),
     duration: 60,
     loop: true,
@@ -224,6 +243,19 @@ export function defaultAssembleParams(): AssembleParams {
   }
 }
 
+/**
+ * A recipe's weights, always DESC_N long. A recipe saved before the sound axes
+ * existed has 18 weights : the missing ones take the default (0 for the sound
+ * axes), so an old recipe matches exactly as it did. (Before this, any length
+ * other than DESC_N fell back to weight 1 on EVERY axis, which would have
+ * quietly changed every saved recipe.)
+ */
+export function fitWeights(w: number[] | undefined): number[] {
+  const def = defaultAssembleParams().weights
+  if (!w || !w.length) return def
+  return def.map((d, i) => (i < w.length && Number.isFinite(w[i]) ? w[i] : d))
+}
+
 /** A whole analysed folder. `mean`/`std` are the z-scoring statistics. */
 export interface AssembleCorpus {
   folder: string
@@ -232,6 +264,12 @@ export interface AssembleCorpus {
   std: number[]
   files: number
   analyzedAt: number
+  // Files the sweep could not read, with why (a stall, no video stream…) : the
+  // tab lists them instead of leaving them out silently.
+  skipped?: Array<{ file: string; why: string }>
+  // Files left for later by a cache-only read (at launch) : new or changed
+  // since the folder was last read. The tab's ↻ reads them.
+  unread?: number
 }
 
 export interface AnalyzeProgress {
@@ -240,6 +278,8 @@ export interface AnalyzeProgress {
   total: number
   units: number
   done: boolean
+  // How far into THIS file (0..1) : a long archive moves the bar too.
+  frac?: number
 }
 
 /** Thumbnail edge, in pixels. Kept tiny : ~300 units × 32²·3 ≈ 900 KB base64. */
@@ -502,6 +542,54 @@ export function aggregate(frames: FrameStats[], diffs: number[]): number[] {
   // discriminating, on exactly the footage the axis was added for.
   v[16] = clamp01(0.5 + (dx / nd) * 6)
   v[17] = clamp01(0.5 + (dy / nd) * 6)
+  return v
+}
+
+// ── The sound axes ───────────────────────────────────────────────────────
+
+/** A film's sound, one row per ANALYSIS frame (the picture's 1/8 s), so a
+ *  unit's sound is read over exactly the frames its picture is. */
+export interface SoundFrames {
+  rms: Float32Array // linear RMS of the frame's samples
+  cent: Float32Array // spectral centroid, Hz
+  flux: Float32Array // how much the spectrum rose : the mean positive rise of 20 log bands, dB per 23 ms
+  onset: Uint8Array // how many onsets start in the frame
+}
+
+/** Write the sound axes of frames [fa, fb) into `v` (a DESC_N vector). No
+ *  sound (null, or frames past the end of the audio) reads as silence : 0. */
+export function aggregateSound(v: number[], snd: SoundFrames | null, fa: number, fb: number): number[] {
+  const b = VISUAL_DESC_N
+  v[b] = v[b + 1] = v[b + 2] = v[b + 3] = 0
+  if (!snd || fb <= fa) return v
+  let loud = 0
+  let cw = 0
+  let cSum = 0
+  let flux = 0
+  let hits = 0
+  const n = fb - fa
+  for (let k = fa; k < fb; k++) {
+    if (k >= snd.rms.length) continue
+    const r = snd.rms[k]
+    const db = r > 1e-6 ? 20 * Math.log10(r) : -120
+    loud += clamp01((db + 60) / 60)
+    // centroid, log-scaled 80 Hz..5 kHz, weighted by energy so a quiet frame's
+    // noise floor does not decide how bright the passage sounds
+    const e = r * r
+    if (snd.cent[k] > 0) {
+      cSum += e * clamp01(Math.log2(snd.cent[k] / 80) / Math.log2(5000 / 80))
+      cw += e
+    }
+    flux += snd.flux[k]
+    hits += snd.onset[k]
+  }
+  v[b] = loud / n
+  v[b + 1] = cw > 1e-12 ? cSum / cw : 0
+  // mean rise in dB per 23 ms : a steady tone ~0.5, steady hiss ~1.6, speech
+  // or a busy beat 5 and up; 8 dB = full
+  v[b + 2] = clamp01(flux / n / 8)
+  // onsets per second over the unit (8 analysis frames a second), 6/s = full
+  v[b + 3] = clamp01((hits / (n / ANALYSIS_FPS)) / 6)
   return v
 }
 

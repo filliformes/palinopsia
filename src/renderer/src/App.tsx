@@ -49,6 +49,7 @@ import { SearchEverything, toggleSearch } from './components/SearchEverything'
 import { onCaptureError } from './engine/CaptureSource'
 import { personStatus } from './engine/personMask'
 import { syncLiveMatchers } from './assemble/liveMatch'
+import { loadCorpusAtLaunch } from './assemble/corpus'
 import { GRID } from '@shared/assemble'
 import { tickSequencer } from './engine/sequencer'
 import { tickSonifySeq } from './audio/soniSeq'
@@ -387,6 +388,9 @@ export default function App(): JSX.Element {
     registerShowPanels(() => setBigPreview(false))
     return () => registerShowPanels(null)
   }, [])
+  // the last Assemble folder's corpus, from the cache, a few seconds after
+  // launch : an Assemblage on a layer can be varied without opening the tab
+  useEffect(() => loadCorpusAtLaunch(), [])
   const previewRef = useRef<HTMLDivElement | null>(null)
   usePictureToastDock(previewRef)
   useSliderLens()

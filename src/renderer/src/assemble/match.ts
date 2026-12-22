@@ -15,7 +15,9 @@
 import {
   DESC_N,
   LIVE_DESC_N,
+  VISUAL_DESC_N,
   clipSrcOf,
+  fitWeights,
   distance,
   zscore,
   type AssembleClip,
@@ -132,23 +134,26 @@ export function corpusMap(
   std: number[]
 ): { pos: Array<[number, number]>; axes: [number[], number[]] } {
   const n = units.length
-  const zs = units.map((u) => zscore(u.desc, mean, std))
-  const cov: number[][] = Array.from({ length: DESC_N }, () => new Array<number>(DESC_N).fill(0))
+  // The picture's axes only (see VISUAL_DESC_N) : the sound axes match, but
+  // the map stays the picture's, as it was before they existed.
+  const D = VISUAL_DESC_N
+  const zs = units.map((u) => zscore(u.desc, mean, std).slice(0, D))
+  const cov: number[][] = Array.from({ length: D }, () => new Array<number>(D).fill(0))
   for (const z of zs) {
-    for (let i = 0; i < DESC_N; i++) for (let j = i; j < DESC_N; j++) cov[i][j] += z[i] * z[j];
+    for (let i = 0; i < D; i++) for (let j = i; j < D; j++) cov[i][j] += z[i] * z[j];
   }
-  for (let i = 0; i < DESC_N; i++) {
-    for (let j = i; j < DESC_N; j++) {
+  for (let i = 0; i < D; i++) {
+    for (let j = i; j < D; j++) {
       cov[i][j] /= Math.max(1, n)
       cov[j][i] = cov[i][j]
     }
   }
 
   const mulv = (m: number[][], v: number[]): number[] => {
-    const out = new Array<number>(DESC_N).fill(0)
-    for (let i = 0; i < DESC_N; i++) {
+    const out = new Array<number>(D).fill(0)
+    for (let i = 0; i < D; i++) {
       let s = 0
-      for (let j = 0; j < DESC_N; j++) s += m[i][j] * v[j];
+      for (let j = 0; j < D; j++) s += m[i][j] * v[j];
       out[i] = s
     }
     return out
@@ -174,7 +179,7 @@ export function corpusMap(
     // A fixed non-degenerate start beats Math.random() here : the map must be
     // identical every time the same corpus is opened.
     let v = orthonormal(
-      Array.from({ length: DESC_N }, (_, i) => Math.sin(i * 1.7 + 0.3)),
+      Array.from({ length: D }, (_, i) => Math.sin(i * 1.7 + 0.3)),
       against
     )
     let val = 0
@@ -281,7 +286,7 @@ export function generate({ corpus, params, seed, map, liveTarget }: GenerateInpu
   // predate these, so fall back to the unit mean.
   const zTail = units.map((u) => zscore(u.tail ?? u.desc, mean, std))
   const zHead = units.map((u) => zscore(u.head ?? u.desc, mean, std))
-  const w = params.weights.length === DESC_N ? params.weights : new Array<number>(DESC_N).fill(1)
+  const w = fitWeights(params.weights)
 
   // Reference scale for both the contrast dial and σ. Schödl sets σ from the
   // average of the TRANSITION matrix D, so this must be sampled over actual

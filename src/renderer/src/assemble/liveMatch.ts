@@ -15,6 +15,7 @@ import {
   LIVE_DESC_N,
   DESC_N,
   clipSrcOf,
+  fitWeights,
   distance,
   zscore,
   type AssembleClip,
@@ -45,7 +46,7 @@ function makeMatcher(
   const z = units.map((u) => zscore(u.desc, mean, std))
   const zTail = units.map((u) => zscore(u.tail ?? u.desc, mean, std))
   const zHead = units.map((u) => zscore(u.head ?? u.desc, mean, std))
-  const w = params.weights.length === DESC_N ? params.weights : new Array<number>(DESC_N).fill(1)
+  const w = fitWeights(params.weights)
   const byId = new Map(units.map((u, i) => [u.id, i]))
   const rng = mulberry32(seed)
   const recent: number[] = []
@@ -54,6 +55,7 @@ function makeMatcher(
   // Same join-distance scale as offline generation, so the contrast dial and σ
   // behave identically whether the edit was built ahead or is being chosen live.
   const dRef = joinScale(zTail, zHead, w, rng)
+  const tw = w.map((x, i) => (i < LIVE_DESC_N ? x : 0))
 
   return (prevUnitId) => {
     if (!units.length) return null
@@ -61,6 +63,10 @@ function makeMatcher(
     const live = liveDescriptor()
     const target = new Array<number>(DESC_N).fill(0)
     for (let i = 0; i < LIVE_DESC_N; i++) target[i] = (live[i] - mean[i]) / std[i];
+    // The target knows only the first LIVE_DESC_N axes : the rest sit at z = 0,
+    // the corpus mean, which is NOT "no pull" (see generate()'s `tw`). Weigh only
+    // the axes the live image supplies in the target cost; the join cost keeps
+    // every axis.
 
     const pi = prevUnitId != null ? byId.get(prevUnitId) : undefined
     // Measured from how the outgoing clip ENDS, not from its average.
@@ -70,7 +76,7 @@ function makeMatcher(
     const scored: Array<{ i: number; cost: number }> = []
     for (let i = 0; i < units.length; i++) {
       if (recent.includes(i)) continue
-      const tc = distance(z[i], target, w)
+      const tc = distance(z[i], target, tw)
       const cc = prev ? Math.abs(distance(zHead[i], prev, w) - wantJoin) : 0
       scored.push({ i, cost: tc + cc })
     }

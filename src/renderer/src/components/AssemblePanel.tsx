@@ -11,6 +11,7 @@ import {
   CURVE_SHAPES,
   DESCRIPTORS,
   DESC_LABELS,
+  VISUAL_DESC_N,
   type Assemblage,
   type AssembleParams,
   type CurveShape,
@@ -24,6 +25,7 @@ import { ConfirmModal } from './PromptModal'
 import { showToast } from './Toast'
 import { DiceButton } from './DiceButton'
 import { ASSEMBLE_VARY } from '../fireKeys'
+import { analyzeCorpus } from '../assemble/corpus'
 
 const fmt = (s: number): string =>
   s >= 60 ? `${Math.floor(s / 60)}m ${Math.round(s % 60)}s` : `${s.toFixed(1)}s`
@@ -45,7 +47,8 @@ export function AssemblePanel(): JSX.Element {
   const map = useStore((s) => s.assembleMap)
   const params = useStore((s) => s.assembleParams)
   const setParams = useStore((s) => s.setAssembleParams)
-  const setCorpus = useStore((s) => s.setAssembleCorpus)
+  const recursive = useStore((s) => s.assembleRecursive)
+  const setRecursive = useStore((s) => s.setAssembleRecursive)
   const busy = useStore((s) => s.assembleBusy)
   const setBusy = useStore((s) => s.setAssembleBusy)
   const assemblages = useStore((s) => s.assemblages)
@@ -93,41 +96,19 @@ export function AssemblePanel(): JSX.Element {
 
   async function analyze(f: string): Promise<void> {
     setErr('')
-    setBusy({ label: 'scanning…', pct: 0 })
-    const off = (offRef.current = window.api.onAssembleProgress((p) => {
-      setBusy({
-        label: p.done ? 'finishing…' : `${p.file} (${p.index + 1}/${p.total}) · ${p.units} units`,
-        pct: p.total ? Math.round((p.index / p.total) * 100) : 0
-      })
-    }))
-    try {
-      const r = await window.api.assembleAnalyze(f)
-      if (r.ok && r.corpus) {
-        setCorpus(f, r.corpus)
-        if (!r.corpus.units.length) setErr('No usable video found in that folder.')
-      } else {
-        setErr(r.error ?? 'analysis failed')
-      }
-    } catch (e) {
-      setErr((e as Error).message)
-    } finally {
-      off()
-      offRef.current = null
-      setBusy(null)
-    }
+    const e = await analyzeCorpus(f)
+    if (e) setErr(e)
   }
 
   // Re-open the last corpus on first visit : the on-disk cache makes this near
-  // instant, so the tab is never empty just because the app restarted.
+  // instant, so the tab is never empty just because the app restarted. (It is
+  // usually read already : the app reads it from the cache after launch.)
   const tried = useRef(false)
   useEffect(() => {
     if (tried.current || corpus || !folder || busy) return
     tried.current = true
     void analyze(folder)
   }, [folder, corpus, busy])
-  // Leaving the tab mid-sweep must not leave the IPC listener attached.
-  const offRef = useRef<null | (() => void)>(null)
-  useEffect(() => () => offRef.current?.(), [])
 
   // ── Generate / vary ───────────────────────────────────────────────────
   function build(seed: number, label?: string): Assemblage | null {
@@ -240,6 +221,30 @@ export function AssemblePanel(): JSX.Element {
             {fmt(corpus?.units.reduce((s, u) => s + u.dur, 0) ?? 0)} of material
           </div>
         )}
+        <label
+          className="flex cursor-pointer items-center gap-1.5 self-start font-mono text-[9px] text-muted hover:text-text"
+          title="Read the folder's subfolders too (up to six levels; hidden folders and links to folders are left out). Takes effect at the next read : ↻"
+        >
+          <input type="checkbox" checked={recursive} onChange={(e) => setRecursive(e.target.checked)} disabled={!!busy} />
+          include subfolders
+        </label>
+        {!!corpus?.unread && !busy && (
+          <button
+            className="self-start font-mono text-[9px] text-accent2 hover:text-accent"
+            onClick={() => void analyze(folder)}
+            title="Read at launch from the cache only : these files are new or changed since, and wait to be analysed"
+          >
+            {corpus.unread} new file{corpus.unread === 1 ? '' : 's'} not read yet : ↻ read {corpus.unread === 1 ? 'it' : 'them'}
+          </button>
+        )}
+        {!!corpus?.skipped?.length && !busy && (
+          <div
+            className="font-mono text-[9px] text-danger"
+            title={corpus.skipped.map((k) => `${k.file} : ${k.why}`).join('\n')}
+          >
+            {corpus.skipped.length} file{corpus.skipped.length === 1 ? '' : 's'} could not be read (point here for which and why)
+          </div>
+        )}
         {!!err && <div className="break-words font-mono text-[9px] text-danger">{err}</div>}
       </Box>
 
@@ -291,8 +296,16 @@ export function AssemblePanel(): JSX.Element {
         {showWeights && (
           <div className="flex flex-col gap-px rounded border border-border bg-panel2/40 p-1.5">
             {DESCRIPTORS.map((d, i) => (
+              <div key={d} className="contents">
+              {i === VISUAL_DESC_N && (
+                <div
+                  className="mt-1 font-mono text-[9px] uppercase text-muted"
+                  title="The film's own sound, read from the original file at analysis. At 0 (the default) a recipe matches on the picture alone"
+                >
+                  sound
+                </div>
+              )}
               <Slider
-                key={d}
                 tiny
                 label={DESC_LABELS[d]}
                 value={params.weights[i] ?? 0}
@@ -304,9 +317,12 @@ export function AssemblePanel(): JSX.Element {
                 title={
                   i < 8
                     ? `${DESC_LABELS[d]} : also readable from the live output, so it works in follow mode`
-                    : `${DESC_LABELS[d]} : corpus only`
+                    : i >= VISUAL_DESC_N
+                      ? `${DESC_LABELS[d]} : the film's own sound (0 = ignored). A film without sound reads as silence`
+                      : `${DESC_LABELS[d]} : corpus only`
                 }
               />
+              </div>
             ))}
           </div>
         )}

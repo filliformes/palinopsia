@@ -234,6 +234,16 @@ function cachePathFor(src: string, profile?: { tag: string; suffix: string }): s
   return join(dir, `${key}${profile?.suffix ?? ''}.mp4`)
 }
 
+/** Is `path` already in the all-intra cache (no ffmpeg needed to play it)? */
+export function isConverted(path: string): boolean {
+  try {
+    const out = cachePathFor(path)
+    return existsSync(out) && statSync(out).size > 0
+  } catch {
+    return false
+  }
+}
+
 /** Convert one clip into the all-intra cache. ATOMIC (writes to .tmp, renames on
  *  success, unlinks on failure — a truncated cache file is never trusted) and
  *  DEDUPED (concurrent requests for the same clip share one ffmpeg). */

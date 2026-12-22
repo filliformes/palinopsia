@@ -96,7 +96,7 @@ import { canHostFx } from './fxScopes'
 import { modTargetKey, partOf } from './modKey'
 import { colorOf, hsvaOf, PART_INDEX } from './engine/colorParts'
 import { graftPins, isPinnedTarget, keepPersistent, keepPinnedUnits, keepSonifyPins, layerPin, movePins, sameDeep, slotPin, SONIFY_PIN } from './persist'
-import { defaultAssembleParams } from '@shared/assemble'
+import { defaultAssembleParams, fitWeights } from '@shared/assemble'
 import { corpusMap } from './assemble/match'
 import { BLEND_MODES, BODY_PAGE_FRAME, COMPLEX_PAGE_FRAME, DEFAULT_LAYER_VARY, FX_OPACITY_INPUT, MAX_MOD_ASSIGNMENTS, META_KNOB_COUNT, META_MAX_DESTS, OUTPUT_PAGE_FRAME, SEQUENCE_PAGE_FRAME, SONIFY_PAGE_FRAME } from '@shared/types'
 import { DEFAULT_TAKEOVER, makeDefaultModulator, makeDefaultModulators, modEngine } from './engine/modulation'
@@ -2536,6 +2536,9 @@ interface StoreState {
   setAssembleCorpus: (folder: string, c: AssembleCorpus | null) => void
   setAssembleParams: (p: Partial<AssembleParams>) => void
   setAssembleBusy: (b: { label: string; pct: number } | null) => void
+  /** Read the corpus folder's subfolders too (machine-local, like the folder). */
+  assembleRecursive: boolean
+  setAssembleRecursive: (on: boolean) => void
   saveAssemblage: (a: Assemblage) => void
   deleteAssemblage: (id: string) => void
   /** Put an assemblage on a layer as a source (the edit rides on the slot). */
@@ -6426,7 +6429,11 @@ export const useStore = create<StoreState>((set, get) => ({
   assembleParams: (() => {
     try {
       const raw = localStorage.getItem('opsia.assembleParams')
-      if (raw) return { ...defaultAssembleParams(), ...JSON.parse(raw) } as AssembleParams
+      if (raw) {
+        const p = { ...defaultAssembleParams(), ...JSON.parse(raw) } as AssembleParams
+        // a recipe saved before the sound axes : its weights padded (sound at 0)
+        return { ...p, weights: fitWeights(p.weights) }
+      }
     } catch {
       /* fall through to defaults */
     }
@@ -6458,6 +6465,11 @@ export const useStore = create<StoreState>((set, get) => ({
       return { assembleParams }
     }),
   setAssembleBusy: (b) => set({ assembleBusy: b }),
+  assembleRecursive: localStorage.getItem('opsia.assembleRecursive') === '1',
+  setAssembleRecursive: (on) => {
+    localStorage.setItem('opsia.assembleRecursive', on ? '1' : '0')
+    set({ assembleRecursive: on })
+  },
   saveAssemblage: (a) =>
     set((s) => {
       const assemblages = [a, ...s.assemblages.filter((x) => x.id !== a.id)].slice(0, 60)
