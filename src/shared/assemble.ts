@@ -131,6 +131,8 @@ export interface AssembleClip {
   inSec: number
   durSec: number
   speed: number
+  // Kept when the edit is re-rolled (the Inspector's timeline : click a cut).
+  locked?: boolean
 }
 
 /** A clip's (or a unit's) ORIGINAL file : `file` itself when it has the

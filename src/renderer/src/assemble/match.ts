@@ -118,6 +118,19 @@ export function curveMul(shape: CurveShape, t: number, amount: number, rnd = 0):
   return Math.pow(2, (c - 0.5) * 2 * amount * 3) // ±3 octaves at amount 1
 }
 
+// ── The CUT dial ─────────────────────────────────────────────────────────
+// Slider position 0 = natural (baseCut 0, shots keep their own lengths); the
+// rest of the travel maps LOG from a leisurely 3 s down to a strobing 80 ms, so
+// pushing right = faster cutting = more clips. Shared by the tab, the
+// Inspector and the `cut` modulation target.
+const CUT_MAX = 3
+const CUT_MIN = 0.08
+export const cutFromT = (t: number): number =>
+  t <= 0.001 ? 0 : CUT_MAX * Math.pow(CUT_MIN / CUT_MAX, (Math.min(1, t) - 0.001) / 0.999)
+export const tFromCut = (c: number): number =>
+  c <= 0 ? 0 : 0.001 + (Math.log(c / CUT_MAX) / Math.log(CUT_MIN / CUT_MAX)) * 0.999
+export const fmtCut = (s: number): string => (s <= 0 ? 'natural' : s < 1 ? `${Math.round(s * 1000)}ms` : `${s.toFixed(2)}s`)
+
 // ── The corpus map (PCA) ─────────────────────────────────────────────────
 
 /**
@@ -270,16 +283,12 @@ export interface GenerateInput {
 }
 
 /**
- * Build the edit decision list.
- *
- * Clips are chosen one at a time; each is given a screen duration from the
- * length curve and a playback rate from the speed curve. The two are
- * independent by design — a clip can be held long AND run fast, which is where
- * the interesting time-dilation lives.
+ * The chooser behind generate() and rerollEdit() : the corpus z-scored once,
+ * the join scale, the trajectory's ends, the no-repeat window and the dice.
+ * One per edit; `pick` chooses a unit, `clipAt` makes its clip.
  */
-export function generate({ corpus, params, seed, map, liveTarget }: GenerateInput): AssembleClip[] {
+function makePicker({ corpus, params, seed, map, liveTarget }: GenerateInput) {
   const { units, mean, std } = corpus
-  if (!units.length) return []
   const rng = mulberry32(seed)
   const z = units.map((u) => zscore(u.desc, mean, std))
   // Join vectors : how each unit ENDS and how each unit BEGINS. Older caches
@@ -311,16 +320,13 @@ export function generate({ corpus, params, seed, map, liveTarget }: GenerateInpu
   }
   const trajA = params.mode === 'trajectory' ? nearestZ(params.trajFrom) : null
   const trajB = params.mode === 'trajectory' ? nearestZ(params.trajTo) : null
-
-  const clips: AssembleClip[] = []
   const recent: number[] = []
-  let prev: number[] | null = null
-  let t = 0
-  const total = Math.max(1, params.duration)
+  const byId = new Map(units.map((u, i) => [u.id, i]))
 
-  while (t < total && clips.length < MAX_CLIPS) {
-    const progress = t / total
-
+  /** Choose a unit at sequence position `progress`, joining from `prev` (how
+   *  the clip before it ENDS) and, when given, into `next` (how the clip after
+   *  it BEGINS : a re-rolled cut lands on a kept one). -1 = nothing left. */
+  const pick = (progress: number, prev: number[] | null, next: number[] | null = null): number => {
     // Where in descriptor space do we want to be at this moment?
     let target: number[] | null = null
     // Weights for the TARGET term only. In live mode the vision bus supplies
@@ -339,32 +345,39 @@ export function generate({ corpus, params, seed, map, liveTarget }: GenerateInpu
     }
 
     const wantJoin = params.contrast * dRef
-    const scored: Array<{ i: number; cost: number }> = []
-    for (let i = 0; i < units.length; i++) {
-      if (recent.includes(i)) continue
-      // Target cost : does this unit sit where we want to be in the space?
-      const tc = target ? distance(z[i], target, tw) : 0
-      // Concatenation cost : how does the cut itself read? Compares how the
-      // previous clip ENDS to how this one BEGINS (Schödl's successor rule),
-      // then measures that against the distance the contrast dial asked for.
-      const cc = prev ? Math.abs(distance(zHead[i], prev, w) - wantJoin) : 0
-      scored.push({ i, cost: tc + cc })
-    }
-    if (!scored.length) {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const scored: Array<{ i: number; cost: number }> = []
+      for (let i = 0; i < units.length; i++) {
+        if (recent.includes(i)) continue
+        // Target cost : does this unit sit where we want to be in the space?
+        const tc = target ? distance(z[i], target, tw) : 0
+        // Concatenation cost : how does the cut itself read? Compares how the
+        // previous clip ENDS to how this one BEGINS (Schödl's successor rule),
+        // then measures that against the distance the contrast dial asked for.
+        const cc = prev ? Math.abs(distance(zHead[i], prev, w) - wantJoin) : 0
+        // ... and, before a kept cut, how this one ENDS against how that begins
+        const nc = next ? Math.abs(distance(next, zTail[i], w) - wantJoin) : 0
+        scored.push({ i, cost: tc + cc + nc })
+      }
+      // Boltzmann draw over the costs : σ from the variety dial, scaled by the
+      // corpus's own distance spread (Schödl sets σ from the mean of D).
+      const idx = scored.length ? boltzmannPick(scored, params.variety * dRef * 0.5, rng()) : -1
+      if (idx >= 0) {
+        recent.push(idx)
+        while (recent.length > Math.min(params.noRepeat, Math.max(0, units.length - 2))) recent.shift();
+        return idx
+      }
       // Everything is inside the no-repeat window (a tiny corpus) : clear it
       // rather than stall, so a 5-unit folder still produces an edit.
       recent.length = 0
-      continue
     }
-    // Boltzmann draw over the costs : σ from the variety dial, scaled by the
-    // corpus's own distance spread (Schödl sets σ from the mean of D).
-    const bestIdx = boltzmannPick(scored, params.variety * dRef * 0.5, rng())
-    if (bestIdx < 0) {
-      recent.length = 0
-      continue
-    }
+    return -1
+  }
 
-    const u = units[bestIdx]
+  /** The clip unit `ui` plays at `progress` : its screen length from the
+   *  length curve (or `fixedDur`), its rate from the speed curve. */
+  const clipAt = (ui: number, progress: number): AssembleClip => {
+    const u = units[ui]
     const lenMul = curveMul(params.lenShape, progress, params.lenAmount, rng())
     const spdMul = curveMul(params.spdShape, progress, params.spdAmount, rng())
     // Drawn unconditionally so a given seed replays identically whatever the
@@ -382,12 +395,53 @@ export function generate({ corpus, params, seed, map, liveTarget }: GenerateInpu
     const consumed = durSec * speed
     const slack = Math.max(0, u.dur - consumed)
     const inSec = Math.max(0, Math.min(u.start + offsetDraw * slack, Math.max(0, u.fileDur - consumed)))
+    return { unitId: u.id, file: u.file, fileName: u.fileName, inSec, durSec, speed, ...(u.src ? { src: u.src } : clipSrcOf(u, corpus.folder)) }
+  }
 
-    clips.push({ unitId: u.id, file: u.file, fileName: u.fileName, inSec, durSec, speed, ...(u.src ? { src: u.src } : clipSrcOf(u, corpus.folder)) })
-    t += durSec
-    prev = zTail[bestIdx] // the next join is measured from how THIS clip ends
-    recent.push(bestIdx)
+  /** How a clip already in an edit ends / begins (null : its unit is not in
+   *  this corpus, so the join to it is left free). */
+  const tailOf = (c: AssembleClip): number[] | null => {
+    const i = byId.get(c.unitId)
+    return i === undefined ? null : zTail[i]
+  }
+  const headOf = (c: AssembleClip): number[] | null => {
+    const i = byId.get(c.unitId)
+    return i === undefined ? null : zHead[i]
+  }
+  const remember = (c: AssembleClip): void => {
+    const i = byId.get(c.unitId)
+    if (i === undefined) return
+    recent.push(i)
     while (recent.length > Math.min(params.noRepeat, Math.max(0, units.length - 2))) recent.shift();
+  }
+  return { pick, clipAt, tailOf, headOf, remember, zTail }
+}
+
+/**
+ * Build the edit decision list.
+ *
+ * Clips are chosen one at a time; each is given a screen duration from the
+ * length curve and a playback rate from the speed curve. The two are
+ * independent by design — a clip can be held long AND run fast, which is where
+ * the interesting time-dilation lives.
+ */
+export function generate(input: GenerateInput): AssembleClip[] {
+  const { corpus, params } = input
+  if (!corpus.units.length) return []
+  const P = makePicker(input)
+  const clips: AssembleClip[] = []
+  let prev: number[] | null = null
+  let t = 0
+  const total = Math.max(1, params.duration)
+
+  while (t < total && clips.length < MAX_CLIPS) {
+    const progress = t / total
+    const ui = P.pick(progress, prev)
+    if (ui < 0) break
+    const c = P.clipAt(ui, progress)
+    clips.push(c)
+    t += c.durSec
+    prev = P.zTail[ui] // the next join is measured from how THIS clip ends
   }
   // No silent caps : if the clip ceiling stopped us short of the requested
   // length, say so rather than quietly returning a shorter edit.
@@ -406,6 +460,76 @@ export function generate({ corpus, params, seed, map, liveTarget }: GenerateInpu
     if (last.durSec - over >= 0.08) last.durSec = last.durSec - over
   }
   return clips
+}
+
+/**
+ * Re-roll an edit but for its LOCKED cuts : every run of unlocked cuts is cut
+ * again into the same stretch of screen time, joining from the kept cut before
+ * it and into the kept cut after it, so the cuts you liked stay where they are
+ * and the new ones meet them as the recipe asks. `only` re-rolls that one cut
+ * and keeps all the others (a swap). Locked cuts come back unchanged, lock
+ * included; the new ones are unlocked. Same seed, same result.
+ */
+export function rerollEdit(input: GenerateInput & { clips: AssembleClip[]; only?: number }): AssembleClip[] {
+  const { corpus, clips } = input
+  if (!corpus.units.length || !clips.length) return clips.slice()
+  const keep = (i: number): boolean => (input.only !== undefined ? i !== input.only : !!clips[i].locked)
+  if (clips.every((_, i) => keep(i))) return clips.slice()
+  const P = makePicker(input)
+  const total = edlDuration(clips) || 1
+  // a cut's usual length under this recipe : the base cut, or the corpus's
+  // median shot
+  const durs = corpus.units.map((u) => u.dur).sort((a, b) => a - b)
+  const typicalCut = input.params.baseCut > 0 ? input.params.baseCut : durs[durs.length >> 1] || 1
+  const out: AssembleClip[] = []
+  let t = 0
+  let i = 0
+  while (i < clips.length) {
+    if (keep(i)) {
+      out.push(clips[i])
+      P.remember(clips[i])
+      t += clips[i].durSec
+      i++
+      continue
+    }
+    // a run of cuts to make again : [i, j)
+    let j = i
+    let span = 0
+    while (j < clips.length && !keep(j)) span += clips[j++].durSec
+    const prevClip = out[out.length - 1]
+    let prev = prevClip ? P.tailOf(prevClip) : null
+    const nextHead = j < clips.length ? P.headOf(clips[j]) : null
+    const runStart = out.length
+    let filled = 0
+    // a single cut keeps its length (a swap); a run is cut afresh by the recipe
+    const single = j - i === 1
+    while (filled < span - 0.04 && out.length - runStart < MAX_CLIPS) {
+      const progress = (t + filled) / total
+      const left = span - filled
+      // the cut that likely ends the run (what is left fits about one cut)
+      // also joins into the kept cut after it
+      const last = single || left < typicalCut * 1.5
+      const ui = P.pick(progress, prev, last ? nextHead : null)
+      if (ui < 0) break
+      const c = P.clipAt(ui, progress)
+      if (single) c.durSec = span
+      if (c.durSec > left) c.durSec = left
+      if (c.durSec < 0.05 && out.length > runStart) {
+        out[out.length - 1].durSec += c.durSec
+        filled = span
+        break
+      }
+      // the source must hold the cut at its rate
+      const u = corpus.units[ui]
+      c.inSec = Math.max(0, Math.min(c.inSec, Math.max(0, u.fileDur - c.durSec * c.speed)))
+      out.push(c)
+      filled += c.durSec
+      prev = P.zTail[ui]
+    }
+    t += span
+    i = j
+  }
+  return out
 }
 
 /** Total screen time of an edit. */

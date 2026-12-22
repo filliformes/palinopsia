@@ -98,6 +98,11 @@ export interface SourceSlot extends ShaderInstance {
   // so an assemblage travels with sessions and scenes and can be played back
   // from the source files alone — no corpus re-analysis needed.
   edl?: import('./assemble').AssembleClip[]
+  // For kind:'assemble' : the slot's own RECIPE (the edit's, then edited in
+  // the Inspector). Live mode matches with it, new / vary cut with it, so two
+  // layers can follow the picture each their own way. Absent in sessions made
+  // before 1.3.8 : the edit's recipe in the bank, else the assemble tab's.
+  asmRecipe?: import('./assemble').AssembleParams
   // For kind:'video' : transport (all optional; engine applies defaults).
   videoPlaying?: boolean // default true
   videoSpeed?: number // 1/28..128, default 1 (× layer speed × global speed)

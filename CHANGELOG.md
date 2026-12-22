@@ -7,6 +7,28 @@ that CI builds into cross-platform releases.
 
 ### Added
 
+- **Assemble : the films' sound** (`main/assembleSound.ts`, own code). Each file's first
+  audio stream is read at 11 025 Hz mono (a 512-point Hann FFT every 256 samples, 20 log
+  bands) into four axes per shot : loudness, sound brightness (centroid), sound change
+  (mean positive band rise) and hits (onsets a second, a median-based picker).
+  `DESCRIPTORS` grows to 22 (`VISUAL_DESC_N` 18 + `SOUND_DESC_N` 4); the sound weights
+  default to 0 and the map stays on the picture's 18. Cache version 3 : every folder is
+  read again once.
+- **Assemble : long films and subfolders.** The 5-minute timeout per file is now a
+  90 s stall watchdog; progress carries the fraction inside a file; `include subfolders`
+  (six levels, no hidden or linked folders); unreadable files are listed with why; the
+  last folder is loaded from the cache 4 s after launch (`assemble/corpus.ts`), with a
+  count of the files not read yet.
+- **Assemble : a recipe per slot** (`SourceSlot.asmRecipe`, `setSlotAssembleRecipe`).
+  New / vary, the live matchers and the Inspector's mode, contrast, variety and cut work
+  per slot; `contrast`, `variety` and `cut` are mod targets (the live matcher reads them at
+  each cut).
+- **Assemble : lock and re-roll** (`rerollEdit` in `assemble/match.ts`, `rerollSlot` /
+  `setCutLocks` in `assemble/place.ts`). Locked cuts keep their times, the unlocked runs are
+  refilled to the same span; one cut can be swapped at its own length.
+- **Assemble over OSC** : `/opsia/layer{n}/assemble[/{A|B}]/new|vary|reroll|mode|contrast|
+  variety|cut|play|loop|speed`, in OSCQuery.
+
 - **Distance in Space** (`dist` on every voice : `shared/spatial.ts` distanceGain /
   distanceAirHz / distanceSpread, `audio/space.ts`, SpaceBus in `soni.worklet.js`). 0..4,
   1 = on the speakers (shown as %). Inside, the voice's spread grows to `1 - dist`
@@ -57,6 +79,12 @@ that CI builds into cross-platform releases.
   starts empty); what is added from here on carries it.
 
 ### Fixed
+
+- Assemble's live mode (follow the output) scored the target with every weight, so the
+  axes the live picture doesn't give pulled each pick toward the corpus average; it uses
+  the live axes only now, as the offline modes did.
+- An Assemblage's `position` and `speed` mod targets reached nothing; they now move the
+  edit.
 
 - **A voice spread all the way round leaned back** (`shared/spatial.ts` spaceGains) : at
   span 100% the spread's two edge columns (±180°) are one place behind and each took a

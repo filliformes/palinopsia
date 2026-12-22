@@ -2543,6 +2543,9 @@ interface StoreState {
   deleteAssemblage: (id: string) => void
   /** Put an assemblage on a layer as a source (the edit rides on the slot). */
   setSourceAssemble: (layer: number, slot: 'A' | 'B', a: Assemblage) => void
+  /** Change an Assemblage slot's own recipe (live mode follows it at once;
+   *  new / vary cut with it). Undoable like any slot edit. */
+  setSlotAssembleRecipe: (layer: number, slot: 'A' | 'B', patch: Partial<AssembleParams>) => void
 
   // Depth engine mode (2.5D) : off · synthetic test bowl · AI monocular estimate.
   depthMode: 'off' | 'synth' | 'estimate'
@@ -6508,6 +6511,7 @@ export const useStore = create<StoreState>((set, get) => ({
                       mediaName: a.name,
                       mediaPath: a.folder,
                       edl: a.clips,
+                      asmRecipe: { ...a.params },
                       videoLoop: same ? prev.videoLoop : a.params.loop
                     }
                   }
@@ -6536,6 +6540,7 @@ export const useStore = create<StoreState>((set, get) => ({
                       // (Sonify's Assemblage voice; a converted copy has none)
                       mediaPath: a.folder,
                       edl: a.clips,
+                      asmRecipe: { ...a.params },
                       videoPlaying: true,
                       videoLoop: a.params.loop
                     },
@@ -6550,6 +6555,22 @@ export const useStore = create<StoreState>((set, get) => ({
           true
         ),
         selection: { type: 'source' as const, layer, slot }
+      }
+    }),
+
+  setSlotAssembleRecipe: (layer, slot, patch) =>
+    set((s) => {
+      const cur = slotOf(s.composition, layer, slot)
+      if (cur?.kind !== 'assemble') return {}
+      const known = s.assemblages.find((x) => x.id === cur.mediaId) ?? placedAssemblage(cur.mediaId)
+      const base = cur.asmRecipe ?? known?.params ?? s.assembleParams
+      const asmRecipe = { ...base, ...patch, weights: fitWeights(patch.weights ?? base.weights) }
+      const slotKey = slot === 'A' ? 'sourceA' : 'sourceB'
+      return {
+        composition: {
+          ...s.composition,
+          layers: s.composition.layers.map((l, i) => (i !== layer ? l : { ...l, [slotKey]: { ...cur, asmRecipe } }))
+        }
       }
     }),
 

@@ -17,7 +17,7 @@ import { auModBase, setAuMod } from './audioLayerMod'
 import { auBaseOf, auSpan, auValueOf } from '@shared/auMod'
 import { forkShapeGhosts, pruneShapes, shapeValue } from './modShape'
 import { condPlays, defaultSteps, parseStepCond, stepLength, stepsOf, swingLate } from './stepSeq'
-import type { ColorChannel, CompositionState, ControlInputConfig, LfoShape, ModCurve, ModulatorConfig, TakeoverConfig } from '@shared/types'
+import type { ColorChannel, CompositionState, ControlInputConfig, LfoShape, ModCurve, ModulatorConfig, SourceSlot, TakeoverConfig } from '@shared/types'
 import { BLEND_MODES, FX_OPACITY_INPUT } from '@shared/types'
 import { fxUnitDesc, fxUnitValue } from '../fxUnit'
 import { colorOf, fitPart, hsvaOf, PART_INDEX, rgbaOf } from './colorParts'
@@ -39,6 +39,7 @@ import { cxBaseOf, cxModKey, cxMods } from '../complex/cxMods'
 import { SPACE_FIELDS, SPACE_FIELD_RANGE, SPACE_VOICES } from '@shared/spatial'
 import { layerRackOf } from '../layerRack'
 import { layerVaryKey } from '../fireKeys'
+import { tFromCut } from '../assemble/match'
 
 const TWO_PI = Math.PI * 2
 // The 60fps reference frame time (ms). The picture / audio one-pole followers
@@ -1902,6 +1903,26 @@ const VIDEO_MOD_DESCS: Record<string, ModDesc> = {
   loopOut: { type: 'float', min: 0, max: 1, def: 1 }
 }
 
+// An Assemblage slot : `position` scrubs the whole edit, `speed` scales it (the
+// video's two), and the recipe the live matcher reads at each cut. They reached
+// nothing before 1.3.8 : an assemble slot has no shader and was skipped.
+const ASM_MOD_DESCS: Record<string, ModDesc> = {
+  position: VIDEO_MOD_DESCS.position,
+  speed: VIDEO_MOD_DESCS.speed,
+  contrast: { type: 'float', min: 0, max: 1, def: 0.25 },
+  variety: { type: 'float', min: 0, max: 1, def: 0.3 },
+  cut: { type: 'float', min: 0, max: 1, def: 0 } // the CUT dial's position (0 = natural)
+}
+/** The recipe value a modulation swings around (the slot's own). */
+function asmBase(slot: SourceSlot, input: string): number | undefined {
+  const r = slot.asmRecipe
+  if (!r) return undefined
+  if (input === 'contrast') return r.contrast
+  if (input === 'variety') return r.variety
+  if (input === 'cut') return tFromCut(r.baseCut)
+  return undefined
+}
+
 // The engine surface the overlay passes write into (the Compositor, or the
 // output window's recording proxy). Shared by applyModulation + applyMetaGlides.
 export interface ModComp {
@@ -2058,6 +2079,13 @@ export function writeModTarget(
   if (t.kind === 'source') {
     const layer = c.layers[t.layer]
     const slot = t.slot === 'A' ? layer?.sourceA : layer?.sourceB
+    if (slot?.kind === 'assemble' && ASM_MOD_DESCS[t.input]) {
+      const value = inputValueFrom01(ASM_MOD_DESCS[t.input], shaped01)
+      if (value === null || typeof value !== 'number') return
+      liveModValues.set(liveKey(t), value)
+      comp.layers[t.layer]?.setVideoInput?.(t.slot, t.input, value)
+      return
+    }
     // Video slot : route position/speed through the video seam (no shader).
     if ((slot?.kind === 'video' || (slot?.kind === 'audio' && t.input !== 'vol')) && VIDEO_MOD_DESCS[t.input]) {
       const value = inputValueFrom01(VIDEO_MOD_DESCS[t.input], shaped01)
@@ -2347,6 +2375,13 @@ export function applyModulation(
       const layer = c.layers[a.target.layer]
       if (!layer) continue
       const slot = a.target.slot === 'A' ? layer.sourceA : layer.sourceB
+      if (slot?.kind === 'assemble' && ASM_MOD_DESCS[a.target.input]) {
+        const final = inputValueForMode(ASM_MOD_DESCS[a.target.input], asmBase(slot, a.target.input), v, a.depth, a.mode)
+        if (final === null || typeof final !== 'number') continue
+        liveModValues.set(liveKey(a.target), final)
+        comp.layers[a.target.layer]?.setVideoInput?.(a.target.slot, a.target.input, final)
+        continue
+      }
       // Video slot : position/speed modulate through the video seam.
       if ((slot?.kind === 'video' || (slot?.kind === 'audio' && a.target.input !== 'vol')) && VIDEO_MOD_DESCS[a.target.input]) {
         const d = VIDEO_MOD_DESCS[a.target.input]

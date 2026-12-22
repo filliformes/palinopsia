@@ -23,10 +23,10 @@ import {
   type AssembleParams
 } from '@shared/assemble'
 import type { Compositor } from '../engine/Compositor'
-import type { OutputFrame } from '@shared/types'
+import type { OutputFrame, SourceSlot } from '@shared/types'
 import { visionBus } from '../engine/visionIn'
-import { boltzmannPick, curveMul, joinScale, mulberry32 } from './match'
-import { useStore } from '../store'
+import { boltzmannPick, curveMul, cutFromT, joinScale, mulberry32 } from './match'
+import { placedAssemblage, useStore } from '../store'
 
 /** Read the live image as a descriptor point (the first LIVE_DESC_N axes).
  *  The bus computes these with the analyser's own `frameStats`, so corpus and
@@ -40,7 +40,9 @@ export function liveDescriptor(): number[] {
 function makeMatcher(
   corpus: AssembleCorpus,
   params: AssembleParams,
-  seed: number
+  seed: number,
+  // what a modulator is driving now (0..1 each; cut is the dial's position)
+  mods: () => { contrast?: number; variety?: number; cut?: number } = () => ({})
 ): (prevUnitId: string | null) => AssembleClip | null {
   const { units, mean, std } = corpus
   const z = units.map((u) => zscore(u.desc, mean, std))
@@ -71,7 +73,11 @@ function makeMatcher(
     const pi = prevUnitId != null ? byId.get(prevUnitId) : undefined
     // Measured from how the outgoing clip ENDS, not from its average.
     const prev = pi !== undefined ? zTail[pi] : null
-    const wantJoin = params.contrast * dRef
+    const m = mods()
+    const contrast = m.contrast ?? params.contrast
+    const variety = m.variety ?? params.variety
+    const baseCut = m.cut !== undefined ? cutFromT(m.cut) : params.baseCut
+    const wantJoin = contrast * dRef
 
     const scored: Array<{ i: number; cost: number }> = []
     for (let i = 0; i < units.length; i++) {
@@ -84,7 +90,7 @@ function makeMatcher(
       recent.length = 0
       return null
     }
-    const pick = boltzmannPick(scored, params.variety * dRef * 0.5, rng())
+    const pick = boltzmannPick(scored, variety * dRef * 0.5, rng())
     if (pick < 0) {
       recent.length = 0
       return null
@@ -99,7 +105,7 @@ function makeMatcher(
     const progress = (step++ % 32) / 32
     const speed = Math.min(8, Math.max(0.1, curveMul(params.spdShape, progress, params.spdAmount, rng())))
     // Same CUT-dial law as offline generation, same in-shot offset.
-    const base = params.baseCut > 0 ? params.baseCut : u.dur
+    const base = baseCut > 0 ? baseCut : u.dur
     const durSec = Math.min(20, Math.max(0.05, base * curveMul(params.lenShape, progress, params.lenAmount, rng())))
     const consumed = durSec * speed
     const slack = Math.max(0, u.dur - consumed)
@@ -128,12 +134,14 @@ function recipeKey(corpus: AssembleCorpus | null, p: AssembleParams): string {
   ].join('~')
 }
 
-/** Called once per frame by the App loop, after syncFromState. */
+/** Called once per frame by the App loop, after syncFromState. Each slot
+ *  follows its OWN recipe (the slot's, else its edit's, else the tab's), so
+ *  two layers can follow the picture two ways, and the tab's mode no longer
+ *  switches live matching on or off everywhere. */
 export function syncLiveMatchers(comp: Compositor): void {
   const st = useStore.getState()
   const corpus = st.assembleCorpus
-  const params = st.assembleParams
-  const live = params.mode === 'live' && !!corpus && corpus.units.length > 0
+  const haveCorpus = !!corpus && corpus.units.length > 0
 
   for (let li = 0; li < st.composition.layers.length; li++) {
     const L = comp.layers[li]
@@ -148,11 +156,13 @@ export function syncLiveMatchers(comp: Compositor): void {
       const layer = st.composition.layers[li]
       const s = slot === 'A' ? layer.sourceA : layer.sourceB
       const id = s?.mediaId ?? ''
+      const params = recipeOf(s, st.assembleParams)
+      const live = haveCorpus && params.mode === 'live'
       const want = live ? `${id}~${recipeKey(corpus, params)}` : ''
       if (installed.get(key) === want) continue
       installed.set(key, want)
       if (!live || !corpus) src.setLiveMatcher(null)
-      else src.setLiveMatcher(makeMatcher(corpus, params, hashSeed(id)))
+      else src.setLiveMatcher(makeMatcher(corpus, params, hashSeed(id), () => src.recipeMods()))
     }
   }
 }
@@ -189,6 +199,15 @@ export function applyAssembleSync(comp: Compositor, rows: OutputFrame['assemble'
     if (r.clips) src.replaceClips(r.clips)
     src.syncPosition(r.idx, r.elapsed)
   }
+}
+
+// The recipe a slot plays by : its own, else its edit's (the bank's, or cut
+// this run), else the tab's (a session from before per-slot recipes).
+function recipeOf(s: SourceSlot | null | undefined, tab: AssembleParams): AssembleParams {
+  if (!s) return tab
+  if (s.asmRecipe) return s.asmRecipe
+  const st = useStore.getState()
+  return (st.assemblages.find((a) => a.id === s.mediaId) ?? placedAssemblage(s.mediaId))?.params ?? tab
 }
 
 const hashSeed = (s: string): number => {

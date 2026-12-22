@@ -3394,7 +3394,8 @@ alone, at unit power everywhere (also on the Satosphère's own setup).
 
 Concatenative synthesis for video : point the **assemble** tab at a folder of
 films, and every file is segmented into shots and reduced to 18 visual
-descriptors (brightness, motion, warmth, texture, drift…). The corpus becomes a
+descriptors (brightness, motion, warmth, texture, drift…) and 4 for its sound
+(loudness, brightness, change, hits). The corpus becomes a
 **point cloud where neighbours look alike**; an edit is a walk through it,
 played live as a layer source, so it takes FX, blends and modulation like any
 other picture.
@@ -3402,6 +3403,18 @@ other picture.
 - **Corpus** : `folder…` scans the folder's top level (`mp4 m4v mov webm mkv avi
   mpg mpeg mxf m2v dxv`). Codecs Chromium can't play (DXV, HAP, ProRes, DNxHD,
   MPEG-2) are converted **once** into the same cache your video imports use : first sweep of a heavy folder takes time, every later one is seconds.
+  **include subfolders** reads the folders inside it too (six levels deep, hidden
+  folders skipped). Long films are fine : the sweep only gives up on a file when
+  ffmpeg stops sending frames for 90 s, and the progress bar moves inside a file.
+  A file that can't be read is listed under the folder with the reason (hover it).
+  The last folder is read back **from the cache** a few seconds after launch, so
+  **new** and **vary** work in the Inspector without opening the tab; files added
+  since are counted (**N new files not read yet : ↻** reads them).
+- **Sound** : each shot's soundtrack gives four more axes : **loudness**,
+  **sound brightness**, **sound change** (how much the spectrum moves) and **hits**
+  (onsets a second). Their weights start at 0, so an edit matches on the picture
+  alone until you raise them; a silent film reads 0 on all four. The map stays the
+  picture's.
 - **Map** : the cloud, tinted by each shot's own colour. In *trajectory* mode,
   drag **A → B** and the edit travels that path.
 - **Matching** : *free walk* (each clip chosen against the last), *trajectory*,
@@ -3419,8 +3432,22 @@ other picture.
 - **Generate** builds the edit onto the selected layer slot instantly; **Vary**
   re-rolls the same recipe; name + **save** keeps it in the bank; **export…**
   renders it to `Recorded/` via ffmpeg. Assemblages travel with sessions and
-  scenes, and the Inspector shows a cut-timeline transport with `position` /
-  `speed` as mod targets.
+  scenes, and the Inspector shows a cut-timeline transport with `position`,
+  `speed`, `contrast`, `variety` and `cut` as mod targets.
+- **A recipe per slot.** Every Assemblage slot keeps its own recipe : the mode, the
+  contrast, the variety and the cut sit in the Inspector under the timeline, and
+  **new** cuts with that slot's recipe, so two layers can cut the same corpus two
+  ways, and two layers following the live output each follow their own way.
+  Modulating `contrast`, `variety` or `cut` changes the next cut of a live edit.
+- **Touch up an edit.** Click a cut on the Inspector's timeline to **lock** it (a
+  white frame), then **re-roll unlocked** : every other cut is chosen again, the
+  locked ones stay where they are and the edit keeps its length. Right-click (or
+  Alt-click) a cut to **swap** just that one for another shot of the same length.
+  **unlock all** clears the locks. The result is a new unsaved edit under the same
+  name : save it in the tab over the old one or beside it.
+- **Over OSC** : `/opsia/layer{n}/assemble[/{A|B}]/` takes `new`, `vary`, `reroll`
+  (triggers), `mode`, `contrast`, `variety`, `cut`, `play`, `loop` and `speed`,
+  listed in OSCQuery while the slot holds an Assemblage.
 - **From a layer's source menu**, **Assemblage…** puts your latest saved edit on that
   slot right there (or cuts a fresh one when the corpus is loaded) and selects it : the
   tab stays where it is. The Inspector then has the **edit** picker (any saved edit),

@@ -1369,6 +1369,8 @@ export class ISFLayer {
     if (as) {
       if (name === 'position') as.setPosMod(v);
       else if (name === 'speed') as.setSpeedMod(v);
+      // the recipe : read by the live matcher at each cut
+      else if (name === 'contrast' || name === 'variety' || name === 'cut') as.setRecipeMod(name, v);
       return;
     }
     const au = slot === 'A' ? this.audioA : this.audioB;

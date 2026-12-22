@@ -17,7 +17,7 @@ import {
   type CurveShape,
   type MatchMode
 } from '@shared/assemble'
-import { curveAt, edlDuration, generate } from '../assemble/match'
+import { curveAt, cutFromT, edlDuration, fmtCut, generate, tFromCut } from '../assemble/match'
 import { liveDescriptor } from '../assemble/liveMatch'
 import { assemblageOfSlot, NEW_EDIT_NAME, sameFolder } from '../assemble/place'
 import { useStore } from '../store'
@@ -29,17 +29,6 @@ import { analyzeCorpus } from '../assemble/corpus'
 
 const fmt = (s: number): string =>
   s >= 60 ? `${Math.floor(s / 60)}m ${Math.round(s % 60)}s` : `${s.toFixed(1)}s`
-
-// The CUT dial's slider mapping. Position 0 = natural (baseCut 0, shots keep
-// their own lengths); the rest of the travel maps LOG from a leisurely 3s down
-// to a strobing 80ms, so pushing right = faster cutting = more clips.
-const CUT_MAX = 3
-const CUT_MIN = 0.08
-const tToCut = (t: number): number =>
-  t <= 0.001 ? 0 : CUT_MAX * Math.pow(CUT_MIN / CUT_MAX, (t - 0.001) / 0.999)
-const cutToT = (c: number): number =>
-  c <= 0 ? 0 : 0.001 + (Math.log(c / CUT_MAX) / Math.log(CUT_MIN / CUT_MAX)) * 0.999
-const fmtCut = (s: number): string => (s < 1 ? `${Math.round(s * 1000)}ms` : `${s.toFixed(2)}s`)
 
 export function AssemblePanel(): JSX.Element {
   const folder = useStore((s) => s.assembleFolder)
@@ -364,8 +353,8 @@ export function AssemblePanel(): JSX.Element {
             min={0}
             max={1}
             step={0.01}
-            value={cutToT(params.baseCut)}
-            onChange={(e) => setParams({ baseCut: tToCut(Number(e.target.value)) })}
+            value={tFromCut(params.baseCut)}
+            onChange={(e) => setParams({ baseCut: cutFromT(Number(e.target.value)) })}
             onDoubleClick={() => setParams({ baseCut: 0 })}
             className="min-w-0 flex-1 accent-accent"
             title={
