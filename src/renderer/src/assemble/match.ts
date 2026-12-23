@@ -25,6 +25,7 @@ import {
   type AssembleParams,
   type AssembleUnit,
   type CurveShape,
+  type JoinKind,
   TRAJ_PATH_MAX,
   cleanForm
 } from '@shared/assemble'
@@ -523,8 +524,40 @@ function makePicker({ corpus, params, seed, map, liveTarget }: GenerateInput) {
     recent.push(i)
     while (recent.length > Math.min(params.noRepeat, Math.max(0, units.length - 2))) recent.shift();
   }
+  /** A join's distance, relative to the corpus's typical one (1 = typical). */
+  const joinD = (from: AssembleClip, to: AssembleClip): number | null => {
+    const a = tailOf(from)
+    const b = headOf(to)
+    return a && b ? distance(b, a, w) / dRef : null
+  }
   const pickWith = (progress: number, prev: number[] | null, contrast: number): number => pick(progress, prev, null, contrast)
-  return { pick, pickWith, clipAt, tailOf, headOf, remember, zTail }
+  return { pick, pickWith, clipAt, tailOf, headOf, remember, zTail, joinD }
+}
+
+/**
+ * Mark how each clip comes in, from the recipe's join mode : none (hard cuts,
+ * the default : the clips come back without a mark), all dissolves, all
+ * glitches, or by the join's distance against the corpus's typical one (under
+ * 0.55 a dissolve, over 0.95 a glitch, between them a cut). A join is never
+ * longer than half of either clip. A locked clip keeps its own join.
+ */
+export function assignJoins(clips: AssembleClip[], params: AssembleParams, joinD: (a: AssembleClip, b: AssembleClip) => number | null): AssembleClip[] {
+  const mode = params.join ?? 'cut'
+  const len = Math.max(0.04, Math.min(2, params.joinLen ?? 0.4))
+  return clips.map((c, i) => {
+    if (c.locked) return c
+    const { join: _j, joinSec: _s, ...bare } = c
+    if (mode === 'cut' || i === 0) return bare
+    const prev = clips[i - 1]
+    let kind: JoinKind | null = mode === 'distance' ? null : mode
+    if (mode === 'distance') {
+      const d = joinD(prev, c)
+      kind = d === null ? null : d < 0.55 ? 'dissolve' : d > 0.95 ? 'glitch' : null
+    }
+    if (!kind) return bare
+    const sec = Math.min(len, c.durSec * 0.5, prev.durSec * 0.5)
+    return sec >= 0.03 ? { ...bare, join: kind, joinSec: sec } : bare
+  })
 }
 
 /**
@@ -539,8 +572,8 @@ export function generate(input: GenerateInput): AssembleClip[] {
   const { corpus, params } = input
   if (!corpus.units.length) return []
   const form = cleanForm(params.form)
-  if (form.length >= 2) return generateForm(input, form)
   const P = makePicker(input)
+  if (form.length >= 2) return assignJoins(generateForm(input, form, P), params, P.joinD)
   const clips: AssembleClip[] = []
   let prev: number[] | null = null
   let t = 0
@@ -571,7 +604,7 @@ export function generate(input: GenerateInput): AssembleClip[] {
     const over = t - total
     if (last.durSec - over >= 0.08) last.durSec = last.durSec - over
   }
-  return clips
+  return assignJoins(clips, params, P.joinD)
 }
 
 /**
@@ -582,9 +615,8 @@ export function generate(input: GenerateInput): AssembleClip[] {
  * place and at their length. The recipe's curves and trajectory still run over
  * the whole edit.
  */
-function generateForm(input: GenerateInput, form: string): AssembleClip[] {
+function generateForm(input: GenerateInput, form: string, P: ReturnType<typeof makePicker>): AssembleClip[] {
   const { params } = input
-  const P = makePicker(input)
   const rng = mulberry32((input.seed ^ 0x5f0e11) >>> 0)
   const total = Math.max(1, params.duration)
   const secLen = total / form.length
@@ -716,7 +748,7 @@ export function rerollEdit(input: GenerateInput & { clips: AssembleClip[]; only?
     t += span
     i = j
   }
-  return out
+  return assignJoins(out, input.params, P.joinD)
 }
 
 /** Total screen time of an edit. */

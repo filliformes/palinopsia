@@ -133,7 +133,19 @@ export interface AssembleClip {
   speed: number
   // Kept when the edit is re-rolled (the Inspector's timeline : click a cut).
   locked?: boolean
+  // How this clip comes IN (absent : a hard cut) : a dissolve or a glitch
+  // from the clip before, over `joinSec` screen seconds ending at the cut.
+  join?: JoinKind
+  joinSec?: number
 }
+
+/** A join between two clips, other than the hard cut. */
+export type JoinKind = 'dissolve' | 'glitch'
+/** The recipe's join : every cut hard (the default), all dissolves, all
+ *  glitches, or chosen by the join's own distance (near shots melt, far ones
+ *  glitch, the rest cut). */
+export type JoinMode = 'cut' | 'dissolve' | 'glitch' | 'distance'
+export const JOIN_MODES: JoinMode[] = ['cut', 'dissolve', 'glitch', 'distance']
 
 /** A clip's (or a unit's) ORIGINAL file : `file` itself when it has the
  *  original's name, else the corpus folder + the name (a converted copy lives
@@ -224,6 +236,9 @@ export interface AssembleParams {
   // same cuts, a true refrain).
   form?: string
   formVary?: number
+  // JOINS : how clips meet (absent : 'cut', as before), over `joinLen` s.
+  join?: JoinMode
+  joinLen?: number
   noRepeat: number // how many recent units are excluded from candidacy
   variety: number // 0 = always the best match, 1 = loose sampling
 }

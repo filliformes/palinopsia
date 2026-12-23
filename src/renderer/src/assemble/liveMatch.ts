@@ -113,7 +113,20 @@ function makeMatcher(
     // its original : recorded at analysis, or (older corpora) THIS corpus's folder
     // + its name (the slot's own folder is the edit's, and the Assemble tab may
     // have read another one since)
-    return { unitId: u.id, file: u.file, fileName: u.fileName, inSec, durSec, speed, ...(u.src ? { src: u.src } : clipSrcOf(u, corpus.folder)) }
+    const clip: AssembleClip = { unitId: u.id, file: u.file, fileName: u.fileName, inSec, durSec, speed, ...(u.src ? { src: u.src } : clipSrcOf(u, corpus.folder)) }
+    // the recipe's join, as offline (assignJoins) : the player keeps it inside
+    // half of the outgoing clip
+    const jm = params.join ?? 'cut'
+    if (jm !== 'cut' && prev) {
+      const d = distance(zHead[pick], prev, w) / dRef
+      const kind = jm === 'distance' ? (d < 0.55 ? 'dissolve' : d > 0.95 ? 'glitch' : null) : jm
+      const sec = Math.min(Math.max(0.04, Math.min(2, params.joinLen ?? 0.4)), durSec * 0.5)
+      if (kind && sec >= 0.03) {
+        clip.join = kind
+        clip.joinSec = sec
+      }
+    }
+    return clip
   }
 }
 
@@ -129,7 +142,7 @@ function recipeKey(corpus: AssembleCorpus | null, p: AssembleParams): string {
   return [
     corpus ? `${corpus.folder}|${corpus.units.length}|${corpus.analyzedAt}` : '-',
     p.contrast, p.variety, p.noRepeat, p.baseCut,
-    p.lenShape, p.lenAmount, p.spdShape, p.spdAmount,
+    p.lenShape, p.lenAmount, p.spdShape, p.spdAmount, p.join ?? 'cut', p.joinLen ?? 0.4,
     p.weights.join(',')
   ].join('~')
 }

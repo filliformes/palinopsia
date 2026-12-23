@@ -14,6 +14,8 @@ import {
   VISUAL_DESC_N,
   TRAJ_SHAPES_A,
   FORM_PRESETS,
+  JOIN_MODES,
+  type JoinMode,
   cleanForm,
   type Assemblage,
   type AssembleClip,
@@ -455,6 +457,37 @@ export function AssemblePanel(): JSX.Element {
             title="When a section comes back : 0 plays the same cuts again (a true refrain), higher makes that share of its cuts anew"
           />
         )}
+        {/* JOINS : how clips meet. Hard cuts stay the default. */}
+        <div className="flex min-w-0 items-center gap-1.5">
+          <span className="w-[86px] shrink-0 font-mono text-[9px] text-muted">join</span>
+          <select
+            className="input select-compact min-w-0 flex-1 px-1 py-0.5 text-[10px]"
+            value={params.join ?? 'cut'}
+            onChange={(e) => setParams({ join: e.target.value as JoinMode })}
+            title="How clips meet : hard cut (the default), dissolve, glitch (the frame tears into blocks that turn over), or by distance (near shots dissolve, far ones glitch, the rest cut). Export renders hard cuts"
+          >
+            {JOIN_MODES.map((j) => (
+              <option key={j} value={j}>
+                {j === 'cut' ? 'hard cut' : j === 'distance' ? 'by distance' : j}
+              </option>
+            ))}
+          </select>
+          {(params.join ?? 'cut') !== 'cut' && (
+            <>
+              <input
+                type="range"
+                min={0.04}
+                max={2}
+                step={0.01}
+                value={params.joinLen ?? 0.4}
+                onChange={(e) => setParams({ joinLen: Number(e.target.value) })}
+                className="w-16 shrink-0 accent-accent2"
+                title="How long a join lasts (never more than half of either clip)"
+              />
+              <span className="w-9 shrink-0 text-right font-mono text-[9px] text-muted">{fmtCut(params.joinLen ?? 0.4)}</span>
+            </>
+          )}
+        </div>
         <Curve
           label="cut length"
           shape={params.lenShape}
