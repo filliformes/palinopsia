@@ -26,8 +26,31 @@ that CI builds into cross-platform releases.
 - **Assemble : lock and re-roll** (`rerollEdit` in `assemble/match.ts`, `rerollSlot` /
   `setCutLocks` in `assemble/place.ts`). Locked cuts keep their times, the unlocked runs are
   refilled to the same span; one cut can be swapped at its own length.
-- **Assemble over OSC** : `/opsia/layer{n}/assemble[/{A|B}]/new|vary|reroll|mode|contrast|
-  variety|cut|play|loop|speed`, in OSCQuery.
+- **Assemble over OSC** : `/opsia/layer{n}/assemble[/{A|B}]/new|vary|reroll|next|mode|
+  contrast|variety|cut|beats|trigger|follow|followlayer|pad|play|loop|speed`, in OSCQuery.
+- **Assemble : paths on the map** (`trajShape` line / drawn / circle, `trajPath`,
+  `trajCycles`, `trajBack`; `trajPhase`, `trajMapPoint`, `resampleStroke` in
+  `assemble/match.ts`). A drawn or circle path is followed by an inverse-distance blend of
+  the 4 nearest shots; the line keeps the old interpolation (generate() unchanged on
+  116/116 cases). The map draws the slot's walk and rings the playing shot.
+- **Assemble : form** (`form`, `formVary`, `generateForm`) : sections by letter; a repeat
+  copies its first section and re-picks `formVary` of it; a new letter opens with a
+  contrasting join.
+- **Assemble : joins** (`join` cut / dissolve / glitch / distance, `joinLen`; clip `join`,
+  `joinSec`; `assignJoins`). Drawn by AssembleSource's own pass (JOIN_VS / JOIN_FS), a
+  hard cut if it fails. The export renders hard cuts.
+- **Assemble : cuts in beats and on triggers** (`cutBeats`, clip `beats`, `CUT_BEATS`;
+  `asmTriggerOnly`, `requestCut`, mod target `next`). Beat cuts are anchored on the
+  shared beat clock (`soniBeats`).
+- **Assemble : what live mode follows** (`follow` output / layer / sound / pad,
+  `followLayer`, `asmPad`, `Compositor.layerSample`, mod targets `padX` / `padY`).
+- **Assemble : inside the shot** (`inside` freeze / bounce / stutter / mixed, `insideAmt`,
+  clip `play`; mod target `freeze`). Its own RNG, so the cuts are unchanged.
+- **Assemble : links.** Collage edits cut from the corpus (`corpusEdlsForCollage`); Sonify's
+  Assemblage voice `look` (`unitLook` : rank-normalized edges, grain, motion;
+  `/opsia/sonify/assemblage/look`).
+- **Assemble : nudge an in-point** (`nudgeCut` : Alt + wheel on the Inspector's timeline,
+  locks the cut).
 
 - **Distance in Space** (`dist` on every voice : `shared/spatial.ts` distanceGain /
   distanceAirHz / distanceSpread, `audio/space.ts`, SpaceBus in `soni.worklet.js`). 0..4,
@@ -74,6 +97,10 @@ that CI builds into cross-platform releases.
   An older scene has none : a recall leaves the room as it is.
 
 ### Changed
+
+- **Assemble's edit bank is a file** (`assemble-edits.json` in userData, IPC
+  `assemble:bankRead` / `bankWrite`, written through a temp file); the localStorage bank
+  moves into it at the first launch; 200 edits instead of 60.
 
 - **The NEW mark passes on** : the pieces of v1.3.7 lose it (`NEW_IN` is now v1.3.8, `NEW_IDS`
   starts empty); what is added from here on carries it.

@@ -3415,8 +3415,11 @@ other picture.
   (onsets a second). Their weights start at 0, so an edit matches on the picture
   alone until you raise them; a silent film reads 0 on all four. The map stays the
   picture's.
-- **Map** : the cloud, tinted by each shot's own colour. In *trajectory* mode,
-  drag **A → B** and the edit travels that path.
+- **Map** : the cloud, tinted by each shot's own colour. In *trajectory* mode the
+  **path** is a *line* (drag **A → B**), a *circle* (A is the centre, B sets the
+  size) or *drawn* (stroke it on the map with the pointer). **cycles** walks it more
+  than once, **⇄** comes back every other cycle. The edit on the slot is drawn as its
+  walk through the cloud (locked cuts as squares), and the shot playing now is ringed.
 - **Matching** : *free walk* (each clip chosen against the last), *trajectory*,
   or *follow the live output* (the edit chases what Opsia is showing, re-matching
   at every cut). The **similar ↔ contrast** dial asks for morphing joins or
@@ -3429,6 +3432,21 @@ other picture.
   cut then starts at a fresh moment inside its shot). The two **curves** (cut
   length · speed) shape how that pace and the playback rate evolve across the
   sequence : cross them for slow-motion stutter into accelerating cuts.
+  **in beats** measures the cut in beats of the tempo instead (¼ beat to 16 beats):
+  the curve then breathes in whole beats, and the edit cuts on the shared beat
+  clock, so it stays on the beat when the tempo moves.
+- **Form** : an edit in sections, a letter each (*ABA*, *AABA*, *ABAC*… or type your
+  own, up to 8, A to D). A new letter opens on a contrasting shot and walks its own
+  way; a letter met again plays its first section again, and **on return** re-picks
+  that share of its cuts, so a theme comes back changed.
+- **Joins** : a hard cut by default. **dissolve** and **glitch** (blocks that slip and
+  split their colours) are drawn over **join** seconds (never more than half of either
+  clip); **by distance** dissolves between shots that look alike and glitches between
+  shots far apart. The export still renders hard cuts.
+- **Inside the shot** : a share of the clips play inside themselves : **freeze**
+  (holds a frame after a third of the clip), **boomerang** (plays to the middle and
+  back) or **stutter** (short slices from the in-point again and again), or **mixed**.
+  The cuts and their times don't change; the export plays the clips straight.
 - **Generate** builds the edit onto the selected layer slot instantly; **Vary**
   re-rolls the same recipe; name + **save** keeps it in the bank; **export…**
   renders it to `Recorded/` via ffmpeg. Assemblages travel with sessions and
@@ -3439,14 +3457,31 @@ other picture.
   **new** cuts with that slot's recipe, so two layers can cut the same corpus two
   ways, and two layers following the live output each follow their own way.
   Modulating `contrast`, `variety` or `cut` changes the next cut of a live edit.
+- **Cut on a trigger.** **cut ▸** cuts to the next clip now; **on trigger** makes each
+  clip play on until a trigger comes : the button, OSC `…/next`, or a modulator on the
+  `next` target (an audio hit, a MIDI note, a gesture). `freeze` holds the frame while
+  it is up.
+- **What live mode follows** : the **output** (as before), one **layer**, the **sound**
+  (level, brightness, change and hits of the audio in, matched on the sound axes, or
+  crossed onto the picture's when the films have none), or a **pad** : the map itself,
+  where you drag a cursor (also `padX` / `padY` as mod targets, OSC `…/pad x y`) and
+  the edit cuts to the shots around it.
 - **Touch up an edit.** Click a cut on the Inspector's timeline to **lock** it (a
   white frame), then **re-roll unlocked** : every other cut is chosen again, the
   locked ones stay where they are and the edit keeps its length. Right-click (or
   Alt-click) a cut to **swap** just that one for another shot of the same length.
-  **unlock all** clears the locks. The result is a new unsaved edit under the same
-  name : save it in the tab over the old one or beside it.
-- **Over OSC** : `/opsia/layer{n}/assemble[/{A|B}]/` takes `new`, `vary`, `reroll`
-  (triggers), `mode`, `contrast`, `variety`, `cut`, `play`, `loop` and `speed`,
+  **unlock all** clears the locks. **Alt + wheel** over a cut nudges its in-point
+  inside its file (0.1 s; with Shift 1 s) and locks it. The result is a new unsaved
+  edit under the same name : save it in the tab over the old one or beside it. The
+  bank of saved edits is a file (`assemble-edits.json` in the app's data folder), up
+  to 200 edits.
+- **Into the other sources.** In a Collage, **edits… → from the corpus** cuts N edits
+  of L seconds from one slow walk through the corpus, so neighbouring pieces look
+  alike. Sonify's Assemblage voice has **the shot's look** : the playing shot's edges,
+  grain and motion colour its ring, brightness and cut accent.
+- **Over OSC** : `/opsia/layer{n}/assemble[/{A|B}]/` takes `new`, `vary`, `reroll`,
+  `next` (triggers), `mode`, `contrast`, `variety`, `cut`, `beats`, `trigger`, `follow`,
+  `followlayer`, `pad x y`, `play`, `loop` and `speed`,
   listed in OSCQuery while the slot holds an Assemblage.
 - **From a layer's source menu**, **Assemblage…** puts your latest saved edit on that
   slot right there (or cuts a fresh one when the corpus is loaded) and selects it : the
