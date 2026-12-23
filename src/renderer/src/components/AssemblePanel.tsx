@@ -13,6 +13,8 @@ import {
   DESC_LABELS,
   VISUAL_DESC_N,
   TRAJ_SHAPES_A,
+  FORM_PRESETS,
+  cleanForm,
   type Assemblage,
   type AssembleClip,
   type AssembleParams,
@@ -418,6 +420,41 @@ export function AssemblePanel(): JSX.Element {
             {params.baseCut > 0 ? fmtCut(params.baseCut) : 'natural'}
           </span>
         </div>
+        {/* FORM : sections by letter; a letter met again plays its section again */}
+        <div className="flex min-w-0 items-center gap-1.5">
+          <span className="w-[86px] shrink-0 font-mono text-[9px] text-muted">form</span>
+          <select
+            className="input select-compact min-w-0 flex-1 px-1 py-0.5 text-[10px]"
+            value={(FORM_PRESETS as readonly string[]).includes(cleanForm(params.form)) ? cleanForm(params.form) : '__own__'}
+            onChange={(e) => e.target.value !== '__own__' && setParams({ form: e.target.value })}
+            title="The edit as sections, one letter each, of equal length. A letter met again plays its section again : a refrain. None : a plain walk"
+          >
+            {FORM_PRESETS.map((f) => (
+              <option key={f} value={f}>
+                {f ? f.split('').join(' ') : 'none (a walk)'}
+              </option>
+            ))}
+            {!(FORM_PRESETS as readonly string[]).includes(cleanForm(params.form)) && (
+              <option value="__own__">{cleanForm(params.form).split('').join(' ')}</option>
+            )}
+          </select>
+          <input
+            className="input w-16 shrink-0 px-1 py-0.5 font-mono text-[10px]"
+            value={params.form ?? ''}
+            placeholder="ABAC…"
+            onChange={(e) => setParams({ form: e.target.value.toUpperCase().replace(/[^A-D]/g, '').slice(0, 8) })}
+            title="Type your own form : A to D, up to 8 letters"
+          />
+        </div>
+        {cleanForm(params.form).length >= 2 && (
+          <Slider
+            label="on return"
+            value={params.formVary ?? 0}
+            onChange={(v) => setParams({ formVary: v })}
+            fmt={(v) => (v < 0.01 ? 'same' : `${Math.round(v * 100)}% new`)}
+            title="When a section comes back : 0 plays the same cuts again (a true refrain), higher makes that share of its cuts anew"
+          />
+        )}
         <Curve
           label="cut length"
           shape={params.lenShape}

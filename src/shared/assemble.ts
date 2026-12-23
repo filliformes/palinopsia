@@ -181,6 +181,14 @@ export type TrajShapeA = 'line' | 'drawn' | 'circle'
 export const TRAJ_SHAPES_A: TrajShapeA[] = ['line', 'drawn', 'circle']
 export const TRAJ_PATH_MAX = 64
 
+/** A form string as the generator reads it : A to D only, at most 8 letters
+ *  ('' : no form). Spaces, dashes and other letters are dropped. */
+export function cleanForm(f: string | undefined): string {
+  return (f ?? '').toUpperCase().replace(/[^A-D]/g, '').slice(0, 8)
+}
+/** Forms offered in the tab (any other can be typed). */
+export const FORM_PRESETS = ['', 'ABA', 'AABA', 'ABAB', 'ABACA', 'ABCBA', 'AAB', 'ABCD'] as const
+
 /** How the next clip is chosen. */
 export type MatchMode = 'walk' | 'trajectory' | 'live'
 
@@ -210,6 +218,12 @@ export interface AssembleParams {
   trajPath?: number[] // drawn : x, y pairs in map space, up to TRAJ_PATH_MAX points
   trajCycles?: number // how many times the edit travels the shape (absent : 1)
   trajBack?: boolean // there and back : every other cycle walked backwards
+  // FORM : the edit as sections, a letter each ('ABA', 'AABA', 'ABACA'…; up
+  // to 8, A to D; absent or one letter : a plain walk). A letter met again
+  // plays its first section again, `formVary` of its cuts made anew (0 = the
+  // same cuts, a true refrain).
+  form?: string
+  formVary?: number
   noRepeat: number // how many recent units are excluded from candidacy
   variety: number // 0 = always the best match, 1 = loose sampling
 }

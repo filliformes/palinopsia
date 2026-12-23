@@ -25,7 +25,8 @@ import {
   type AssembleParams,
   type AssembleUnit,
   type CurveShape,
-  TRAJ_PATH_MAX
+  TRAJ_PATH_MAX,
+  cleanForm
 } from '@shared/assemble'
 
 /**
@@ -429,7 +430,7 @@ function makePicker({ corpus, params, seed, map, liveTarget }: GenerateInput) {
   /** Choose a unit at sequence position `progress`, joining from `prev` (how
    *  the clip before it ENDS) and, when given, into `next` (how the clip after
    *  it BEGINS : a re-rolled cut lands on a kept one). -1 = nothing left. */
-  const pick = (progress: number, prev: number[] | null, next: number[] | null = null): number => {
+  const pick = (progress: number, prev: number[] | null, next: number[] | null = null, contrast: number = params.contrast): number => {
     // Where in descriptor space do we want to be at this moment?
     let target: number[] | null = null
     // Weights for the TARGET term only. In live mode the vision bus supplies
@@ -452,7 +453,7 @@ function makePicker({ corpus, params, seed, map, liveTarget }: GenerateInput) {
       tw = w.map((x, i) => (i < n ? x : 0))
     }
 
-    const wantJoin = params.contrast * dRef
+    const wantJoin = contrast * dRef
     for (let attempt = 0; attempt < 2; attempt++) {
       const scored: Array<{ i: number; cost: number }> = []
       for (let i = 0; i < units.length; i++) {
@@ -522,7 +523,8 @@ function makePicker({ corpus, params, seed, map, liveTarget }: GenerateInput) {
     recent.push(i)
     while (recent.length > Math.min(params.noRepeat, Math.max(0, units.length - 2))) recent.shift();
   }
-  return { pick, clipAt, tailOf, headOf, remember, zTail }
+  const pickWith = (progress: number, prev: number[] | null, contrast: number): number => pick(progress, prev, null, contrast)
+  return { pick, pickWith, clipAt, tailOf, headOf, remember, zTail }
 }
 
 /**
@@ -536,6 +538,8 @@ function makePicker({ corpus, params, seed, map, liveTarget }: GenerateInput) {
 export function generate(input: GenerateInput): AssembleClip[] {
   const { corpus, params } = input
   if (!corpus.units.length) return []
+  const form = cleanForm(params.form)
+  if (form.length >= 2) return generateForm(input, form)
   const P = makePicker(input)
   const clips: AssembleClip[] = []
   let prev: number[] | null = null
@@ -568,6 +572,81 @@ export function generate(input: GenerateInput): AssembleClip[] {
     if (last.durSec - over >= 0.08) last.durSec = last.durSec - over
   }
   return clips
+}
+
+/**
+ * An edit with a FORM : the length cut into equal sections, one per letter.
+ * A letter's first section is a walk of its own (it opens with a contrasting
+ * join, so a new section reads as one); a letter met again plays that section
+ * again, cut for cut, but for `formVary` of its cuts, chosen anew in their
+ * place and at their length. The recipe's curves and trajectory still run over
+ * the whole edit.
+ */
+function generateForm(input: GenerateInput, form: string): AssembleClip[] {
+  const { params } = input
+  const P = makePicker(input)
+  const rng = mulberry32((input.seed ^ 0x5f0e11) >>> 0)
+  const total = Math.max(1, params.duration)
+  const secLen = total / form.length
+  const vary = Math.max(0, Math.min(1, params.formVary ?? 0))
+  const first = new Map<string, AssembleClip[]>()
+  const out: AssembleClip[] = []
+  let prev: number[] | null = null
+  let t = 0
+  for (let s = 0; s < form.length && out.length < MAX_CLIPS; s++) {
+    const letter = form[s]
+    const t0 = s * secLen
+    const seen = first.get(letter)
+    if (seen) {
+      // the refrain : the same cuts, some made anew
+      for (const c0 of seen) {
+        if (out.length >= MAX_CLIPS) break
+        const progress = t / total
+        let c: AssembleClip = { ...c0 }
+        if (vary > 0 && rng() < vary) {
+          const ui = P.pick(progress, prev)
+          if (ui >= 0) {
+            const n = P.clipAt(ui, progress)
+            n.durSec = c0.durSec
+            const u = input.corpus.units[ui]
+            n.inSec = Math.max(0, Math.min(n.inSec, Math.max(0, u.fileDur - n.durSec * n.speed)))
+            c = n
+          }
+        } else P.remember(c)
+        delete c.locked
+        out.push(c)
+        t += c.durSec
+        prev = P.tailOf(c)
+      }
+      continue
+    }
+    // a new section : its own walk, opening on a contrasting join
+    const sec: AssembleClip[] = []
+    const end = t0 + secLen
+    let opening = s > 0
+    while (t < end - 0.04 && out.length < MAX_CLIPS) {
+      const progress = t / total
+      const ui: number = opening ? P.pickWith(progress, prev, Math.max(params.contrast, 0.8)) : P.pick(progress, prev)
+      opening = false
+      if (ui < 0) break
+      const c = P.clipAt(ui, progress)
+      if (t + c.durSec > end) {
+        const left = end - t
+        if (left >= 0.08) c.durSec = left
+        else if (sec.length) {
+          sec[sec.length - 1].durSec += left
+          t = end
+          break
+        }
+      }
+      sec.push(c)
+      out.push(c)
+      t += c.durSec
+      prev = P.zTail[ui]
+    }
+    first.set(letter, sec)
+  }
+  return out
 }
 
 /**
