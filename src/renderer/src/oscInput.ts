@@ -1198,6 +1198,7 @@ function route(address: string, args: Args, host = ''): void {
         case 'assemblage': {
           const fv = g as 'collage' | 'assemblage'
           if (fv === 'assemblage' && ctl === 'accent') { V('assemblage', { accent: clamp01(n) }); return }
+          if (fv === 'assemblage' && ctl === 'look') { V('assemblage', { look: clamp01(n) }); return }
           if (fv === 'assemblage' && ctl === 'tape') { V('assemblage', { tape: n >= 0.5 }); return }
           if (ctl === 'on') V(fv, { on: n >= 0.5 })
           else if (ctl === 'gain') V(fv, { gain: clamp01(n) })
@@ -2027,6 +2028,7 @@ function enumerateLeaves(): Leaf[] {
     add('/opsia/sonify/assemblage/lpslope', 0, 1, as.lpSlope === 12 ? 0 : 1, 'Assemblage : the low-pass slope, 12 or 24 dB/oct (int 12 / 24, or >= 0.5 = 24)')
     add('/opsia/sonify/assemblage/width', 0, 1, as.width, 'Assemblage stereo width (pan by the clip’s place on the map)')
     add('/opsia/sonify/assemblage/accent', 0, 1, as.accent ?? 0.4, 'Assemblage cut accent (a strike of the resonators at every cut)')
+    add('/opsia/sonify/assemblage/look', 0, 1, as.look ?? 0, 'How much the shot on screen shapes the Assemblage voice\'s tone (detail, grain, motion)')
     add('/opsia/sonify/assemblage/tape', 0, 1, as.tape === false ? 0 : 1, 'Assemblage pitch : tape (>= 0.5, speed changes the pitch) or keep')
     add('/opsia/sonify/assemblage/bank', 0, 1, as.bank ?? 0, 'Assemblage ring bank wet (0 = the plain voice)')
     add('/opsia/sonify/assemblage/decay', 0, 1, as.decay ?? 0.5, 'Assemblage ring bank decay (12 ms .. 10 s)')

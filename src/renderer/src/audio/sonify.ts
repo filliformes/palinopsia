@@ -275,6 +275,10 @@ export interface SoniConfig {
   assemblage: SoniConfig['collage'] & {
     accent: number // 0..1 : the resonators struck at every cut
     tape: boolean // a clip's speed changes its pitch (tape) instead of keeping it
+    // 0..1 : how much the shot on screen shapes the tone, from its corpus
+    // descriptors (detail -> harmonics, grain -> a broader ring, motion -> the
+    // accent). 0 (the default) : the sliders alone.
+    look?: number
   }
   // Shared FX tail (send/return) : the whole mix feeds an analog delay (ported from
   // Essaim) → the Nappe / Strates FDN reverb (written from the FDN literature).
@@ -332,7 +336,7 @@ export function defaultSoniConfig(): SoniConfig {
       on: false, gain: 0.7, pan: 0, reso: 0.3, ring: 0.5, bright: 0.5, width: 0.8, inGain: 0, hp: 20, lp: 20000, hpSlope: 24, lpSlope: 24, ringIn: 0, comp: 0, loOct: 2, hiOct: 6,
       bank: 0, bankSend: false, decay: 0.5, choke: false, cutoff: 1, peak: 0, slope: 0, tone: 0, tilt: 0,
       waves: 0, wavesRate: 0.5, wavesSync: 0, noise: 0, noiseRate: 0.5, noiseSync: 0, detune: 0, voicing: 0,
-      accent: 0.4, tape: true
+      accent: 0.4, tape: true, look: 0
     },
     fx: {
       // on, low : a touch of room on everything from the first sound
@@ -937,6 +941,12 @@ class SonifyEngine {
 
   /** Where a corpus unit sits on the Assemble map (0..1 both ways; null :
    *  unknown, a stable place per clip is used). The renderer sets it. */
+  private unitLook: ((unitId: string) => { detail: number; grain: number; motion: number } | null) | null = null
+  /** How a corpus unit looks (0..1 each), for the Assemblage voice's `look`. */
+  setUnitLook(fn: ((unitId: string) => { detail: number; grain: number; motion: number } | null) | null): void {
+    this.unitLook = fn
+  }
+
   setUnitPlace(fn: ((unitId: string) => [number, number] | null) | null): void {
     this.unitPlace = fn
   }
@@ -2049,17 +2059,21 @@ class SonifyEngine {
           }
         })
         this.assemblageSets = sets
+        // the shot on screen shapes the tone (`look`) : the first edit's clip
+        const lk = Math.max(0, Math.min(1, a.look ?? 0))
+        const lu = lk > 0 && rows[0] ? this.unitLook?.(rows[0].unitId) ?? null : null
+        const mixL = (base: number, v: number | undefined): number => (lu && v !== undefined ? base + (v - base) * lk : base)
         this.asm.update(sets, {
           reso: mv.get('asmReso') ?? a.reso,
-          ring: mv.get('asmRing') ?? a.ring,
-          bright: a.bright,
+          ring: mixL(mv.get('asmRing') ?? a.ring, lu ? 1 - lu.grain : undefined),
+          bright: mixL(a.bright, lu?.detail),
           width: mv.get('asmWidth') ?? a.width,
           inGain: Math.pow(10, (a.inGain ?? 0) / 20),
           hp: a.hp ?? 20,
           lp: a.lp ?? 20000,
           hpSlope: a.hpSlope === 12 ? 12 : 24,
           lpSlope: a.lpSlope === 12 ? 12 : 24,
-          accent: mv.get('asmAccent') ?? a.accent,
+          accent: mixL(mv.get('asmAccent') ?? a.accent, lu?.motion),
           tape: a.tape
         }, this.asmNotes.now())
       } else if (this.asm) {

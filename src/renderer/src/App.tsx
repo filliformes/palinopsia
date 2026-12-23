@@ -102,7 +102,7 @@ import { AgentBadge, McpSection } from './components/McpSection'
 import { InputDot, monStats } from './components/AudioMonitor'
 import { initAgent } from './mcp/agent'
 import { registerOutputCanvas } from './engine/outputCanvas'
-import { placeAssemblage, unitPlace } from './assemble/place'
+import { placeAssemblage, unitLook, unitPlace } from './assemble/place'
 import { markUserShadersReady, registerUserShader, takeShaderReloads, userShadersReady } from './shaders/userShaders'
 import { SourceEditor } from './components/SourceEditor'
 import { applyResolume } from './resolume'
@@ -240,6 +240,7 @@ let lightsFaulted = false // the lights' tick threw once : logged once
 
 // Sonify's Assemblage voice : a clip's place on the Assemble map (its note, its pan)
 sonifyEngine.setUnitPlace(unitPlace)
+sonifyEngine.setUnitLook(unitLook)
 
 // An audio modulator listening to a slot's clip reads its file and its playhead
 // here : the playhead the engine publishes each frame, the ORIGINAL file (a

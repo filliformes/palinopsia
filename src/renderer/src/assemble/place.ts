@@ -3,6 +3,7 @@
 // one cut from the corpus in memory with the tab's recipe (the corpus is there
 // once the tab has analyzed its folder this run).
 
+import { DESCRIPTORS } from '@shared/assemble'
 import type { Assemblage, AssembleParams } from '@shared/assemble'
 import type { SourceSlot } from '@shared/types'
 import { generate, rerollEdit } from './match'
@@ -176,4 +177,63 @@ export function unitPlace(unitId: string): [number, number] | null {
     placeCache = { units: corpus.units, map, byId }
   }
   return placeCache.byId.get(unitId) ?? null
+}
+
+// How each corpus unit LOOKS, 0..1 (its rank in the corpus on detail, grain
+// and motion), for Sonify's Assemblage voice and its `look` : a crisp shot
+// rings brighter, a grainy one broader, a moving one strikes harder. Ranks,
+// not raw values, so any corpus spans the whole range.
+let lookCache: { units: unknown; byId: Map<string, { detail: number; grain: number; motion: number }> } | null = null
+export function unitLook(unitId: string): { detail: number; grain: number; motion: number } | null {
+  const corpus = useStore.getState().assembleCorpus
+  if (!corpus?.units.length) return null
+  if (!lookCache || lookCache.units !== corpus.units) {
+    const n = corpus.units.length
+    const rank = (k: number): number[] => {
+      const idx = corpus.units.map((u, i) => [u.desc[k] ?? 0, i] as [number, number]).sort((a, b) => a[0] - b[0])
+      const r = new Array<number>(n)
+      idx.forEach(([, i], j) => (r[i] = n > 1 ? j / (n - 1) : 0.5))
+      return r
+    }
+    const D = DESCRIPTORS as readonly string[]
+    const det = rank(D.indexOf('edges'))
+    const gr = rank(D.indexOf('grain'))
+    const mo = rank(D.indexOf('motion'))
+    const byId = new Map<string, { detail: number; grain: number; motion: number }>()
+    corpus.units.forEach((u, i) => byId.set(u.id, { detail: det[i], grain: gr[i], motion: mo[i] }))
+    lookCache = { units: corpus.units, byId }
+  }
+  return lookCache.byId.get(unitId) ?? null
+}
+
+/**
+ * Edits for a Collage, cut straight from the loaded corpus : one slow walk
+ * through it (the tab's recipe, as a free walk, its contrast kept low so the
+ * shots melt into each other), split into `n` edits of `len` seconds each.
+ * Edits that follow each other in the walk look alike, so the wall they make
+ * reads as one material rather than a random deal. Null : no corpus.
+ */
+export function corpusEdlsForCollage(n: number, len: number): Array<{ id: string; clips: import('@shared/assemble').AssembleClip[]; folder: string }> | null {
+  const st = useStore.getState()
+  const corpus = st.assembleCorpus
+  if (!corpus?.units.length) return null
+  const N = Math.max(1, Math.min(64, Math.round(n)))
+  const L = Math.max(2, Math.min(120, len))
+  const seed = (Math.random() * 2 ** 32) >>> 0
+  const params = { ...st.assembleParams, mode: 'walk' as const, form: '', contrast: Math.min(st.assembleParams.contrast, 0.15), duration: N * L, loop: true }
+  const all = generate({ corpus, params, seed, map: st.assembleMap })
+  const out: Array<{ id: string; clips: import('@shared/assemble').AssembleClip[]; folder: string }> = []
+  let t = 0
+  let cur: import('@shared/assemble').AssembleClip[] = []
+  for (const c of all) {
+    cur.push(c)
+    t += c.durSec
+    if (t >= L * 0.95 && out.length < N - 1) {
+      out.push({ id: `asmc-${seed.toString(36)}-${out.length}`, clips: cur, folder: corpus.folder })
+      cur = []
+      t = 0
+    }
+  }
+  if (cur.length) out.push({ id: `asmc-${seed.toString(36)}-${out.length}`, clips: cur, folder: corpus.folder })
+  return out
 }
