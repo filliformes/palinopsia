@@ -15,6 +15,8 @@ import {
   TRAJ_SHAPES_A,
   FORM_PRESETS,
   JOIN_MODES,
+  INSIDE_MODES,
+  type InsideMode,
   CUT_BEATS,
   fmtBeats,
   type JoinMode,
@@ -508,6 +510,37 @@ export function AssemblePanel(): JSX.Element {
             title="When a section comes back : 0 plays the same cuts again (a true refrain), higher makes that share of its cuts anew"
           />
         )}
+        {/* INSIDE THE SHOT : how some clips play within their shot. */}
+        <div className="flex min-w-0 items-center gap-1.5">
+          <span className="w-[86px] shrink-0 font-mono text-[9px] text-muted">inside the shot</span>
+          <select
+            className="input select-compact min-w-0 flex-1 px-1 py-0.5 text-[10px]"
+            value={params.inside ?? 'none'}
+            onChange={(e) => setParams({ inside: e.target.value as InsideMode })}
+            title="How some clips play inside their shot : freeze (held on a frame after its first third), boomerang (there and back; the way back steps frame by frame), stutter (its opening, again and again), or a mix. Export plays them straight"
+          >
+            {INSIDE_MODES.map((m) => (
+              <option key={m} value={m}>
+                {m === 'none' ? 'straight through' : m === 'bounce' ? 'boomerang' : m}
+              </option>
+            ))}
+          </select>
+          {(params.inside ?? 'none') !== 'none' && (
+            <>
+              <input
+                type="range"
+                min={0}
+                max={1}
+                step={0.01}
+                value={params.insideAmt ?? 0.3}
+                onChange={(e) => setParams({ insideAmt: Number(e.target.value) })}
+                className="w-16 shrink-0 accent-accent2"
+                title="How many of the clips play that way"
+              />
+              <span className="w-9 shrink-0 text-right font-mono text-[9px] text-muted">{Math.round((params.insideAmt ?? 0.3) * 100)}%</span>
+            </>
+          )}
+        </div>
         {/* JOINS : how clips meet. Hard cuts stay the default. */}
         <div className="flex min-w-0 items-center gap-1.5">
           <span className="w-[86px] shrink-0 font-mono text-[9px] text-muted">join</span>

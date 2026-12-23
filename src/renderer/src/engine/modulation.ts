@@ -1914,7 +1914,8 @@ const ASM_MOD_DESCS: Record<string, ModDesc> = {
   cut: { type: 'float', min: 0, max: 1, def: 0 }, // the CUT dial's position (0 = natural)
   next: { type: 'float', min: 0, max: 1, def: 0 }, // a trigger : a rise through 0.5 cuts to the next clip
   padX: { type: 'float', min: 0, max: 1, def: 0.5 }, // the map cursor a live edit following the pad cuts toward
-  padY: { type: 'float', min: 0, max: 1, def: 0.5 }
+  padY: { type: 'float', min: 0, max: 1, def: 0.5 },
+  freeze: { type: 'float', min: 0, max: 1, def: 0 } // held on its frame while above 0.5
 }
 /** The recipe value a modulation swings around (the slot's own). */
 function asmBase(slot: SourceSlot, input: string): number | undefined {

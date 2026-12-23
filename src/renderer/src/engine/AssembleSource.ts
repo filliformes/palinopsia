@@ -103,6 +103,17 @@ export class AssembleSource {
   // (cutNow) comes. `cutReq` : a trigger is waiting for the next tick.
   private triggerOnly = false
   private cutReq = false
+  private stutterK = -1 // the stutter slice the clip is in
+  // a modulator on `freeze` : held while above 0.5 (and fresh)
+  private freezeV = 0
+  private freezeT = 0
+  freezeMod(v: number): void {
+    this.freezeV = v
+    this.freezeT = performance.now()
+  }
+  private freezeHeld(): boolean {
+    return this.freezeV >= 0.5 && performance.now() - this.freezeT < 500
+  }
   private clips: AssembleClip[] = []
   private idx = 0
   private elapsed = 0 // screen seconds into the current clip
@@ -436,10 +447,38 @@ export class AssembleSource {
         /* ignore */
       }
     }
-    if (deck.el.paused) {
+    // Inside the shot : held (a modulator on `freeze`, or the clip's own
+    // freeze past its first third), the way back of a bounce (stepped by
+    // seeks), the repeats of a stutter.
+    const frozen = this.freezeHeld() || (clip.play === 'freeze' && this.elapsed >= clip.durSec * 0.35)
+    const back = clip.play === 'bounce' && this.elapsed >= clip.durSec * 0.5
+    if (frozen || back) {
+      if (!deck.el.paused) {
+        try {
+          deck.el.pause()
+        } catch {
+          /* ignore */
+        }
+      }
+      if (back && !frozen) {
+        // as far back from the turn as it has run past it
+        const t = clip.inSec + Math.max(0, clip.durSec - this.elapsed) * clip.speed
+        seekGated(deck, t)
+      }
+    } else if (deck.el.paused) {
       void deck.el.play().catch(() => {
         /* ignore */
       })
+    }
+    if (clip.play === 'stutter' && !frozen) {
+      // its opening, again and again : slices of an eighth of the clip, at
+      // least 60 ms, each starting back at the in-point
+      const slice = Math.max(0.06, clip.durSec / 8)
+      const k = Math.floor(this.elapsed / slice)
+      if (k !== this.stutterK) {
+        this.stutterK = k
+        if (k > 0) seekGated(deck, clip.inSec, true)
+      }
     }
 
     this.elapsed += rawDt * mul * spd
@@ -519,6 +558,7 @@ export class AssembleSource {
       // the edit keeps its length and every cut its place)
       this.joinMix = -1
       this.joinIdx = -1
+      this.stutterK = -1
       this.elapsed = Math.min(carry, this.clips[nextIdx].durSec * 0.5)
       // the next clip's end on the beat clock : from this one's, so the grid
       // carries without drift (one not in beats lets it go)

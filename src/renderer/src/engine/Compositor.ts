@@ -1373,6 +1373,7 @@ export class ISFLayer {
       else if (name === 'contrast' || name === 'variety' || name === 'cut' || name === 'padX' || name === 'padY') as.setRecipeMod(name, v);
       // a trigger : a rise through 0.5 cuts to the next clip now
       else if (name === 'next') as.nextMod(v);
+      else if (name === 'freeze') as.freezeMod(v);
       return;
     }
     const au = slot === 'A' ? this.audioA : this.audioB;

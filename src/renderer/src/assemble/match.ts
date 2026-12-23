@@ -26,6 +26,7 @@ import {
   type AssembleUnit,
   type CurveShape,
   type JoinKind,
+  type InsideKind,
   TRAJ_PATH_MAX,
   cleanForm
 } from '@shared/assemble'
@@ -546,7 +547,22 @@ function makePicker({ corpus, params, seed, map, liveTarget, bpm }: GenerateInpu
   /** The finished edit : its joins, and each clip's length in beats when the
    *  recipe cuts in beats. */
   const finish = (clips: AssembleClip[]): AssembleClip[] => {
-    const out = assignJoins(clips, params, joinD)
+    let out = assignJoins(clips, params, joinD)
+    const im = params.inside ?? 'none'
+    const amt = Math.max(0, Math.min(1, params.insideAmt ?? 0.3))
+    if (im !== 'none' && amt > 0) {
+      // its own dice, so the edit's cuts stay what they are with or without it
+      const ir = mulberry32((seed ^ 0x1b5e7) >>> 0)
+      const kinds: InsideKind[] = ['freeze', 'bounce', 'stutter']
+      out = out.map((c) => {
+        const a = ir()
+        const k = kinds[(ir() * 3) | 0]
+        if (c.locked) return c
+        const { play: _p, ...bare } = c
+        // under ~0.2 s there is nothing to hold, bounce or stutter
+        return a < amt && c.durSec >= 0.2 ? { ...bare, play: im === 'mixed' ? k : im } : bare
+      })
+    }
     if (!cutBeats) return out
     return out.map((c) => (c.locked && c.beats ? c : { ...c, beats: Math.round((c.durSec / beatSec) * 1000) / 1000 }))
   }

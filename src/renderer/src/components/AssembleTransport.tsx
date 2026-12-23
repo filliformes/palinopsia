@@ -301,7 +301,7 @@ export function AssembleTransport({
 function AssembleModRow({ layer, slot }: { layer: number; slot: 'A' | 'B' }): JSX.Element {
   const matrix = useStore((s) => s.composition.modMatrix)
   const [open, setOpen] = useState<string | null>(null)
-  const inputs = ['position', 'speed', 'contrast', 'variety', 'cut', 'next', 'padX', 'padY'] as const
+  const inputs = ['position', 'speed', 'contrast', 'variety', 'cut', 'next', 'freeze', 'padX', 'padY'] as const
   return (
     <div className="flex min-w-0 flex-col gap-1">
       <div className="flex min-w-0 flex-wrap items-center gap-1">
@@ -325,6 +325,8 @@ function AssembleModRow({ layer, slot }: { layer: number; slot: 'A' | 'B' }): JS
                     ? 'Modulate the overall playback rate'
                     : name === 'next'
                       ? 'A trigger : each rise through the middle cuts to the next clip now (an audio hit, a MIDI note, a Body gesture, a step of a sequence…)'
+                      : name === 'freeze'
+                        ? 'Hold the picture on its frame while the modulator is above the middle (the edit\u2019s clock runs on)'
                       : name === 'padX' || name === 'padY'
                         ? `Move the map cursor (${name === 'padX' ? 'across' : 'up and down'}) : a live edit following the pad cuts toward the shots under it`
                         : `Modulate the recipe's ${name} : read at each cut while the slot follows the live output (around the slot's own value)`

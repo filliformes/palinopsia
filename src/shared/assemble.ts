@@ -137,11 +137,21 @@ export interface AssembleClip {
   // from the clip before, over `joinSec` screen seconds ending at the cut.
   join?: JoinKind
   joinSec?: number
+  // How it plays INSIDE its shot (absent : straight through) : held on a frame
+  // after its first third, there and back (the way back stepped frame by
+  // frame : Chromium plays no negative rate), or a stutter of its opening.
+  play?: InsideKind
   // Its length in BEATS, when the recipe cuts in beats : the player then cuts
   // on the shared beat clock (Ableton Link's while it is on), whatever the
   // tempo has become since.
   beats?: number
 }
+
+/** How a clip plays inside its shot, other than straight through. */
+export type InsideKind = 'freeze' | 'bounce' | 'stutter'
+/** The recipe's choice : none (the default), one of them, or a mix. */
+export type InsideMode = 'none' | InsideKind | 'mixed'
+export const INSIDE_MODES: InsideMode[] = ['none', 'freeze', 'bounce', 'stutter', 'mixed']
 
 /** A join between two clips, other than the hard cut. */
 export type JoinKind = 'dissolve' | 'glitch'
@@ -258,6 +268,9 @@ export interface AssembleParams {
   // `asmPad`, playable like a pad).
   follow?: FollowKind
   followLayer?: number
+  // INSIDE THE SHOT : how a share (`insideAmt`, 0..1) of the clips play (absent : none).
+  inside?: InsideMode
+  insideAmt?: number
   // JOINS : how clips meet (absent : 'cut', as before), over `joinLen` s.
   join?: JoinMode
   joinLen?: number
