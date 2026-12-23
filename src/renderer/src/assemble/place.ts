@@ -147,6 +147,29 @@ export function setCutLocks(layer: number, slot: 'A' | 'B', i: number | 'none'):
   st.setSourceAssemble(layer, slot, { ...edit, clips })
 }
 
+/** Nudge one cut's in-point by `dSec` within its file (the Inspector's
+ *  timeline : Alt + wheel over a cut). The cut keeps its screen length and its
+ *  speed, its in-point stays inside the file, and it is locked, so a re-roll
+ *  keeps the hand's work. Returns the new in-point (null : nothing moved). */
+export function nudgeCut(layer: number, slot: 'A' | 'B', i: number, dSec: number): number | null {
+  const st = useStore.getState()
+  const l = st.composition.layers[layer]
+  const sl = slot === 'A' ? l?.sourceA : l?.sourceB
+  if (sl?.kind !== 'assemble' || !sl.edl?.length || !sl.edl[i] || !dSec) return null
+  const edit = assemblageOfSlot(sl)
+  if (!edit) return null
+  const c = sl.edl[i]
+  const unit = st.assembleCorpus?.units.find((u) => u.id === c.unitId)
+  // the file time the cut reads : its screen length at its speed
+  const span = c.durSec * Math.max(0.01, c.speed)
+  const max = unit ? Math.max(0, unit.fileDur - span) : Infinity
+  const inSec = Math.max(0, Math.min(max, Math.round((c.inSec + dSec) * 100) / 100))
+  if (Math.abs(inSec - c.inSec) < 1e-6) return null
+  const clips = sl.edl.map((x, k) => (k === i ? { ...x, inSec, locked: true } : x))
+  st.setSourceAssemble(layer, slot, { ...edit, clips })
+  return inSec
+}
+
 /** The menu's "Assemblage…" : the latest saved edit on this slot (else a fresh
  *  one), selected so the Inspector shows its controls. False when there is
  *  nothing to play yet (no saved edit, no corpus). */

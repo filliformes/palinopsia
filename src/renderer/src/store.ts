@@ -1055,15 +1055,45 @@ function baseNormForTarget(st: { composition: CompositionState; dome?: DomeConfi
   }
 }
 
+// The edit bank lives in a file (main : assemble-edits.json in userData), the
+// window's localStorage only until that file is first read : an edit list is
+// small, a long bank of them is not, and localStorage has a quota. While the
+// file has not been read yet, writes wait, so a save at launch can't overwrite
+// a bank the file holds with the few edits this window had.
+let bankFromFile = false
 function persistAssemblages(list: Assemblage[]): void {
-  try {
-    localStorage.setItem('opsia.assemblages', JSON.stringify(list))
-  } catch {
-    // Quota : an edit list is small, but a long bank of them isn't. The
-    // assemblage still works this session, it just won't survive a restart.
-    console.warn('[assemble] could not persist the assemblage bank (quota)')
+  if (!bankFromFile || !window.api?.assembleBankWrite) {
+    try {
+      localStorage.setItem('opsia.assemblages', JSON.stringify(list))
+    } catch {
+      console.warn('[assemble] could not persist the assemblage bank (quota)')
+    }
+    return
   }
+  void window.api.assembleBankWrite(list).then((ok) => {
+    if (ok) localStorage.removeItem('opsia.assemblages')
+  })
 }
+
+/** At launch : the bank from its file. The first time (no file), the edits
+ *  localStorage held move into it; after that the file is the bank. */
+export async function loadAssemblageBank(): Promise<void> {
+  if (!window.api?.assembleBankRead) return
+  const fromFile = await window.api.assembleBankRead().catch(() => null)
+  bankFromFile = true
+  const st = useStore.getState()
+  if (fromFile) {
+    // edits saved in this window before the file was read join it (newest first)
+    const known = new Set(fromFile.map((a) => a.id))
+    const extra = st.assemblages.filter((a) => !known.has(a.id))
+    const merged = [...extra, ...fromFile].slice(0, BANK_MAX)
+    useStore.setState({ assemblages: merged })
+    if (extra.length) persistAssemblages(merged)
+    else localStorage.removeItem('opsia.assemblages')
+  } else if (st.assemblages.length) persistAssemblages(st.assemblages)
+}
+/** How many edits the bank keeps (it was 60 while it lived in localStorage). */
+const BANK_MAX = 200
 
 // Every edit put on a slot this run, saved or not (newest last, a few dozen) :
 // the slot only carries the edit's clips, so an edit cut from the Inspector is
@@ -6476,7 +6506,7 @@ export const useStore = create<StoreState>((set, get) => ({
   },
   saveAssemblage: (a) =>
     set((s) => {
-      const assemblages = [a, ...s.assemblages.filter((x) => x.id !== a.id)].slice(0, 60)
+      const assemblages = [a, ...s.assemblages.filter((x) => x.id !== a.id)].slice(0, BANK_MAX)
       persistAssemblages(assemblages)
       return { assemblages }
     }),

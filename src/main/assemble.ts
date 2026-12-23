@@ -651,7 +651,36 @@ function recordedFolder(): string {
   return outputFolder()
 }
 
+// The edit bank (the assemble tab's saved edits), kept in a file of its own in
+// userData rather than the window's localStorage : no quota, and it survives a
+// cleared browser profile. Written whole (it is small : edit lists), through a
+// temp file and a rename, so a crash mid-write never leaves half a bank.
+const bankFile = (): string => join(app.getPath('userData'), 'assemble-edits.json')
+function readBank(): unknown[] | null {
+  try {
+    const j = JSON.parse(readFileSync(bankFile(), 'utf8')) as unknown
+    return Array.isArray(j) ? j : null
+  } catch {
+    return null // no file yet (or unreadable) : the renderer keeps what it has
+  }
+}
+function writeBank(list: unknown): boolean {
+  if (!Array.isArray(list)) return false
+  const f = bankFile()
+  const tmp = `${f}.tmp`
+  try {
+    writeFileSync(tmp, JSON.stringify(list))
+    renameSync(tmp, f)
+    return true
+  } catch (e) {
+    console.warn('[assemble] could not write the edit bank', (e as Error).message)
+    return false
+  }
+}
+
 export function registerAssemble(): void {
+  ipcMain.handle('assemble:bankRead', () => readBank())
+  ipcMain.handle('assemble:bankWrite', (_e, list: unknown) => writeBank(list))
   ipcMain.handle('assemble:pickFolder', async () => {
     const r = await dialog.showOpenDialog({
       title: 'Choose a video folder to analyse',

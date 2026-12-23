@@ -13,7 +13,7 @@ import { CUT_BEATS, fmtBeats, type AssembleParams, type FollowKind } from '@shar
 import { videoKey, videoPlayheads } from '../engine/videoState'
 import { modTargetKey, placedAssemblage, useStore } from '../store'
 import { AssignRow } from './AutoControls'
-import { assemblageOfSlot, cutForSlot, rerollSlot, setCutLocks } from '../assemble/place'
+import { assemblageOfSlot, cutForSlot, rerollSlot, nudgeCut, setCutLocks } from '../assemble/place'
 import { requestCut } from '../assemble/liveMatch'
 import { showToast } from './Toast'
 import { DiceButton } from './DiceButton'
@@ -105,6 +105,25 @@ export function AssembleTransport({
     const r = cutForSlot(layer, slot, vary)
     if (r.msg) showToast(r.msg, r.ok ? 'ok' : 'warn', 5000)
   }
+  // Nudge a cut's in-point : Alt + wheel over it (a native listener, so the
+  // panel does not scroll while the wheel is the cut's).
+  const stripRef = useRef<HTMLDivElement | null>(null)
+  useEffect(() => {
+    const el = stripRef.current
+    if (!el) return
+    const onWheel = (e: WheelEvent): void => {
+      if (!e.altKey) return
+      const hit = (e.target as HTMLElement | null)?.closest?.('[data-cut]') as HTMLElement | null
+      if (!hit) return
+      e.preventDefault()
+      const i = Number(hit.dataset.cut)
+      const d = (e.deltaY || e.deltaX) < 0 ? 1 : -1
+      const at = nudgeCut(layer, slot, i, d * (e.shiftKey ? 1 : 0.1))
+      if (at != null) showToast(`cut ${i + 1} in at ${at.toFixed(2)} s (locked)`, 'ok', 1500)
+    }
+    el.addEventListener('wheel', onWheel, { passive: false })
+    return () => el.removeEventListener('wheel', onWheel)
+  }, [layer, slot])
   // Touch-up : lock the cuts that work, re-roll the rest (or swap one).
   const locked = clips.filter((c) => c.locked).length
   const reroll = (only?: number): void => {
@@ -210,13 +229,14 @@ export function AssembleTransport({
       </div>
 
       {/* The edit, block by block, with the playhead riding over it. */}
-      <div className="relative h-6 w-full overflow-hidden rounded border border-border bg-panel">
+      <div ref={stripRef} className="relative h-6 w-full overflow-hidden rounded border border-border bg-panel">
         <div className="flex h-full w-full">
           {clips.slice(0, 240).map((c, i) => {
             const h = c.speed <= 1 ? 200 - (1 - c.speed) * 40 : 40 - Math.min(1, (c.speed - 1) / 7) * 40
             return (
               <div
                 key={i}
+                data-cut={i}
                 onClick={(e) => (e.altKey ? reroll(i) : setCutLocks(layer, slot, i))}
                 onContextMenu={(e) => {
                   e.preventDefault()
@@ -229,7 +249,7 @@ export function AssembleTransport({
                   // a locked cut : an inner frame, so it reads at any width
                   boxShadow: c.locked ? 'inset 0 0 0 2px rgba(255,255,255,0.85)' : undefined
                 }}
-                title={`${i + 1}. ${c.fileName} @${c.inSec.toFixed(1)}s · ${c.durSec.toFixed(2)}s on screen · ${c.speed.toFixed(2)}×${c.locked ? ' · LOCKED' : ''}\nClick : lock / unlock this cut · right-click (or Alt-click) : swap it for another shot of the same length`}
+                title={`${i + 1}. ${c.fileName} @${c.inSec.toFixed(1)}s · ${c.durSec.toFixed(2)}s on screen · ${c.speed.toFixed(2)}×${c.locked ? ' · LOCKED' : ''}\nClick : lock / unlock this cut · right-click (or Alt-click) : swap it for another shot of the same length\nAlt + wheel : nudge its in-point (0.1 s; with Shift 1 s), which locks it`}
               />
             )
           })}

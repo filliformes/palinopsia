@@ -1957,6 +1957,9 @@ export interface ExposedApi {
   ) => () => void
   // Assemble : pick a corpus folder, then sweep it into a descriptor point cloud.
   assemblePickFolder: () => Promise<string | null>
+  // The edit bank, in a file of its own (null : no file yet)
+  assembleBankRead: () => Promise<import('./assemble').Assemblage[] | null>
+  assembleBankWrite: (list: import('./assemble').Assemblage[]) => Promise<boolean>
   assembleAnalyze: (
     folder: string,
     opts?: { minUnit?: number; maxUnit?: number; sensitivity?: number; recursive?: boolean; cacheOnly?: boolean }

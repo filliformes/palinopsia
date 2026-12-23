@@ -174,6 +174,8 @@ const api: ExposedApi = {
 
   // ── Assemble (corpus analysis + edit export) ─────────────────────
   assemblePickFolder: () => ipcRenderer.invoke('assemble:pickFolder'),
+  assembleBankRead: () => ipcRenderer.invoke('assemble:bankRead'),
+  assembleBankWrite: (list: unknown[]) => ipcRenderer.invoke('assemble:bankWrite', list),
   assembleAnalyze: (folder: string, opts?: { minUnit?: number; maxUnit?: number; sensitivity?: number; recursive?: boolean; cacheOnly?: boolean }) =>
     ipcRenderer.invoke('assemble:analyze', folder, opts),
   onAssembleProgress: (cb: (p: import('@shared/assemble').AnalyzeProgress) => void) => {
