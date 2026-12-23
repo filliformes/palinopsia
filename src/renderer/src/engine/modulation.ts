@@ -1912,10 +1912,14 @@ const ASM_MOD_DESCS: Record<string, ModDesc> = {
   contrast: { type: 'float', min: 0, max: 1, def: 0.25 },
   variety: { type: 'float', min: 0, max: 1, def: 0.3 },
   cut: { type: 'float', min: 0, max: 1, def: 0 }, // the CUT dial's position (0 = natural)
-  next: { type: 'float', min: 0, max: 1, def: 0 } // a trigger : a rise through 0.5 cuts to the next clip
+  next: { type: 'float', min: 0, max: 1, def: 0 }, // a trigger : a rise through 0.5 cuts to the next clip
+  padX: { type: 'float', min: 0, max: 1, def: 0.5 }, // the map cursor a live edit following the pad cuts toward
+  padY: { type: 'float', min: 0, max: 1, def: 0.5 }
 }
 /** The recipe value a modulation swings around (the slot's own). */
 function asmBase(slot: SourceSlot, input: string): number | undefined {
+  if (input === 'padX') return slot.asmPad?.[0] ?? 0.5
+  if (input === 'padY') return slot.asmPad?.[1] ?? 0.5
   const r = slot.asmRecipe
   if (!r) return undefined
   if (input === 'contrast') return r.contrast

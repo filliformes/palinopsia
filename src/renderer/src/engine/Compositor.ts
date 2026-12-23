@@ -1370,7 +1370,7 @@ export class ISFLayer {
       if (name === 'position') as.setPosMod(v);
       else if (name === 'speed') as.setSpeedMod(v);
       // the recipe : read by the live matcher at each cut
-      else if (name === 'contrast' || name === 'variety' || name === 'cut') as.setRecipeMod(name, v);
+      else if (name === 'contrast' || name === 'variety' || name === 'cut' || name === 'padX' || name === 'padY') as.setRecipeMod(name, v);
       // a trigger : a rise through 0.5 cuts to the next clip now
       else if (name === 'next') as.nextMod(v);
       return;
@@ -3554,6 +3554,21 @@ export class Compositor {
     return got ? { grid: got.grid, size: got.w } : null;
   }
 
+  /** One layer's post-FX picture as a small grid (Assemble's live mode
+   *  following a layer). Asynchronous like visionSample : this frame queued,
+   *  a frame or two ago returned (null until one lands). */
+  private layerReads = new Map<number, GridReadback>();
+  layerSample(layer: number, size: number): { grid: Uint8Array; size: number } | null {
+    const src = this.layers[layer]?.texture() ?? null;
+    if (!src) return null;
+    this.sideReading.add(layer); // a muted layer still renders for it
+    let rb = this.layerReads.get(layer);
+    if (!rb) { rb = new GridReadback(this.gl); this.layerReads.set(layer, rb); }
+    rb.kick(size, size, src, this.copyProg, this.uCTex, this.vao, !this.paintingClock);
+    const got = rb.takeLatest();
+    return got ? { grid: got.grid, size: got.w } : null;
+  }
+
   // ── Sonify tap readback : a 96×96 downsample of the presented frame OR one
   //    layer's post-FX image per tap, read by the sonification engine at ~30Hz.
   //    Same pattern as visionSample : queue this frame, hand back the one that
@@ -5158,6 +5173,8 @@ export class Compositor {
     this.captures.clear();
     // Readback rings hold fences : drop them before the context goes.
     this.visionRead?.dispose(); this.visionRead = null;
+    for (const rb of this.layerReads.values()) rb.dispose();
+    this.layerReads.clear();
     this.depthRead?.dispose(); this.depthRead = null;
     this.lightRead?.dispose(); this.lightRead = null;
     this.markRead?.dispose(); this.markRead = null;

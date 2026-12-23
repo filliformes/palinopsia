@@ -14,6 +14,8 @@
 import {
   LIVE_DESC_N,
   DESC_N,
+  VISUAL_DESC_N,
+  frameStats,
   clipSrcOf,
   fitWeights,
   distance,
@@ -25,6 +27,7 @@ import {
 import type { Compositor } from '../engine/Compositor'
 import type { OutputFrame, SourceSlot } from '@shared/types'
 import { visionBus } from '../engine/visionIn'
+import { audioBus } from '../engine/audioIn'
 import { tempoBpm } from '../engine/tempoSignal'
 import { boltzmannPick, curveMul, cutFromT, joinScale, mulberry32 } from './match'
 import { placedAssemblage, useStore } from '../store'
@@ -43,7 +46,10 @@ function makeMatcher(
   params: AssembleParams,
   seed: number,
   // what a modulator is driving now (0..1 each; cut is the dial's position)
-  mods: () => { contrast?: number; variety?: number; cut?: number } = () => ({})
+  mods: () => { contrast?: number; variety?: number; cut?: number; padX?: number; padY?: number } = () => ({}),
+  // where the slot's pad cursor is now (follow 'pad'), and the corpus map
+  padOf: () => [number, number] = () => [0.5, 0.5],
+  map: Array<[number, number]> = []
 ): (prevUnitId: string | null) => AssembleClip | null {
   const { units, mean, std } = corpus
   const z = units.map((u) => zscore(u.desc, mean, std))
@@ -60,16 +66,78 @@ function makeMatcher(
   const dRef = joinScale(zTail, zHead, w, rng)
   const tw = w.map((x, i) => (i < LIVE_DESC_N ? x : 0))
 
+  const follow = params.follow ?? 'output'
+  const fl = Math.max(0, Math.round(params.followLayer ?? 0))
+  // the sound axes' weights (follow 'sound' matches on them alone, at weight 1
+  // where the recipe left them at 0 : following the sound IS the request)
+  const sw = w.map((x, i) => (i >= VISUAL_DESC_N ? Math.max(x, 1) : 0))
+  const soundStd = std.slice(VISUAL_DESC_N).reduce((a, b) => a + b, 0)
+
+  /** The target now, z-scored, and the weights of the axes it knows (null :
+   *  nothing to follow yet). */
+  const targetNow = (): { target: number[]; tw: number[] } | null => {
+    const target = new Array<number>(DESC_N).fill(0)
+    if (follow === 'pad') {
+      if (!map.length) return null
+      const m = mods()
+      const p0 = padOf()
+      const pt: [number, number] = [m.padX ?? p0[0], m.padY ?? p0[1]]
+      // the few units nearest the cursor, blended by inverse distance
+      const best: Array<{ i: number; d: number }> = []
+      for (let i = 0; i < map.length && i < units.length; i++) {
+        const d = (map[i][0] - pt[0]) ** 2 + (map[i][1] - pt[1]) ** 2
+        if (best.length < 4 || d < best[best.length - 1].d) {
+          best.push({ i, d })
+          best.sort((a, b) => a.d - b.d)
+          if (best.length > 4) best.pop()
+        }
+      }
+      let tot = 0
+      for (const b of best) {
+        const wt = 1 / (Math.sqrt(b.d) + 0.01)
+        tot += wt
+        for (let k = 0; k < DESC_N; k++) target[k] += z[b.i][k] * wt
+      }
+      if (tot > 0) for (let k = 0; k < DESC_N; k++) target[k] /= tot
+      return { target, tw: w }
+    }
+    if (follow === 'sound') {
+      // the room's sound, read like the films' (aggregateSound's scales)
+      const lvl = audioBus.feature('level')
+      const dB = 20 * Math.log10(Math.max(1e-6, lvl))
+      const raw = [
+        Math.max(0, Math.min(1, (dB + 60) / 60)), // loudness
+        Math.max(0, Math.min(1, audioBus.feature('centroid'))), // brightness
+        Math.max(0, Math.min(1, audioBus.feature('flux'))), // change
+        Math.max(0, Math.min(1, audioBus.feature('transient'))) // hits
+      ]
+      if (soundStd > 1e-6) {
+        for (let k = 0; k < 4; k++) target[VISUAL_DESC_N + k] = (raw[k] - mean[VISUAL_DESC_N + k]) / std[VISUAL_DESC_N + k]
+        return { target, tw: sw }
+      }
+      // a corpus read before its films' sound (or silent films) : the sound
+      // plays the picture instead (loud = bright, changing = moving, bright =
+      // warm, hits = contrast)
+      const cross = [raw[0], raw[3], raw[2], 0, 0, 0, 0, raw[1]]
+      const iv = [0, 1, 2, 7]
+      for (const i of iv) target[i] = (cross[i] - mean[i]) / std[i]
+      return { target, tw: w.map((x, i) => (iv.includes(i) ? x : 0)) }
+    }
+    const live = follow === 'layer' ? layerDescriptor(fl) : visionBus.hasData() ? liveDescriptor() : null
+    if (!live) return null
+    for (let i = 0; i < LIVE_DESC_N; i++) target[i] = (live[i] - mean[i]) / std[i];
+    return { target, tw }
+  }
+
   return (prevUnitId) => {
     if (!units.length) return null
-    if (!visionBus.hasData()) return null
-    const live = liveDescriptor()
-    const target = new Array<number>(DESC_N).fill(0)
-    for (let i = 0; i < LIVE_DESC_N; i++) target[i] = (live[i] - mean[i]) / std[i];
-    // The target knows only the first LIVE_DESC_N axes : the rest sit at z = 0,
-    // the corpus mean, which is NOT "no pull" (see generate()'s `tw`). Weigh only
-    // the axes the live image supplies in the target cost; the join cost keeps
-    // every axis.
+    const tgt = targetNow()
+    if (!tgt) return null
+    const { target } = tgt
+    // The target knows only some axes (the picture's first LIVE_DESC_N, or the
+    // sound's) : the rest sit at z = 0, the corpus mean, which is NOT "no pull"
+    // (see generate()'s `tw`). Weigh only the axes it supplies in the target
+    // cost; the join cost keeps every axis.
 
     const pi = prevUnitId != null ? byId.get(prevUnitId) : undefined
     // Measured from how the outgoing clip ENDS, not from its average.
@@ -83,7 +151,7 @@ function makeMatcher(
     const scored: Array<{ i: number; cost: number }> = []
     for (let i = 0; i < units.length; i++) {
       if (recent.includes(i)) continue
-      const tc = distance(z[i], target, tw)
+      const tc = distance(z[i], target, tgt.tw)
       const cc = prev ? Math.abs(distance(zHead[i], prev, w) - wantJoin) : 0
       scored.push({ i, cost: tc + cc })
     }
@@ -151,8 +219,9 @@ const installed = new Map<string, string>()
 function recipeKey(corpus: AssembleCorpus | null, p: AssembleParams): string {
   return [
     corpus ? `${corpus.folder}|${corpus.units.length}|${corpus.analyzedAt}` : '-',
+    useStore.getState().assembleMap.length,
     p.contrast, p.variety, p.noRepeat, p.baseCut,
-    p.lenShape, p.lenAmount, p.spdShape, p.spdAmount, p.join ?? 'cut', p.joinLen ?? 0.4, p.cutBeats ?? 0,
+    p.lenShape, p.lenAmount, p.spdShape, p.spdAmount, p.join ?? 'cut', p.joinLen ?? 0.4, p.cutBeats ?? 0, p.follow ?? 'output', p.followLayer ?? 0,
     p.weights.join(',')
   ].join('~')
 }
@@ -161,6 +230,35 @@ function recipeKey(corpus: AssembleCorpus | null, p: AssembleParams): string {
  *  follows its OWN recipe (the slot's, else its edit's, else the tab's), so
  *  two layers can follow the picture two ways, and the tab's mode no longer
  *  switches live matching on or off everywhere. */
+// Layers a live Assemblage follows : their picture read each frame (a small
+// grid, a frame or two late) and reduced like the output's (visionIn.ts).
+const layerDesc = new Map<number, { desc: number[]; prev: Float32Array; gray: Float32Array }>()
+const layerWanted = new Set<number>()
+function layerDescriptor(li: number): number[] | null {
+  layerWanted.add(li)
+  return layerDesc.get(li)?.desc ?? null
+}
+function readLayers(comp: Compositor): void {
+  for (const li of layerWanted) {
+    const g = comp.layerSample(li, 64)
+    if (!g) continue
+    const n = g.size * g.size
+    let e = layerDesc.get(li)
+    if (!e || e.gray.length !== n) {
+      e = { desc: [], prev: new Float32Array(n), gray: new Float32Array(n) }
+      layerDesc.set(li, e)
+    }
+    const fs = frameStats(g.grid, e.gray, g.size, 4)
+    let motion = 0
+    for (let i = 0; i < n; i++) motion += Math.abs(e.gray[i] - e.prev[i])
+    motion /= n
+    e.prev.set(e.gray)
+    // the same reading as visionBus.descriptor() (centroidY flipped : the GL
+    // grid comes bottom-up)
+    e.desc = [fs.brightness, fs.contrast, Math.min(1, motion * 5), fs.edges, fs.entropy, fs.centroidX, 1 - fs.centroidY, fs.warmth]
+  }
+}
+
 // Cuts asked for from the page (the Inspector's cut button, OSC …/next), handed
 // to the engine on the next frame : the page has no compositor of its own.
 const cutRequests = new Set<string>()
@@ -177,6 +275,8 @@ export function syncLiveMatchers(comp: Compositor): void {
     }
     cutRequests.clear()
   }
+  readLayers(comp)
+  const wanted = new Set<number>()
   const st = useStore.getState()
   const corpus = st.assembleCorpus
   const haveCorpus = !!corpus && corpus.units.length > 0
@@ -196,12 +296,25 @@ export function syncLiveMatchers(comp: Compositor): void {
       const id = s?.mediaId ?? ''
       const params = recipeOf(s, st.assembleParams)
       const live = haveCorpus && params.mode === 'live'
+      if (live && params.follow === 'layer') wanted.add(Math.max(0, Math.round(params.followLayer ?? 0)))
       const want = live ? `${id}~${recipeKey(corpus, params)}` : ''
       if (installed.get(key) === want) continue
       installed.set(key, want)
       if (!live || !corpus) src.setLiveMatcher(null)
-      else src.setLiveMatcher(makeMatcher(corpus, params, hashSeed(id), () => src.recipeMods()))
+      else {
+        const padOf = (): [number, number] => {
+          const l = useStore.getState().composition.layers[li]
+          const ss = slot === 'A' ? l?.sourceA : l?.sourceB
+          return ss?.asmPad ?? [0.5, 0.5]
+        }
+        src.setLiveMatcher(makeMatcher(corpus, params, hashSeed(id), () => src.recipeMods(), padOf, st.assembleMap))
+      }
     }
+  }
+  // stop reading layers nobody follows any more
+  for (const li of layerWanted) if (!wanted.has(li)) {
+    layerWanted.delete(li)
+    layerDesc.delete(li)
   }
 }
 

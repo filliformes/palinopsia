@@ -24,6 +24,7 @@ import {
   type AssembleParams,
   type CurveShape,
   type MatchMode,
+  type FollowKind,
   type TrajShapeA
 } from '@shared/assemble'
 import { curveAt, cutFromT, edlDuration, fmtCut, generate, resampleStroke, tFromCut, trajMapPoint } from '../assemble/match'
@@ -192,6 +193,8 @@ export function AssemblePanel(): JSX.Element {
   }
 
   const units = corpus?.units.length ?? 0
+  const nLayers = useStore((s) => s.composition.layers.length)
+  const nLayerList = Array.from({ length: nLayers }, (_, i) => i)
 
   return (
     <div className="flex min-w-0 flex-col gap-2 text-[11px]">
@@ -281,6 +284,36 @@ export function AssemblePanel(): JSX.Element {
             <option value="live">follow the live output</option>
           </select>
         </div>
+        {params.mode === 'live' && (
+          <div className="flex min-w-0 items-center gap-1">
+            <span className="w-12 shrink-0 font-mono text-[9px] uppercase text-muted">follows</span>
+            <select
+              className="input select-compact min-w-0 flex-1 px-1 py-0.5 text-[10px]"
+              value={params.follow ?? 'output'}
+              onChange={(e) => setParams({ follow: e.target.value as FollowKind })}
+              title="What live mode follows : the composited output (it sees itself too), one layer's own picture, the sound coming in (matched against the films' own sound), or a cursor on the map below, played like a pad"
+            >
+              <option value="output">the output</option>
+              <option value="layer">a layer</option>
+              <option value="sound">the sound</option>
+              <option value="pad">the map, as a pad</option>
+            </select>
+            {params.follow === 'layer' && (
+              <select
+                className="input select-compact w-14 shrink-0 px-1 py-0.5 text-[10px]"
+                value={params.followLayer ?? 0}
+                onChange={(e) => setParams({ followLayer: Number(e.target.value) })}
+                title="The layer whose picture it follows (its own, after its effects); not the one it plays on"
+              >
+                {nLayerList.map((i) => (
+                  <option key={i} value={i} disabled={i === target.layer}>
+                    L{i + 1}
+                  </option>
+                ))}
+              </select>
+            )}
+          </div>
+        )}
         {params.mode === 'trajectory' && (
           <div className="flex min-w-0 items-center gap-1">
             <span className="w-12 shrink-0 font-mono text-[9px] uppercase text-muted">path</span>
@@ -775,12 +808,23 @@ function CorpusMap({ edit, layer, slot }: { edit: AssembleClip[] | null; layer: 
   const liveRef = useRef<HTMLCanvasElement | null>(null)
   const [hover, setHover] = useState<number>(-1)
   const [w, setW] = useState(240)
-  const drag = useRef<'from' | 'to' | 'draw' | null>(null)
+  const drag = useRef<'from' | 'to' | 'draw' | 'pad' | null>(null)
   const stroke = useRef<Array<[number, number]>>([])
   const [, redraw] = useState(0)
 
   const H = 132
   const shape = params.trajShape ?? 'line'
+  // The map as a pad : the target slot's live edit follows its cursor
+  const setPlayback = useStore((s) => s.setVideoPlayback)
+  const slotPad = useStore((s) => {
+    const l = s.composition.layers[layer]
+    const sl = slot === 'A' ? l?.sourceA : l?.sourceB
+    if (sl?.kind !== 'assemble') return null
+    const r = sl.asmRecipe ?? params
+    return r.mode === 'live' && r.follow === 'pad' ? (sl.asmPad ?? ([0.5, 0.5] as [number, number])) : null
+  })
+  const padOn = !!slotPad
+  const setPad = (x: number, y: number): void => setPlayback(layer, slot, { asmPad: [x, y] })
 
   // unit id -> its place on the map, for the edit's walk and the playing shot
   const placeOf = useMemo(() => {
@@ -891,7 +935,19 @@ function CorpusMap({ edit, layer, slot }: { edit: AssembleClip[] | null; layer: 
         }
       }
     }
-  }, [corpus, map, hover, w, params, shape, edit, placeOf])
+    if (slotPad) {
+      const acc = accentRgb()
+      g.strokeStyle = acc
+      g.lineWidth = 1.5
+      g.beginPath()
+      g.arc(slotPad[0] * w, slotPad[1] * H, 7, 0, Math.PI * 2)
+      g.moveTo(slotPad[0] * w - 11, slotPad[1] * H)
+      g.lineTo(slotPad[0] * w + 11, slotPad[1] * H)
+      g.moveTo(slotPad[0] * w, slotPad[1] * H - 11)
+      g.lineTo(slotPad[0] * w, slotPad[1] * H + 11)
+      g.stroke()
+    }
+  }, [corpus, map, hover, w, params, shape, edit, placeOf, slotPad])
 
   // The shot playing now, ringed : read the slot's playhead every frame and
   // paint a small overlay, never through React (as the transports do).
@@ -970,7 +1026,9 @@ function CorpusMap({ edit, layer, slot }: { edit: AssembleClip[] | null; layer: 
       <div className="flex items-center justify-between">
         <span className="font-mono text-[9px] uppercase tracking-wide text-muted">map</span>
         <span className="font-mono text-[8px] text-muted">
-          {params.mode !== 'trajectory'
+          {padOn
+            ? `a pad : L${layer + 1}${slot} cuts toward the cursor`
+            : params.mode !== 'trajectory'
             ? 'neighbors look alike'
             : shape === 'drawn'
               ? 'draw the path'
@@ -983,6 +1041,13 @@ function CorpusMap({ edit, layer, slot }: { edit: AssembleClip[] | null; layer: 
           style={{ height: H, touchAction: 'none' }}
           className="absolute inset-0 w-full cursor-crosshair rounded bg-panel"
           onPointerDown={(e) => {
+            if (padOn) {
+              const [x, y] = at(e)
+              ;(e.target as HTMLCanvasElement).setPointerCapture(e.pointerId)
+              drag.current = 'pad'
+              setPad(x, y)
+              return
+            }
             if (params.mode !== 'trajectory') return
             const [x, y] = at(e)
             ;(e.target as HTMLCanvasElement).setPointerCapture(e.pointerId)
@@ -999,7 +1064,9 @@ function CorpusMap({ edit, layer, slot }: { edit: AssembleClip[] | null; layer: 
           }}
           onPointerMove={(e) => {
             const [x, y] = at(e)
-            if (drag.current === 'draw') {
+            if (drag.current === 'pad') {
+              setPad(x, y)
+            } else if (drag.current === 'draw') {
               const last = stroke.current[stroke.current.length - 1]
               if (!last || Math.hypot(x - last[0], y - last[1]) > 0.006) {
                 stroke.current.push([x, y])

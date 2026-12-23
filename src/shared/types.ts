@@ -106,6 +106,9 @@ export interface SourceSlot extends ShaderInstance {
   // An Assemblage that cuts only on triggers (the Inspector's cut button, OSC
   // …/next, a modulator on `next`) : each clip plays on past its length.
   asmTriggerOnly?: boolean
+  // The cursor on the corpus map (0..1 each) a live Assemblage following the
+  // pad cuts toward (the tab's map, OSC …/pad, the padX / padY targets).
+  asmPad?: [number, number]
   // For kind:'video' : transport (all optional; engine applies defaults).
   videoPlaying?: boolean // default true
   videoSpeed?: number // 1/28..128, default 1 (× layer speed × global speed)

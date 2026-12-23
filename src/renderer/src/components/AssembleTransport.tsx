@@ -9,7 +9,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { SourceSlot } from '@shared/types'
 import { cutFromT, edlDuration, fmtCut, tFromCut } from '../assemble/match'
-import { CUT_BEATS, fmtBeats, type AssembleParams } from '@shared/assemble'
+import { CUT_BEATS, fmtBeats, type AssembleParams, type FollowKind } from '@shared/assemble'
 import { videoKey, videoPlayheads } from '../engine/videoState'
 import { modTargetKey, placedAssemblage, useStore } from '../store'
 import { AssignRow } from './AutoControls'
@@ -301,7 +301,7 @@ export function AssembleTransport({
 function AssembleModRow({ layer, slot }: { layer: number; slot: 'A' | 'B' }): JSX.Element {
   const matrix = useStore((s) => s.composition.modMatrix)
   const [open, setOpen] = useState<string | null>(null)
-  const inputs = ['position', 'speed', 'contrast', 'variety', 'cut', 'next'] as const
+  const inputs = ['position', 'speed', 'contrast', 'variety', 'cut', 'next', 'padX', 'padY'] as const
   return (
     <div className="flex min-w-0 flex-col gap-1">
       <div className="flex min-w-0 flex-wrap items-center gap-1">
@@ -325,7 +325,9 @@ function AssembleModRow({ layer, slot }: { layer: number; slot: 'A' | 'B' }): JS
                     ? 'Modulate the overall playback rate'
                     : name === 'next'
                       ? 'A trigger : each rise through the middle cuts to the next clip now (an audio hit, a MIDI note, a Body gesture, a step of a sequence…)'
-                      : `Modulate the recipe's ${name} : read at each cut while the slot follows the live output (around the slot's own value)`
+                      : name === 'padX' || name === 'padY'
+                        ? `Move the map cursor (${name === 'padX' ? 'across' : 'up and down'}) : a live edit following the pad cuts toward the shots under it`
+                        : `Modulate the recipe's ${name} : read at each cut while the slot follows the live output (around the slot's own value)`
               }
             >
               {name}
@@ -356,6 +358,7 @@ function AssembleRecipeRow({ layer, slot, state }: { layer: number; slot: 'A' | 
   const tab = useStore((s) => s.assembleParams)
   const r = state.asmRecipe ?? assemblageOfSlot(state)?.params ?? tab
   const live = r.mode === 'live'
+  const layerNames = useStore((s) => s.composition.layers.map((_, i) => `L${i + 1}`).join('|')).split('|')
   const row = (label: string, value: number, onChange: (v: number) => void, show: string, title: string): JSX.Element => (
     <div className="flex min-w-0 items-center gap-1.5" title={title}>
       <span className="w-14 shrink-0 font-mono text-[9px] uppercase text-muted">{label}</span>
@@ -386,6 +389,37 @@ function AssembleRecipeRow({ layer, slot, state }: { layer: number; slot: 'A' | 
           <option value="live">follow the live output</option>
         </select>
       </div>
+      {live && (
+        <div className="flex min-w-0 items-center gap-1.5">
+          <span className="w-14 shrink-0 font-mono text-[9px] uppercase text-muted">follows</span>
+          <select
+            className="input select-compact min-w-0 flex-1 text-[10px]"
+            value={r.follow ?? 'output'}
+            onChange={(e) => setRecipe(layer, slot, { follow: e.target.value as FollowKind })}
+            title="What it follows : the composited output (it sees itself too), one layer's own picture, the sound coming in (matched against the films' own sound), or a cursor on the map played like a pad"
+          >
+            <option value="output">the output</option>
+            <option value="layer">a layer</option>
+            <option value="sound">the sound</option>
+            <option value="pad">the map, as a pad</option>
+          </select>
+          {r.follow === 'layer' && (
+            <select
+              className="input select-compact w-14 shrink-0 text-[10px]"
+              value={r.followLayer ?? 0}
+              onChange={(e) => setRecipe(layer, slot, { followLayer: Number(e.target.value) })}
+              title="The layer whose picture it follows (its own, after its effects)"
+            >
+              {layerNames.map((n, i) => (
+                <option key={i} value={i} disabled={i === layer}>
+                  {n}
+                </option>
+              ))}
+            </select>
+          )}
+        </div>
+      )}
+      {live && r.follow === 'pad' && <AssemblePad layer={layer} slot={slot} state={state} />}
       {row(
         'contrast',
         r.contrast,
@@ -428,6 +462,49 @@ function AssembleRecipeRow({ layer, slot, state }: { layer: number; slot: 'A' | 
           ? 'follows the picture : these change the next cut'
           : 'used by new / vary; set the mode to follow the live output to play them'}
       </div>
+    </div>
+  )
+}
+
+/** The map cursor, as a small pad : drag it and a live edit following the pad
+ *  cuts toward the shots under it (the assemble tab's map moves it too). */
+function AssemblePad({ layer, slot, state }: { layer: number; slot: 'A' | 'B'; state: SourceSlot }): JSX.Element {
+  const set = useStore((s) => s.setVideoPlayback)
+  const map = useStore((s) => s.assembleMap)
+  const ref = useRef<HTMLDivElement | null>(null)
+  const [x, y] = state.asmPad ?? [0.5, 0.5]
+  const move = (e: React.PointerEvent): void => {
+    const r = ref.current?.getBoundingClientRect()
+    if (!r) return
+    const px = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width))
+    const py = Math.max(0, Math.min(1, (e.clientY - r.top) / r.height))
+    set(layer, slot, { asmPad: [px, py] })
+  }
+  return (
+    <div
+      ref={ref}
+      className="relative h-16 w-full cursor-crosshair overflow-hidden rounded border border-border bg-panel"
+      style={{ touchAction: 'none' }}
+      onPointerDown={(e) => {
+        ;(e.target as HTMLElement).setPointerCapture(e.pointerId)
+        move(e)
+      }}
+      onPointerMove={(e) => {
+        if (e.buttons & 1) move(e)
+      }}
+      title="The map as a pad : each cut goes toward the shots under the cursor (the assemble tab's map is the same pad, bigger)"
+    >
+      {map.slice(0, 2000).map((p, i) => (
+        <span
+          key={i}
+          className="pointer-events-none absolute h-px w-px bg-muted/70"
+          style={{ left: `${p[0] * 100}%`, top: `${p[1] * 100}%` }}
+        />
+      ))}
+      <span
+        className="pointer-events-none absolute h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border border-accent bg-accent/30"
+        style={{ left: `${x * 100}%`, top: `${y * 100}%` }}
+      />
     </div>
   )
 }

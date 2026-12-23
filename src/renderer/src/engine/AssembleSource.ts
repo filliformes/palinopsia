@@ -205,12 +205,12 @@ export class AssembleSource {
     this.recipeMod.set(name, { v, t: performance.now() })
   }
   /** The recipe values a modulator is driving now (0..1 each). */
-  recipeMods(): { contrast?: number; variety?: number; cut?: number } {
+  recipeMods(): { contrast?: number; variety?: number; cut?: number; padX?: number; padY?: number } {
     const now = performance.now()
-    const out: { contrast?: number; variety?: number; cut?: number } = {}
+    const out: { contrast?: number; variety?: number; cut?: number; padX?: number; padY?: number } = {}
     for (const [k, m] of this.recipeMod) {
       if (now - m.t > 500) continue
-      if (k === 'contrast' || k === 'variety' || k === 'cut') out[k] = m.v
+      if (k === 'contrast' || k === 'variety' || k === 'cut' || k === 'padX' || k === 'padY') out[k] = m.v
     }
     return out
   }

@@ -192,6 +192,10 @@ export const CURVE_SHAPES: CurveShape[] = [
   'random'
 ]
 
+/** What live mode follows. */
+export type FollowKind = 'output' | 'layer' | 'sound' | 'pad'
+export const FOLLOW_KINDS: FollowKind[] = ['output', 'layer', 'sound', 'pad']
+
 /** A trajectory's shape on the map. */
 export type TrajShapeA = 'line' | 'drawn' | 'circle'
 export const TRAJ_SHAPES_A: TrajShapeA[] = ['line', 'drawn', 'circle']
@@ -248,6 +252,12 @@ export interface AssembleParams {
   // same cuts, a true refrain).
   form?: string
   formVary?: number
+  // LIVE mode follows (absent : 'output', the composited picture) : one layer
+  // (`followLayer`, 0-based; its own post-FX picture), the sound coming in
+  // (matched against the films' own sound), or a cursor on the map (the slot's
+  // `asmPad`, playable like a pad).
+  follow?: FollowKind
+  followLayer?: number
   // JOINS : how clips meet (absent : 'cut', as before), over `joinLen` s.
   join?: JoinMode
   joinLen?: number
