@@ -96,7 +96,7 @@ import { canHostFx } from './fxScopes'
 import { modTargetKey, partOf } from './modKey'
 import { colorOf, hsvaOf, PART_INDEX } from './engine/colorParts'
 import { graftPins, isPinnedTarget, keepPersistent, keepPinnedUnits, keepSonifyPins, layerPin, movePins, sameDeep, slotPin, SONIFY_PIN } from './persist'
-import { defaultAssembleParams } from '@shared/assemble'
+import { defaultAssembleParams, fitWeights } from '@shared/assemble'
 import { corpusMap } from './assemble/match'
 import { BLEND_MODES, BODY_PAGE_FRAME, COMPLEX_PAGE_FRAME, DEFAULT_LAYER_VARY, FX_OPACITY_INPUT, MAX_MOD_ASSIGNMENTS, META_KNOB_COUNT, META_MAX_DESTS, OUTPUT_PAGE_FRAME, SEQUENCE_PAGE_FRAME, SONIFY_PAGE_FRAME } from '@shared/types'
 import { DEFAULT_TAKEOVER, makeDefaultModulator, makeDefaultModulators, modEngine } from './engine/modulation'
@@ -1055,15 +1055,45 @@ function baseNormForTarget(st: { composition: CompositionState; dome?: DomeConfi
   }
 }
 
+// The edit bank lives in a file (main : assemble-edits.json in userData), the
+// window's localStorage only until that file is first read : an edit list is
+// small, a long bank of them is not, and localStorage has a quota. While the
+// file has not been read yet, writes wait, so a save at launch can't overwrite
+// a bank the file holds with the few edits this window had.
+let bankFromFile = false
 function persistAssemblages(list: Assemblage[]): void {
-  try {
-    localStorage.setItem('opsia.assemblages', JSON.stringify(list))
-  } catch {
-    // Quota : an edit list is small, but a long bank of them isn't. The
-    // assemblage still works this session, it just won't survive a restart.
-    console.warn('[assemble] could not persist the assemblage bank (quota)')
+  if (!bankFromFile || !window.api?.assembleBankWrite) {
+    try {
+      localStorage.setItem('opsia.assemblages', JSON.stringify(list))
+    } catch {
+      console.warn('[assemble] could not persist the assemblage bank (quota)')
+    }
+    return
   }
+  void window.api.assembleBankWrite(list).then((ok) => {
+    if (ok) localStorage.removeItem('opsia.assemblages')
+  })
 }
+
+/** At launch : the bank from its file. The first time (no file), the edits
+ *  localStorage held move into it; after that the file is the bank. */
+export async function loadAssemblageBank(): Promise<void> {
+  if (!window.api?.assembleBankRead) return
+  const fromFile = await window.api.assembleBankRead().catch(() => null)
+  bankFromFile = true
+  const st = useStore.getState()
+  if (fromFile) {
+    // edits saved in this window before the file was read join it (newest first)
+    const known = new Set(fromFile.map((a) => a.id))
+    const extra = st.assemblages.filter((a) => !known.has(a.id))
+    const merged = [...extra, ...fromFile].slice(0, BANK_MAX)
+    useStore.setState({ assemblages: merged })
+    if (extra.length) persistAssemblages(merged)
+    else localStorage.removeItem('opsia.assemblages')
+  } else if (st.assemblages.length) persistAssemblages(st.assemblages)
+}
+/** How many edits the bank keeps (it was 60 while it lived in localStorage). */
+const BANK_MAX = 200
 
 // Every edit put on a slot this run, saved or not (newest last, a few dozen) :
 // the slot only carries the edit's clips, so an edit cut from the Inspector is
@@ -1830,6 +1860,7 @@ interface StoreState {
         SourceSlot,
         | 'videoPlaying' | 'videoSpeed' | 'videoDirection' | 'videoLoop' | 'videoIn' | 'videoOut' | 'videoVolume' | 'ignoreGlobalSpeed'
         | 'grainOn' | 'grainSize' | 'grainSpray' | 'grainReverse' | 'grainJitter' | 'grainSync'
+        | 'asmTriggerOnly' | 'asmPad'
       >
     >
   ) => void
@@ -2536,10 +2567,16 @@ interface StoreState {
   setAssembleCorpus: (folder: string, c: AssembleCorpus | null) => void
   setAssembleParams: (p: Partial<AssembleParams>) => void
   setAssembleBusy: (b: { label: string; pct: number } | null) => void
+  /** Read the corpus folder's subfolders too (machine-local, like the folder). */
+  assembleRecursive: boolean
+  setAssembleRecursive: (on: boolean) => void
   saveAssemblage: (a: Assemblage) => void
   deleteAssemblage: (id: string) => void
   /** Put an assemblage on a layer as a source (the edit rides on the slot). */
   setSourceAssemble: (layer: number, slot: 'A' | 'B', a: Assemblage) => void
+  /** Change an Assemblage slot's own recipe (live mode follows it at once;
+   *  new / vary cut with it). Undoable like any slot edit. */
+  setSlotAssembleRecipe: (layer: number, slot: 'A' | 'B', patch: Partial<AssembleParams>) => void
 
   // Depth engine mode (2.5D) : off · synthetic test bowl · AI monocular estimate.
   depthMode: 'off' | 'synth' | 'estimate'
@@ -6426,7 +6463,11 @@ export const useStore = create<StoreState>((set, get) => ({
   assembleParams: (() => {
     try {
       const raw = localStorage.getItem('opsia.assembleParams')
-      if (raw) return { ...defaultAssembleParams(), ...JSON.parse(raw) } as AssembleParams
+      if (raw) {
+        const p = { ...defaultAssembleParams(), ...JSON.parse(raw) } as AssembleParams
+        // a recipe saved before the sound axes : its weights padded (sound at 0)
+        return { ...p, weights: fitWeights(p.weights) }
+      }
     } catch {
       /* fall through to defaults */
     }
@@ -6458,9 +6499,14 @@ export const useStore = create<StoreState>((set, get) => ({
       return { assembleParams }
     }),
   setAssembleBusy: (b) => set({ assembleBusy: b }),
+  assembleRecursive: localStorage.getItem('opsia.assembleRecursive') === '1',
+  setAssembleRecursive: (on) => {
+    localStorage.setItem('opsia.assembleRecursive', on ? '1' : '0')
+    set({ assembleRecursive: on })
+  },
   saveAssemblage: (a) =>
     set((s) => {
-      const assemblages = [a, ...s.assemblages.filter((x) => x.id !== a.id)].slice(0, 60)
+      const assemblages = [a, ...s.assemblages.filter((x) => x.id !== a.id)].slice(0, BANK_MAX)
       persistAssemblages(assemblages)
       return { assemblages }
     }),
@@ -6496,6 +6542,7 @@ export const useStore = create<StoreState>((set, get) => ({
                       mediaName: a.name,
                       mediaPath: a.folder,
                       edl: a.clips,
+                      asmRecipe: { ...a.params },
                       videoLoop: same ? prev.videoLoop : a.params.loop
                     }
                   }
@@ -6524,6 +6571,7 @@ export const useStore = create<StoreState>((set, get) => ({
                       // (Sonify's Assemblage voice; a converted copy has none)
                       mediaPath: a.folder,
                       edl: a.clips,
+                      asmRecipe: { ...a.params },
                       videoPlaying: true,
                       videoLoop: a.params.loop
                     },
@@ -6538,6 +6586,22 @@ export const useStore = create<StoreState>((set, get) => ({
           true
         ),
         selection: { type: 'source' as const, layer, slot }
+      }
+    }),
+
+  setSlotAssembleRecipe: (layer, slot, patch) =>
+    set((s) => {
+      const cur = slotOf(s.composition, layer, slot)
+      if (cur?.kind !== 'assemble') return {}
+      const known = s.assemblages.find((x) => x.id === cur.mediaId) ?? placedAssemblage(cur.mediaId)
+      const base = cur.asmRecipe ?? known?.params ?? s.assembleParams
+      const asmRecipe = { ...base, ...patch, weights: fitWeights(patch.weights ?? base.weights) }
+      const slotKey = slot === 'A' ? 'sourceA' : 'sourceB'
+      return {
+        composition: {
+          ...s.composition,
+          layers: s.composition.layers.map((l, i) => (i !== layer ? l : { ...l, [slotKey]: { ...cur, asmRecipe } }))
+        }
       }
     }),
 

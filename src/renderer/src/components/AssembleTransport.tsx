@@ -8,16 +8,17 @@
 
 import { useEffect, useRef, useState } from 'react'
 import type { SourceSlot } from '@shared/types'
-import { edlDuration } from '../assemble/match'
+import { cutFromT, edlDuration, fmtCut, tFromCut } from '../assemble/match'
+import { CUT_BEATS, fmtBeats, type AssembleParams, type FollowKind } from '@shared/assemble'
 import { videoKey, videoPlayheads } from '../engine/videoState'
 import { modTargetKey, placedAssemblage, useStore } from '../store'
 import { AssignRow } from './AutoControls'
-import { assemblageOfSlot, freshAssemblage, NEW_EDIT_NAME, sameFolder } from '../assemble/place'
+import { assemblageOfSlot, cutForSlot, rerollSlot, nudgeCut, setCutLocks } from '../assemble/place'
+import { requestCut } from '../assemble/liveMatch'
 import { showToast } from './Toast'
 import { DiceButton } from './DiceButton'
 import { ASSEMBLE_EDIT_VARY } from '../fireKeys'
 
-const folderName = (p: string): string => p.split(/[\\/]/).filter(Boolean).pop() || p
 
 const SMIN = 1 / 16
 const SMAX = 16
@@ -95,24 +96,39 @@ export function AssembleTransport({
   const setSourceAssemble = useStore((s) => s.setSourceAssemble)
   const own = bank.find((a) => a.id === state.mediaId)
   // Its recipe is known when it is saved or was cut this run.
-  const recipeKnown = !!(own ?? placedAssemblage(state.mediaId))
+  const recipeKnown = !!(state.asmRecipe ?? own ?? placedAssemblage(state.mediaId))
   const fmtD = (s: number): string => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`
-  const noCorpus = 'The corpus is not loaded in this run : open the assemble tab once (it analyzes its folder again)'
+  const noCorpus = 'The corpus is not loaded : open the assemble tab (it reads its folder; the last one is read from the cache shortly after launch)'
   const noVideo = 'No usable video in the loaded folder : pick another one in the assemble tab'
   const usable = !!corpus && corpus.units.length > 0
   const cut = (vary: boolean): void => {
-    if (!corpus) return void showToast(noCorpus + '.', 'warn', 5000)
-    if (!corpus.units.length) return void showToast(noVideo + '.', 'warn', 5000)
-    // Vary : this edit's own recipe, new dice. A sibling only comes from the
-    // edit's own folder : with another one loaded it is a new edit, said so.
-    const edit = vary ? assemblageOfSlot(state) : null
-    const elsewhere = !!edit && !sameFolder(edit.folder, corpus.folder)
-    const a = edit
-      ? freshAssemblage((edit.seed + 1 + ((Math.random() * 1000) | 0)) >>> 0, elsewhere ? NEW_EDIT_NAME : edit.name, edit.params)
-      : freshAssemblage()
-    if (!a) return void showToast('The recipe found no clips : loosen the matching in the assemble tab.', 'warn', 5000)
-    if (elsewhere) showToast(`This edit comes from another folder : a new edit cut from ${folderName(corpus.folder)} instead.`, 'ok', 5000)
-    setSourceAssemble(layer, slot, a)
+    const r = cutForSlot(layer, slot, vary)
+    if (r.msg) showToast(r.msg, r.ok ? 'ok' : 'warn', 5000)
+  }
+  // Nudge a cut's in-point : Alt + wheel over it (a native listener, so the
+  // panel does not scroll while the wheel is the cut's).
+  const stripRef = useRef<HTMLDivElement | null>(null)
+  useEffect(() => {
+    const el = stripRef.current
+    if (!el) return
+    const onWheel = (e: WheelEvent): void => {
+      if (!e.altKey) return
+      const hit = (e.target as HTMLElement | null)?.closest?.('[data-cut]') as HTMLElement | null
+      if (!hit) return
+      e.preventDefault()
+      const i = Number(hit.dataset.cut)
+      const d = (e.deltaY || e.deltaX) < 0 ? 1 : -1
+      const at = nudgeCut(layer, slot, i, d * (e.shiftKey ? 1 : 0.1))
+      if (at != null) showToast(`cut ${i + 1} in at ${at.toFixed(2)} s (locked)`, 'ok', 1500)
+    }
+    el.addEventListener('wheel', onWheel, { passive: false })
+    return () => el.removeEventListener('wheel', onWheel)
+  }, [layer, slot])
+  // Touch-up : lock the cuts that work, re-roll the rest (or swap one).
+  const locked = clips.filter((c) => c.locked).length
+  const reroll = (only?: number): void => {
+    const r = rerollSlot(layer, slot, only)
+    if (r.msg) showToast(r.msg, r.ok ? 'ok' : 'warn', 5000)
   }
 
   return (
@@ -142,7 +158,7 @@ export function AssembleTransport({
           onClick={() => cut(false)}
           disabled={!usable}
           className="shrink-0 rounded border border-border px-1.5 py-0.5 font-mono text-[10px] text-muted transition-colors hover:text-accent disabled:opacity-40"
-          title={!corpus ? noCorpus : !usable ? noVideo : 'Cut a new edit from the corpus with the assemble tab\u2019s recipe'}
+          title={!corpus ? noCorpus : !usable ? noVideo : 'Cut a new edit from the corpus with this slot\u2019s recipe (below)'}
         >
           new
         </button>
@@ -186,6 +202,22 @@ export function AssembleTransport({
         >
           ↻
         </button>
+        <button
+          onClick={() => requestCut(layer, slot)}
+          className="shrink-0 rounded border border-border px-1.5 py-0.5 font-mono text-[10px] text-muted transition-colors hover:text-accent"
+          title="Cut to the next clip now"
+        >
+          cut ▸
+        </button>
+        <button
+          onClick={() => set({ asmTriggerOnly: !state.asmTriggerOnly })}
+          className={`shrink-0 rounded border px-1.5 py-0.5 font-mono text-[9px] transition-colors ${
+            state.asmTriggerOnly ? 'border-accent bg-accent/15 text-accent' : 'border-border text-muted hover:text-text'
+          }`}
+          title="Cut on triggers only : each clip plays on past its length until a trigger comes (cut ▸, OSC …/next, or a modulator on next : an audio hit, a MIDI note, a Body gesture)"
+        >
+          on trigger
+        </button>
         <span ref={timeRef} className="shrink-0 font-mono text-[9px] text-muted">
           0:00
         </span>
@@ -197,18 +229,27 @@ export function AssembleTransport({
       </div>
 
       {/* The edit, block by block, with the playhead riding over it. */}
-      <div className="relative h-6 w-full overflow-hidden rounded border border-border bg-panel">
+      <div ref={stripRef} className="relative h-6 w-full overflow-hidden rounded border border-border bg-panel">
         <div className="flex h-full w-full">
           {clips.slice(0, 240).map((c, i) => {
             const h = c.speed <= 1 ? 200 - (1 - c.speed) * 40 : 40 - Math.min(1, (c.speed - 1) / 7) * 40
             return (
               <div
                 key={i}
+                data-cut={i}
+                onClick={(e) => (e.altKey ? reroll(i) : setCutLocks(layer, slot, i))}
+                onContextMenu={(e) => {
+                  e.preventDefault()
+                  reroll(i)
+                }}
+                className="cursor-pointer"
                 style={{
                   width: `${(c.durSec / (total || 1)) * 100}%`,
-                  background: `hsl(${h} 55% ${34 + (i % 2) * 9}%)`
+                  background: `hsl(${h} 55% ${34 + (i % 2) * 9}%)`,
+                  // a locked cut : an inner frame, so it reads at any width
+                  boxShadow: c.locked ? 'inset 0 0 0 2px rgba(255,255,255,0.85)' : undefined
                 }}
-                title={`${i + 1}. ${c.fileName} @${c.inSec.toFixed(1)}s · ${c.durSec.toFixed(2)}s on screen · ${c.speed.toFixed(2)}×`}
+                title={`${i + 1}. ${c.fileName} @${c.inSec.toFixed(1)}s · ${c.durSec.toFixed(2)}s on screen · ${c.speed.toFixed(2)}×${c.locked ? ' · LOCKED' : ''}\nClick : lock / unlock this cut · right-click (or Alt-click) : swap it for another shot of the same length\nAlt + wheel : nudge its in-point (0.1 s; with Shift 1 s), which locks it`}
               />
             )
           })}
@@ -218,6 +259,30 @@ export function AssembleTransport({
           className="pointer-events-none absolute top-0 h-full w-px bg-white"
           style={{ left: '0%' }}
         />
+      </div>
+
+      {/* Touch-up : re-roll what is not locked. */}
+      <div className="flex min-w-0 items-center gap-1.5">
+        <span className="w-10 shrink-0 font-mono text-[9px] uppercase text-muted">touch</span>
+        <button
+          onClick={() => reroll()}
+          disabled={!usable || !clips.length || locked === clips.length}
+          className="shrink-0 rounded border border-border px-1.5 py-0.5 font-mono text-[10px] text-muted transition-colors hover:text-accent disabled:opacity-40"
+          title={!corpus ? noCorpus : !usable ? noVideo : 'Cut again every cut that is not locked : the locked ones stay where they are, the edit keeps its length'}
+        >
+          re-roll unlocked
+        </button>
+        <button
+          onClick={() => setCutLocks(layer, slot, 'none')}
+          disabled={!locked}
+          className="shrink-0 rounded border border-border px-1.5 py-0.5 font-mono text-[10px] text-muted transition-colors hover:text-accent disabled:opacity-40"
+          title="Unlock every cut"
+        >
+          unlock all
+        </button>
+        <span className="min-w-0 truncate font-mono text-[9px] text-muted">
+          {locked ? `${locked} locked` : 'click a cut to lock it'}
+        </span>
       </div>
 
       {/* Speed over the WHOLE edit (on top of each clip's own rate). */}
@@ -244,6 +309,8 @@ export function AssembleTransport({
         saving are in the <span className="text-accent">assemble</span> tab
       </div>
 
+      <AssembleRecipeRow layer={layer} slot={slot} state={state} />
+
       <AssembleModRow layer={layer} slot={slot} />
     </div>
   )
@@ -254,7 +321,7 @@ export function AssembleTransport({
 function AssembleModRow({ layer, slot }: { layer: number; slot: 'A' | 'B' }): JSX.Element {
   const matrix = useStore((s) => s.composition.modMatrix)
   const [open, setOpen] = useState<string | null>(null)
-  const inputs = ['position', 'speed'] as const
+  const inputs = ['position', 'speed', 'contrast', 'variety', 'cut', 'next', 'freeze', 'padX', 'padY'] as const
   return (
     <div className="flex min-w-0 flex-col gap-1">
       <div className="flex min-w-0 flex-wrap items-center gap-1">
@@ -274,7 +341,15 @@ function AssembleModRow({ layer, slot }: { layer: number; slot: 'A' | 'B' }): JS
               title={
                 name === 'position'
                   ? 'Modulate the playhead over the whole assemblage (scrub the edit)'
-                  : 'Modulate the overall playback rate'
+                  : name === 'speed'
+                    ? 'Modulate the overall playback rate'
+                    : name === 'next'
+                      ? 'A trigger : each rise through the middle cuts to the next clip now (an audio hit, a MIDI note, a Body gesture, a step of a sequence…)'
+                      : name === 'freeze'
+                        ? 'Hold the picture on its frame while the modulator is above the middle (the edit\u2019s clock runs on)'
+                      : name === 'padX' || name === 'padY'
+                        ? `Move the map cursor (${name === 'padX' ? 'across' : 'up and down'}) : a live edit following the pad cuts toward the shots under it`
+                        : `Modulate the recipe's ${name} : read at each cut while the slot follows the live output (around the slot's own value)`
               }
             >
               {name}
@@ -290,6 +365,168 @@ function AssembleModRow({ layer, slot }: { layer: number; slot: 'A' | 'B' }): JS
           )}
         />
       )}
+    </div>
+  )
+}
+
+/**
+ * The slot's own recipe : how it follows the live output, and what new / vary
+ * cut with. Only the dials a player reaches for live are here; the full recipe
+ * (weights, time curves, the map's trajectory) is the assemble tab's, and the
+ * tab's Generate gives the slot its recipe.
+ */
+function AssembleRecipeRow({ layer, slot, state }: { layer: number; slot: 'A' | 'B'; state: SourceSlot }): JSX.Element {
+  const setRecipe = useStore((s) => s.setSlotAssembleRecipe)
+  const tab = useStore((s) => s.assembleParams)
+  const r = state.asmRecipe ?? assemblageOfSlot(state)?.params ?? tab
+  const live = r.mode === 'live'
+  const layerNames = useStore((s) => s.composition.layers.map((_, i) => `L${i + 1}`).join('|')).split('|')
+  const row = (label: string, value: number, onChange: (v: number) => void, show: string, title: string): JSX.Element => (
+    <div className="flex min-w-0 items-center gap-1.5" title={title}>
+      <span className="w-14 shrink-0 font-mono text-[9px] uppercase text-muted">{label}</span>
+      <input
+        type="range"
+        min={0}
+        max={1}
+        step={0.005}
+        value={value}
+        onChange={(e) => onChange(Number(e.target.value))}
+        className="min-w-0 flex-1 accent-accent"
+      />
+      <span className="w-12 shrink-0 text-right font-mono text-[9px] text-muted">{show}</span>
+    </div>
+  )
+  return (
+    <div className="flex min-w-0 flex-col gap-1 rounded border border-border bg-panel2/40 p-1.5">
+      <div className="flex min-w-0 items-center gap-1.5">
+        <span className="w-14 shrink-0 font-mono text-[9px] uppercase text-muted">recipe</span>
+        <select
+          className="input select-compact min-w-0 flex-1 text-[11px]"
+          value={r.mode}
+          onChange={(e) => setRecipe(layer, slot, { mode: e.target.value as AssembleParams['mode'] })}
+          title="This slot's own matching mode. follow the live output : the slot picks each next clip from what the picture shows, now. The others take effect at the next new / vary"
+        >
+          <option value="walk">free walk</option>
+          <option value="trajectory">trajectory</option>
+          <option value="live">follow the live output</option>
+        </select>
+      </div>
+      {live && (
+        <div className="flex min-w-0 items-center gap-1.5">
+          <span className="w-14 shrink-0 font-mono text-[9px] uppercase text-muted">follows</span>
+          <select
+            className="input select-compact min-w-0 flex-1 text-[10px]"
+            value={r.follow ?? 'output'}
+            onChange={(e) => setRecipe(layer, slot, { follow: e.target.value as FollowKind })}
+            title="What it follows : the composited output (it sees itself too), one layer's own picture, the sound coming in (matched against the films' own sound), or a cursor on the map played like a pad"
+          >
+            <option value="output">the output</option>
+            <option value="layer">a layer</option>
+            <option value="sound">the sound</option>
+            <option value="pad">the map, as a pad</option>
+          </select>
+          {r.follow === 'layer' && (
+            <select
+              className="input select-compact w-14 shrink-0 text-[10px]"
+              value={r.followLayer ?? 0}
+              onChange={(e) => setRecipe(layer, slot, { followLayer: Number(e.target.value) })}
+              title="The layer whose picture it follows (its own, after its effects)"
+            >
+              {layerNames.map((n, i) => (
+                <option key={i} value={i} disabled={i === layer}>
+                  {n}
+                </option>
+              ))}
+            </select>
+          )}
+        </div>
+      )}
+      {live && r.follow === 'pad' && <AssemblePad layer={layer} slot={slot} state={state} />}
+      {row(
+        'contrast',
+        r.contrast,
+        (v) => setRecipe(layer, slot, { contrast: v }),
+        r.contrast < 0.12 ? 'morph' : r.contrast > 0.85 ? 'whiplash' : `${Math.round(r.contrast * 100)}%`,
+        '0 = each cut lands on the nearest neighbor (clips melt into each other) · 1 = the farthest (every cut is a slap)'
+      )}
+      {row(
+        'variety',
+        r.variety,
+        (v) => setRecipe(layer, slot, { variety: v }),
+        `${Math.round(r.variety * 100)}%`,
+        '0 always takes the single best match; higher samples loosely among the good ones'
+      )}
+      {row(
+        'cut',
+        tFromCut(r.baseCut),
+        (v) => setRecipe(layer, slot, { baseCut: cutFromT(v) }),
+        fmtCut(r.baseCut),
+        'Base cut length : left = each shot keeps its own length, right = faster cutting (3 s down to 80 ms)'
+      )}
+      <div className="flex min-w-0 items-center gap-1.5">
+        <span className="w-14 shrink-0 font-mono text-[9px] uppercase text-muted">in beats</span>
+        <select
+          className="input select-compact min-w-0 flex-1 text-[10px]"
+          value={r.cutBeats ?? 0}
+          onChange={(e) => setRecipe(layer, slot, { cutBeats: Number(e.target.value) })}
+          title="Cut in beats of the tempo instead of seconds : every cut a whole number of beats, played on the shared beat clock (Ableton Link's while it is on). Off : the cut dial above, in seconds"
+        >
+          <option value={0}>off (seconds)</option>
+          {CUT_BEATS.map((b) => (
+            <option key={b} value={b}>
+              {fmtBeats(b)}
+            </option>
+          ))}
+        </select>
+      </div>
+      <div className="font-mono text-[9px] text-muted">
+        {live
+          ? 'follows the picture : these change the next cut'
+          : 'used by new / vary; set the mode to follow the live output to play them'}
+      </div>
+    </div>
+  )
+}
+
+/** The map cursor, as a small pad : drag it and a live edit following the pad
+ *  cuts toward the shots under it (the assemble tab's map moves it too). */
+function AssemblePad({ layer, slot, state }: { layer: number; slot: 'A' | 'B'; state: SourceSlot }): JSX.Element {
+  const set = useStore((s) => s.setVideoPlayback)
+  const map = useStore((s) => s.assembleMap)
+  const ref = useRef<HTMLDivElement | null>(null)
+  const [x, y] = state.asmPad ?? [0.5, 0.5]
+  const move = (e: React.PointerEvent): void => {
+    const r = ref.current?.getBoundingClientRect()
+    if (!r) return
+    const px = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width))
+    const py = Math.max(0, Math.min(1, (e.clientY - r.top) / r.height))
+    set(layer, slot, { asmPad: [px, py] })
+  }
+  return (
+    <div
+      ref={ref}
+      className="relative h-16 w-full cursor-crosshair overflow-hidden rounded border border-border bg-panel"
+      style={{ touchAction: 'none' }}
+      onPointerDown={(e) => {
+        ;(e.target as HTMLElement).setPointerCapture(e.pointerId)
+        move(e)
+      }}
+      onPointerMove={(e) => {
+        if (e.buttons & 1) move(e)
+      }}
+      title="The map as a pad : each cut goes toward the shots under the cursor (the assemble tab's map is the same pad, bigger)"
+    >
+      {map.slice(0, 2000).map((p, i) => (
+        <span
+          key={i}
+          className="pointer-events-none absolute h-px w-px bg-muted/70"
+          style={{ left: `${p[0] * 100}%`, top: `${p[1] * 100}%` }}
+        />
+      ))}
+      <span
+        className="pointer-events-none absolute h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border border-accent bg-accent/30"
+        style={{ left: `${x * 100}%`, top: `${y * 100}%` }}
+      />
     </div>
   )
 }

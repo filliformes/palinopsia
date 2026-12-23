@@ -34,6 +34,12 @@
 //   /opsia/layer{n}/video[/{A|B}]/in|out               f 0..1 (trim points)
 //   /opsia/layer{n}/video[/{A|B}]/grainsize|grainspray|grainrev|grainjit  f 0..1
 //   /opsia/layer{n}/video[/{A|B}]/grainsync            i index | f 0..1 | s free|1/16|1/8|1/4|1/2
+//   /opsia/layer{n}/assemble[/{A|B}]/new|vary|reroll|next  trigger (bare, or >= 0.5) : a new edit / a sibling / the unlocked cuts again / cut now
+//   /opsia/layer{n}/assemble[/{A|B}]/trigger           >= 0.5 : cut on triggers only;  …/beats f 0 (seconds) | 0.25..16 beats a cut
+//   /opsia/layer{n}/assemble[/{A|B}]/pad x y           f f 0..1 : the map cursor (live, follow pad);  …/follow i | s output|layer|sound|pad;  …/followlayer i 1..
+//   /opsia/layer{n}/assemble[/{A|B}]/mode              i index | f 0..1 | s walk|trajectory|live
+//   /opsia/layer{n}/assemble[/{A|B}]/contrast|variety|cut  f 0..1 : the slot's own recipe
+//   /opsia/layer{n}/assemble[/{A|B}]/play|loop         >= 0.5;  …/speed f 0..1 (log 1/16x..16x)
 //   /opsia/layer{n}/coupling/mode                     i index | f 0..1 | s name
 //   /opsia/layer{n}/coupling/amount|tightness         f 0..1
 //   /opsia/layer{n}/coupling/feature                  i index | s name (level flux transient centroid band pitch noisiness) | f 0..1 (over the first six)
@@ -149,6 +155,10 @@ import { SONIFY_MOD_DESCS } from './engine/modulation'
 import { colorOf, hsvaOf, PART_INDEX, PART_OF_WORD, PART_WORD, withPart } from './engine/colorParts'
 import type { ColorChannel } from '@shared/types'
 import { modTargetKey, useStore } from './store'
+import { cutForSlot, rerollSlot } from './assemble/place'
+import { requestCut } from './assemble/liveMatch'
+import { CUT_BEATS, FOLLOW_KINDS } from '@shared/assemble'
+import { cutFromT, tFromCut } from './assemble/match'
 import { sendOsc, sendOscBatch, type OscArg } from './oscMonitor'
 import { PRESETS_BY_ID, type ShaderPreset } from './shaders/isf/presets'
 import { destsFor } from './oscDests'
@@ -372,6 +382,10 @@ const OSC_AUDIO_FEATURES = ['level', 'flux', 'transient', 'centroid', 'pitch', '
 // slider widened, so a controller's 0..1 and the slider disagreed).
 const VIDEO_DIRECTIONS = ['forward', 'reverse', 'pendulum'] as const
 const VSMIN = 1 / 64
+// an Assemblage's speed : the Inspector's range
+const ASM_SMIN = 1 / 16
+const ASM_SMAX = 16
+const ASM_MODES = ['walk', 'trajectory', 'live'] as const
 const VSMAX = 128
 const GRAIN_SYNCS = ['free', '1/16', '1/8', '1/4', '1/2'] as const
 const GRAIN_SYNC_VALUES = [0, 0.25, 0.5, 1, 2] as const
@@ -542,6 +556,83 @@ function route(address: string, args: Args, host = ''): void {
         if (input === 'unit') { unitOsc(scope, u.id, segs[6], args); return }
         const v = resolveOrPart(u.shaderId, input, segs[6], u.inputs[input], args)
         if (v !== null) st.setFxInput(scope, u.id, input, v)
+        return
+      }
+
+      // An Assemblage : /opsia/layerN/assemble[/{A|B}]/{ctl}. Without an
+      // explicit slot the message lands on the layer's first Assemblage.
+      if (ctl === 'assemble') {
+        const layer = st.composition.layers[li]
+        if (!layer) return
+        let slot: 'A' | 'B' | null
+        let which = segs[4]
+        if (which === 'A' || which === 'B') {
+          slot = which
+          which = segs[5]
+        } else {
+          slot = layer.sourceA?.kind === 'assemble' ? 'A' : layer.sourceB?.kind === 'assemble' ? 'B' : null
+        }
+        if (!slot || !which) return
+        const s = slot === 'A' ? layer.sourceA : layer.sourceB
+        if (s?.kind !== 'assemble') return
+        switch (which) {
+          case 'new':
+          case 'vary':
+            // a trigger : a bare message, or a value >= 0.5 (a button's press, not its release)
+            if (args.length && n < 0.5) return
+            void cutForSlot(li, slot, which === 'vary')
+            return
+          case 'next':
+            // a trigger : cut to the next clip now
+            if (args.length && n < 0.5) return
+            requestCut(li, slot)
+            return
+          case 'trigger': st.setVideoPlayback(li, slot, { asmTriggerOnly: n >= 0.5 }); return
+          case 'pad': {
+            // x y (0..1 each) : the map cursor a live edit following the pad cuts toward
+            const x = Number(args[0]?.value)
+            const y = Number(args[1]?.value)
+            if (!Number.isFinite(x) || !Number.isFinite(y)) return
+            st.setVideoPlayback(li, slot, { asmPad: [clamp01(x), clamp01(y)] })
+            return
+          }
+          case 'follow': {
+            const f = enumFrom(args, FOLLOW_KINDS)
+            if (f) st.setSlotAssembleRecipe(li, slot, { follow: f })
+            return
+          }
+          case 'followlayer':
+            // 1-based, as the layer addresses
+            if (Number.isFinite(n) && n >= 1) st.setSlotAssembleRecipe(li, slot, { followLayer: Math.round(n) - 1 })
+            return
+          case 'beats': {
+            // 0 = off (seconds), else the beats of a cut : the nearest of 0.25 .. 16
+            const v = args.length && Number.isFinite(n) ? n : 0
+            const list = [0, ...CUT_BEATS] as number[]
+            const pick = list.reduce((a, b) => (Math.abs(b - v) < Math.abs(a - v) ? b : a), 0)
+            st.setSlotAssembleRecipe(li, slot, { cutBeats: pick })
+            return
+          }
+          case 'reroll':
+            // the cuts that are not locked, new dice (a trigger, as new / vary)
+            if (args.length && n < 0.5) return
+            void rerollSlot(li, slot)
+            return
+          case 'mode': {
+            const m = enumFrom(args, ASM_MODES)
+            if (m) st.setSlotAssembleRecipe(li, slot, { mode: m })
+            return
+          }
+          case 'contrast': st.setSlotAssembleRecipe(li, slot, { contrast: clamp01(n) }); return
+          case 'variety': st.setSlotAssembleRecipe(li, slot, { variety: clamp01(n) }); return
+          case 'cut': st.setSlotAssembleRecipe(li, slot, { baseCut: cutFromT(clamp01(n)) }); return
+          case 'play': st.setVideoPlayback(li, slot, { videoPlaying: n >= 0.5 }); return
+          case 'loop': st.setVideoPlayback(li, slot, { videoLoop: n >= 0.5 }); return
+          case 'speed':
+            // 0..1 across the Inspector's log range (1/16× .. 16×)
+            st.setVideoPlayback(li, slot, { videoSpeed: ASM_SMIN * Math.pow(ASM_SMAX / ASM_SMIN, clamp01(n)) })
+            return
+        }
         return
       }
 
@@ -1107,6 +1198,7 @@ function route(address: string, args: Args, host = ''): void {
         case 'assemblage': {
           const fv = g as 'collage' | 'assemblage'
           if (fv === 'assemblage' && ctl === 'accent') { V('assemblage', { accent: clamp01(n) }); return }
+          if (fv === 'assemblage' && ctl === 'look') { V('assemblage', { look: clamp01(n) }); return }
           if (fv === 'assemblage' && ctl === 'tape') { V('assemblage', { tape: n >= 0.5 }); return }
           if (ctl === 'on') V(fv, { on: n >= 0.5 })
           else if (ctl === 'gain') V(fv, { gain: clamp01(n) })
@@ -1796,6 +1888,29 @@ function enumerateLeaves(): Leaf[] {
       const gi = Math.max(0, (GRAIN_SYNC_VALUES as readonly number[]).indexOf(s.grainSync ?? 0))
       add(`${p}/grainsync`, 0, 1, gi / (GRAIN_SYNC_VALUES.length - 1), 'Grain BPM sync (index: free·1/16·1/8·1/4·1/2)')
     }
+    // An Assemblage : its transport and its own recipe, while the slot holds one.
+    for (const sl of ['A', 'B'] as const) {
+      const s = sl === 'A' ? l?.sourceA : l?.sourceB
+      if (s?.kind !== 'assemble') continue
+      const p = `/opsia/layer${n}/assemble/${sl}`
+      const r = s.asmRecipe
+      add(`${p}/new`, 0, 1, 0, 'A new edit from the corpus with this slot\'s recipe (trigger)', false)
+      add(`${p}/vary`, 0, 1, 0, 'This edit\'s recipe, new dice (trigger)', false)
+      add(`${p}/reroll`, 0, 1, 0, 'Re-roll every cut that is not locked (trigger)', false)
+      add(`${p}/next`, 0, 1, 0, 'Cut to the next clip now (trigger)', false)
+      add(`${p}/trigger`, 0, 1, s.asmTriggerOnly ? 1 : 0, 'Cut on triggers only (>= 0.5) : each clip plays on until …/next')
+      add(`${p}/beats`, 0, 16, r?.cutBeats ?? 0, 'Cut in beats : 0 = off (seconds), else 0.25 0.5 1 2 4 8 16 beats a cut')
+      addI(`${p}/follow`, 0, 3, Math.max(0, FOLLOW_KINDS.indexOf(r?.follow ?? 'output')), 'What live mode follows : 0 the output · 1 a layer · 2 the sound · 3 the map as a pad')
+      addI(`${p}/followlayer`, 1, 8, (r?.followLayer ?? 0) + 1, 'The layer it follows (follow 1 : a layer), 1-based')
+      addI(`${p}/mode`, 0, 2, Math.max(0, ASM_MODES.indexOf(r?.mode ?? 'walk')), 'The slot\'s matching mode : 0 free walk · 1 trajectory · 2 follow the live output')
+      add(`${p}/contrast`, 0, 1, r?.contrast ?? 0.25, 'Similar (0, clips melt) ↔ contrast (1, every cut a slap) : the next cut in live mode, the next new / vary')
+      add(`${p}/variety`, 0, 1, r?.variety ?? 0.3, 'Variety : 0 the single best match, higher looser')
+      add(`${p}/cut`, 0, 1, tFromCut(r?.baseCut ?? 0), 'Base cut length : 0 natural (each shot its own), then 3 s down to 80 ms (log)')
+      add(`${p}/play`, 0, 1, (s.videoPlaying ?? true) ? 1 : 0, 'Play (>= 0.5) / pause')
+      add(`${p}/loop`, 0, 1, (s.videoLoop ?? true) ? 1 : 0, 'Loop the edit (>= 0.5)')
+      const sp = Math.max(ASM_SMIN, Math.min(ASM_SMAX, s.videoSpeed ?? 1))
+      add(`${p}/speed`, 0, 1, Math.log(sp / ASM_SMIN) / Math.log(ASM_SMAX / ASM_SMIN), 'Speed over the whole edit (0..1 log across 1/16×..16×)')
+    }
   }
   for (let k = 1; k <= st.composition.metaKnobs.length; k++) {
     const knob = st.composition.metaKnobs[k - 1]
@@ -1913,6 +2028,7 @@ function enumerateLeaves(): Leaf[] {
     add('/opsia/sonify/assemblage/lpslope', 0, 1, as.lpSlope === 12 ? 0 : 1, 'Assemblage : the low-pass slope, 12 or 24 dB/oct (int 12 / 24, or >= 0.5 = 24)')
     add('/opsia/sonify/assemblage/width', 0, 1, as.width, 'Assemblage stereo width (pan by the clip’s place on the map)')
     add('/opsia/sonify/assemblage/accent', 0, 1, as.accent ?? 0.4, 'Assemblage cut accent (a strike of the resonators at every cut)')
+    add('/opsia/sonify/assemblage/look', 0, 1, as.look ?? 0, 'How much the shot on screen shapes the Assemblage voice\'s tone (detail, grain, motion)')
     add('/opsia/sonify/assemblage/tape', 0, 1, as.tape === false ? 0 : 1, 'Assemblage pitch : tape (>= 0.5, speed changes the pitch) or keep')
     add('/opsia/sonify/assemblage/bank', 0, 1, as.bank ?? 0, 'Assemblage ring bank wet (0 = the plain voice)')
     add('/opsia/sonify/assemblage/decay', 0, 1, as.decay ?? 0.5, 'Assemblage ring bank decay (12 ms .. 10 s)')

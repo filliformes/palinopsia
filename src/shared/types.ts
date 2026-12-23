@@ -98,6 +98,17 @@ export interface SourceSlot extends ShaderInstance {
   // so an assemblage travels with sessions and scenes and can be played back
   // from the source files alone — no corpus re-analysis needed.
   edl?: import('./assemble').AssembleClip[]
+  // For kind:'assemble' : the slot's own RECIPE (the edit's, then edited in
+  // the Inspector). Live mode matches with it, new / vary cut with it, so two
+  // layers can follow the picture each their own way. Absent in sessions made
+  // before 1.3.8 : the edit's recipe in the bank, else the assemble tab's.
+  asmRecipe?: import('./assemble').AssembleParams
+  // An Assemblage that cuts only on triggers (the Inspector's cut button, OSC
+  // …/next, a modulator on `next`) : each clip plays on past its length.
+  asmTriggerOnly?: boolean
+  // The cursor on the corpus map (0..1 each) a live Assemblage following the
+  // pad cuts toward (the tab's map, OSC …/pad, the padX / padY targets).
+  asmPad?: [number, number]
   // For kind:'video' : transport (all optional; engine applies defaults).
   videoPlaying?: boolean // default true
   videoSpeed?: number // 1/28..128, default 1 (× layer speed × global speed)
@@ -1946,9 +1957,12 @@ export interface ExposedApi {
   ) => () => void
   // Assemble : pick a corpus folder, then sweep it into a descriptor point cloud.
   assemblePickFolder: () => Promise<string | null>
+  // The edit bank, in a file of its own (null : no file yet)
+  assembleBankRead: () => Promise<import('./assemble').Assemblage[] | null>
+  assembleBankWrite: (list: import('./assemble').Assemblage[]) => Promise<boolean>
   assembleAnalyze: (
     folder: string,
-    opts?: { minUnit?: number; maxUnit?: number; sensitivity?: number }
+    opts?: { minUnit?: number; maxUnit?: number; sensitivity?: number; recursive?: boolean; cacheOnly?: boolean }
   ) => Promise<{ ok: boolean; corpus?: import('./assemble').AssembleCorpus; error?: string }>
   onAssembleProgress: (
     cb: (p: import('./assemble').AnalyzeProgress) => void

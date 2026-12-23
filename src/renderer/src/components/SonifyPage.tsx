@@ -2101,6 +2101,7 @@ export function SonifyPage({
                   <Slider label="resonance" value={cfg.assemblage.reso} min={0} max={1} neutral={0.5} onChange={(v) => pv('assemblage', { reso: v })} mod={chip('asmReso')} title="0 = the plain films · 1 = only the tuned resonances" />
                   <Slider label="ring" value={cfg.assemblage.ring} min={0} max={1} neutral={0.5} onChange={(v) => pv('assemblage', { ring: v })} mod={chip('asmRing')} title="How sharply each cut's resonator rings : a broad color → a pitched, singing tone" />
                   <Slider label="harmonics" value={cfg.assemblage.bright} min={0} max={1} neutral={0.5} onChange={(v) => pv('assemblage', { bright: v })} title="How much the 2nd and 3rd harmonics ring with each note" />
+                  <Slider label="the shot's look" value={cfg.assemblage.look ?? 0} min={0} max={1} neutral={0} onChange={(v) => pv('assemblage', { look: v })} title="How much the shot on screen shapes the tone, from how it looks in the corpus : a crisp shot rings with more harmonics, a grainy one broader, a moving one strikes harder at its cut (0 = the sliders alone)" />
                   <Slider label="cut accent" value={cfg.assemblage.accent ?? 0.4} min={0} max={1} neutral={0} onChange={(v) => pv('assemblage', { accent: v })} mod={chip('asmAccent')} title="A strike of the resonators at every cut : the note of the new clip rings out, so the edit's rhythm is heard even over a quiet clip (0 = none; needs some resonance)" />
                   <Row label="pitch">
                     <button

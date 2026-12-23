@@ -1369,6 +1369,11 @@ export class ISFLayer {
     if (as) {
       if (name === 'position') as.setPosMod(v);
       else if (name === 'speed') as.setSpeedMod(v);
+      // the recipe : read by the live matcher at each cut
+      else if (name === 'contrast' || name === 'variety' || name === 'cut' || name === 'padX' || name === 'padY') as.setRecipeMod(name, v);
+      // a trigger : a rise through 0.5 cuts to the next clip now
+      else if (name === 'next') as.nextMod(v);
+      else if (name === 'freeze') as.freezeMod(v);
       return;
     }
     const au = slot === 'A' ? this.audioA : this.audioB;
@@ -3550,6 +3555,21 @@ export class Compositor {
     return got ? { grid: got.grid, size: got.w } : null;
   }
 
+  /** One layer's post-FX picture as a small grid (Assemble's live mode
+   *  following a layer). Asynchronous like visionSample : this frame queued,
+   *  a frame or two ago returned (null until one lands). */
+  private layerReads = new Map<number, GridReadback>();
+  layerSample(layer: number, size: number): { grid: Uint8Array; size: number } | null {
+    const src = this.layers[layer]?.texture() ?? null;
+    if (!src) return null;
+    this.sideReading.add(layer); // a muted layer still renders for it
+    let rb = this.layerReads.get(layer);
+    if (!rb) { rb = new GridReadback(this.gl); this.layerReads.set(layer, rb); }
+    rb.kick(size, size, src, this.copyProg, this.uCTex, this.vao, !this.paintingClock);
+    const got = rb.takeLatest();
+    return got ? { grid: got.grid, size: got.w } : null;
+  }
+
   // ── Sonify tap readback : a 96×96 downsample of the presented frame OR one
   //    layer's post-FX image per tap, read by the sonification engine at ~30Hz.
   //    Same pattern as visionSample : queue this frame, hand back the one that
@@ -4087,6 +4107,7 @@ export class Compositor {
       L.setCapture('A', wantCapA, l.sourceA.mediaName);
       L.setHive('A', wantHiveA);
       L.setAssemble('A', wantAsmA, l.sourceA.edl, l.sourceA.videoLoop ?? true, l.sourceA.mediaPath ?? null);
+      if (wantAsmA) L.assemble('A')?.setTriggerOnly(!!l.sourceA.asmTriggerOnly);
       L.setText('A', isTextA
         ? { text: l.sourceA.text ?? 'OPSIA', inputs: l.sourceA.inputs, sidechain: l.sourceA.sidechain ?? null }
         : null);
@@ -4110,6 +4131,7 @@ export class Compositor {
       L.setCapture('B', wantCapB, l.sourceB?.mediaName);
       L.setHive('B', wantHiveB);
       L.setAssemble('B', wantAsmB, l.sourceB?.edl, l.sourceB?.videoLoop ?? true, l.sourceB?.mediaPath ?? null);
+      if (wantAsmB) L.assemble('B')?.setTriggerOnly(!!l.sourceB?.asmTriggerOnly);
       L.setText('B', isTextB && l.sourceB
         ? { text: l.sourceB.text ?? 'OPSIA', inputs: l.sourceB.inputs, sidechain: l.sourceB.sidechain ?? null }
         : null);
@@ -5152,6 +5174,8 @@ export class Compositor {
     this.captures.clear();
     // Readback rings hold fences : drop them before the context goes.
     this.visionRead?.dispose(); this.visionRead = null;
+    for (const rb of this.layerReads.values()) rb.dispose();
+    this.layerReads.clear();
     this.depthRead?.dispose(); this.depthRead = null;
     this.lightRead?.dispose(); this.lightRead = null;
     this.markRead?.dispose(); this.markRead = null;

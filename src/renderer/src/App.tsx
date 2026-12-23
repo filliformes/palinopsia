@@ -49,6 +49,7 @@ import { SearchEverything, toggleSearch } from './components/SearchEverything'
 import { onCaptureError } from './engine/CaptureSource'
 import { personStatus } from './engine/personMask'
 import { syncLiveMatchers } from './assemble/liveMatch'
+import { loadCorpusAtLaunch } from './assemble/corpus'
 import { GRID } from '@shared/assemble'
 import { tickSequencer } from './engine/sequencer'
 import { tickSonifySeq } from './audio/soniSeq'
@@ -101,7 +102,7 @@ import { AgentBadge, McpSection } from './components/McpSection'
 import { InputDot, monStats } from './components/AudioMonitor'
 import { initAgent } from './mcp/agent'
 import { registerOutputCanvas } from './engine/outputCanvas'
-import { placeAssemblage, unitPlace } from './assemble/place'
+import { placeAssemblage, unitLook, unitPlace } from './assemble/place'
 import { markUserShadersReady, registerUserShader, takeShaderReloads, userShadersReady } from './shaders/userShaders'
 import { SourceEditor } from './components/SourceEditor'
 import { applyResolume } from './resolume'
@@ -239,6 +240,7 @@ let lightsFaulted = false // the lights' tick threw once : logged once
 
 // Sonify's Assemblage voice : a clip's place on the Assemble map (its note, its pan)
 sonifyEngine.setUnitPlace(unitPlace)
+sonifyEngine.setUnitLook(unitLook)
 
 // An audio modulator listening to a slot's clip reads its file and its playhead
 // here : the playhead the engine publishes each frame, the ORIGINAL file (a
@@ -387,6 +389,9 @@ export default function App(): JSX.Element {
     registerShowPanels(() => setBigPreview(false))
     return () => registerShowPanels(null)
   }, [])
+  // the last Assemble folder's corpus, from the cache, a few seconds after
+  // launch : an Assemblage on a layer can be varied without opening the tab
+  useEffect(() => loadCorpusAtLaunch(), [])
   const previewRef = useRef<HTMLDivElement | null>(null)
   usePictureToastDock(previewRef)
   useSliderLens()

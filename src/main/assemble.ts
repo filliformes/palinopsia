@@ -19,9 +19,10 @@ import { createHash } from 'crypto'
 import {
   existsSync, mkdirSync, readdirSync, readFileSync, renameSync, statSync, unlinkSync, writeFileSync
 } from 'fs'
-import { join } from 'path'
+import { join, relative } from 'path'
 import {
   aggregate,
+  aggregateSound,
   ANALYSIS_FPS,
   corpusStats,
   frameDiff,
@@ -30,33 +31,49 @@ import {
   THUMB,
   type AssembleClip,
   type AssembleCorpus,
+  type AnalyzeProgress,
   type AssembleUnit,
-  type FrameStats
+  type FrameStats,
+  type SoundFrames
 } from '@shared/assemble'
-import { children, convertToCache, probe, resolveFfmpeg } from './videoConvert'
+import { soundFrames } from './assembleSound'
+import { children, convertToCache, isConverted, probe, resolveFfmpeg } from './videoConvert'
 import { lastDir, rememberDir } from './lastDir'
 
 // Bump when the descriptor set or segmentation changes : old caches are then
 // ignored rather than silently mixing incompatible vectors into one corpus.
 // v2 : VIVO warmness + saturation dispersion + signed drift axes, and per-unit
 // head/tail vectors for Schödl's successor-based join cost.
-const CACHE_VERSION = 2
+// v3 : the four sound axes (loudness, sound brightness / change / hits).
+const CACHE_VERSION = 3
 
 const VIDEO_EXTS = /\.(mp4|m4v|mov|dxv|webm|mkv|avi|mpg|mpeg|mxf|m2v)$/i
 const FRAME_BYTES = GRID * GRID * 3
 // Keep roughly one thumbnail per second of footage.
 const THUMB_STRIDE = ANALYSIS_FPS
-// Per-file ceiling for the analysis pass : a stalled ffmpeg is killed, that
-// file is skipped, and the sweep carries on.
-const ANALYZE_TIMEOUT_MS = 5 * 60_000
+// A STALLED analysis pass is killed (that file is skipped, the sweep carries
+// on) : no frame from ffmpeg for this long. This was a ceiling on the whole
+// file (5 minutes), which dropped a long archive that was still decoding
+// fine; a stall watchdog keeps the protection without a limit on length.
+const ANALYZE_STALL_MS = 90_000
+// How deep `include subfolders` goes, so a folder of archives sorted into
+// years / reels is read whole but a link loop can't run away.
+const MAX_DEPTH = 6
 
 export interface AnalyzeOptions {
   minUnit: number // shortest kept segment, seconds
   maxUnit: number // longest kept segment — longer ones subdivide (grid fallback)
   sensitivity: number // 0..1 cut-detection eagerness
+  // Read the folder's subfolders too (not part of the cache key : a file's
+  // analysis does not depend on how it was found).
+  recursive?: boolean
+  // Read only what the cache already holds (the read at launch) : a file never
+  // analysed, or one that would need converting first, is counted in
+  // `corpus.unread` and waits for the tab's ↻, so launch costs no heavy work.
+  cacheOnly?: boolean
 }
 
-export const DEFAULT_ANALYZE: AnalyzeOptions = { minUnit: 0.4, maxUnit: 5, sensitivity: 0.5 }
+export const DEFAULT_ANALYZE: AnalyzeOptions = { minUnit: 0.4, maxUnit: 5, sensitivity: 0.5, recursive: false }
 
 function cacheDir(): string {
   const dir = join(app.getPath('userData'), 'assemble-cache')
@@ -80,7 +97,13 @@ function cacheKey(src: string, opts: AnalyzeOptions): string {
  * frameStats() writes into the one it's given and the next frame needs the
  * previous one intact to difference against.
  */
-function stripStats(path: string): Promise<{ frames: FrameStats[]; diffs: number[]; thumbs: Uint8Array[] }> {
+function stripStats(
+  path: string,
+  // ~frames to expect (the file's length x ANALYSIS_FPS; 0 = unknown) and a
+  // callback for the share done, so a long film shows its own progress
+  expect = 0,
+  onFrac?: (f: number) => void
+): Promise<{ frames: FrameStats[]; diffs: number[]; thumbs: Uint8Array[] }> {
   return new Promise((resolve, reject) => {
     const bin = resolveFfmpeg()
     if (!bin) return reject(new Error('ffmpeg not found'))
@@ -117,8 +140,10 @@ function stripStats(path: string): Promise<{ frames: FrameStats[]; diffs: number
     let have = 0
     const buf = Buffer.allocUnsafe(FRAME_BYTES)
     let err = ''
+    let lastFrac = 0
 
     child.stdout.on('data', (chunk: Buffer) => {
+      arm()
       let off = 0
       while (off < chunk.length) {
         const need = FRAME_BYTES - have
@@ -138,6 +163,13 @@ function stripStats(path: string): Promise<{ frames: FrameStats[]; diffs: number
         grayB = t
         frames.push(st)
         if (frames.length % THUMB_STRIDE === 1) thumbs.push(downsampleThumb(rgb))
+        if (onFrac && expect > 0) {
+          const f = Math.min(1, frames.length / expect)
+          if (f - lastFrac >= 0.01) {
+            lastFrac = f
+            onFrac(f)
+          }
+        }
       }
     })
     child.stderr.on('data', (d: Buffer) => {
@@ -151,21 +183,30 @@ function stripStats(path: string): Promise<{ frames: FrameStats[]; diffs: number
     // Without this, one ffmpeg stalling on a corrupt or network-mounted file
     // hangs analyzeFolder's sequential await forever — no progress, no way out
     // but quitting the app.
-    const guard = setTimeout(() => {
-      try {
-        child.kill()
-      } catch {
-        /* already gone */
-      }
-    }, ANALYZE_TIMEOUT_MS)
+    // Re-armed by every chunk of frames, so only silence kills it.
+    let guard: ReturnType<typeof setTimeout> | null = null
+    let stalled = false
+    const arm = (): void => {
+      if (guard) clearTimeout(guard)
+      guard = setTimeout(() => {
+        stalled = true
+        try {
+          child.kill()
+        } catch {
+          /* already gone */
+        }
+      }, ANALYZE_STALL_MS)
+    }
+    arm()
     child.on('error', (e) => {
-      clearTimeout(guard)
+      if (guard) clearTimeout(guard)
       children.delete(child)
       reject(e)
     })
     child.on('close', () => {
-      clearTimeout(guard)
+      if (guard) clearTimeout(guard)
       children.delete(child)
+      if (stalled) return reject(new Error(`ffmpeg stopped sending frames for ${ANALYZE_STALL_MS / 1000} s`))
       if (frames.length === 0) return reject(new Error(err.split('\n').slice(-4).join(' ').trim() || 'no frames'))
       resolve({ frames, diffs, thumbs })
     })
@@ -228,8 +269,25 @@ function detectCuts(diffs: number[], sensitivity: number): number[] {
   return cuts
 }
 
-function analyzeFile(path: string, fileName: string, opts: AnalyzeOptions): Promise<AssembleUnit[]> {
-  return stripStats(path).then(({ frames, diffs, thumbs }) => {
+/**
+ * `path` is the file the picture is read from (a converted copy when the codec
+ * needs one), `soundPath` the ORIGINAL : a converted copy carries no sound.
+ * `durationSec` (0 = unknown) sizes the progress of a long file.
+ */
+async function analyzeFile(
+  path: string,
+  fileName: string,
+  opts: AnalyzeOptions,
+  soundPath: string = path,
+  durationSec = 0,
+  onFrac?: (f: number) => void
+): Promise<AssembleUnit[]> {
+  // the picture is 90 % of the work, the sound pass the rest
+  const strip = await stripStats(path, durationSec * ANALYSIS_FPS, onFrac ? (f) => onFrac(f * 0.9) : undefined)
+  const snd: SoundFrames | null = await soundFrames(soundPath)
+  onFrac?.(1)
+  return ((): AssembleUnit[] => {
+    const { frames, diffs, thumbs } = strip
     const dt = 1 / ANALYSIS_FPS
     const cuts = detectCuts(diffs, opts.sensitivity)
     // Segment boundaries in FRAME indices, always closed at both ends.
@@ -268,9 +326,9 @@ function analyzeFile(path: string, fileName: string, opts: AnalyzeOptions): Prom
           start: fa * dt,
           dur: (fb - fa) * dt,
           fileDur: frames.length * dt,
-          desc: aggregate(slice, dslice),
-          head: aggregate(frames.slice(fa, hEnd), diffs.slice(fa, Math.max(fa, hEnd - 1))),
-          tail: aggregate(frames.slice(tStart, fb), diffs.slice(tStart, Math.max(tStart, fb - 1))),
+          desc: aggregateSound(aggregate(slice, dslice), snd, fa, fb),
+          head: aggregateSound(aggregate(frames.slice(fa, hEnd), diffs.slice(fa, Math.max(fa, hEnd - 1))), snd, fa, hEnd),
+          tail: aggregateSound(aggregate(frames.slice(tStart, fb), diffs.slice(tStart, Math.max(tStart, fb - 1))), snd, tStart, fb),
           thumb: Buffer.from(
             thumbs[Math.max(0, Math.min((mid / THUMB_STRIDE) | 0, thumbs.length - 1))] ??
               new Uint8Array(THUMB * THUMB * 3)
@@ -279,7 +337,30 @@ function analyzeFile(path: string, fileName: string, opts: AnalyzeOptions): Prom
       }
     }
     return units
-  })
+  })()
+}
+
+/** The video files of `folder`, by their path relative to it (sorted), with
+ *  its subfolders when `recursive` : hidden folders and links to folders are
+ *  left out, and it goes no deeper than MAX_DEPTH. */
+function listVideos(folder: string, recursive: boolean): string[] {
+  const out: string[] = []
+  const walk = (dir: string, depth: number): void => {
+    const ents = readdirSync(dir, { withFileTypes: true })
+    for (const e of ents) {
+      const full = join(dir, e.name)
+      if (e.isFile() && VIDEO_EXTS.test(e.name)) out.push(relative(folder, full))
+      else if (recursive && depth < MAX_DEPTH && e.isDirectory() && !e.name.startsWith('.')) {
+        try {
+          walk(full, depth + 1)
+        } catch {
+          /* an unreadable subfolder is left out, the rest is read */
+        }
+      }
+    }
+  }
+  walk(folder, 0)
+  return out.sort()
 }
 
 const cacheKeySafe = (p: string): string => createHash('sha1').update(p).digest('hex').slice(0, 10)
@@ -288,21 +369,23 @@ const cacheKeySafe = (p: string): string => createHash('sha1').update(p).digest(
 export async function analyzeFolder(
   folder: string,
   opts: AnalyzeOptions,
-  onProgress: (p: { file: string; index: number; total: number; units: number; done: boolean }) => void
+  onProgress: (p: AnalyzeProgress) => void
 ): Promise<AssembleCorpus> {
   let names: string[] = []
   try {
-    names = readdirSync(folder).filter((f) => VIDEO_EXTS.test(f)).sort()
+    names = listVideos(folder, !!opts.recursive)
   } catch (e) {
     throw new Error(`cannot read folder : ${(e as Error).message}`)
   }
   const units: AssembleUnit[] = []
+  const skipped: Array<{ file: string; why: string }> = []
   let files = 0
+  let unread = 0
 
   for (let i = 0; i < names.length; i++) {
     const name = names[i]
     const path = join(folder, name)
-    onProgress({ file: name, index: i, total: names.length, units: units.length, done: false })
+    onProgress({ file: name, index: i, total: names.length, units: units.length, done: false, frac: 0 })
     try {
       // Playback runs through Chromium <video>, which cannot decode DXV / HAP /
       // ProRes / DNxHD / MPEG-2… — exactly the codecs a VJ folder is full of.
@@ -313,8 +396,17 @@ export async function analyzeFolder(
       // that every pipeline can decode. Cached per source file : the transcode
       // happens once, ever.
       let playPath = path
+      if (opts.cacheOnly && !existsSync(join(cacheDir(), `${cacheKey(path, opts)}.json`))) {
+        unread++
+        continue
+      }
       const pr = await probe(path)
+      if (pr.ffmpegAvailable && !pr.ok) throw new Error('no video stream ffmpeg can read')
       if (pr.needsConvert && pr.ffmpegAvailable) {
+        if (opts.cacheOnly && !isConverted(path)) {
+          unread++
+          continue
+        }
         const conv = await convertToCache(path, (pct) => {
           // convertToCache reports a 0..1 fraction.
           onProgress({
@@ -347,7 +439,15 @@ export async function analyzeFolder(
       if (!mine) {
         // each unit keeps its ORIGINAL too : a session's media make the converted
         // copy again from it, and collect it, on another computer
-        mine = (await analyzeFile(playPath, name, opts)).map((u) => ({ ...u, src: path }))
+        let lastSent = 0
+        mine = (
+          await analyzeFile(playPath, name, opts, path, pr.durationSec || 0, (f) => {
+            const now = Date.now()
+            if (now - lastSent < 200 && f < 1) return
+            lastSent = now
+            onProgress({ file: name, index: i, total: names.length, units: units.length, done: false, frac: f })
+          })
+        ).map((u) => ({ ...u, src: path }))
         try {
           writeFileSync(cf, JSON.stringify(mine))
         } catch {
@@ -357,14 +457,19 @@ export async function analyzeFolder(
       units.push(...mine)
       files++
     } catch (e) {
-      // One unreadable file must not abandon the sweep.
+      // One unreadable file must not abandon the sweep; the tab lists it.
       console.warn(`[assemble] skipped ${name}:`, (e as Error).message)
+      skipped.push({ file: name, why: (e as Error).message })
     }
   }
 
   const { mean, std } = corpusStats(units)
   onProgress({ file: '', index: names.length, total: names.length, units: units.length, done: true })
-  return { folder, units, mean, std, files, analyzedAt: Date.now() }
+  return {
+    folder, units, mean, std, files, analyzedAt: Date.now(),
+    ...(skipped.length ? { skipped } : {}),
+    ...(unread ? { unread } : {})
+  }
 }
 
 // ── Export : render an edit to a real file ───────────────────────────────
@@ -546,7 +651,36 @@ function recordedFolder(): string {
   return outputFolder()
 }
 
+// The edit bank (the assemble tab's saved edits), kept in a file of its own in
+// userData rather than the window's localStorage : no quota, and it survives a
+// cleared browser profile. Written whole (it is small : edit lists), through a
+// temp file and a rename, so a crash mid-write never leaves half a bank.
+const bankFile = (): string => join(app.getPath('userData'), 'assemble-edits.json')
+function readBank(): unknown[] | null {
+  try {
+    const j = JSON.parse(readFileSync(bankFile(), 'utf8')) as unknown
+    return Array.isArray(j) ? j : null
+  } catch {
+    return null // no file yet (or unreadable) : the renderer keeps what it has
+  }
+}
+function writeBank(list: unknown): boolean {
+  if (!Array.isArray(list)) return false
+  const f = bankFile()
+  const tmp = `${f}.tmp`
+  try {
+    writeFileSync(tmp, JSON.stringify(list))
+    renameSync(tmp, f)
+    return true
+  } catch (e) {
+    console.warn('[assemble] could not write the edit bank', (e as Error).message)
+    return false
+  }
+}
+
 export function registerAssemble(): void {
+  ipcMain.handle('assemble:bankRead', () => readBank())
+  ipcMain.handle('assemble:bankWrite', (_e, list: unknown) => writeBank(list))
   ipcMain.handle('assemble:pickFolder', async () => {
     const r = await dialog.showOpenDialog({
       title: 'Choose a video folder to analyse',

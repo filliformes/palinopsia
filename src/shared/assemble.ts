@@ -41,7 +41,13 @@ export const DESCRIPTORS = [
   'burst', // variance of motion across the unit               steady ↔ bursty
   'flicker', // global luminance oscillation                   stable ↔ strobing
   'driftX', // signed horizontal drift of the bright mass      left ← → right
-  'driftY' // signed vertical drift of the bright mass         up ← → down
+  'driftY', // signed vertical drift of the bright mass         up ← → down
+  // ── below : the film's own SOUND (read from the original file, which keeps
+  // its audio; a converted copy has none). Silent or soundless films read 0. ──
+  'loudness', // mean RMS level, -60..0 dBFS                       quiet ↔ loud
+  'soundBright', // energy-weighted spectral centroid (log Hz)     dull ↔ bright
+  'soundChange', // mean positive spectral flux                    steady ↔ changing
+  'soundHits' // onsets per second                                 smooth ↔ percussive
 ] as const
 
 export type DescriptorName = (typeof DESCRIPTORS)[number]
@@ -50,6 +56,13 @@ export const DESC_N = DESCRIPTORS.length
 /** The eight axes the live vision bus can supply (a prefix of DESCRIPTORS —
  *  the ordering above is chosen so this is simply the first LIVE_DESC_N). */
 export const LIVE_DESC_N = 8
+
+/** The picture's axes (everything before the sound ones). The map is drawn
+ *  from these alone, so adding the sound axes left every corpus map where it
+ *  was, and Sonify's Assemblage voice (which places clips by the map) too. */
+export const VISUAL_DESC_N = 18
+/** The sound axes : DESCRIPTORS[VISUAL_DESC_N ..]. */
+export const SOUND_DESC_N = DESC_N - VISUAL_DESC_N
 
 /** Human labels for the weight sliders. */
 export const DESC_LABELS: Record<DescriptorName, string> = {
@@ -70,7 +83,11 @@ export const DESC_LABELS: Record<DescriptorName, string> = {
   burst: 'burstiness',
   flicker: 'flicker',
   driftX: 'drift ↔',
-  driftY: 'drift ↕'
+  driftY: 'drift ↕',
+  loudness: 'loudness',
+  soundBright: 'sound brightness',
+  soundChange: 'sound change',
+  soundHits: 'sound hits'
 }
 
 /** One analysed segment of one file : the atom the editor assembles. */
@@ -114,7 +131,35 @@ export interface AssembleClip {
   inSec: number
   durSec: number
   speed: number
+  // Kept when the edit is re-rolled (the Inspector's timeline : click a cut).
+  locked?: boolean
+  // How this clip comes IN (absent : a hard cut) : a dissolve or a glitch
+  // from the clip before, over `joinSec` screen seconds ending at the cut.
+  join?: JoinKind
+  joinSec?: number
+  // How it plays INSIDE its shot (absent : straight through) : held on a frame
+  // after its first third, there and back (the way back stepped frame by
+  // frame : Chromium plays no negative rate), or a stutter of its opening.
+  play?: InsideKind
+  // Its length in BEATS, when the recipe cuts in beats : the player then cuts
+  // on the shared beat clock (Ableton Link's while it is on), whatever the
+  // tempo has become since.
+  beats?: number
 }
+
+/** How a clip plays inside its shot, other than straight through. */
+export type InsideKind = 'freeze' | 'bounce' | 'stutter'
+/** The recipe's choice : none (the default), one of them, or a mix. */
+export type InsideMode = 'none' | InsideKind | 'mixed'
+export const INSIDE_MODES: InsideMode[] = ['none', 'freeze', 'bounce', 'stutter', 'mixed']
+
+/** A join between two clips, other than the hard cut. */
+export type JoinKind = 'dissolve' | 'glitch'
+/** The recipe's join : every cut hard (the default), all dissolves, all
+ *  glitches, or chosen by the join's own distance (near shots melt, far ones
+ *  glitch, the rest cut). */
+export type JoinMode = 'cut' | 'dissolve' | 'glitch' | 'distance'
+export const JOIN_MODES: JoinMode[] = ['cut', 'dissolve', 'glitch', 'distance']
 
 /** A clip's (or a unit's) ORIGINAL file : `file` itself when it has the
  *  original's name, else the corpus folder + the name (a converted copy lives
@@ -157,6 +202,27 @@ export const CURVE_SHAPES: CurveShape[] = [
   'random'
 ]
 
+/** What live mode follows. */
+export type FollowKind = 'output' | 'layer' | 'sound' | 'pad'
+export const FOLLOW_KINDS: FollowKind[] = ['output', 'layer', 'sound', 'pad']
+
+/** A trajectory's shape on the map. */
+export type TrajShapeA = 'line' | 'drawn' | 'circle'
+export const TRAJ_SHAPES_A: TrajShapeA[] = ['line', 'drawn', 'circle']
+export const TRAJ_PATH_MAX = 64
+
+/** The beat values the tab offers for a cut in beats. */
+export const CUT_BEATS = [0.25, 0.5, 1, 2, 4, 8, 16] as const
+export const fmtBeats = (b: number): string => (b < 1 ? `1/${Math.round(1 / b)} beat` : b >= 4 && b % 4 === 0 ? `${b / 4} bar${b === 4 ? '' : 's'}` : `${b} beat${b === 1 ? '' : 's'}`)
+
+/** A form string as the generator reads it : A to D only, at most 8 letters
+ *  ('' : no form). Spaces, dashes and other letters are dropped. */
+export function cleanForm(f: string | undefined): string {
+  return (f ?? '').toUpperCase().replace(/[^A-D]/g, '').slice(0, 8)
+}
+/** Forms offered in the tab (any other can be typed). */
+export const FORM_PRESETS = ['', 'ABA', 'AABA', 'ABAB', 'ABACA', 'ABCBA', 'AAB', 'ABCD'] as const
+
 /** How the next clip is chosen. */
 export type MatchMode = 'walk' | 'trajectory' | 'live'
 
@@ -180,6 +246,34 @@ export interface AssembleParams {
   spdAmount: number
   trajFrom: [number, number] // trajectory endpoints, in map (PCA) space 0..1
   trajTo: [number, number]
+  // The trajectory's shape (absent : 'line', A → B as before). 'drawn' follows
+  // `trajPath`; 'circle' goes round the circle whose diameter is A–B, from A.
+  trajShape?: TrajShapeA
+  trajPath?: number[] // drawn : x, y pairs in map space, up to TRAJ_PATH_MAX points
+  trajCycles?: number // how many times the edit travels the shape (absent : 1)
+  trajBack?: boolean // there and back : every other cycle walked backwards
+  // Cut in BEATS (absent or 0 : seconds, the CUT dial) : the base cut is this
+  // many beats of the tempo, and every cut a whole number of beats (or of the
+  // base, under a beat).
+  cutBeats?: number
+  // FORM : the edit as sections, a letter each ('ABA', 'AABA', 'ABACA'…; up
+  // to 8, A to D; absent or one letter : a plain walk). A letter met again
+  // plays its first section again, `formVary` of its cuts made anew (0 = the
+  // same cuts, a true refrain).
+  form?: string
+  formVary?: number
+  // LIVE mode follows (absent : 'output', the composited picture) : one layer
+  // (`followLayer`, 0-based; its own post-FX picture), the sound coming in
+  // (matched against the films' own sound), or a cursor on the map (the slot's
+  // `asmPad`, playable like a pad).
+  follow?: FollowKind
+  followLayer?: number
+  // INSIDE THE SHOT : how a share (`insideAmt`, 0..1) of the clips play (absent : none).
+  inside?: InsideMode
+  insideAmt?: number
+  // JOINS : how clips meet (absent : 'cut', as before), over `joinLen` s.
+  join?: JoinMode
+  joinLen?: number
   noRepeat: number // how many recent units are excluded from candidacy
   variety: number // 0 = always the best match, 1 = loose sampling
 }
@@ -208,7 +302,9 @@ export function defaultAssembleParams(): AssembleParams {
           ? 0.6
           : d === 'centroidX' || d === 'centroidY'
             ? 0.2
-            : 0.35
+            : (DESCRIPTORS as readonly string[]).indexOf(d) >= VISUAL_DESC_N
+              ? 0 // the sound axes start silent : a recipe matches on the picture until you raise them
+              : 0.35
     ),
     duration: 60,
     loop: true,
@@ -224,6 +320,19 @@ export function defaultAssembleParams(): AssembleParams {
   }
 }
 
+/**
+ * A recipe's weights, always DESC_N long. A recipe saved before the sound axes
+ * existed has 18 weights : the missing ones take the default (0 for the sound
+ * axes), so an old recipe matches exactly as it did. (Before this, any length
+ * other than DESC_N fell back to weight 1 on EVERY axis, which would have
+ * quietly changed every saved recipe.)
+ */
+export function fitWeights(w: number[] | undefined): number[] {
+  const def = defaultAssembleParams().weights
+  if (!w || !w.length) return def
+  return def.map((d, i) => (i < w.length && Number.isFinite(w[i]) ? w[i] : d))
+}
+
 /** A whole analysed folder. `mean`/`std` are the z-scoring statistics. */
 export interface AssembleCorpus {
   folder: string
@@ -232,6 +341,12 @@ export interface AssembleCorpus {
   std: number[]
   files: number
   analyzedAt: number
+  // Files the sweep could not read, with why (a stall, no video stream…) : the
+  // tab lists them instead of leaving them out silently.
+  skipped?: Array<{ file: string; why: string }>
+  // Files left for later by a cache-only read (at launch) : new or changed
+  // since the folder was last read. The tab's ↻ reads them.
+  unread?: number
 }
 
 export interface AnalyzeProgress {
@@ -240,6 +355,8 @@ export interface AnalyzeProgress {
   total: number
   units: number
   done: boolean
+  // How far into THIS file (0..1) : a long archive moves the bar too.
+  frac?: number
 }
 
 /** Thumbnail edge, in pixels. Kept tiny : ~300 units × 32²·3 ≈ 900 KB base64. */
@@ -502,6 +619,54 @@ export function aggregate(frames: FrameStats[], diffs: number[]): number[] {
   // discriminating, on exactly the footage the axis was added for.
   v[16] = clamp01(0.5 + (dx / nd) * 6)
   v[17] = clamp01(0.5 + (dy / nd) * 6)
+  return v
+}
+
+// ── The sound axes ───────────────────────────────────────────────────────
+
+/** A film's sound, one row per ANALYSIS frame (the picture's 1/8 s), so a
+ *  unit's sound is read over exactly the frames its picture is. */
+export interface SoundFrames {
+  rms: Float32Array // linear RMS of the frame's samples
+  cent: Float32Array // spectral centroid, Hz
+  flux: Float32Array // how much the spectrum rose : the mean positive rise of 20 log bands, dB per 23 ms
+  onset: Uint8Array // how many onsets start in the frame
+}
+
+/** Write the sound axes of frames [fa, fb) into `v` (a DESC_N vector). No
+ *  sound (null, or frames past the end of the audio) reads as silence : 0. */
+export function aggregateSound(v: number[], snd: SoundFrames | null, fa: number, fb: number): number[] {
+  const b = VISUAL_DESC_N
+  v[b] = v[b + 1] = v[b + 2] = v[b + 3] = 0
+  if (!snd || fb <= fa) return v
+  let loud = 0
+  let cw = 0
+  let cSum = 0
+  let flux = 0
+  let hits = 0
+  const n = fb - fa
+  for (let k = fa; k < fb; k++) {
+    if (k >= snd.rms.length) continue
+    const r = snd.rms[k]
+    const db = r > 1e-6 ? 20 * Math.log10(r) : -120
+    loud += clamp01((db + 60) / 60)
+    // centroid, log-scaled 80 Hz..5 kHz, weighted by energy so a quiet frame's
+    // noise floor does not decide how bright the passage sounds
+    const e = r * r
+    if (snd.cent[k] > 0) {
+      cSum += e * clamp01(Math.log2(snd.cent[k] / 80) / Math.log2(5000 / 80))
+      cw += e
+    }
+    flux += snd.flux[k]
+    hits += snd.onset[k]
+  }
+  v[b] = loud / n
+  v[b + 1] = cw > 1e-12 ? cSum / cw : 0
+  // mean rise in dB per 23 ms : a steady tone ~0.5, steady hiss ~1.6, speech
+  // or a busy beat 5 and up; 8 dB = full
+  v[b + 2] = clamp01(flux / n / 8)
+  // onsets per second over the unit (8 analysis frames a second), 6/s = full
+  v[b + 3] = clamp01((hits / (n / ANALYSIS_FPS)) / 6)
   return v
 }
 

@@ -3,6 +3,7 @@
 // other native generator with non-numeric state) rather than the video
 // transport, because there is no single clip to scrub.
 
+import { corpusEdlsForCollage } from '../assemble/place'
 import { useEffect, useRef, useState } from 'react'
 import type { CollageClip, CollageEdl } from '@shared/collage'
 import { useStore } from '../store'
@@ -31,6 +32,9 @@ export function CollageStrip({
   const writeEdls = (next: CollageEdl[]): void =>
     target.kind === 'background' ? setBgEdls(next) : setLayerEdls(target.layer, target.slot, next)
   const bank = useStore((s) => s.assemblages)
+  const asmCorpus = useStore((s) => s.assembleCorpus)
+  const [corpusN, setCorpusN] = useState(12)
+  const [corpusLen, setCorpusLen] = useState(10)
   const [picking, setPicking] = useState(false)
   // The running VERB doubles as the busy flag : an optimise pass is minutes where
   // a scan is seconds, and the folder button is the only place that says so.
@@ -154,6 +158,44 @@ export function CollageStrip({
     </div>
     {picking && (
       <div className="max-h-32 overflow-y-auto border-b border-border bg-panel2/20 px-2 py-1">
+        <div className="flex items-center gap-1.5 py-0.5 text-[11px]">
+          <span className="shrink-0 text-muted">from the corpus</span>
+          <input
+            type="number"
+            min={1}
+            max={64}
+            value={corpusN}
+            onChange={(e) => setCorpusN(Math.max(1, Math.min(64, Math.round(Number(e.target.value) || 1))))}
+            className="input w-10 px-1 py-0 text-[10px]"
+            title="How many edits"
+          />
+          <span className="shrink-0 text-muted">edits of</span>
+          <input
+            type="number"
+            min={2}
+            max={120}
+            value={corpusLen}
+            onChange={(e) => setCorpusLen(Math.max(2, Math.min(120, Number(e.target.value) || 10)))}
+            className="input w-10 px-1 py-0 text-[10px]"
+            title="Seconds each"
+          />
+          <span className="shrink-0 text-muted">s</span>
+          <button
+            className="btn shrink-0 px-1.5 py-0 text-[10px]"
+            disabled={!asmCorpus?.units.length}
+            onClick={() => {
+              const made = corpusEdlsForCollage(corpusN, corpusLen)
+              if (made) writeEdls(made)
+            }}
+            title={
+              asmCorpus?.units.length
+                ? 'Cut these edits straight from the assemble tab\u2019s corpus : one slow walk through it, split in pieces, so neighbouring edits look alike and the wall reads as one material. They replace the edits chosen here; set feed to assemblages to see them'
+                : 'Load a corpus in the assemble tab first (E)'
+            }
+          >
+            cut ▸
+          </button>
+        </div>
         {bank.length === 0 ? (
           <div className="py-1 text-[11px] text-muted">
             No saved assemblages yet : generate and save some in the assemble tab (<kbd>E</kbd>).
