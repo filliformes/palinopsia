@@ -137,6 +137,10 @@ export interface AssembleClip {
   // from the clip before, over `joinSec` screen seconds ending at the cut.
   join?: JoinKind
   joinSec?: number
+  // Its length in BEATS, when the recipe cuts in beats : the player then cuts
+  // on the shared beat clock (Ableton Link's while it is on), whatever the
+  // tempo has become since.
+  beats?: number
 }
 
 /** A join between two clips, other than the hard cut. */
@@ -193,6 +197,10 @@ export type TrajShapeA = 'line' | 'drawn' | 'circle'
 export const TRAJ_SHAPES_A: TrajShapeA[] = ['line', 'drawn', 'circle']
 export const TRAJ_PATH_MAX = 64
 
+/** The beat values the tab offers for a cut in beats. */
+export const CUT_BEATS = [0.25, 0.5, 1, 2, 4, 8, 16] as const
+export const fmtBeats = (b: number): string => (b < 1 ? `1/${Math.round(1 / b)} beat` : b >= 4 && b % 4 === 0 ? `${b / 4} bar${b === 4 ? '' : 's'}` : `${b} beat${b === 1 ? '' : 's'}`)
+
 /** A form string as the generator reads it : A to D only, at most 8 letters
  *  ('' : no form). Spaces, dashes and other letters are dropped. */
 export function cleanForm(f: string | undefined): string {
@@ -230,6 +238,10 @@ export interface AssembleParams {
   trajPath?: number[] // drawn : x, y pairs in map space, up to TRAJ_PATH_MAX points
   trajCycles?: number // how many times the edit travels the shape (absent : 1)
   trajBack?: boolean // there and back : every other cycle walked backwards
+  // Cut in BEATS (absent or 0 : seconds, the CUT dial) : the base cut is this
+  // many beats of the tempo, and every cut a whole number of beats (or of the
+  // base, under a beat).
+  cutBeats?: number
   // FORM : the edit as sections, a letter each ('ABA', 'AABA', 'ABACA'…; up
   // to 8, A to D; absent or one letter : a plain walk). A letter met again
   // plays its first section again, `formVary` of its cuts made anew (0 = the

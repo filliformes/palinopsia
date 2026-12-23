@@ -25,6 +25,7 @@ import {
 import type { Compositor } from '../engine/Compositor'
 import type { OutputFrame, SourceSlot } from '@shared/types'
 import { visionBus } from '../engine/visionIn'
+import { tempoBpm } from '../engine/tempoSignal'
 import { boltzmannPick, curveMul, cutFromT, joinScale, mulberry32 } from './match'
 import { placedAssemblage, useStore } from '../store'
 
@@ -105,15 +106,24 @@ function makeMatcher(
     const progress = (step++ % 32) / 32
     const speed = Math.min(8, Math.max(0.1, curveMul(params.spdShape, progress, params.spdAmount, rng())))
     // Same CUT-dial law as offline generation, same in-shot offset.
-    const base = baseCut > 0 ? baseCut : u.dur
-    const durSec = Math.min(20, Math.max(0.05, base * curveMul(params.lenShape, progress, params.lenAmount, rng())))
+    const lenMul = curveMul(params.lenShape, progress, params.lenAmount, rng())
+    const cb = params.cutBeats && params.cutBeats > 0 ? params.cutBeats : 0
+    const beatSec = 60 / Math.max(1, tempoBpm())
+    const base = cb > 0 ? cb * beatSec : baseCut > 0 ? baseCut : u.dur
+    let durSec = Math.min(20, Math.max(0.05, base * lenMul))
+    let beats: number | undefined
+    if (cb > 0) {
+      const unit = cb >= 1 ? 1 : cb
+      beats = Math.max(unit, Math.round((cb * lenMul) / unit) * unit)
+      durSec = Math.max(0.05, beats * beatSec)
+    }
     const consumed = durSec * speed
     const slack = Math.max(0, u.dur - consumed)
     const inSec = Math.max(0, Math.min(u.start + rng() * slack, Math.max(0, u.fileDur - consumed)))
     // its original : recorded at analysis, or (older corpora) THIS corpus's folder
     // + its name (the slot's own folder is the edit's, and the Assemble tab may
     // have read another one since)
-    const clip: AssembleClip = { unitId: u.id, file: u.file, fileName: u.fileName, inSec, durSec, speed, ...(u.src ? { src: u.src } : clipSrcOf(u, corpus.folder)) }
+    const clip: AssembleClip = { unitId: u.id, file: u.file, fileName: u.fileName, inSec, durSec, speed, ...(u.src ? { src: u.src } : clipSrcOf(u, corpus.folder)), ...(beats ? { beats } : {}) }
     // the recipe's join, as offline (assignJoins) : the player keeps it inside
     // half of the outgoing clip
     const jm = params.join ?? 'cut'
@@ -142,7 +152,7 @@ function recipeKey(corpus: AssembleCorpus | null, p: AssembleParams): string {
   return [
     corpus ? `${corpus.folder}|${corpus.units.length}|${corpus.analyzedAt}` : '-',
     p.contrast, p.variety, p.noRepeat, p.baseCut,
-    p.lenShape, p.lenAmount, p.spdShape, p.spdAmount, p.join ?? 'cut', p.joinLen ?? 0.4,
+    p.lenShape, p.lenAmount, p.spdShape, p.spdAmount, p.join ?? 'cut', p.joinLen ?? 0.4, p.cutBeats ?? 0,
     p.weights.join(',')
   ].join('~')
 }
@@ -151,7 +161,22 @@ function recipeKey(corpus: AssembleCorpus | null, p: AssembleParams): string {
  *  follows its OWN recipe (the slot's, else its edit's, else the tab's), so
  *  two layers can follow the picture two ways, and the tab's mode no longer
  *  switches live matching on or off everywhere. */
+// Cuts asked for from the page (the Inspector's cut button, OSC …/next), handed
+// to the engine on the next frame : the page has no compositor of its own.
+const cutRequests = new Set<string>()
+/** Cut this slot's Assemblage to its next clip now. */
+export function requestCut(layer: number, slot: 'A' | 'B'): void {
+  cutRequests.add(`${layer}:${slot}`)
+}
+
 export function syncLiveMatchers(comp: Compositor): void {
+  if (cutRequests.size) {
+    for (const k of cutRequests) {
+      const [li, sl] = k.split(':')
+      comp.layers[Number(li)]?.assemble(sl as 'A' | 'B')?.cutNow()
+    }
+    cutRequests.clear()
+  }
   const st = useStore.getState()
   const corpus = st.assembleCorpus
   const haveCorpus = !!corpus && corpus.units.length > 0

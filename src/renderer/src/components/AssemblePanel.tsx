@@ -15,6 +15,8 @@ import {
   TRAJ_SHAPES_A,
   FORM_PRESETS,
   JOIN_MODES,
+  CUT_BEATS,
+  fmtBeats,
   type JoinMode,
   cleanForm,
   type Assemblage,
@@ -419,8 +421,24 @@ export function AssemblePanel(): JSX.Element {
             }
           />
           <span className="w-11 shrink-0 text-right font-mono text-[9px] text-muted">
-            {params.baseCut > 0 ? fmtCut(params.baseCut) : 'natural'}
+            {params.cutBeats ? '(beats)' : params.baseCut > 0 ? fmtCut(params.baseCut) : 'natural'}
           </span>
+        </div>
+        <div className="flex min-w-0 items-center gap-1.5">
+          <span className="w-[86px] shrink-0 font-mono text-[9px] text-muted">cut in beats</span>
+          <select
+            className="input select-compact min-w-0 flex-1 px-1 py-0.5 text-[10px]"
+            value={params.cutBeats ?? 0}
+            onChange={(e) => setParams({ cutBeats: Number(e.target.value) })}
+            title="Cut in beats of the tempo instead of seconds (it replaces the cut dial) : every cut a whole number of beats, the length curve giving multiples, and the edit plays on the shared beat clock (Ableton Link's while it is on), whatever the tempo does after"
+          >
+            <option value={0}>off (seconds)</option>
+            {CUT_BEATS.map((b) => (
+              <option key={b} value={b}>
+                {fmtBeats(b)}
+              </option>
+            ))}
+          </select>
         </div>
         {/* FORM : sections by letter; a letter met again plays its section again */}
         <div className="flex min-w-0 items-center gap-1.5">

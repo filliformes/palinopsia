@@ -29,6 +29,7 @@ import {
   TRAJ_PATH_MAX,
   cleanForm
 } from '@shared/assemble'
+import { tempoBpm } from '../engine/tempoSignal'
 
 /**
  * Pick one candidate by Boltzmann sampling over cost — Schödl's eq. (2),
@@ -361,6 +362,8 @@ export interface GenerateInput {
   /** Live descriptor target (first LIVE_DESC_N axes) for 'live' mode; the
    *  generated edit then follows whatever the instrument was showing. */
   liveTarget?: number[] | null
+  /** The tempo a cut in beats is measured in (absent : the transport's). */
+  bpm?: number
 }
 
 /**
@@ -368,7 +371,9 @@ export interface GenerateInput {
  * the join scale, the trajectory's ends, the no-repeat window and the dice.
  * One per edit; `pick` chooses a unit, `clipAt` makes its clip.
  */
-function makePicker({ corpus, params, seed, map, liveTarget }: GenerateInput) {
+function makePicker({ corpus, params, seed, map, liveTarget, bpm }: GenerateInput) {
+  const beatSec = 60 / Math.max(1, bpm ?? tempoBpm())
+  const cutBeats = params.cutBeats && params.cutBeats > 0 ? params.cutBeats : 0
   const { units, mean, std } = corpus
   const rng = mulberry32(seed)
   const z = units.map((u) => zscore(u.desc, mean, std))
@@ -496,8 +501,15 @@ function makePicker({ corpus, params, seed, map, liveTarget }: GenerateInput) {
     const speed = Math.min(8, Math.max(0.1, spdMul))
     // The CUT dial : 0 = the shot's own analysed length, else an absolute base
     // in seconds. The length curve breathes around whichever base is chosen.
-    const base = params.baseCut > 0 ? params.baseCut : u.dur
-    const durSec = Math.min(20, Math.max(0.05, base * lenMul))
+    const base = cutBeats > 0 ? cutBeats * beatSec : params.baseCut > 0 ? params.baseCut : u.dur
+    let durSec = Math.min(20, Math.max(0.05, base * lenMul))
+    if (cutBeats > 0) {
+      // whole beats (or whole cuts, under a beat) : the length curve then
+      // gives multiples of the division
+      const unit = cutBeats >= 1 ? 1 : cutBeats
+      const b = Math.max(unit, Math.round((cutBeats * lenMul) / unit) * unit)
+      durSec = Math.max(0.05, Math.min(Math.max(20, beatSec), b * beatSec))
+    }
     // When the cut is shorter than the shot, start it at a seeded random
     // moment INSIDE the shot — thirty 0.3s cuts of the same few opening
     // frames would read as a stutter, not an edit. Then keep the in-point
@@ -531,7 +543,14 @@ function makePicker({ corpus, params, seed, map, liveTarget }: GenerateInput) {
     return a && b ? distance(b, a, w) / dRef : null
   }
   const pickWith = (progress: number, prev: number[] | null, contrast: number): number => pick(progress, prev, null, contrast)
-  return { pick, pickWith, clipAt, tailOf, headOf, remember, zTail, joinD }
+  /** The finished edit : its joins, and each clip's length in beats when the
+   *  recipe cuts in beats. */
+  const finish = (clips: AssembleClip[]): AssembleClip[] => {
+    const out = assignJoins(clips, params, joinD)
+    if (!cutBeats) return out
+    return out.map((c) => (c.locked && c.beats ? c : { ...c, beats: Math.round((c.durSec / beatSec) * 1000) / 1000 }))
+  }
+  return { pick, pickWith, clipAt, tailOf, headOf, remember, zTail, joinD, finish }
 }
 
 /**
@@ -573,7 +592,7 @@ export function generate(input: GenerateInput): AssembleClip[] {
   if (!corpus.units.length) return []
   const form = cleanForm(params.form)
   const P = makePicker(input)
-  if (form.length >= 2) return assignJoins(generateForm(input, form, P), params, P.joinD)
+  if (form.length >= 2) return P.finish(generateForm(input, form, P))
   const clips: AssembleClip[] = []
   let prev: number[] | null = null
   let t = 0
@@ -604,7 +623,7 @@ export function generate(input: GenerateInput): AssembleClip[] {
     const over = t - total
     if (last.durSec - over >= 0.08) last.durSec = last.durSec - over
   }
-  return assignJoins(clips, params, P.joinD)
+  return P.finish(clips)
 }
 
 /**
@@ -748,7 +767,7 @@ export function rerollEdit(input: GenerateInput & { clips: AssembleClip[]; only?
     t += span
     i = j
   }
-  return assignJoins(out, input.params, P.joinD)
+  return P.finish(out)
 }
 
 /** Total screen time of an edit. */

@@ -1911,7 +1911,8 @@ const ASM_MOD_DESCS: Record<string, ModDesc> = {
   speed: VIDEO_MOD_DESCS.speed,
   contrast: { type: 'float', min: 0, max: 1, def: 0.25 },
   variety: { type: 'float', min: 0, max: 1, def: 0.3 },
-  cut: { type: 'float', min: 0, max: 1, def: 0 } // the CUT dial's position (0 = natural)
+  cut: { type: 'float', min: 0, max: 1, def: 0 }, // the CUT dial's position (0 = natural)
+  next: { type: 'float', min: 0, max: 1, def: 0 } // a trigger : a rise through 0.5 cuts to the next clip
 }
 /** The recipe value a modulation swings around (the slot's own). */
 function asmBase(slot: SourceSlot, input: string): number | undefined {

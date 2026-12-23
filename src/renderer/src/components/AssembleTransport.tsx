@@ -9,11 +9,12 @@
 import { useEffect, useRef, useState } from 'react'
 import type { SourceSlot } from '@shared/types'
 import { cutFromT, edlDuration, fmtCut, tFromCut } from '../assemble/match'
-import type { AssembleParams } from '@shared/assemble'
+import { CUT_BEATS, fmtBeats, type AssembleParams } from '@shared/assemble'
 import { videoKey, videoPlayheads } from '../engine/videoState'
 import { modTargetKey, placedAssemblage, useStore } from '../store'
 import { AssignRow } from './AutoControls'
 import { assemblageOfSlot, cutForSlot, rerollSlot, setCutLocks } from '../assemble/place'
+import { requestCut } from '../assemble/liveMatch'
 import { showToast } from './Toast'
 import { DiceButton } from './DiceButton'
 import { ASSEMBLE_EDIT_VARY } from '../fireKeys'
@@ -182,6 +183,22 @@ export function AssembleTransport({
         >
           ↻
         </button>
+        <button
+          onClick={() => requestCut(layer, slot)}
+          className="shrink-0 rounded border border-border px-1.5 py-0.5 font-mono text-[10px] text-muted transition-colors hover:text-accent"
+          title="Cut to the next clip now"
+        >
+          cut ▸
+        </button>
+        <button
+          onClick={() => set({ asmTriggerOnly: !state.asmTriggerOnly })}
+          className={`shrink-0 rounded border px-1.5 py-0.5 font-mono text-[9px] transition-colors ${
+            state.asmTriggerOnly ? 'border-accent bg-accent/15 text-accent' : 'border-border text-muted hover:text-text'
+          }`}
+          title="Cut on triggers only : each clip plays on past its length until a trigger comes (cut ▸, OSC …/next, or a modulator on next : an audio hit, a MIDI note, a Body gesture)"
+        >
+          on trigger
+        </button>
         <span ref={timeRef} className="shrink-0 font-mono text-[9px] text-muted">
           0:00
         </span>
@@ -284,7 +301,7 @@ export function AssembleTransport({
 function AssembleModRow({ layer, slot }: { layer: number; slot: 'A' | 'B' }): JSX.Element {
   const matrix = useStore((s) => s.composition.modMatrix)
   const [open, setOpen] = useState<string | null>(null)
-  const inputs = ['position', 'speed', 'contrast', 'variety', 'cut'] as const
+  const inputs = ['position', 'speed', 'contrast', 'variety', 'cut', 'next'] as const
   return (
     <div className="flex min-w-0 flex-col gap-1">
       <div className="flex min-w-0 flex-wrap items-center gap-1">
@@ -306,7 +323,9 @@ function AssembleModRow({ layer, slot }: { layer: number; slot: 'A' | 'B' }): JS
                   ? 'Modulate the playhead over the whole assemblage (scrub the edit)'
                   : name === 'speed'
                     ? 'Modulate the overall playback rate'
-                    : `Modulate the recipe's ${name} : read at each cut while the slot follows the live output (around the slot's own value)`
+                    : name === 'next'
+                      ? 'A trigger : each rise through the middle cuts to the next clip now (an audio hit, a MIDI note, a Body gesture, a step of a sequence…)'
+                      : `Modulate the recipe's ${name} : read at each cut while the slot follows the live output (around the slot's own value)`
               }
             >
               {name}
@@ -388,6 +407,22 @@ function AssembleRecipeRow({ layer, slot, state }: { layer: number; slot: 'A' | 
         fmtCut(r.baseCut),
         'Base cut length : left = each shot keeps its own length, right = faster cutting (3 s down to 80 ms)'
       )}
+      <div className="flex min-w-0 items-center gap-1.5">
+        <span className="w-14 shrink-0 font-mono text-[9px] uppercase text-muted">in beats</span>
+        <select
+          className="input select-compact min-w-0 flex-1 text-[10px]"
+          value={r.cutBeats ?? 0}
+          onChange={(e) => setRecipe(layer, slot, { cutBeats: Number(e.target.value) })}
+          title="Cut in beats of the tempo instead of seconds : every cut a whole number of beats, played on the shared beat clock (Ableton Link's while it is on). Off : the cut dial above, in seconds"
+        >
+          <option value={0}>off (seconds)</option>
+          {CUT_BEATS.map((b) => (
+            <option key={b} value={b}>
+              {fmtBeats(b)}
+            </option>
+          ))}
+        </select>
+      </div>
       <div className="font-mono text-[9px] text-muted">
         {live
           ? 'follows the picture : these change the next cut'

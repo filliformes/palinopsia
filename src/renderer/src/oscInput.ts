@@ -34,7 +34,8 @@
 //   /opsia/layer{n}/video[/{A|B}]/in|out               f 0..1 (trim points)
 //   /opsia/layer{n}/video[/{A|B}]/grainsize|grainspray|grainrev|grainjit  f 0..1
 //   /opsia/layer{n}/video[/{A|B}]/grainsync            i index | f 0..1 | s free|1/16|1/8|1/4|1/2
-//   /opsia/layer{n}/assemble[/{A|B}]/new|vary|reroll   trigger (bare, or >= 0.5) : a new edit / a sibling / the unlocked cuts again
+//   /opsia/layer{n}/assemble[/{A|B}]/new|vary|reroll|next  trigger (bare, or >= 0.5) : a new edit / a sibling / the unlocked cuts again / cut now
+//   /opsia/layer{n}/assemble[/{A|B}]/trigger           >= 0.5 : cut on triggers only;  …/beats f 0 (seconds) | 0.25..16 beats a cut
 //   /opsia/layer{n}/assemble[/{A|B}]/mode              i index | f 0..1 | s walk|trajectory|live
 //   /opsia/layer{n}/assemble[/{A|B}]/contrast|variety|cut  f 0..1 : the slot's own recipe
 //   /opsia/layer{n}/assemble[/{A|B}]/play|loop         >= 0.5;  …/speed f 0..1 (log 1/16x..16x)
@@ -154,6 +155,8 @@ import { colorOf, hsvaOf, PART_INDEX, PART_OF_WORD, PART_WORD, withPart } from '
 import type { ColorChannel } from '@shared/types'
 import { modTargetKey, useStore } from './store'
 import { cutForSlot, rerollSlot } from './assemble/place'
+import { requestCut } from './assemble/liveMatch'
+import { CUT_BEATS } from '@shared/assemble'
 import { cutFromT, tFromCut } from './assemble/match'
 import { sendOsc, sendOscBatch, type OscArg } from './oscMonitor'
 import { PRESETS_BY_ID, type ShaderPreset } from './shaders/isf/presets'
@@ -578,6 +581,20 @@ function route(address: string, args: Args, host = ''): void {
             if (args.length && n < 0.5) return
             void cutForSlot(li, slot, which === 'vary')
             return
+          case 'next':
+            // a trigger : cut to the next clip now
+            if (args.length && n < 0.5) return
+            requestCut(li, slot)
+            return
+          case 'trigger': st.setVideoPlayback(li, slot, { asmTriggerOnly: n >= 0.5 }); return
+          case 'beats': {
+            // 0 = off (seconds), else the beats of a cut : the nearest of 0.25 .. 16
+            const v = args.length && Number.isFinite(n) ? n : 0
+            const list = [0, ...CUT_BEATS] as number[]
+            const pick = list.reduce((a, b) => (Math.abs(b - v) < Math.abs(a - v) ? b : a), 0)
+            st.setSlotAssembleRecipe(li, slot, { cutBeats: pick })
+            return
+          }
           case 'reroll':
             // the cuts that are not locked, new dice (a trigger, as new / vary)
             if (args.length && n < 0.5) return
@@ -1861,6 +1878,9 @@ function enumerateLeaves(): Leaf[] {
       add(`${p}/new`, 0, 1, 0, 'A new edit from the corpus with this slot\'s recipe (trigger)', false)
       add(`${p}/vary`, 0, 1, 0, 'This edit\'s recipe, new dice (trigger)', false)
       add(`${p}/reroll`, 0, 1, 0, 'Re-roll every cut that is not locked (trigger)', false)
+      add(`${p}/next`, 0, 1, 0, 'Cut to the next clip now (trigger)', false)
+      add(`${p}/trigger`, 0, 1, s.asmTriggerOnly ? 1 : 0, 'Cut on triggers only (>= 0.5) : each clip plays on until …/next')
+      add(`${p}/beats`, 0, 16, r?.cutBeats ?? 0, 'Cut in beats : 0 = off (seconds), else 0.25 0.5 1 2 4 8 16 beats a cut')
       addI(`${p}/mode`, 0, 2, Math.max(0, ASM_MODES.indexOf(r?.mode ?? 'walk')), 'The slot\'s matching mode : 0 free walk · 1 trajectory · 2 follow the live output')
       add(`${p}/contrast`, 0, 1, r?.contrast ?? 0.25, 'Similar (0, clips melt) ↔ contrast (1, every cut a slap) : the next cut in live mode, the next new / vary')
       add(`${p}/variety`, 0, 1, r?.variety ?? 0.3, 'Variety : 0 the single best match, higher looser')

@@ -13,6 +13,8 @@
 import { originalPathOf, type AssembleClip } from '@shared/assemble'
 import { uploadVideoFrame } from './VideoSource'
 import { FrameWatch } from './frameWatch'
+import { soniBeats } from '../audio/soniClock'
+import { tempoBpm } from './tempoSignal'
 
 /** What Sonify's Assemblage voice hears of an edit (soundInfo). */
 export interface AssembleSoundInfo {
@@ -94,6 +96,13 @@ export class AssembleSource {
   private joinFailed = false
   private joinMix = -1 // < 0 : no join running; else 0..1 toward the incoming clip
   private joinIdx = -1 // the clip coming in
+  // Cut in beats : the shared beat clock's count at which this clip ends (NaN :
+  // not anchored yet, set from where the clip is on the next tick).
+  private beatEnd = NaN
+  // Cut on a trigger only : clips play on past their length until a trigger
+  // (cutNow) comes. `cutReq` : a trigger is waiting for the next tick.
+  private triggerOnly = false
+  private cutReq = false
   private clips: AssembleClip[] = []
   private idx = 0
   private elapsed = 0 // screen seconds into the current clip
@@ -171,6 +180,7 @@ export class AssembleSource {
     this.primedFor = -1
     this.finished = false
     this.listDirty = false
+    this.beatEnd = NaN
     if (this.clips.length) this.cue(this.decks[this.live], this.clips[0], this.playing)
   }
 
@@ -203,6 +213,28 @@ export class AssembleSource {
       if (k === 'contrast' || k === 'variety' || k === 'cut') out[k] = m.v
     }
     return out
+  }
+
+  /** Cut to the next clip now (a trigger : the Inspector's cut button, OSC, a
+   *  modulator's rise). The clip it cuts to is the one primed already. */
+  cutNow(): void {
+    this.cutReq = true
+  }
+
+  /** A modulator on `next` : a rise through 0.5 is a trigger. */
+  private nextLast = 0
+  nextMod(v: number): void {
+    if (v >= 0.5 && this.nextLast < 0.5) this.cutNow()
+    this.nextLast = v
+  }
+
+  /** Cut on triggers only : a clip plays on past its length until cutNow. */
+  setTriggerOnly(on: boolean): void {
+    if (this.triggerOnly && !on) {
+      // back to time : a clip that ran over its length cuts at once
+      this.beatEnd = NaN
+    }
+    this.triggerOnly = on
   }
 
   setLiveMatcher(fn: ((prevUnitId: string | null) => AssembleClip | null) | null): void {
@@ -272,6 +304,7 @@ export class AssembleSource {
       this.cue(deck, this.clips[idx], this.playing)
     }
     this.elapsed = elapsed
+    this.beatEnd = NaN
     seekGated(deck, this.clips[idx].inSec + elapsed * this.clips[idx].speed)
   }
 
@@ -378,6 +411,7 @@ export class AssembleSource {
             this.cue(deck, this.clips[i], this.playing)
           }
           this.elapsed = Math.max(0, target - acc)
+          this.beatEnd = NaN
           seekGated(deck, this.clips[i].inSec + this.elapsed * this.clips[i].speed)
           break
         }
@@ -386,7 +420,11 @@ export class AssembleSource {
       return
     }
 
-    if (!this.playing || this.finished) return
+    if (!this.playing) {
+      this.beatEnd = NaN // a pause lets the beat go on : anchor again on play
+      return
+    }
+    if (this.finished) return
 
     const spd = (this.speedMod ?? 1) * this.rate
     this.speedMod = null
@@ -414,11 +452,31 @@ export class AssembleSource {
       this.cue(this.decks[1 - this.live], this.clips[nextIdx], false)
     }
 
+    // How long until the cut, in screen seconds : the clip's own length; on
+    // the shared beat clock when it is counted in beats (so it lands on the
+    // beat whatever the tempo did since the edit was cut); never, until a
+    // trigger, when cutting on triggers; now, on a trigger.
+    let left = clip.durSec - this.elapsed
+    if (clip.beats && clip.beats > 0) {
+      const nowB = soniBeats()
+      const bs = 60 / Math.max(1, tempoBpm())
+      const want = nowB + Math.max(0, clip.beats * (1 - this.elapsed / Math.max(1e-6, clip.durSec)))
+      // anchor (first tick, after a scrub or a pause), or again when the clock
+      // jumped (Link re-counted, a hidden window)
+      if (!Number.isFinite(this.beatEnd) || Math.abs(this.beatEnd - want) > Math.max(1, clip.beats * 0.5)) this.beatEnd = want
+      left = (this.beatEnd - nowB) * bs
+    }
+    if (this.triggerOnly) left = Infinity
+    if (this.cutReq) {
+      this.cutReq = false
+      left = 0
+    }
+
     // A join into the next clip : over its last `joinSec`, start the incoming
     // deck and mix toward it (the cut itself lands where it always did).
     const nc = nextIdx >= 0 ? this.clips[nextIdx] : null
     const js = nc?.join && nc.joinSec ? Math.min(nc.joinSec, clip.durSec * 0.5) : 0
-    if (nc && js > 0 && this.elapsed >= clip.durSec - js && this.elapsed < clip.durSec) {
+    if (nc && js > 0 && left <= js && left > 0) {
       const od = this.decks[1 - this.live]
       if (this.joinIdx !== nextIdx) {
         this.joinIdx = nextIdx
@@ -427,13 +485,13 @@ export class AssembleSource {
           /* ignore */
         })
       }
-      this.joinMix = Math.max(0, Math.min(1, (this.elapsed - (clip.durSec - js)) / js))
-    } else if (this.joinMix >= 0 && this.elapsed < clip.durSec) {
+      this.joinMix = Math.max(0, Math.min(1, 1 - left / js))
+    } else if (this.joinMix >= 0 && left > 0) {
       this.joinMix = -1 // scrubbed or re-cued out of it
       this.joinIdx = -1
     }
 
-    if (this.elapsed >= clip.durSec) {
+    if (left <= 0) {
       if (nextIdx < 0) {
         // A LIVE matcher declining is transient (the vision bus needs a frame
         // or two after launch), so hold on this clip and ask again next tick.
@@ -446,7 +504,7 @@ export class AssembleSource {
         this.finished = true
         return
       }
-      const carry = this.elapsed - clip.durSec
+      const carry = Number.isFinite(left) ? Math.min(-left, 0.25) : 0
       // Swap decks : the primed one is already sitting on the right frame.
       try {
         deck.el.pause()
@@ -456,11 +514,16 @@ export class AssembleSource {
       this.live = 1 - this.live
       this.idx = nextIdx
       this.cutSerial++
-      // a clip that came in by a join has played its overlap already
-      const ran = this.joinIdx === nextIdx ? js : 0
+      // (a clip that came in by a join has played its overlap already : its
+      // film is that far in, but its screen time starts here, at the cut, so
+      // the edit keeps its length and every cut its place)
       this.joinMix = -1
       this.joinIdx = -1
-      this.elapsed = Math.min(carry + ran, this.clips[nextIdx].durSec * 0.5)
+      this.elapsed = Math.min(carry, this.clips[nextIdx].durSec * 0.5)
+      // the next clip's end on the beat clock : from this one's, so the grid
+      // carries without drift (one not in beats lets it go)
+      const nb = this.clips[nextIdx].beats
+      this.beatEnd = nb && Number.isFinite(this.beatEnd) && !this.triggerOnly ? this.beatEnd + nb : NaN
       this.primedFor = -1
       const nd = this.decks[this.live]
       nd.el.playbackRate = clampRate(this.clips[nextIdx].speed * mul * spd)
@@ -532,7 +595,8 @@ export class AssembleSource {
   position(): number {
     let s = 0
     for (let i = 0; i < this.idx && i < this.clips.length; i++) s += this.clips[i].durSec;
-    return s + this.elapsed
+    // (cutting on triggers, a clip plays on past its length)
+    return s + Math.min(this.elapsed, this.clips[this.idx]?.durSec ?? this.elapsed)
   }
 
   clipIndex(): number {

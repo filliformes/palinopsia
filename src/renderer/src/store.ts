@@ -1830,6 +1830,7 @@ interface StoreState {
         SourceSlot,
         | 'videoPlaying' | 'videoSpeed' | 'videoDirection' | 'videoLoop' | 'videoIn' | 'videoOut' | 'videoVolume' | 'ignoreGlobalSpeed'
         | 'grainOn' | 'grainSize' | 'grainSpray' | 'grainReverse' | 'grainJitter' | 'grainSync'
+        | 'asmTriggerOnly'
       >
     >
   ) => void

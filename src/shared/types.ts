@@ -103,6 +103,9 @@ export interface SourceSlot extends ShaderInstance {
   // layers can follow the picture each their own way. Absent in sessions made
   // before 1.3.8 : the edit's recipe in the bank, else the assemble tab's.
   asmRecipe?: import('./assemble').AssembleParams
+  // An Assemblage that cuts only on triggers (the Inspector's cut button, OSC
+  // …/next, a modulator on `next`) : each clip plays on past its length.
+  asmTriggerOnly?: boolean
   // For kind:'video' : transport (all optional; engine applies defaults).
   videoPlaying?: boolean // default true
   videoSpeed?: number // 1/28..128, default 1 (× layer speed × global speed)
