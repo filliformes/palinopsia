@@ -6,18 +6,22 @@
 // Assemble layer source, so it lands in the instrument like any other picture
 // and takes the whole FX stack on top.
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   CURVE_SHAPES,
   DESCRIPTORS,
   DESC_LABELS,
   VISUAL_DESC_N,
+  TRAJ_SHAPES_A,
   type Assemblage,
+  type AssembleClip,
   type AssembleParams,
   type CurveShape,
-  type MatchMode
+  type MatchMode,
+  type TrajShapeA
 } from '@shared/assemble'
-import { curveAt, cutFromT, edlDuration, fmtCut, generate, tFromCut } from '../assemble/match'
+import { curveAt, cutFromT, edlDuration, fmtCut, generate, resampleStroke, tFromCut, trajMapPoint } from '../assemble/match'
+import { videoKey, videoPlayheads } from '../engine/videoState'
 import { liveDescriptor } from '../assemble/liveMatch'
 import { assemblageOfSlot, NEW_EDIT_NAME, sameFolder } from '../assemble/place'
 import { useStore } from '../store'
@@ -26,6 +30,10 @@ import { showToast } from './Toast'
 import { DiceButton } from './DiceButton'
 import { ASSEMBLE_VARY } from '../fireKeys'
 import { analyzeCorpus } from '../assemble/corpus'
+
+// Canvas can't read CSS variables : resolve the theme's accent ("r g b") once per draw.
+const accentRgb = (): string =>
+  `rgb(${(getComputedStyle(document.documentElement).getPropertyValue('--c-accent').trim() || '214 160 70').split(/\s+/).join(',')})`
 
 const fmt = (s: number): string =>
   s >= 60 ? `${Math.floor(s / 60)}m ${Math.round(s % 60)}s` : `${s.toFixed(1)}s`
@@ -65,6 +73,12 @@ export function AssemblePanel(): JSX.Element {
     const l = s.composition.layers[target.layer]
     const sl = target.slot === 'A' ? l?.sourceA : l?.sourceB
     return sl?.kind === 'assemble' ? (sl.mediaId ?? null) : null
+  })
+  // the clips the target slot plays (its locks included) : the map draws them
+  const slotClips = useStore((s) => {
+    const l = s.composition.layers[target.layer]
+    const sl = target.slot === 'A' ? l?.sourceA : l?.sourceB
+    return sl?.kind === 'assemble' ? (sl.edl ?? null) : null
   })
   useEffect(() => {
     if (!slotEditId || draft?.id === slotEditId) return
@@ -238,7 +252,7 @@ export function AssemblePanel(): JSX.Element {
       </Box>
 
       {/* ── The map ── */}
-      {units > 0 && <CorpusMap />}
+      {units > 0 && <CorpusMap edit={slotClips ?? draft?.clips ?? null} layer={target.layer} slot={target.slot} />}
 
       {/* ── Matching ── */}
       <Box title="matching">
@@ -261,6 +275,43 @@ export function AssemblePanel(): JSX.Element {
             <option value="live">follow the live output</option>
           </select>
         </div>
+        {params.mode === 'trajectory' && (
+          <div className="flex min-w-0 items-center gap-1">
+            <span className="w-12 shrink-0 font-mono text-[9px] uppercase text-muted">path</span>
+            <select
+              className="input select-compact min-w-0 flex-1 px-1 py-0.5 text-[10px]"
+              value={params.trajShape ?? 'line'}
+              onChange={(e) => setParams({ trajShape: e.target.value as TrajShapeA })}
+              title="line : A to B · drawn : a path you draw on the map · circle : round the circle whose diameter is A to B, from A"
+            >
+              {TRAJ_SHAPES_A.map((t) => (
+                <option key={t} value={t}>
+                  {t === 'drawn' && !(params.trajPath && params.trajPath.length >= 4) ? 'drawn (draw it on the map)' : t}
+                </option>
+              ))}
+            </select>
+            <input
+              type="number"
+              min={1}
+              max={32}
+              step={1}
+              value={params.trajCycles ?? 1}
+              onChange={(e) => setParams({ trajCycles: Math.max(1, Math.min(32, Math.round(Number(e.target.value) || 1))) })}
+              className="input w-10 shrink-0 px-1 py-0.5 text-[10px]"
+              title="How many times the edit travels the path, from its start to its end"
+            />
+            <span className="shrink-0 font-mono text-[9px] text-muted">×</span>
+            <button
+              onClick={() => setParams({ trajBack: !params.trajBack })}
+              className={`shrink-0 rounded px-1.5 py-0.5 font-mono text-[9px] ${
+                params.trajBack ? 'bg-accent/20 text-accent ring-1 ring-accent' : 'bg-panel3/60 text-muted'
+              }`}
+              title="There and back : every other time along the path is walked backwards"
+            >
+              ⇄
+            </button>
+          </div>
+        )}
 
         <Slider
           label="similar ↔ contrast"
@@ -623,20 +674,32 @@ function EdlStrip({ clips }: { clips: import('@shared/assemble').AssembleClip[] 
 /**
  * The corpus as a point cloud (the first two principal components of the
  * z-scored descriptors). Neighbours here look alike; that is the whole premise.
- * In trajectory mode the two handles are draggable and the edit travels the
- * line between them.
+ * In trajectory mode the shape is drawn over it : drag A / B (a line, a
+ * circle), or draw a path with the pointer. The edit on the target slot is
+ * drawn as its walk through the cloud, and the shot playing now is ringed.
  */
-function CorpusMap(): JSX.Element {
+function CorpusMap({ edit, layer, slot }: { edit: AssembleClip[] | null; layer: number; slot: 'A' | 'B' }): JSX.Element {
   const corpus = useStore((s) => s.assembleCorpus)
   const map = useStore((s) => s.assembleMap)
   const params = useStore((s) => s.assembleParams)
   const setParams = useStore((s) => s.setAssembleParams)
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
+  const liveRef = useRef<HTMLCanvasElement | null>(null)
   const [hover, setHover] = useState<number>(-1)
   const [w, setW] = useState(240)
-  const drag = useRef<'from' | 'to' | null>(null)
+  const drag = useRef<'from' | 'to' | 'draw' | null>(null)
+  const stroke = useRef<Array<[number, number]>>([])
+  const [, redraw] = useState(0)
 
   const H = 132
+  const shape = params.trajShape ?? 'line'
+
+  // unit id -> its place on the map, for the edit's walk and the playing shot
+  const placeOf = useMemo(() => {
+    const m = new Map<string, [number, number]>()
+    if (corpus) corpus.units.forEach((u, i) => map[i] && m.set(u.id, map[i]))
+    return m
+  }, [corpus, map])
 
   // The right column is user-resizable, and the backing store is sized from
   // clientWidth : without this the old bitmap just stretches (oval dots, blur).
@@ -674,33 +737,123 @@ function CorpusMap(): JSX.Element {
       g.fill()
     }
 
+    // the edit's walk : each cut's shot, in order
+    if (edit && edit.length > 1) {
+      g.strokeStyle = 'rgba(255,255,255,0.22)'
+      g.lineWidth = 1
+      g.beginPath()
+      let started = false
+      for (const c of edit.slice(0, 600)) {
+        const p = placeOf.get(c.unitId)
+        if (!p) continue
+        if (!started) g.moveTo(p[0] * w, p[1] * H)
+        else g.lineTo(p[0] * w, p[1] * H)
+        started = true
+      }
+      g.stroke()
+      g.fillStyle = 'rgba(255,255,255,0.7)'
+      for (const c of edit.slice(0, 600)) {
+        const p = placeOf.get(c.unitId)
+        if (!p || !c.locked) continue
+        g.fillRect(p[0] * w - 2, p[1] * H - 2, 4, 4) // a locked cut : a small square
+      }
+    }
+
     if (params.mode === 'trajectory') {
-      const [ax, ay] = params.trajFrom
-      const [bx, by] = params.trajTo
-      g.strokeStyle = 'rgba(255,255,255,0.5)'
+      const acc = accentRgb()
+      g.strokeStyle = 'rgba(255,255,255,0.55)'
       g.lineWidth = 1
       g.setLineDash([3, 3])
       g.beginPath()
-      g.moveTo(ax * w, ay * H)
-      g.lineTo(bx * w, by * H)
+      const live = drag.current === 'draw' ? stroke.current : null
+      if (live && live.length > 1) {
+        live.forEach(([x, y], k) => (k ? g.lineTo(x * w, y * H) : g.moveTo(x * w, y * H)))
+      } else {
+        for (let k = 0; k <= 96; k++) {
+          const pt = trajMapPoint(params, k / 96)
+          if (!pt) break
+          if (k) g.lineTo(pt[0] * w, pt[1] * H)
+          else g.moveTo(pt[0] * w, pt[1] * H)
+        }
+      }
       g.stroke()
       g.setLineDash([])
-      for (const [p, label] of [
-        [params.trajFrom, 'A'],
-        [params.trajTo, 'B']
-      ] as const) {
-        g.fillStyle = 'rgb(var(--c-accent))'
-        g.beginPath()
-        g.arc(p[0] * w, p[1] * H, 5, 0, Math.PI * 2)
-        g.fill()
-        g.fillStyle = '#000'
-        g.font = '8px monospace'
-        g.textAlign = 'center'
-        g.textBaseline = 'middle'
-        g.fillText(label, p[0] * w, p[1] * H)
+      if (shape !== 'drawn') {
+        for (const [p, label] of [
+          [params.trajFrom, 'A'],
+          [params.trajTo, 'B']
+        ] as const) {
+          g.fillStyle = acc
+          g.beginPath()
+          g.arc(p[0] * w, p[1] * H, 5, 0, Math.PI * 2)
+          g.fill()
+          g.fillStyle = '#000'
+          g.font = '8px monospace'
+          g.textAlign = 'center'
+          g.textBaseline = 'middle'
+          g.fillText(label, p[0] * w, p[1] * H)
+        }
+      } else {
+        const st = trajMapPoint(params, 0)
+        if (st && !live) {
+          g.fillStyle = acc
+          g.beginPath()
+          g.arc(st[0] * w, st[1] * H, 3.5, 0, Math.PI * 2)
+          g.fill()
+        }
       }
     }
-  }, [corpus, map, hover, w, params.mode, params.trajFrom, params.trajTo])
+  }, [corpus, map, hover, w, params, shape, edit, placeOf])
+
+  // The shot playing now, ringed : read the slot's playhead every frame and
+  // paint a small overlay, never through React (as the transports do).
+  const editRef = useRef(edit)
+  editRef.current = edit
+  useEffect(() => {
+    let raf = 0
+    let lastIdx = -2
+    const key = videoKey(layer, slot)
+    const tick = (): void => {
+      const cv = liveRef.current
+      const cs = editRef.current
+      const ph = videoPlayheads.get(key)
+      let idx = -1
+      if (cs && cs.length && ph && ph.duration > 0) {
+        let acc = 0
+        idx = cs.length - 1
+        for (let i = 0; i < cs.length; i++) {
+          if (acc + cs[i].durSec > ph.time) {
+            idx = i
+            break
+          }
+          acc += cs[i].durSec
+        }
+      }
+      if (cv && idx !== lastIdx) {
+        lastIdx = idx
+        const dpr = Math.min(2, window.devicePixelRatio || 1)
+        const ww = cv.clientWidth || 240
+        if (cv.width !== ww * dpr) cv.width = ww * dpr
+        if (cv.height !== H * dpr) cv.height = H * dpr
+        const g = cv.getContext('2d')
+        if (g) {
+          g.setTransform(dpr, 0, 0, dpr, 0, 0)
+          g.clearRect(0, 0, ww, H)
+          const p = idx >= 0 && cs ? placeOf.get(cs[idx].unitId) : undefined
+          if (p) {
+            g.strokeStyle = accentRgb()
+            g.lineWidth = 1.5
+            g.beginPath()
+            g.arc(p[0] * ww, p[1] * H, 6, 0, Math.PI * 2)
+            g.stroke()
+          }
+        }
+      }
+      raf = requestAnimationFrame(tick)
+    }
+    raf = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(raf)
+  }, [layer, slot, placeOf])
 
   const at = (e: React.PointerEvent): [number, number] => {
     const r = (e.target as HTMLCanvasElement).getBoundingClientRect()
@@ -729,40 +882,66 @@ function CorpusMap(): JSX.Element {
       <div className="flex items-center justify-between">
         <span className="font-mono text-[9px] uppercase tracking-wide text-muted">map</span>
         <span className="font-mono text-[8px] text-muted">
-          {params.mode === 'trajectory' ? 'drag A / B to set the path' : 'neighbors look alike'}
+          {params.mode !== 'trajectory'
+            ? 'neighbors look alike'
+            : shape === 'drawn'
+              ? 'draw the path'
+              : 'drag A / B to set the path'}
         </span>
       </div>
-      <canvas
-        ref={canvasRef}
-        style={{ height: H, touchAction: 'none' }}
-        className="w-full cursor-crosshair rounded bg-panel"
-        onPointerDown={(e) => {
-          if (params.mode !== 'trajectory') return
-          const [x, y] = at(e)
-          const da = (params.trajFrom[0] - x) ** 2 + (params.trajFrom[1] - y) ** 2
-          const db = (params.trajTo[0] - x) ** 2 + (params.trajTo[1] - y) ** 2
-          drag.current = da < db ? 'from' : 'to'
-          ;(e.target as HTMLCanvasElement).setPointerCapture(e.pointerId)
-          setParams(drag.current === 'from' ? { trajFrom: [x, y] } : { trajTo: [x, y] })
-        }}
-        onPointerMove={(e) => {
-          const [x, y] = at(e)
-          if (drag.current) {
+      <div className="relative w-full" style={{ height: H }}>
+        <canvas
+          ref={canvasRef}
+          style={{ height: H, touchAction: 'none' }}
+          className="absolute inset-0 w-full cursor-crosshair rounded bg-panel"
+          onPointerDown={(e) => {
+            if (params.mode !== 'trajectory') return
+            const [x, y] = at(e)
+            ;(e.target as HTMLCanvasElement).setPointerCapture(e.pointerId)
+            if (shape === 'drawn') {
+              drag.current = 'draw'
+              stroke.current = [[x, y]]
+              redraw((n) => n + 1)
+              return
+            }
+            const da = (params.trajFrom[0] - x) ** 2 + (params.trajFrom[1] - y) ** 2
+            const db = (params.trajTo[0] - x) ** 2 + (params.trajTo[1] - y) ** 2
+            drag.current = da < db ? 'from' : 'to'
             setParams(drag.current === 'from' ? { trajFrom: [x, y] } : { trajTo: [x, y] })
-          } else {
-            setHover(nearest(x, y))
-          }
-        }}
-        onPointerUp={(e) => {
-          drag.current = null
-          try {
-            ;(e.target as HTMLCanvasElement).releasePointerCapture(e.pointerId)
-          } catch {
-            /* ignore */
-          }
-        }}
-        onPointerLeave={() => setHover(-1)}
-      />
+          }}
+          onPointerMove={(e) => {
+            const [x, y] = at(e)
+            if (drag.current === 'draw') {
+              const last = stroke.current[stroke.current.length - 1]
+              if (!last || Math.hypot(x - last[0], y - last[1]) > 0.006) {
+                stroke.current.push([x, y])
+                redraw((n) => n + 1)
+              }
+            } else if (drag.current) {
+              setParams(drag.current === 'from' ? { trajFrom: [x, y] } : { trajTo: [x, y] })
+            } else {
+              setHover(nearest(x, y))
+            }
+          }}
+          onPointerUp={(e) => {
+            if (drag.current === 'draw') {
+              const pts = stroke.current
+              stroke.current = []
+              // a tap is not a path : keep the one there was
+              if (pts.length >= 2) setParams({ trajPath: resampleStroke(pts) })
+              redraw((n) => n + 1)
+            }
+            drag.current = null
+            try {
+              ;(e.target as HTMLCanvasElement).releasePointerCapture(e.pointerId)
+            } catch {
+              /* ignore */
+            }
+          }}
+          onPointerLeave={() => setHover(-1)}
+        />
+        <canvas ref={liveRef} style={{ height: H }} className="pointer-events-none absolute inset-0 w-full" />
+      </div>
       {hovered && (
         <div className="pointer-events-none absolute right-3 top-7 flex items-center gap-1.5 rounded border border-border bg-panel px-1 py-1 shadow-lg">
           <Thumb b64={hovered.thumb} />

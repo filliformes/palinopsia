@@ -176,6 +176,11 @@ export const CURVE_SHAPES: CurveShape[] = [
   'random'
 ]
 
+/** A trajectory's shape on the map. */
+export type TrajShapeA = 'line' | 'drawn' | 'circle'
+export const TRAJ_SHAPES_A: TrajShapeA[] = ['line', 'drawn', 'circle']
+export const TRAJ_PATH_MAX = 64
+
 /** How the next clip is chosen. */
 export type MatchMode = 'walk' | 'trajectory' | 'live'
 
@@ -199,6 +204,12 @@ export interface AssembleParams {
   spdAmount: number
   trajFrom: [number, number] // trajectory endpoints, in map (PCA) space 0..1
   trajTo: [number, number]
+  // The trajectory's shape (absent : 'line', A → B as before). 'drawn' follows
+  // `trajPath`; 'circle' goes round the circle whose diameter is A–B, from A.
+  trajShape?: TrajShapeA
+  trajPath?: number[] // drawn : x, y pairs in map space, up to TRAJ_PATH_MAX points
+  trajCycles?: number // how many times the edit travels the shape (absent : 1)
+  trajBack?: boolean // there and back : every other cycle walked backwards
   noRepeat: number // how many recent units are excluded from candidacy
   variety: number // 0 = always the best match, 1 = loose sampling
 }

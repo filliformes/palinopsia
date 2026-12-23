@@ -24,7 +24,8 @@ import {
   type AssembleCorpus,
   type AssembleParams,
   type AssembleUnit,
-  type CurveShape
+  type CurveShape,
+  TRAJ_PATH_MAX
 } from '@shared/assemble'
 
 /**
@@ -241,6 +242,84 @@ export function corpusMap(
   return { pos: raw.map((r) => [fx(r[0]), fy(r[1])] as [number, number]), axes: [p1.vec, p2.vec] }
 }
 
+// ── Trajectories ─────────────────────────────────────────────────────────
+
+/** Where in its shape (0..1) the trajectory is at edit position `progress` :
+ *  `trajCycles` times across the edit, every other one backwards with
+ *  `trajBack`. At the defaults (1 cycle, one way) it is `progress` itself, so
+ *  an older recipe walks its line exactly as it did. */
+export function trajPhase(p: AssembleParams, progress: number): number {
+  const n = Math.max(1, Math.min(32, Math.round(p.trajCycles ?? 1)))
+  const e = Math.max(0, Math.min(1, progress)) * n
+  let cyc = Math.floor(e)
+  let u = e - cyc
+  if (cyc >= n) {
+    cyc = n - 1
+    u = 1
+  }
+  return p.trajBack && cyc % 2 === 1 ? 1 - u : u
+}
+
+/** The shape's point at phase u, in map space (null : a drawn path too short
+ *  to walk). Line : A → B. Circle : round the circle whose diameter is A–B,
+ *  starting at A. Drawn : along the path, at u of its length. */
+export function trajMapPoint(p: AssembleParams, u: number): [number, number] | null {
+  u = Math.max(0, Math.min(1, u))
+  const [ax, ay] = p.trajFrom
+  const [bx, by] = p.trajTo
+  const shape = p.trajShape ?? 'line'
+  if (shape === 'circle') {
+    const cx = (ax + bx) / 2
+    const cy = (ay + by) / 2
+    const r = Math.hypot(ax - cx, ay - cy)
+    const a0 = Math.atan2(ay - cy, ax - cx)
+    const a = a0 + u * Math.PI * 2
+    return [cx + Math.cos(a) * r, cy + Math.sin(a) * r]
+  }
+  if (shape === 'drawn') {
+    const q = p.trajPath ?? []
+    const n = Math.floor(q.length / 2)
+    if (n < 2) return null
+    let tot = 0
+    for (let k = 0; k + 1 < n; k++) tot += Math.hypot(q[k * 2 + 2] - q[k * 2], q[k * 2 + 3] - q[k * 2 + 1])
+    let d = u * tot
+    for (let k = 0; k + 1 < n; k++) {
+      const l = Math.hypot(q[k * 2 + 2] - q[k * 2], q[k * 2 + 3] - q[k * 2 + 1])
+      if (d <= l) {
+        const f = l > 1e-9 ? d / l : 0
+        return [q[k * 2] + (q[k * 2 + 2] - q[k * 2]) * f, q[k * 2 + 1] + (q[k * 2 + 3] - q[k * 2 + 1]) * f]
+      }
+      d -= l
+    }
+    return [q[n * 2 - 2], q[n * 2 - 1]]
+  }
+  return [ax + (bx - ax) * u, ay + (by - ay) * u]
+}
+
+/** A stroke drawn on the map, kept as at most TRAJ_PATH_MAX points evenly
+ *  along its length (x, y pairs, 0..1). */
+export function resampleStroke(pts: Array<[number, number]>): number[] {
+  if (pts.length < 2) return pts.flat()
+  const cum = [0]
+  for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]))
+  const tot = cum[cum.length - 1]
+  if (tot < 1e-6) return [...pts[0], ...pts[0]]
+  const n = Math.min(TRAJ_PATH_MAX, Math.max(2, pts.length))
+  const out: number[] = []
+  let j = 0
+  for (let k = 0; k < n; k++) {
+    const d = (k / (n - 1)) * tot
+    while (j < pts.length - 2 && cum[j + 1] < d) j++
+    const seg = cum[j + 1] - cum[j]
+    const f = seg > 1e-9 ? (d - cum[j]) / seg : 0
+    out.push(
+      Math.max(0, Math.min(1, pts[j][0] + (pts[j + 1][0] - pts[j][0]) * f)),
+      Math.max(0, Math.min(1, pts[j][1] + (pts[j + 1][1] - pts[j][1]) * f))
+    )
+  }
+  return out
+}
+
 // ── Generation ───────────────────────────────────────────────────────────
 
 const MAX_CLIPS = 600
@@ -318,8 +397,32 @@ function makePicker({ corpus, params, seed, map, liveTarget }: GenerateInput) {
     }
     return z[best]
   }
+  const shape = params.trajShape ?? 'line'
   const trajA = params.mode === 'trajectory' ? nearestZ(params.trajFrom) : null
   const trajB = params.mode === 'trajectory' ? nearestZ(params.trajTo) : null
+  // A drawn path or a circle : the target at each point is a blend of the few
+  // units nearest it on the map (inverse distance), so the walk follows the
+  // shape smoothly instead of jumping from one nearest shot to the next.
+  const blendAt = (pt: [number, number]): number[] => {
+    const K = Math.min(4, map.length)
+    const best: Array<{ i: number; d: number }> = []
+    for (let i = 0; i < map.length; i++) {
+      const d = (map[i][0] - pt[0]) ** 2 + (map[i][1] - pt[1]) ** 2
+      if (best.length < K || d < best[best.length - 1].d) {
+        best.push({ i, d })
+        best.sort((a, b) => a.d - b.d)
+        if (best.length > K) best.pop()
+      }
+    }
+    const out = new Array<number>(DESC_N).fill(0)
+    let tot = 0
+    for (const b of best) {
+      const wt = 1 / (Math.sqrt(b.d) + 0.01)
+      tot += wt
+      for (let k = 0; k < DESC_N; k++) out[k] += z[b.i][k] * wt
+    }
+    return tot > 0 ? out.map((x) => x / tot) : out
+  }
   const recent: number[] = []
   const byId = new Map(units.map((u, i) => [u.id, i]))
 
@@ -336,7 +439,12 @@ function makePicker({ corpus, params, seed, map, liveTarget }: GenerateInput) {
     // its weight UP made it worse). Zero those weights instead.
     let tw = w
     if (params.mode === 'trajectory' && trajA && trajB) {
-      target = trajA.map((a, i) => a + (trajB[i] - a) * progress)
+      const u = trajPhase(params, progress)
+      if (shape === 'line') target = trajA.map((a, i) => a + (trajB[i] - a) * u)
+      else {
+        const pt = trajMapPoint(params, u)
+        target = pt ? blendAt(pt) : trajA.map((a, i) => a + (trajB[i] - a) * u)
+      }
     } else if (params.mode === 'live' && liveTarget && liveTarget.length) {
       target = new Array<number>(DESC_N).fill(0)
       const n = Math.min(liveTarget.length, LIVE_DESC_N)
